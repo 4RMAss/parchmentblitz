@@ -608,6 +608,14 @@ footer a { display: inline-block; padding: 8px 14px; color: #c9ab8c; font-size: 
 .power .stock { position: absolute; top: -9px; right: -5px; min-width: 28px; padding: 3px 5px; border: 1px solid var(--gold); border-radius: 11px; background: var(--wood-900); color: #fff3cf; font: 700 .8rem/1 var(--body); }
 .board-list .nick small { display: block; font-size: .85rem; font-weight: 400; font-style: italic; color: var(--ink-soft); }
 
+/* Con tres precios, los botones van debajo del nombre en pantallas estrechas */
+@media (max-width: 599px) {
+  .shop-group li.three { flex-wrap: wrap; }
+  .shop-group li.three .shop-info { flex-basis: 100%; }
+  .shop-group li.three .shop-actions { display: grid; grid-template-columns: 1.25fr 1.1fr 1fr; width: 100%; }
+  .shop-group li.three .buy { min-width: 0; padding: 6px 4px; }
+}
+
 /* ---------- Código de sala y paso a la app ---------- */
 .join { margin-top: 18px; padding-top: 14px; border-top: 1px solid rgba(141, 110, 99, .5); }
 .join[hidden], .open-app[hidden] { display: none; }

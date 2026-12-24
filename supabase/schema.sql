@@ -128,6 +128,14 @@ create table if not exists private.wallets (
   title     text references private.items (id)
 );
 
+-- Plata: se gana jugando con amigos y cuesta el doble que las monedas normales
+alter table private.items   add column if not exists silver integer check (silver > 0);
+update private.items set silver = coins * 2 where silver is distinct from coins * 2;
+alter table private.wallets add column if not exists silver       integer not null default 0 check (silver >= 0);
+alter table private.wallets add column if not exists silver_today integer not null default 0; -- ganada en silver_day
+alter table private.wallets add column if not exists silver_day   date;
+alter table private.games   add column if not exists silver       integer not null default 0; -- premio de la partida
+
 -- Amigos. El código (#K7P2QX) es público: sirve para enviar una solicitud.
 create or replace function private.new_code()
 returns text language sql volatile set search_path = '' as $$
@@ -247,7 +255,8 @@ end $$;
 
 create or replace function private.wallet_json(p_user uuid)
 returns jsonb language sql stable set search_path = '' as $$
-  select jsonb_build_object('coins', coins, 'diamonds', diamonds,
+  select jsonb_build_object('coins', coins, 'diamonds', diamonds, 'silver', silver,
+    'silver_today', case when silver_day = (now() at time zone 'utc')::date then silver_today else 0 end,
     'powers', jsonb_build_object('half', n_half, 'time', n_time, 'chance', n_chance),
     'to_diamonds', 1000 - hits % 1000, 'streak', streak, 'owned', to_jsonb(owned), 'frame', frame, 'title', title)
   from private.wallets where user_id = p_user;
@@ -267,6 +276,31 @@ returns void language sql volatile set search_path = '' as $$
   where a = least(p_u, p_v) and b = greatest(p_u, p_v) and accepted;
 $$;
 
+-- Premio por un duelo terminado contra un amigo: 1 de plata por acierto y 3 por
+-- ganar, hasta 40 al día para que no convenga jugar contra uno mismo
+create or replace function private.pay_silver(p_game uuid, p_rival uuid)
+returns void language plpgsql volatile set search_path = '' as $$
+declare
+  v_game  private.games;
+  v_rival private.games;
+  v_today date := (now() at time zone 'utc')::date;
+  v_pay   integer := 0;
+begin
+  select * into v_game from private.games where id = p_game;
+  select * into v_rival from private.games where id = p_rival;
+  if v_game.finished_at is not null and private.are_friends(v_game.user_id, v_rival.user_id) then
+    perform private.open_wallet(v_game.user_id);
+    update private.wallets set silver_day = v_today, silver_today = 0
+    where user_id = v_game.user_id and silver_day is distinct from v_today;
+    select count(*) filter (where points > 0) + case when v_game.score > v_rival.score then 3 else 0 end
+    into v_pay from private.rounds where game_id = p_game;
+    select greatest(0, least(v_pay, 40 - silver_today)) into v_pay
+    from private.wallets where user_id = v_game.user_id for update;
+    update private.wallets set silver = silver + v_pay, silver_today = silver_today + v_pay where user_id = v_game.user_id;
+  end if;
+  update private.games set silver = v_pay where id = p_game;
+end $$;
+
 -- Cierra un reto guardado, una sola vez
 create or replace function private.settle_duel(p_duel uuid, p_score integer)
 returns void language plpgsql volatile set search_path = '' as $$
@@ -277,6 +311,8 @@ begin
   where id = p_duel and done_at is null returning * into v_duel;
   if found then
     perform private.tally(v_duel.sender, v_duel.sender_score, v_duel.receiver, v_duel.receiver_score);
+    perform private.pay_silver(v_duel.sender_game, v_duel.receiver_game);
+    perform private.pay_silver(v_duel.receiver_game, v_duel.sender_game);
   end if;
 end $$;
 
@@ -504,6 +540,7 @@ begin
 
   return jsonb_build_object('correct', v_correct, 'points', v_round.points, 'timed_out', v_round.timed_out,
     'second', v_round.first_choice is not null, 'coins', v_coins, 'diamonds', v_diamonds,
+    'silver', (select silver from private.games where id = p_game),
     'score', v_game.score, 'share_code', case when v_game.finished_at is not null then v_game.share_code end);
 end $$;
 
@@ -548,7 +585,7 @@ begin
     end if;
   end if;
   return jsonb_build_object(
-    'items', (select jsonb_agg(jsonb_build_object('id', id, 'kind', kind, 'coins', coins, 'diamonds', diamonds) order by sort) from private.items),
+    'items', (select jsonb_agg(jsonb_build_object('id', id, 'kind', kind, 'coins', coins, 'diamonds', diamonds, 'silver', silver) order by sort) from private.items),
     'wallet', private.wallet_json(v_uid), 'gift', v_gift);
 end $$;
 
@@ -561,7 +598,7 @@ declare
 begin
   if v_uid is null then raise exception 'not_signed_in'; end if;
   select * into v_item from private.items where id = p_item;
-  v_price := case p_currency when 'coins' then v_item.coins when 'diamonds' then v_item.diamonds end;
+  v_price := case p_currency when 'coins' then v_item.coins when 'diamonds' then v_item.diamonds when 'silver' then v_item.silver end;
   if v_price is null then raise exception 'not_for_sale'; end if;
   perform private.open_wallet(v_uid);
   if exists (select 1 from private.wallets where user_id = v_uid and p_item = any (owned)) then
@@ -571,12 +608,13 @@ begin
   update private.wallets set
     coins = coins - case when p_currency = 'coins' then v_price else 0 end,
     diamonds = diamonds - case when p_currency = 'diamonds' then v_price else 0 end,
+    silver = silver - case when p_currency = 'silver' then v_price else 0 end,
     n_half = n_half + v_item.n_half, n_time = n_time + v_item.n_time, n_chance = n_chance + v_item.n_chance,
     owned = case when v_item.kind = 'power' then owned else owned || p_item end,
     title = case when v_item.kind = 'title' then p_item else title end,
     frame = case when v_item.kind = 'frame' then p_item else frame end
   where user_id = v_uid and not (p_item = any (owned))
-    and case when p_currency = 'coins' then coins else diamonds end >= v_price;
+    and case p_currency when 'coins' then coins when 'silver' then silver else diamonds end >= v_price;
   if not found then raise exception 'not_enough'; end if;
   return private.wallet_json(v_uid);
 end $$;
@@ -710,6 +748,8 @@ begin
         v_room.finished := true;
         perform private.tally(h.user_id, h.score, g.user_id, g.score)
         from private.games h, private.games g where h.id = v_room.host and g.id = v_room.guest;
+        perform private.pay_silver(v_room.host, v_room.guest);
+        perform private.pay_silver(v_room.guest, v_room.host);
       else
         v_room.n := v_room.n + 1;
         v_room.starts_at := v_now + interval '1.2 seconds';
@@ -749,7 +789,7 @@ begin
     'me', jsonb_build_object(
       'name', case when v_is_host then v_room.host_name else v_room.guest_name end,
       'avatar', private.avatar(v_me.user_id), 'frame', private.frame(v_me.user_id),
-      'score', v_me.score, 'hits', private.hits(p_game),
+      'score', v_me.score, 'hits', private.hits(p_game), 'silver', v_me.silver,
       'answered', v_mine.answered_at is not null, 'choice', v_mine.choice, 'points', v_mine.points,
       'timed_out', v_mine.timed_out, 'removed', v_mine.removed, 'extra_time', v_mine.extra_time,
       'second_chance', v_mine.second_chance, 'first_choice', v_mine.first_choice, 'second', v_mine.first_choice is not null,
@@ -918,6 +958,7 @@ begin
           or g.finished_at is not null and d.created_at > now() - interval '7 days')), '[]'::jsonb),
     'results', coalesce((select jsonb_agg(x.entry order by x.done_at desc) from (
         select d.done_at, private.player_json(case when d.sender = v_uid then d.receiver else d.sender end) || jsonb_build_object(
+          'silver', (select silver from private.games where id = case when d.sender = v_uid then d.sender_game else d.receiver_game end),
           'id', d.id, 'category', d.category, 'new', d.sender = v_uid and not d.sender_seen,
           'mine', case when d.sender = v_uid then d.sender_score else d.receiver_score end,
           'theirs', case when d.sender = v_uid then d.receiver_score else d.sender_score end) as entry

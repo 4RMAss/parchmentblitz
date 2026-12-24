@@ -127,7 +127,7 @@ const TEXT = {
     newResult: '{name} respondió a tu reto',
     resultLine: '{category} · {mine} – {theirs}',
     outcomes: { win: 'Ganaste', lose: 'Perdiste', tie: 'Empate' },
-    saveSent: 'Reto enviado a {name}. Tiene 7 días para responder.',
+    saveSent: 'Reto enviado a {name}. Tiene 7 días para responder. Cuando lo haga, los dos ganarán plata.',
     ranking: 'Ranking',
     shop: 'Tienda',
     goShop: 'Ir a la tienda',
@@ -136,6 +136,8 @@ const TEXT = {
     shopError: 'No se pudo cargar la tienda.',
     shopHelp: 'Ganas 1 moneda por cada acierto en partidas normales. Te faltan {n} aciertos para conseguir 25 diamantes.',
     diamondsSoon: 'Próximamente podrás comprar diamantes.',
+    silverHelp: 'La plata se gana jugando con amigos: 1 por acierto y 3 por ganar, hasta 40 al día. Hoy llevas {n}.',
+    silver: '{n} de plata',
     coins: '{n} monedas',
     coin: '1 moneda',
     diamonds: '{n} diamantes',
@@ -377,7 +379,7 @@ const TEXT = {
     newResult: '{name} answered your challenge',
     resultLine: '{category} · {mine} – {theirs}',
     outcomes: { win: 'You won', lose: 'You lost', tie: 'Tie' },
-    saveSent: 'Challenge sent to {name}. They have 7 days to answer.',
+    saveSent: 'Challenge sent to {name}. They have 7 days to answer. You will both earn silver when they do.',
     ranking: 'Ranking',
     shop: 'Shop',
     goShop: 'Go to the shop',
@@ -386,6 +388,8 @@ const TEXT = {
     shopError: 'Could not load the shop.',
     shopHelp: 'You earn 1 coin per correct answer in normal games. {n} more correct answers until you get 25 diamonds.',
     diamondsSoon: 'Buying diamonds is coming soon.',
+    silverHelp: 'You earn silver by playing with friends: 1 per correct answer and 3 for winning, up to 40 a day. Today: {n}.',
+    silver: '{n} silver',
     coins: '{n} coins',
     coin: '1 coin',
     diamonds: '{n} diamonds',
@@ -582,7 +586,7 @@ const state = {
   board: { status: 'loading', data: null, weekly: true, category: 'all' },
   editingNick: false,
   nickError: '',       // clave de TEXT
-  earned: null,        // { coins, diamonds } ganados en la partida
+  earned: null,        // { coins, diamonds, silver } ganados en la partida
   duelFriend: null,    // amigo al que se va a retar en el cuadro de diálogo
   managing: '',        // código del amigo con las opciones abiertas
   shop: 'idle',        // idle | loading | error
@@ -756,14 +760,14 @@ function money(currency, n) {
   const label = document.createElement('span');
   label.className = 'sr-only';
   label.textContent = moneyText(currency, n);
-  el.append(symbol(currency === 'coins' ? 'coin' : 'diamond'), text, label);
+  el.append(symbol({ coins: 'coin', silver: 'silver', diamonds: 'diamond' }[currency]), text, label);
   return el;
 }
 
 function renderPurse(el) {
   const { wallet } = online;
   el.hidden = !wallet;
-  if (wallet) el.replaceChildren(money('coins', wallet.coins), money('diamonds', wallet.diamonds));
+  if (wallet) el.replaceChildren(...['coins', 'silver', 'diamonds'].map((currency) => money(currency, wallet[currency])));
 }
 
 function renderHome() {
@@ -927,8 +931,11 @@ function renderResults() {
 
   const { live: isLive, ranked, saved, friend } = state.game;
   const { earned } = state;
-  $('earned').hidden = !earned || !earned.coins;
-  if (earned && earned.coins) {
+  $('earned').hidden = !earned || !(earned.coins || earned.silver);
+  if (earned && earned.silver) {
+    $('earned').textContent = t('earned', { coins: moneyText('silver', earned.silver) });
+    $('earned').prepend(symbol('silver'));
+  } else if (earned && earned.coins) {
     const vars = { coins: moneyText('coins', earned.coins), diamonds: moneyText('diamonds', earned.diamonds) };
     $('earned').textContent = t(earned.diamonds ? 'earnedBoth' : 'earned', vars);
     $('earned').prepend(symbol('coin'));
@@ -1026,6 +1033,7 @@ function renderShop() {
   const failed = !loading && !items.length;
   renderPurse($('shopPurse'));
   $('shopNote').textContent = wallet ? t('shopHelp', { n: wallet.to_diamonds }) : '';
+  $('shopSilver').textContent = wallet ? t('silverHelp', { n: wallet.silver_today }) : '';
   $('shopGuest').hidden = Boolean(user) || online.status !== 'ready';
   $('shopMessage').textContent = items.length ? '' : t(loading ? 'connecting' : 'shopError');
   $('shopRetry').hidden = !failed;
@@ -1083,7 +1091,7 @@ function shopItem(item) {
     const text = t(wallet[item.kind] === item.id ? 'unequip' : 'equip');
     button(text, text + ': ' + name, () => shopCall('equip_item', { p_item: item.id }));
   } else {
-    for (const currency of ['coins', 'diamonds']) {
+    for (const currency of ['silver', 'coins', 'diamonds']) {
       if (!item[currency]) continue;
       const price = moneyText(currency, item[currency]);
       const enough = !wallet || wallet[currency] >= item[currency];
@@ -1093,6 +1101,7 @@ function shopItem(item) {
       }, enough);
     }
   }
+  row.classList.toggle('three', actions.children.length > 2);
   row.append(info, actions);
   return row;
 }
@@ -1160,7 +1169,8 @@ function friendRow(kind, person) {
   else if (kind === 'challenges') small.textContent = t(person.live ? 'liveNow' : 'beat', { category, score: person.score });
   else if (kind === 'results') {
     const diff = person.mine - person.theirs;
-    small.textContent = TEXT[state.lang].outcomes[diff > 0 ? 'win' : diff < 0 ? 'lose' : 'tie'] + ' · ' + t('resultLine', { ...person, category });
+    small.textContent = TEXT[state.lang].outcomes[diff > 0 ? 'win' : diff < 0 ? 'lose' : 'tie'] + ' · ' + t('resultLine', { ...person, category })
+      + (person.silver ? ' · +' + moneyText('silver', person.silver) : '');
     row.classList.toggle('is-new', person.new);
   } else small.textContent = '#' + code;
   info.append(title, small);
@@ -1329,7 +1339,7 @@ function resetDuel() {
   state.score = 0;
   state.results = [];
   state.used = {};
-  state.earned = { coins: 0, diamonds: 0 };
+  state.earned = { coins: 0, diamonds: 0, silver: 0 };
   state.outcome = null;
   state.copyFallback = false;
 }
@@ -1435,8 +1445,17 @@ async function finishQuestion(position) {
     state.earned.coins += result.coins;
     state.earned.diamonds += result.diamonds;
   }
+  if (!game.live) earnSilver(result.silver);
   showOutcome(result, position);
   if (!game.live) advanceId = setTimeout(nextStep, CONFIG.FEEDBACK_MS);
+}
+
+/** Plata que el servidor pagó al terminar un duelo con un amigo. */
+function earnSilver(silver) {
+  if (!silver || !online.wallet) return;
+  state.earned.silver = silver;
+  online.wallet.silver += silver;
+  online.wallet.silver_today += silver;
 }
 
 /** Muestra si la respuesta fue correcta. */
@@ -1564,6 +1583,7 @@ const live = {
       state.results = me.hits;
       state.phase = 'idle';
       if (state.screen === 'results') { renderResults(); return; }
+      earnSilver(me.silver);
       showScreen('results');
       $('duelTitle').focus({ preventScroll: true });
       return;
@@ -1799,6 +1819,7 @@ async function loadBoard() {
 }
 
 function openRanking() {
+  if (state.game && state.game.friend) clearChallenge(); // ese reto ya se jugó
   state.editingNick = false;
   state.nickError = '';
   $('nickInput').value = online.nickname || cleanName(store.get('name'));
@@ -1809,6 +1830,7 @@ function openRanking() {
 
 /* Tienda */
 async function openShop() {
+  if (state.game && state.game.friend) clearChallenge(); // ese reto ya se jugó
   state.shop = 'loading';
   showScreen('shop');
   $('shopTitle').focus({ preventScroll: true });
@@ -1895,6 +1917,8 @@ const social = {
     ];
     const fresh = events.find(([, , id]) => !this.known || !this.known.has(id));
     if (!this.playing) {
+      // Un amigo terminó el reto guardado: pudo llegar plata
+      if (fresh && fresh[0] === 'newResult') online.loadShop().then(render).catch(() => {});
       if (fresh && state.screen !== 'friends') toast(t(fresh[0], { name: fresh[1] }));
       this.known = new Set(events.map(([, , id]) => id));
     }

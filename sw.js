@@ -3,12 +3,12 @@
 // la próxima vez que se abre: nunca se mezclan archivos de dos versiones.
 // version.sh actualiza estas líneas:
 const FILES = [
-  'styles.css?v=678fa197',
+  'styles.css?v=ea9f3822',
   'online.js?v=603e6c9a',
-  'script.js?v=cb7d9277',
+  'script.js?v=7f5895d7',
   'vendor/supabase.js?v=af329581'
 ];
-const VERSION = 'b74be7c3';
+const VERSION = '9d2d576d';
 
 const OFFLINE = `<!DOCTYPE html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>ParchmentBlitz</title>
 <body style="margin:0;min-height:100vh;display:grid;place-items:center;text-align:center;background:#2c1e16;color:#f4e4bc;font:1.15rem Georgia,serif">
