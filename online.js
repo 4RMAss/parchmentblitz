@@ -16,6 +16,9 @@ const online = {
   status: 'loading', // loading | ready | failed
   user: null,
   nickname: null,
+  wallet: null,      // monedas, diamantes, comodines y artículos; null sin cuenta
+  items: [],         // lo que se vende en la tienda
+  gift: null,        // comodín regalado por la racha, pendiente de anunciar
   canChangeAt: null, // fecha desde la que puede cambiar su nombre; null si ya puede
 
   /** Recupera la sesión guardada o termina el regreso desde Google. */
@@ -27,7 +30,7 @@ const online = {
       const { data } = await this.client.auth.getSession();
       this.user = data.session ? data.session.user : null;
       this.client.auth.onAuthStateChange((event, session) => { this.user = session ? session.user : null; });
-      if (this.user) await this.loadProfile();
+      if (this.user) await Promise.all([this.loadProfile(), this.loadShop().catch(() => {})]);
       this.status = 'ready';
     } catch {
       this.status = 'failed';
@@ -38,6 +41,11 @@ const online = {
     const profile = await this.call('get_profile', {}, 2);
     this.nickname = profile ? profile.nickname : null;
     this.canChangeAt = profile && profile.can_change_at ? new Date(profile.can_change_at) : null;
+  },
+
+  async loadShop() {
+    const { items, wallet, gift } = await this.call('get_shop', {}, 1);
+    Object.assign(this, { items, wallet, gift: gift || this.gift });
   },
 
   /** Foto de la cuenta de Google del jugador. */
@@ -67,6 +75,7 @@ const online = {
     await this.client.auth.signOut({ scope: 'local' });
     this.user = null;
     this.nickname = null;
+    this.wallet = null;
     this.canChangeAt = null;
   }
 };

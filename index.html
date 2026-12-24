@@ -63,6 +63,32 @@
     <symbol id="icon-trophy" viewBox="0 0 24 24">
       <path d="M7 4h10v5a5 5 0 0 1-10 0zM7 5.500H3.500c0 3.500 1.500 5 4 5M17 5.500h3.500c0 3.500-1.500 5-4 5M12 14v4M8 20.500h8M9.500 18h5"/>
     </symbol>
+    <symbol id="icon-shop" viewBox="0 0 24 24">
+      <path d="M5 8.500h14l1 11.500H4zM8.500 8.500V7a3.500 3.500 0 0 1 7 0v1.500"/>
+    </symbol>
+    <symbol id="icon-intro-clock" viewBox="0 0 120 60">
+      <path d="M8 32h78" stroke="#7a5414" stroke-width="7" stroke-linecap="round"/><path d="M8 32h78" stroke="#d4af37" stroke-width="4" stroke-dasharray="6 3"/>
+      <circle cx="86" cy="32" r="7" fill="#ff9d2e"/><circle cx="86" cy="32" r="3.500" fill="#fff3cf"/>
+      <circle cx="107" cy="32" r="11" fill="#3e2723" stroke="#d4af37" stroke-width="2"/><path d="M107 25v7l5 3" fill="none" stroke="#f3dc8c" stroke-width="2" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="icon-intro-powers" viewBox="0 0 120 60">
+      <g fill="#3e2723" stroke="#d4af37" stroke-width="2"><rect x="3" y="14" width="34" height="32" rx="5"/><rect x="43" y="14" width="34" height="32" rx="5"/><rect x="83" y="14" width="34" height="32" rx="5"/></g>
+      <g fill="#f3dc8c" font-family="Cinzel, Georgia, serif" font-weight="900" text-anchor="middle"><text x="20" y="34" font-size="11">50:50</text><text x="60" y="35" font-size="14">+5 s</text></g><path d="m89 25 9 10m0-10-9 10" stroke="#e2475d" stroke-width="3" stroke-linecap="round"/><path d="m102 31 4 4 7-10" fill="none" stroke="#4fc58a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="icon-intro-duel" viewBox="0 0 120 60">
+      <path d="M22 6h34v24c0 12-9 20-17 24-8-4-17-12-17-24z" fill="#1d6b46" stroke="#d4af37" stroke-width="2.500"/><path d="M64 6h34v24c0 12-9 20-17 24-8-4-17-12-17-24z" fill="#8e1b2c" stroke="#d4af37" stroke-width="2.500"/>
+      <text x="60" y="35" font-family="Cinzel, Georgia, serif" font-weight="900" font-size="15" text-anchor="middle" fill="#f3dc8c" stroke="#1b110c" stroke-width="4" paint-order="stroke">VS</text>
+    </symbol>
+    <symbol id="icon-coin" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="10" fill="url(#gold)" stroke="#5d3d0c" stroke-width="1.500"/>
+      <circle cx="12" cy="12" r="7" fill="none" stroke="#7a5414" stroke-width="1.200"/>
+      <path d="M9 7.500h6M9 16.500h6M9.500 7.500c0 3 5 6 5 9M14.500 7.500c0 3-5 6-5 9" fill="none" stroke="#5d3d0c" stroke-width="1.500"/>
+    </symbol>
+    <symbol id="icon-diamond" viewBox="0 0 24 24">
+      <path d="M6.500 4h11L22 9.500 12 21 2 9.500z" fill="#5cc3e6" stroke="#124a63" stroke-width="1.500" stroke-linejoin="round"/>
+      <path d="M2 9.500h20M8.500 9.500 12 21l3.500-11.500L12 4z" fill="none" stroke="#124a63" stroke-width="1.100" stroke-linejoin="round"/>
+      <path d="M6.500 4 8.500 9.500H2z" fill="#d4f3ff" fill-opacity=".75"/>
+    </symbol>
     <symbol id="icon-google" viewBox="0 0 48 48">
       <path fill="#EA4335" d="M24 9.500c3.540 0 6.710 1.220 9.210 3.600l6.850-6.850C35.900 2.380 30.470 0 24 0 14.620 0 6.510 5.380 2.560 13.220l7.980 6.190C12.430 13.720 17.740 9.500 24 9.500z"/>
       <path fill="#4285F4" d="M46.980 24.550c0-1.570-.15-3.090-.38-4.550H24v9.020h12.940c-.58 2.960-2.260 5.480-4.780 7.180l7.730 6c4.510-4.180 7.090-10.360 7.090-17.650z"/>
@@ -81,9 +107,14 @@
 
     <header class="topbar">
       <span class="brand">ParchmentBlitz</span>
-      <button type="button" class="tool rank-nav" id="rankNav">
-        <svg class="icon" aria-hidden="true"><use href="#icon-trophy"/></svg><span data-i18n="ranking"></span>
-      </button>
+      <nav class="nav">
+        <button type="button" class="tool" id="rankNav">
+          <svg class="icon" aria-hidden="true"><use href="#icon-trophy"/></svg><span data-i18n="ranking"></span>
+        </button>
+        <button type="button" class="tool" id="shopNav">
+          <svg class="icon" aria-hidden="true"><use href="#icon-shop"/></svg><span data-i18n="shop"></span>
+        </button>
+      </nav>
       <div class="topbar-tools">
         <button type="button" class="tool" id="soundBtn">
           <svg class="icon" aria-hidden="true"><use id="soundIcon" href="#icon-sound"/></svg>
@@ -140,6 +171,7 @@
             <div class="home-user" id="homeUser" hidden>
               <span class="who"><span class="avatar" id="homeAvatar" aria-hidden="true"></span><span id="homeSignedAs"></span></span>
               <button type="button" class="link-btn" id="homeAccount" data-i18n="account"></button>
+              <button type="button" class="purse" id="homePurse"></button>
             </div>
 
             <div class="field" id="nameField">
@@ -174,6 +206,7 @@
             <button type="submit" class="btn" id="liveBtn" data-i18n="live"></button>
             <button type="button" class="link-btn" id="declineBtn" data-i18n="decline" hidden></button>
             <p class="rules" id="rulesText"></p>
+            <button type="button" class="link-btn" id="howTo" data-i18n="howTo"></button>
           </form>
         </div>
       </section>
@@ -242,9 +275,9 @@
         </div>
 
         <div class="powers" role="group" data-i18n-aria="powers">
-          <button type="button" class="power" data-power="half"><strong>50:50</strong><span data-i18n="powerHalf"></span></button>
-          <button type="button" class="power" data-power="time"><strong>+5 s</strong><span data-i18n="powerTime"></span></button>
-          <button type="button" class="power" data-power="chance"><strong data-i18n="powerChanceTitle"></strong><span data-i18n="powerChance"></span></button>
+          <button type="button" class="power" data-power="half"><strong>50:50</strong><span data-i18n="powerHalf"></span><span class="stock" hidden></span></button>
+          <button type="button" class="power" data-power="time"><strong>+5 s</strong><span data-i18n="powerTime"></span><span class="stock" hidden></span></button>
+          <button type="button" class="power" data-power="chance"><strong data-i18n="powerChanceTitle"></strong><span data-i18n="powerChance"></span><span class="stock" hidden></span></button>
         </div>
 
         <div class="options" id="options"></div>
@@ -284,6 +317,7 @@
           </dl>
         </div>
 
+        <p class="earned" id="earned" hidden></p>
         <div class="save-box">
           <p id="saveText"></p>
           <div id="saveSignIn"><button type="button" class="btn-google"><svg aria-hidden="true"><use href="#icon-google"/></svg><span data-i18n="google"></span></button></div>
@@ -305,6 +339,7 @@
             <button type="button" class="btn btn-small" id="againBtn" data-i18n="again"></button>
             <button type="button" class="btn btn-small" id="homeBtn" data-i18n="home"></button>
           </div>
+          <button type="button" class="btn btn-small" id="resultShop" data-i18n="goShop"></button>
         </div>
       </section>
 
@@ -355,6 +390,22 @@
 
         <button type="button" class="btn" id="rankHome" data-i18n="home"></button>
       </section>
+
+      <!-- ============ TIENDA ============ -->
+      <section class="screen shop" id="screen-shop" hidden>
+        <h2 class="duel-title" id="shopTitle" tabindex="-1" data-i18n="shopTitle"></h2>
+        <div class="purse" id="shopPurse"></div>
+        <p class="shop-note" id="shopNote"></p>
+        <div class="save-box" id="shopGuest" hidden>
+          <p data-i18n="shopInvite"></p>
+          <button type="button" class="btn-google"><svg aria-hidden="true"><use href="#icon-google"/></svg><span data-i18n="google"></span></button>
+        </div>
+        <p class="board-message" id="shopMessage" role="status"></p>
+        <button type="button" class="btn btn-small" id="shopRetry" data-i18n="retry" hidden></button>
+        <div id="shopList"></div>
+        <p class="shop-note" id="shopSoon" data-i18n="diamondsSoon"></p>
+        <button type="button" class="btn" id="shopHome" data-i18n="home"></button>
+      </section>
     </main>
 
     <aside class="ad ad-bottom" data-i18n-aria="ad">
@@ -365,6 +416,21 @@
     </aside>
     <footer><a href="privacidad.html" data-i18n="privacy"></a></footer>
   </div>
+
+  <!-- Introducción: animación breve y, la primera vez, cómo se juega -->
+  <dialog class="intro" id="intro" aria-labelledby="introTitle">
+    <button type="button" class="intro-skip" id="introSkip" data-i18n="introSkip"></button>
+    <div class="intro-scroll">
+      <div class="parchment intro-page">
+        <h2 class="rank" id="introTitle" tabindex="-1"></h2>
+        <div class="intro-art" id="introArt" aria-hidden="true"></div>
+        <p id="introText"></p>
+      </div>
+      <button type="button" class="intro-seal" id="introSeal"><svg viewBox="0 0 60 60" aria-hidden="true"><path d="M17 12h26M17 48h26M20 12c0 12 20 24 20 36M40 12c0 12-20 24-20 36"/></svg></button>
+    </div>
+    <ol class="pips" id="introPips" aria-hidden="true"></ol>
+    <button type="button" class="btn btn-primary" id="introNext"></button>
+  </dialog>
 
   <div class="toast" id="toast" role="status"></div>
 

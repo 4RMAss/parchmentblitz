@@ -86,6 +86,50 @@ create unique index if not exists rooms_host_key  on private.rooms (host);
 create unique index if not exists rooms_guest_key on private.rooms (guest);
 alter table private.games add column if not exists in_room boolean not null default false;
 
+-- Tienda: lo que se vende y lo que tiene cada jugador
+create table if not exists private.items (
+  id        text primary key,
+  kind      text not null check (kind in ('power', 'title', 'frame')),
+  coins     integer check (coins > 0),    -- null: no se vende por monedas
+  diamonds  integer check (diamonds > 0),
+  n_half    integer not null default 0,   -- comodines que entrega
+  n_time    integer not null default 0,
+  n_chance  integer not null default 0,
+  sort      integer not null
+);
+insert into private.items (id, kind, coins, diamonds, n_half, n_time, n_chance, sort) values
+  ('time',          'power', 60,   3,    0, 1, 0, 1),
+  ('half',          'power', 80,   4,    1, 0, 0, 2),
+  ('chance',        'power', 100,  5,    0, 0, 1, 3),
+  ('pack',          'power', null, 50,   5, 5, 5, 4),
+  ('title_scribe',  'title', 500,  25,   0, 0, 0, 10),
+  ('title_keeper',  'title', 500,  25,   0, 0, 0, 11),
+  ('title_sage',    'title', 500,  25,   0, 0, 0, 12),
+  ('title_blitz',   'title', 500,  25,   0, 0, 0, 13),
+  ('frame_bronze',  'frame', null, 50,   0, 0, 0, 20),
+  ('frame_emerald', 'frame', null, 80,   0, 0, 0, 21),
+  ('frame_gold',    'frame', null, 120,  0, 0, 0, 22),
+  ('frame_fire',    'frame', null, 150,  0, 0, 0, 23)
+on conflict (id) do update set kind = excluded.kind, coins = excluded.coins, diamonds = excluded.diamonds,
+  n_half = excluded.n_half, n_time = excluded.n_time, n_chance = excluded.n_chance, sort = excluded.sort;
+
+create table if not exists private.wallets (
+  user_id   uuid primary key references auth.users (id) on delete cascade,
+  coins     integer not null default 0 check (coins >= 0),
+  diamonds  integer not null default 0 check (diamonds >= 0),
+  n_half    integer not null default 3 check (n_half >= 0),   -- regalo de bienvenida: 3 de cada
+  n_time    integer not null default 3 check (n_time >= 0),
+  n_chance  integer not null default 3 check (n_chance >= 0),
+  hits      integer not null default 0,                       -- aciertos premiados
+  streak    integer not null default 0,                       -- días seguidos entrando
+  last_day  date,
+  owned     text[] not null default '{}',
+  frame     text references private.items (id),
+  title     text references private.items (id)
+);
+
+alter table private.items     enable row level security;
+alter table private.wallets   enable row level security;
 alter table private.questions enable row level security;
 alter table private.profiles  enable row level security;
 alter table private.games     enable row level security;
@@ -106,6 +150,50 @@ create or replace function private.avatar(p_user uuid)
 returns text language sql stable set search_path = '' as $$
   select substring(raw_user_meta_data ->> 'avatar_url' from '^https://lh[0-9]+\.googleusercontent\.com/[A-Za-z0-9_=/.-]{1,250}$')
   from auth.users where id = p_user;
+$$;
+
+-- ---------- Billetera ----------
+create or replace function private.open_wallet(p_user uuid)
+returns void language sql volatile set search_path = '' as $$
+  insert into private.wallets (user_id) values (p_user) on conflict do nothing;
+$$;
+
+-- 1 moneda por acierto y 25 diamantes cada 1000. Devuelve los diamantes ganados.
+create or replace function private.reward(p_user uuid, p_hits integer)
+returns integer language plpgsql volatile set search_path = '' as $$
+declare v_hits integer; v_diamonds integer;
+begin
+  perform private.open_wallet(p_user);
+  update private.wallets set coins = coins + p_hits, hits = hits + p_hits
+  where user_id = p_user returning hits into v_hits;
+  v_diamonds := 25 * (v_hits / 1000 - (v_hits - p_hits) / 1000);
+  if v_diamonds > 0 then
+    update private.wallets set diamonds = diamonds + v_diamonds where user_id = p_user;
+  end if;
+  return v_diamonds;
+end $$;
+
+-- Gasta comodines; error si no tiene suficientes
+create or replace function private.spend_powers(p_user uuid, p_half integer, p_time integer, p_chance integer)
+returns void language plpgsql volatile set search_path = '' as $$
+begin
+  perform private.open_wallet(p_user);
+  update private.wallets set n_half = n_half - p_half, n_time = n_time - p_time, n_chance = n_chance - p_chance
+  where user_id = p_user and n_half >= p_half and n_time >= p_time and n_chance >= p_chance;
+  if not found then raise exception 'no_powerups'; end if;
+end $$;
+
+create or replace function private.wallet_json(p_user uuid)
+returns jsonb language sql stable set search_path = '' as $$
+  select jsonb_build_object('coins', coins, 'diamonds', diamonds,
+    'powers', jsonb_build_object('half', n_half, 'time', n_time, 'chance', n_chance),
+    'to_diamonds', 1000 - hits % 1000, 'streak', streak, 'owned', to_jsonb(owned), 'frame', frame, 'title', title)
+  from private.wallets where user_id = p_user;
+$$;
+
+create or replace function private.frame(p_user uuid)
+returns text language sql stable set search_path = '' as $$
+  select frame from private.wallets where user_id = p_user;
 $$;
 
 -- Crea una partida vacía tras comprobar la categoría y los límites contra abuso
@@ -195,6 +283,7 @@ begin
   return jsonb_build_object('id', v_game.id, 'ranked', v_game.ranked, 'saved', v_game.user_id is not null,
     'rival_score', v_rival.score,
     'rival_name', (select nickname from private.profiles where user_id = v_rival.user_id and not hidden),
+    'rival_frame', (select private.frame(user_id) from private.profiles where user_id = v_rival.user_id and not hidden),
     'rival_avatar', (select private.avatar(user_id) from private.profiles where user_id = v_rival.user_id and not hidden));
 end $$;
 
@@ -219,7 +308,8 @@ end $$;
 --   half:   tacha dos respuestas incorrectas
 --   time:   5 segundos más
 --   chance: si falla, puede elegir otra opción por la mitad de los puntos
--- Al usar uno, el reloj se congela 3 segundos. half y chance no se pueden
+-- Con cuenta se gastan los del inventario; los invitados tienen uno de cada
+-- por partida. Al usar uno, el reloj se congela 3 segundos. half y chance no se pueden
 -- juntar en la misma pregunta, porque asegurarían el acierto.
 create or replace function private.limit_ms(p_round private.rounds)
 returns integer language sql immutable set search_path = '' as $$
@@ -251,6 +341,11 @@ begin
              and case p_kind when 'half' then removed is not null when 'time' then extra_time else second_chance end) then
     raise exception 'powerup_used';
   end if;
+  -- Repetir la llamada (reintento de red) no gasta otro
+  if v_game.user_id is not null and not (case p_kind when 'half' then v_round.removed is not null
+       when 'time' then v_round.extra_time else v_round.second_chance end) then
+    perform private.spend_powers(v_game.user_id, (p_kind = 'half')::int, (p_kind = 'time')::int, (p_kind = 'chance')::int);
+  end if;
 
   update private.rounds set
     extra_time = extra_time or p_kind = 'time',
@@ -273,6 +368,8 @@ declare
   v_correct integer;
   v_elapsed numeric;
   v_limit   integer;
+  v_coins    integer := 0;
+  v_diamonds integer := 0;
 begin
   select * into v_round from private.rounds where game_id = p_game and n = p_n;
   if not found or v_round.served_at is null then raise exception 'not_served'; end if;
@@ -309,21 +406,107 @@ begin
         finished_at = case when exists (select 1 from private.rounds where game_id = p_game and answered_at is null)
                       then null else clock_timestamp() end
     where id = p_game returning * into v_game;
+
+    -- Solo premian las partidas normales con cuenta: en los duelos ya se
+    -- conocen las preguntas o se podría jugar contra uno mismo
+    if v_round.points > 0 and v_game.ranked and v_game.user_id is not null then
+      v_coins := 1;
+      v_diamonds := private.reward(v_game.user_id, 1);
+    end if;
   end if;
 
   return jsonb_build_object('correct', v_correct, 'points', v_round.points, 'timed_out', v_round.timed_out,
-    'second', v_round.first_choice is not null,
+    'second', v_round.first_choice is not null, 'coins', v_coins, 'diamonds', v_diamonds,
     'score', v_game.score, 'share_code', case when v_game.finished_at is not null then v_game.share_code end);
 end $$;
 
 -- ---------- Guardar una partida jugada como invitado ----------
+-- Los comodines usados se descuentan de la cuenta. Así, jugar como invitado
+-- no sirve para subir al ranking con comodines gratis sin límite.
 create or replace function public.claim_game(p_game uuid)
 returns boolean language plpgsql volatile security definer set search_path = '' as $$
+declare v_used record;
 begin
   if auth.uid() is null then raise exception 'not_signed_in'; end if;
   update private.games set user_id = auth.uid()
   where id = p_game and user_id is null and ranked and finished_at > now() - interval '1 day';
-  return found;
+  if not found then return false; end if;
+  select count(removed)::int as half, count(*) filter (where extra_time)::int as extra,
+         count(*) filter (where second_chance)::int as chance, count(*) filter (where points > 0)::int as hits
+  into v_used from private.rounds where game_id = p_game;
+  perform private.spend_powers(auth.uid(), v_used.half, v_used.extra, v_used.chance);
+  perform private.reward(auth.uid(), v_used.hits);
+  return true;
+end $$;
+
+-- ---------- Tienda ----------
+-- Artículos y, con cuenta, la billetera. También cuenta los días seguidos:
+-- cada 7 se regala un comodín al azar. Los días cambian a las 00:00 UTC.
+create or replace function public.get_shop()
+returns jsonb language plpgsql volatile security definer set search_path = '' as $$
+declare
+  v_uid   uuid := auth.uid();
+  v_today date := (now() at time zone 'utc')::date;
+  v_streak integer;
+  v_gift  text;
+begin
+  if v_uid is not null then
+    perform private.open_wallet(v_uid);
+    update private.wallets set streak = case when last_day = v_today - 1 then streak + 1 else 1 end, last_day = v_today
+    where user_id = v_uid and last_day is distinct from v_today returning streak into v_streak;
+    if found and v_streak % 7 = 0 then
+      v_gift := (array['half', 'time', 'chance'])[1 + floor(random() * 3)::int];
+      update private.wallets set n_half = n_half + (v_gift = 'half')::int, n_time = n_time + (v_gift = 'time')::int,
+        n_chance = n_chance + (v_gift = 'chance')::int where user_id = v_uid;
+    end if;
+  end if;
+  return jsonb_build_object(
+    'items', (select jsonb_agg(jsonb_build_object('id', id, 'kind', kind, 'coins', coins, 'diamonds', diamonds) order by sort) from private.items),
+    'wallet', private.wallet_json(v_uid), 'gift', v_gift);
+end $$;
+
+create or replace function public.buy_item(p_item text, p_currency text)
+returns jsonb language plpgsql volatile security definer set search_path = '' as $$
+declare
+  v_uid  uuid := auth.uid();
+  v_item private.items;
+  v_price integer;
+begin
+  if v_uid is null then raise exception 'not_signed_in'; end if;
+  select * into v_item from private.items where id = p_item;
+  v_price := case p_currency when 'coins' then v_item.coins when 'diamonds' then v_item.diamonds end;
+  if v_price is null then raise exception 'not_for_sale'; end if;
+  perform private.open_wallet(v_uid);
+  if exists (select 1 from private.wallets where user_id = v_uid and p_item = any (owned)) then
+    raise exception 'already_owned';
+  end if;
+
+  update private.wallets set
+    coins = coins - case when p_currency = 'coins' then v_price else 0 end,
+    diamonds = diamonds - case when p_currency = 'diamonds' then v_price else 0 end,
+    n_half = n_half + v_item.n_half, n_time = n_time + v_item.n_time, n_chance = n_chance + v_item.n_chance,
+    owned = case when v_item.kind = 'power' then owned else owned || p_item end,
+    title = case when v_item.kind = 'title' then p_item else title end,
+    frame = case when v_item.kind = 'frame' then p_item else frame end
+  where user_id = v_uid and not (p_item = any (owned))
+    and case when p_currency = 'coins' then coins else diamonds end >= v_price;
+  if not found then raise exception 'not_enough'; end if;
+  return private.wallet_json(v_uid);
+end $$;
+
+-- Pone (o quita, si ya estaba puesto) un título o un marco comprado
+create or replace function public.equip_item(p_item text)
+returns jsonb language plpgsql volatile security definer set search_path = '' as $$
+declare v_kind text;
+begin
+  if auth.uid() is null then raise exception 'not_signed_in'; end if;
+  select kind into v_kind from private.items where id = p_item;
+  update private.wallets set
+    title = case when v_kind = 'title' then nullif(p_item, title) else title end,
+    frame = case when v_kind = 'frame' then nullif(p_item, frame) else frame end
+  where user_id = auth.uid() and p_item = any (owned);
+  if not found then raise exception 'not_owned'; end if;
+  return private.wallet_json(auth.uid());
 end $$;
 
 -- ---------- Duelo en vivo ----------
@@ -472,7 +655,7 @@ begin
     'question', case when v_phase in ('question', 'reveal') then private.question_json(v_mine) end,
     'me', jsonb_build_object(
       'name', case when v_is_host then v_room.host_name else v_room.guest_name end,
-      'avatar', private.avatar(v_me.user_id),
+      'avatar', private.avatar(v_me.user_id), 'frame', private.frame(v_me.user_id),
       'score', v_me.score, 'hits', private.hits(p_game),
       'answered', v_mine.answered_at is not null, 'choice', v_mine.choice, 'points', v_mine.points,
       'timed_out', v_mine.timed_out, 'removed', v_mine.removed, 'extra_time', v_mine.extra_time,
@@ -485,7 +668,7 @@ begin
       'rematch', case when v_is_host then v_room.host_rematch else v_room.guest_rematch end),
     'rival', case when v_rival.id is not null then jsonb_build_object(
       'name', case when v_is_host then v_room.guest_name else v_room.host_name end,
-      'avatar', private.avatar(v_rival.user_id),
+      'avatar', private.avatar(v_rival.user_id), 'frame', private.frame(v_rival.user_id),
       'online', v_seen > v_now - interval '8 seconds',
       'score', v_rival.score, 'hits', private.hits(v_rival.id),
       'answered', v_other.answered_at is not null, 'points', v_other.points,
@@ -595,12 +778,15 @@ returns jsonb language sql stable security definer set search_path = '' as $$
            row_number() over (order by sum(b.score) desc, max(b.finished_at)) as pos
     from best b join private.profiles p on p.user_id = b.user_id and not p.hidden
     group by b.user_id, p.nickname
+  ), shown as (
+    select b.pos, b.user_id = auth.uid() as mine, jsonb_build_object('pos', b.pos, 'nickname', b.nickname, 'score', b.score,
+             'avatar', private.avatar(b.user_id), 'frame', w.frame, 'title', w.title, 'me', coalesce(b.user_id = auth.uid(), false)) as entry
+    from board b left join private.wallets w on w.user_id = b.user_id
+    where b.pos <= 50 or b.user_id = auth.uid()
   )
   select jsonb_build_object(
-    'top', coalesce((select jsonb_agg(jsonb_build_object('pos', pos, 'nickname', nickname, 'score', score, 'avatar', private.avatar(user_id),
-              'me', coalesce(user_id = auth.uid(), false)) order by pos) from board where pos <= 50), '[]'::jsonb),
-    'me', (select jsonb_build_object('pos', pos, 'nickname', nickname, 'score', score, 'avatar', private.avatar(user_id), 'me', true)
-           from board where user_id = auth.uid()));
+    'top', coalesce((select jsonb_agg(entry order by pos) from shown where pos <= 50), '[]'::jsonb),
+    'me', (select entry from shown where mine));
 $$;
 
 -- ---------- Permisos: solo lo imprescindible ----------
@@ -609,12 +795,14 @@ revoke all on function public.start_game(text, text), public.next_question(uuid)
   public.answer_question(uuid, integer, integer, integer), public.use_powerup(uuid, integer, text),
   public.claim_game(uuid), public.create_room(text, text), public.room_info(text), public.join_room(text, text),
   public.room_state(uuid), public.room_rematch(uuid), public.leave_room(uuid), public.get_profile(),
-  public.set_nickname(text), public.delete_account(), public.leaderboard(text, boolean)
+  public.set_nickname(text), public.delete_account(), public.leaderboard(text, boolean),
+  public.get_shop(), public.buy_item(text, text), public.equip_item(text)
   from public, anon, authenticated;
 grant execute on function public.start_game(text, text), public.next_question(uuid),
   public.answer_question(uuid, integer, integer, integer), public.use_powerup(uuid, integer, text),
   public.create_room(text, text), public.room_info(text), public.join_room(text, text),
   public.room_state(uuid), public.room_rematch(uuid), public.leave_room(uuid),
-  public.leaderboard(text, boolean) to anon, authenticated;
+  public.leaderboard(text, boolean), public.get_shop() to anon, authenticated;
 grant execute on function public.claim_game(uuid), public.get_profile(),
-  public.set_nickname(text), public.delete_account() to authenticated;
+  public.set_nickname(text), public.delete_account(),
+  public.buy_item(text, text), public.equip_item(text) to authenticated;

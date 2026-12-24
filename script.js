@@ -45,7 +45,7 @@ const TEXT = {
     signedIn: 'Sesión iniciada',
     rulesChallenge: 'Este duelo no es en vivo: {name} ya jugó. Tú respondes las mismas 7 preguntas e intentas superar su puntaje.',
     shareHelp: 'Tu rival juega cuando abra el enlace, con las mismas 7 preguntas.',
-    rules: '7 preguntas, 10 segundos cada una. Cuanto antes aciertes, más puntos ganas. Tienes 3 comodines por partida.',
+    rules: '7 preguntas, 10 segundos cada una. Cuanto antes aciertes, más puntos ganas. Puedes usar cada comodín una vez por partida.',
     challengeTitle: 'Te llaman a duelo',
     challenge: '¡{name} te desafía a superar sus {score} puntos en {category}!',
     muteOn: 'Silenciar sonido',
@@ -72,6 +72,55 @@ const TEXT = {
     loseDetail: 'Te faltaron {diff} puntos para igualar a {rival}.',
     tieDetail: 'Ninguno cede. Habrá que batirse de nuevo.',
     ranking: 'Ranking',
+    shop: 'Tienda',
+    goShop: 'Ir a la tienda',
+    shopTitle: 'Tienda del reino',
+    shopInvite: 'Entra con tu cuenta para ganar monedas, comprar y guardar tus comodines. Recibirás 3 de cada tipo de regalo.',
+    shopError: 'No se pudo cargar la tienda.',
+    shopHelp: 'Ganas 1 moneda por cada acierto en partidas normales. Te faltan {n} aciertos para conseguir 25 diamantes.',
+    diamondsSoon: 'Próximamente podrás comprar diamantes.',
+    coins: '{n} monedas',
+    coin: '1 moneda',
+    diamonds: '{n} diamantes',
+    kinds: { power: 'Comodines', title: 'Títulos', frame: 'Marcos para tu foto' },
+    kindHelp: { power: 'Puedes usar uno de cada tipo por partida.', title: 'Se ven junto a tu nombre en el ranking.', frame: 'Se ven en el ranking y en los duelos.' },
+    items: {
+      time: ['+5 segundos', 'Más tiempo para responder'],
+      half: ['50:50', 'Quita dos respuestas incorrectas'],
+      chance: ['Doble oportunidad', 'Si fallas, eliges otra vez'],
+      pack: ['Cofre de comodines', '5 de cada tipo'],
+      title_scribe: ['Escriba Real'],
+      title_keeper: ['Guardián del Reloj'],
+      title_sage: ['Sabio del Reino'],
+      title_blitz: ['Rayo del Pergamino'],
+      frame_bronze: ['Marco de bronce'],
+      frame_emerald: ['Marco de esmeralda'],
+      frame_gold: ['Marco de oro'],
+      frame_fire: ['Marco de fuego']
+    },
+    have: 'Tienes {n}',
+    equip: 'Usar',
+    unequip: 'Quitar',
+    buyConfirm: '¿Comprar «{item}» por {price}?',
+    bought: 'Compra realizada',
+    not_enough: 'No te alcanza todavía. ¡Sigue jugando!',
+    buyError: 'No se pudo completar. Revisa tu saldo antes de volver a intentarlo.',
+    no_powerups: 'Ya no te quedan comodines de este tipo.',
+    claimNoPowers: 'No se pudo guardar el puntaje: usaste comodines que tu cuenta ya no tiene.',
+    gift: '¡7 días seguidos! Regalo: {item}',
+    earned: 'Ganaste {coins}',
+    earnedBoth: 'Ganaste {coins} y {diamonds}',
+    stock: '×{n}',
+    howTo: 'Cómo se juega',
+    introSkip: 'Saltar',
+    introNext: 'Siguiente',
+    introStart: 'A jugar',
+    introOpen: 'Romper el sello',
+    intro: [
+      ['Vence al reloj', 'Responde 7 preguntas con 10 segundos para cada una. Cuanto más rápido aciertes, más puntos ganas.'],
+      ['Usa tus comodines', '50:50, +5 segundos y Doble oportunidad. Al usar uno, el reloj se congela 3 segundos.'],
+      ['Reta y conquista', 'Juega en vivo con un amigo, sube en el ranking y gana monedas para la tienda.']
+    ],
     preparing: 'Preparando el duelo…',
     checking: 'Comprobando…',
     connectionLost: 'Se perdió la conexión y la partida no se pudo terminar.',
@@ -183,7 +232,7 @@ const TEXT = {
     signedIn: 'Signed in',
     rulesChallenge: 'This duel is not live: {name} has already played. You answer the same 7 questions and try to beat their score.',
     shareHelp: 'Your rival plays when they open the link, with the same 7 questions.',
-    rules: '7 questions, 10 seconds each. The sooner you get it right, the more you score. You have 3 power-ups per game.',
+    rules: '7 questions, 10 seconds each. The sooner you get it right, the more you score. You can use each power-up once per game.',
     challengeTitle: 'You have been challenged',
     challenge: '{name} challenges you to beat their {score} points in {category}!',
     muteOn: 'Mute sound',
@@ -210,6 +259,55 @@ const TEXT = {
     loseDetail: 'You were {diff} points short of matching {rival}.',
     tieDetail: 'Neither yields. A rematch is in order.',
     ranking: 'Ranking',
+    shop: 'Shop',
+    goShop: 'Go to the shop',
+    shopTitle: 'Kingdom shop',
+    shopInvite: 'Sign in to earn coins, buy items and keep your power-ups. You will get 3 of each as a gift.',
+    shopError: 'Could not load the shop.',
+    shopHelp: 'You earn 1 coin per correct answer in normal games. {n} more correct answers until you get 25 diamonds.',
+    diamondsSoon: 'Buying diamonds is coming soon.',
+    coins: '{n} coins',
+    coin: '1 coin',
+    diamonds: '{n} diamonds',
+    kinds: { power: 'Power-ups', title: 'Titles', frame: 'Frames for your photo' },
+    kindHelp: { power: 'You can use one of each per game.', title: 'Shown next to your name in the ranking.', frame: 'Shown in the ranking and in duels.' },
+    items: {
+      time: ['+5 seconds', 'More time to answer'],
+      half: ['50:50', 'Removes two wrong answers'],
+      chance: ['Double Chance', 'If you miss, choose again'],
+      pack: ['Power-up chest', '5 of each'],
+      title_scribe: ['Royal Scribe'],
+      title_keeper: ['Keeper of the Clock'],
+      title_sage: ['Sage of the Realm'],
+      title_blitz: ['Parchment Lightning'],
+      frame_bronze: ['Bronze frame'],
+      frame_emerald: ['Emerald frame'],
+      frame_gold: ['Gold frame'],
+      frame_fire: ['Fire frame']
+    },
+    have: 'You have {n}',
+    equip: 'Use',
+    unequip: 'Remove',
+    buyConfirm: 'Buy “{item}” for {price}?',
+    bought: 'Purchase complete',
+    not_enough: 'Not enough yet. Keep playing!',
+    buyError: 'Could not complete it. Check your balance before trying again.',
+    no_powerups: 'You have none of these power-ups left.',
+    claimNoPowers: 'The score could not be saved: you used power-ups your account no longer has.',
+    gift: '7 days in a row! Gift: {item}',
+    earned: 'You earned {coins}',
+    earnedBoth: 'You earned {coins} and {diamonds}',
+    stock: '×{n}',
+    howTo: 'How to play',
+    introSkip: 'Skip',
+    introNext: 'Next',
+    introStart: 'Play',
+    introOpen: 'Break the seal',
+    intro: [
+      ['Beat the clock', 'Answer 7 questions with 10 seconds for each. The faster you get them right, the more points you earn.'],
+      ['Use your power-ups', '50:50, +5 seconds and Double Chance. Using one freezes the clock for 3 seconds.'],
+      ['Challenge and conquer', 'Play live with a friend, climb the ranking and earn coins for the shop.']
+    ],
     preparing: 'Preparing the duel…',
     checking: 'Checking…',
     connectionLost: 'The connection was lost and the game could not be finished.',
@@ -356,7 +454,10 @@ const state = {
   copyFallback: false,
   board: { status: 'loading', data: null, weekly: true, category: 'all' },
   editingNick: false,
-  nickError: ''        // clave de TEXT
+  nickError: '',       // clave de TEXT
+  earned: null,        // { coins, diamonds } ganados en la partida
+  shop: 'idle',        // idle | loading | error
+  buying: false
 };
 
 /* ---------- 6. Sonido (Web Audio API) ---------- */
@@ -467,8 +568,9 @@ function render() {
   $('langGroup').setAttribute('aria-label', t('language'));
   renderSound();
 
-  for (const name of ['home', 'lobby', 'game', 'results', 'ranking']) $('screen-' + name).hidden = state.screen !== name;
-  ({ home: renderHome, lobby: renderLobby, game: renderGame, results: renderResults, ranking: renderRanking })[state.screen]();
+  for (const name of ['home', 'lobby', 'game', 'results', 'ranking', 'shop']) $('screen-' + name).hidden = state.screen !== name;
+  ({ home: renderHome, lobby: renderLobby, game: renderGame, results: renderResults, ranking: renderRanking, shop: renderShop })[state.screen]();
+  if ($('intro').open) renderIntro();
 }
 
 function renderSound() {
@@ -479,7 +581,8 @@ function renderSound() {
 }
 
 /** Foto del jugador; sin foto (invitados) o si no carga, la inicial de su nombre. */
-function setAvatar(el, name, url) {
+function setAvatar(el, name, url, frame) {
+  el.dataset.frame = frame || '';
   const key = name + ' ' + (url || '');
   if (el.dataset.key === key) return el; // evita parpadeos al repintar
   el.dataset.key = key;
@@ -494,6 +597,42 @@ function setAvatar(el, name, url) {
   return el;
 }
 
+const myFrame = () => (online.wallet ? online.wallet.frame : null);
+
+function symbol(id) {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('class', 'money');
+  svg.setAttribute('aria-hidden', 'true');
+  const use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
+  use.setAttribute('href', '#icon-' + id);
+  svg.append(use);
+  return svg;
+}
+
+function moneyText(currency, n) {
+  return t(currency === 'coins' && n === 1 ? 'coin' : currency, { n });
+}
+
+/** Cantidad con el icono de su moneda; el lector de pantalla oye "60 monedas". */
+function money(currency, n) {
+  const el = document.createElement('span');
+  el.className = 'price';
+  const text = document.createElement('span');
+  text.textContent = n;
+  text.setAttribute('aria-hidden', 'true');
+  const label = document.createElement('span');
+  label.className = 'sr-only';
+  label.textContent = moneyText(currency, n);
+  el.append(symbol(currency === 'coins' ? 'coin' : 'diamond'), text, label);
+  return el;
+}
+
+function renderPurse(el) {
+  const { wallet } = online;
+  el.hidden = !wallet;
+  if (wallet) el.replaceChildren(money('coins', wallet.coins), money('diamonds', wallet.diamonds));
+}
+
 function renderHome() {
   const { challenge, invite } = state;
   const ready = online.status === 'ready';
@@ -504,7 +643,8 @@ function renderHome() {
   $('homeRetry').hidden = online.status !== 'failed';
   $('homeSignIn').hidden = !ready || !guest;
   $('homeUser').hidden = !ready || !online.nickname;
-  setAvatar($('homeAvatar'), online.nickname || '', online.avatar);
+  setAvatar($('homeAvatar'), online.nickname || '', online.avatar, myFrame());
+  renderPurse($('homePurse'));
   $('homeSignedAs').textContent = online.nickname ? t('playAs', { name: online.nickname }) : '';
   $('nameField').hidden = !ready || Boolean(online.nickname);
   $('nameLabel').textContent = t(guest ? 'nameLabel' : 'nickLabel');
@@ -531,8 +671,8 @@ function renderLobby() {
   const counting = phase === 'countdown';
   $('lobbyCat').textContent = categoryName(category);
   $('lobbyMyName').textContent = me.name;
-  setAvatar($('lobbyMyAvatar'), me.name, me.avatar);
-  setAvatar($('lobbyRivalAvatar'), rival ? rival.name : '?', rival && rival.avatar);
+  setAvatar($('lobbyMyAvatar'), me.name, me.avatar, me.frame);
+  setAvatar($('lobbyRivalAvatar'), rival ? rival.name : '?', rival && rival.avatar, rival && rival.frame);
   $('lobbyRivalName').textContent = rival ? rival.name : t('emptySeat');
   $('lobbyRivalState').textContent = rival ? t(rival.online ? 'inRoom' : 'notInRoom') : '…';
   $('lobbyMe').classList.add('winner');
@@ -568,7 +708,7 @@ function renderRival() {
   const answered = rival.hits.length > state.current;
   const hit = rival.hits[state.current];
   $('rivalName').textContent = rival.name;
-  setAvatar($('rivalAvatar'), rival.name, rival.avatar);
+  setAvatar($('rivalAvatar'), rival.name, rival.avatar, rival.frame);
   $('rivalScore').textContent = rival.score;
   $('rivalState').textContent = t(answered ? (hit ? 'rivalHit' : 'rivalMiss') : rival.online ? 'thinking' : 'rivalGone');
   $('rivalState').className = 'rival-state' + (answered ? (hit ? ' good' : ' bad') : '');
@@ -596,6 +736,9 @@ function renderGame() {
     const active = Boolean({ half: round.removed, time: round.extraTime, chance: round.secondChance }[kind]);
     button.classList.toggle('is-on', active);
     button.setAttribute('aria-disabled', String(!canUsePower(kind)));
+    const stock = button.querySelector('.stock');
+    stock.hidden = !online.wallet;
+    stock.textContent = online.wallet ? t('stock', { n: online.wallet.powers[kind] }) : '';
   });
 
   const room = state.room;
@@ -646,6 +789,13 @@ function renderResults() {
   $('linkField').hidden = !state.copyFallback;
 
   const { live: isLive, ranked, saved } = state.game;
+  const { earned } = state;
+  $('earned').hidden = !earned || !earned.coins;
+  if (earned && earned.coins) {
+    const vars = { coins: moneyText('coins', earned.coins), diamonds: moneyText('diamonds', earned.diamonds) };
+    $('earned').textContent = t(earned.diamonds ? 'earnedBoth' : 'earned', vars);
+    $('earned').prepend(symbol('coin'));
+  }
   $('saveText').textContent = t(isLive ? 'saveLive' : !ranked ? 'saveFriendly' : saved ? 'saveDone' : 'saveInvite');
   $('saveSignIn').hidden = !ranked || saved;
   $('saveRanking').hidden = isLive || (ranked && !saved);
@@ -661,8 +811,8 @@ function renderResults() {
   $('duelTitle').textContent = diff === 0 ? t('tie') : t('win', { name: diff > 0 ? state.name : rival.name });
   $('duelDetail').textContent = t(diff === 0 ? 'tieDetail' : diff > 0 ? 'winDetail' : 'loseDetail', { rival: rival.name, diff: Math.abs(diff) });
   $('duelMyName').textContent = state.name;
-  setAvatar($('duelMyAvatar'), state.name, online.avatar);
-  setAvatar($('duelRivalAvatar'), rival.name, rival.avatar);
+  setAvatar($('duelMyAvatar'), state.name, online.avatar, myFrame());
+  setAvatar($('duelRivalAvatar'), rival.name, rival.avatar, rival.frame);
   $('duelMyScore').textContent = state.score;
   $('duelRivalName').textContent = rival.name;
   $('duelRivalScore').textContent = rival.score;
@@ -705,7 +855,12 @@ function renderRanking() {
     const avatar = document.createElement('span');
     avatar.className = 'avatar';
     avatar.setAttribute('aria-hidden', 'true');
-    item.children[0].after(setAvatar(avatar, row.nickname, row.avatar));
+    item.children[0].after(setAvatar(avatar, row.nickname, row.avatar, row.frame));
+    if (row.title && TEXT[state.lang].items[row.title]) {
+      const title = document.createElement('small');
+      title.textContent = TEXT[state.lang].items[row.title][0];
+      item.querySelector('.nick').append(title);
+    }
     return item;
   }));
 
@@ -725,6 +880,83 @@ function renderRanking() {
   $('nickInput').placeholder = t('nickPlaceholder');
   $('nickError').textContent = state.nickError ? t(state.nickError) : '';
   $('nickInput').setAttribute('aria-invalid', String(Boolean(state.nickError)));
+}
+
+function renderShop() {
+  const { wallet, items, user } = online;
+  const loading = state.shop === 'loading' || online.status === 'loading';
+  const failed = !loading && !items.length;
+  renderPurse($('shopPurse'));
+  $('shopNote').textContent = wallet ? t('shopHelp', { n: wallet.to_diamonds }) : '';
+  $('shopGuest').hidden = Boolean(user) || online.status !== 'ready';
+  $('shopMessage').textContent = items.length ? '' : t(loading ? 'connecting' : 'shopError');
+  $('shopRetry').hidden = !failed;
+  $('shopSoon').hidden = !items.length;
+
+  $('shopList').replaceChildren(...['power', 'title', 'frame'].filter(() => items.length).map((kind) => {
+    const section = document.createElement('section');
+    section.className = 'parchment shop-group';
+    const heading = document.createElement('h3');
+    heading.textContent = TEXT[state.lang].kinds[kind];
+    const help = document.createElement('p');
+    help.textContent = TEXT[state.lang].kindHelp[kind];
+    const list = document.createElement('ul');
+    list.append(...items.filter((item) => item.kind === kind).map(shopItem));
+    section.append(heading, help, list);
+    return section;
+  }));
+}
+
+function shopItem(item) {
+  const { wallet } = online;
+  const [name, detail] = TEXT[state.lang].items[item.id] || [item.id];
+  const row = document.createElement('li');
+  if (item.kind === 'frame') { // vista previa con la foto del jugador
+    const avatar = document.createElement('span');
+    avatar.className = 'avatar';
+    avatar.setAttribute('aria-hidden', 'true');
+    row.append(setAvatar(avatar, online.nickname || 'P', online.avatar, item.id));
+  }
+  const info = document.createElement('div');
+  info.className = 'shop-info';
+  const title = document.createElement('strong');
+  title.textContent = name;
+  info.append(title);
+  const stock = wallet && item.id in wallet.powers ? t('have', { n: wallet.powers[item.id] }) : '';
+  if (detail || stock) {
+    const small = document.createElement('small');
+    small.textContent = [detail, stock].filter(Boolean).join(' · ');
+    info.append(small);
+  }
+
+  const actions = document.createElement('div');
+  actions.className = 'shop-actions';
+  const button = (content, label, action, enough = true) => {
+    const el = document.createElement('button');
+    el.type = 'button';
+    el.className = 'buy' + (enough ? '' : ' short');
+    el.setAttribute('aria-label', label);
+    el.append(content);
+    el.disabled = !wallet || state.buying;
+    el.addEventListener('click', action);
+    actions.append(el);
+  };
+  if (wallet && wallet.owned.includes(item.id)) {
+    const text = t(wallet[item.kind] === item.id ? 'unequip' : 'equip');
+    button(text, text + ': ' + name, () => shopCall('equip_item', { p_item: item.id }));
+  } else {
+    for (const currency of ['coins', 'diamonds']) {
+      if (!item[currency]) continue;
+      const price = moneyText(currency, item[currency]);
+      const enough = !wallet || wallet[currency] >= item[currency];
+      button(money(currency, item[currency]), name + ': ' + price, () => {
+        if (!enough) toast(t('not_enough'));
+        else if (window.confirm(t('buyConfirm', { item: name, price }))) shopCall('buy_item', { p_item: item.id, p_currency: currency }, 'bought');
+      }, enough);
+    }
+  }
+  row.append(info, actions);
+  return row;
 }
 
 function showScreen(name) {
@@ -824,6 +1056,7 @@ async function startDuel() {
     state.challenge.score = game.rival_score;
     if (game.rival_name) state.challenge.name = game.rival_name;
     state.challenge.avatar = game.rival_avatar;
+    state.challenge.frame = game.rival_frame;
   }
 
   state.game = { id: game.id, ranked: game.ranked, saved: game.saved, live: false, shareCode: null };
@@ -839,6 +1072,7 @@ function resetDuel() {
   state.score = 0;
   state.results = [];
   state.used = {};
+  state.earned = { coins: 0, diamonds: 0 };
   state.outcome = null;
   state.copyFallback = false;
 }
@@ -862,16 +1096,22 @@ let powerRequest = Promise.resolve();
 function canUsePower(kind) {
   const round = state.round[state.current];
   if (state.phase !== 'question' || state.used[kind]) return false;
+  if (online.wallet && !online.wallet.powers[kind]) return false;
   // Juntos en la misma pregunta asegurarían el acierto
   return !((kind === 'half' && round.secondChance) || (kind === 'chance' && (round.removed || round.halving)));
 }
 
 /** Usa un comodín en la pregunta actual. */
 function usePower(kind) {
-  if (!canUsePower(kind)) return;
+  if (!canUsePower(kind)) {
+    if (state.phase === 'question' && !state.used[kind] && online.wallet && !online.wallet.powers[kind]) toast(t('no_powerups'));
+    return;
+  }
   const round = state.round[state.current];
   const n = state.current + 1;
+  const { wallet } = online;
   state.used[kind] = true;
+  if (wallet) wallet.powers[kind]--;
   // El efecto se ve al instante; las respuestas tachadas las decide el servidor
   clock.freeze(CONFIG.FREEZE_SECONDS);
   if (kind === 'half') round.halving = true;
@@ -880,8 +1120,10 @@ function usePower(kind) {
   renderGame();
   const request = online.call('use_powerup', { p_game: state.game.id, p_n: n, p_kind: kind }, 1).then((result) => {
     if (kind === 'half') round.removed = result.removed;
-  }, () => {
+  }, (error) => {
     state.used[kind] = false;
+    if (error.message === 'no_powerups') online.loadShop().catch(() => {}); // gastado en otro dispositivo
+    else if (wallet) wallet.powers[kind]++;
     if (state.phase === 'question' && state.current + 1 === n) {
       clock.freeze(-CONFIG.FREEZE_SECONDS);
       if (kind === 'time') clock.extend(-CONFIG.EXTRA_SECONDS);
@@ -889,7 +1131,7 @@ function usePower(kind) {
     if (kind === 'half') round.halving = false;
     if (kind === 'time') round.extraTime = false;
     if (kind === 'chance') round.secondChance = false;
-    toast(t('powerError'));
+    toast(t(error.message === 'no_powerups' ? 'no_powerups' : 'powerError'));
   }).then(() => { if (state.screen === 'game') renderGame(); });
   powerRequest = Promise.all([powerRequest, request]);
 }
@@ -930,6 +1172,12 @@ async function finishQuestion(position) {
   state.game.shareCode = result.share_code;
   state.score += result.points;
   state.results.push(result.points > 0);
+  if (online.wallet && result.coins) {
+    online.wallet.coins += result.coins;
+    online.wallet.diamonds += result.diamonds;
+    state.earned.coins += result.coins;
+    state.earned.diamonds += result.diamonds;
+  }
   showOutcome(result, position);
   if (!game.live) advanceId = setTimeout(nextStep, CONFIG.FEEDBACK_MS);
 }
@@ -1263,6 +1511,39 @@ function openRanking() {
   loadBoard();
 }
 
+/* Tienda */
+async function openShop() {
+  state.shop = 'loading';
+  showScreen('shop');
+  $('shopTitle').focus({ preventScroll: true });
+  try { await online.loadShop(); } catch { /* se muestra lo último que se cargó */ }
+  state.shop = 'idle';
+  if (state.screen === 'shop') renderShop();
+  announceGift();
+}
+
+/** Compra o pone un artículo. No se reintenta sola para no comprar dos veces. */
+async function shopCall(name, args, done) {
+  if (state.buying) return;
+  state.buying = true;
+  renderShop();
+  try {
+    online.wallet = await online.call(name, args);
+    if (done) { toast(t(done)); sound.success(); }
+  } catch (error) {
+    toast(t(error.message === 'not_enough' ? 'not_enough' : 'buyError'));
+    await online.loadShop().catch(() => {}); // pudo completarse aunque fallara la respuesta
+  }
+  state.buying = false;
+  if (state.screen === 'shop') renderShop();
+}
+
+function announceGift() {
+  if (!online.gift) return;
+  toast(t('gift', { item: TEXT[state.lang].items[online.gift][0] }));
+  online.gift = null;
+}
+
 async function signIn() {
   // La página se recarga al volver de Google: se recuerda dónde estaba el jugador
   store.set('returnTo', state.screen);
@@ -1330,6 +1611,7 @@ async function connect(params) {
   if (!$('playerName').value) $('playerName').value = cleanName(store.get('name'));
   render();
   if (online.status !== 'ready') return;
+  if (!returning) announceGift();
 
   // Duelo en vivo a medias: la página se recargó o el móvil la cerró
   const roomId = store.get('room');
@@ -1351,13 +1633,73 @@ async function connect(params) {
   }
   const pending = store.get('pending');
   store.set('pending', '');
-  const saved = pending ? await online.call('claim_game', { p_game: pending }, 1).catch(() => false) : false;
+  let noPowers = false;
+  const saved = pending ? await online.call('claim_game', { p_game: pending }, 1)
+    .catch((error) => { noPowers = error.message === 'no_powerups'; return false; }) : false;
+  if (saved) online.loadShop().then(render).catch(() => {}); // monedas ganadas y comodines gastados
   if (saved || store.get('returnTo') === 'ranking') openRanking();
+  else if (store.get('returnTo') === 'shop') openShop();
   else if (!online.nickname) $('playerName').focus();
-  toast(t(!saved ? 'signedIn' : online.nickname ? 'saveDone' : 'saveNoName'));
+  toast(t(noPowers ? 'claimNoPowers' : !saved ? 'signedIn' : online.nickname ? 'saveDone' : 'saveNoName'));
 }
 
-/* ---------- 13. Eventos ---------- */
+/* ---------- 13. Introducción ----------
+   La primera vez se rompe el sello y se explican las reglas. Después, solo
+   una animación breve al abrir el juego. No aparece si se llega por un reto,
+   una invitación o al volver de Google. */
+const INTRO_ART = ['#icon-intro-clock', '#icon-intro-powers', '#icon-intro-duel'];
+const intro = { page: -1, timerId: 0 }; // -1: pergamino cerrado
+
+function renderIntro() {
+  const { page } = intro;
+  const pages = TEXT[state.lang].intro;
+  const splash = $('intro').classList.contains('splash');
+  $('intro').classList.toggle('is-open', page >= 0);
+  $('introTitle').textContent = page < 0 ? 'ParchmentBlitz' : pages[page][0];
+  $('introText').textContent = page < 0 ? '' : pages[page][1];
+  $('introArt').dataset.page = page;
+  $('introArt').innerHTML = page < 0 ? '' : `<svg><use href="${INTRO_ART[page]}"/></svg>`;
+  $('introSeal').setAttribute('aria-label', t('introOpen'));
+  $('introNext').textContent = t(page < 0 ? 'introOpen' : page < pages.length - 1 ? 'introNext' : 'introStart');
+  $('introNext').hidden = $('introPips').hidden = $('introSkip').hidden = splash;
+  $('introPips').replaceChildren(...pages.map((_, i) => {
+    const pip = document.createElement('li');
+    if (i === page) pip.className = 'now';
+    return pip;
+  }));
+}
+
+function openIntro({ splash = false, page = -1 } = {}) {
+  if (!$('intro').showModal) return; // navegadores muy antiguos
+  intro.page = page;
+  $('intro').classList.toggle('splash', splash);
+  renderIntro();
+  $('intro').showModal();
+  if (splash) intro.timerId = setTimeout(() => $('intro').close(), 1900);
+  else $('introNext').focus();
+}
+
+function introNext() {
+  if ($('intro').classList.contains('splash') || intro.page === TEXT[state.lang].intro.length - 1) {
+    $('intro').close();
+    return;
+  }
+  intro.page++;
+  renderIntro();
+  $('introTitle').focus({ preventScroll: true });
+}
+
+function startIntro(params) {
+  if (['code', 'error', 'sala', 'retador'].some((key) => params.has(key)) || store.get('room')) return;
+  if (store.get('intro') !== '1') { openIntro(); return; }
+  try { // una vez por visita, no en cada recarga
+    if (sessionStorage.getItem('parchmentblitz.splash')) return;
+    sessionStorage.setItem('parchmentblitz.splash', '1');
+  } catch { return; }
+  if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) openIntro({ splash: true });
+}
+
+/* ---------- 14. Eventos ---------- */
 document.addEventListener('pointerdown', () => sound.unlock());
 document.addEventListener('click', (event) => {
   sound.unlock();
@@ -1422,6 +1764,19 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) live
 $('againBtn').addEventListener('click', startDuel);
 $('homeBtn').addEventListener('click', () => { if (state.game.live) live.leave(); clearChallenge(); showScreen('home'); });
 
+$('introNext').addEventListener('click', introNext);
+$('introSeal').addEventListener('click', introNext);
+$('introSkip').addEventListener('click', () => $('intro').close());
+$('intro').addEventListener('click', () => { if ($('intro').classList.contains('splash')) $('intro').close(); });
+$('intro').addEventListener('close', () => { clearTimeout(intro.timerId); store.set('intro', '1'); try { sessionStorage.setItem('parchmentblitz.splash', '1'); } catch { /* sin almacenamiento */ } });
+$('howTo').addEventListener('click', () => openIntro({ page: 0 }));
+
+['shopNav', 'homePurse', 'resultShop'].forEach((id) => $(id).addEventListener('click', () => {
+  if (state.game && state.game.live) live.leave();
+  openShop();
+}));
+$('shopRetry').addEventListener('click', openShop);
+$('shopHome').addEventListener('click', () => showScreen('home'));
 $('rankNav').addEventListener('click', openRanking);
 $('homeAccount').addEventListener('click', openRanking);
 $('homeRetry').addEventListener('click', () => window.location.reload());
@@ -1446,12 +1801,13 @@ document.addEventListener('keydown', (event) => {
   if (position >= 0) { sound.unlock(); answer(position); }
 });
 
-/* ---------- 14. Arranque ---------- */
+/* ---------- 15. Arranque ---------- */
 (function init() {
   const params = new URLSearchParams(window.location.search);
   const browserLang = (navigator.language || 'es').toLowerCase().startsWith('es') ? 'es' : 'en';
   state.lang = [params.get('idioma'), store.get('lang'), browserLang].find((lang) => lang === 'es' || lang === 'en');
   render();
+  startIntro(params);
   connect(params);
   if ('serviceWorker' in navigator && window.location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 })();
