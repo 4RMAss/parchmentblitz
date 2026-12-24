@@ -59,6 +59,7 @@ create table if not exists private.rounds (
 alter table private.rounds add column if not exists extra_time boolean not null default false; -- comodín +5 s
 alter table private.rounds add column if not exists doubled    boolean not null default false; -- antiguo comodín x2, ya no se usa
 alter table private.rounds add column if not exists second_chance boolean not null default false; -- comodín doble oportunidad
+alter table private.rounds add column if not exists revealed      boolean not null default false; -- comodín respuesta correcta
 alter table private.rounds add column if not exists first_choice  smallint;                       -- primer intento fallido con ese comodín
 alter table private.rounds add column if not exists removed    smallint[];                     -- comodín 50:50: posiciones tachadas
 
@@ -150,6 +151,7 @@ create table if not exists private.wallets (
 
 -- Plata: se gana jugando con amigos y cuesta el doble que las monedas normales
 alter table private.items   add column if not exists silver integer check (silver > 0);
+alter table private.items add column if not exists n_answer integer not null default 0; -- comodines de respuesta correcta
 alter table private.items add column if not exists n_boost integer not null default 0; -- partidas con doble de monedas
 alter table private.items add column if not exists n_saver integer not null default 0; -- días de racha perdonados
 insert into private.items (id, kind, coins, diamonds, n_boost, n_saver, sort) values
@@ -164,6 +166,9 @@ insert into private.items (id, kind, coins, diamonds, n_boost, n_saver, sort) va
   ('effect_dragon',    'effect', 1500, 75, 0, 0, 62)
 on conflict (id) do update set kind = excluded.kind, coins = excluded.coins, diamonds = excluded.diamonds,
   n_boost = excluded.n_boost, n_saver = excluded.n_saver, sort = excluded.sort;
+-- Da la respuesta, así que cuesta más que ninguna otra cosa: equivale a unas 700 partidas perfectas
+insert into private.items (id, kind, coins, diamonds, n_answer, sort) values ('answer', 'power', 5000, 250, 1, 7)
+on conflict (id) do update set coins = excluded.coins, diamonds = excluded.diamonds, n_answer = excluded.n_answer, sort = excluded.sort;
 update private.items set silver = coins * 2 where silver is distinct from coins * 2;
 alter table private.wallets add column if not exists silver       integer not null default 0 check (silver >= 0);
 alter table private.wallets add column if not exists silver_today integer not null default 0; -- ganada en silver_day
@@ -281,6 +286,7 @@ create index if not exists team_players_room_idx on private.team_players (room_i
 alter table private.team_rooms   enable row level security;
 alter table private.team_players enable row level security;
 alter table private.wallets add column if not exists boost  integer not null default 0 check (boost >= 0); -- partidas con doble de monedas
+alter table private.wallets add column if not exists n_answer integer not null default 0 check (n_answer >= 0); -- no se regala al empezar
 alter table private.wallets add column if not exists saver  integer not null default 0 check (saver >= 0);
 alter table private.wallets add column if not exists theme  text;
 alter table private.wallets add column if not exists effect text;
@@ -343,7 +349,7 @@ create or replace function private.wallet_json(p_user uuid)
 returns jsonb language sql stable set search_path = '' as $$
   select jsonb_build_object('coins', coins, 'diamonds', diamonds, 'silver', silver,
     'silver_today', case when silver_day = (now() at time zone 'utc')::date then silver_today else 0 end,
-    'powers', jsonb_build_object('half', n_half, 'time', n_time, 'chance', n_chance),
+    'powers', jsonb_build_object('half', n_half, 'time', n_time, 'chance', n_chance, 'answer', n_answer),
     'streak', streak, 'owned', to_jsonb(owned), 'frame', frame, 'title', title, 'avatar', avatar,
     'theme', theme, 'effect', effect, 'extras', jsonb_build_object('double', boost, 'saver', saver))
   from private.wallets where user_id = p_user;
@@ -536,7 +542,7 @@ $$;
 -- Tiempo que no cuenta: 3 s por comodín y 1,5 s de red tras un primer intento fallido
 create or replace function private.free_ms(p_round private.rounds)
 returns integer language sql immutable set search_path = '' as $$
-  select 3000 * ((p_round.removed is not null)::int + p_round.extra_time::int + p_round.second_chance::int)
+  select 3000 * ((p_round.removed is not null)::int + p_round.extra_time::int + p_round.second_chance::int + p_round.revealed::int)
        + 1500 * (p_round.first_choice is not null)::int;
 $$;
 
@@ -546,32 +552,41 @@ declare
   v_game  private.games := private.own_game(p_game);
   v_round private.rounds;
 begin
-  if p_kind is null or p_kind not in ('half', 'time', 'chance') then raise exception 'bad_powerup'; end if;
+  if p_kind is null or p_kind not in ('half', 'time', 'chance', 'answer') then raise exception 'bad_powerup'; end if;
   select * into v_round from private.rounds where game_id = p_game and n = p_n;
   if not found or v_round.served_at is null or v_round.answered_at is not null then
     raise exception 'powerup_unavailable';
   end if;
-  if (p_kind = 'half' and v_round.second_chance) or (p_kind = 'chance' and v_round.removed is not null) then
+  if (p_kind = 'half' and v_round.second_chance) or (p_kind = 'chance' and v_round.removed is not null)
+     or (p_kind = 'answer' and v_game.user_id is null) then -- los invitados no tienen de dónde gastarlo
     raise exception 'powerup_unavailable';
   end if;
   if exists (select 1 from private.rounds where game_id = p_game and n <> p_n
-             and case p_kind when 'half' then removed is not null when 'time' then extra_time else second_chance end) then
+             and case p_kind when 'half' then removed is not null when 'time' then extra_time
+                 when 'chance' then second_chance else revealed end) then
     raise exception 'powerup_used';
   end if;
   -- Repetir la llamada (reintento de red) no gasta otro
   if v_game.user_id is not null and not (case p_kind when 'half' then v_round.removed is not null
-       when 'time' then v_round.extra_time else v_round.second_chance end) then
-    perform private.spend_powers(v_game.user_id, (p_kind = 'half')::int, (p_kind = 'time')::int, (p_kind = 'chance')::int);
+       when 'time' then v_round.extra_time when 'chance' then v_round.second_chance else v_round.revealed end) then
+    if p_kind = 'answer' then
+      update private.wallets set n_answer = n_answer - 1 where user_id = v_game.user_id and n_answer > 0;
+      if not found then raise exception 'no_powerups'; end if;
+    else
+      perform private.spend_powers(v_game.user_id, (p_kind = 'half')::int, (p_kind = 'time')::int, (p_kind = 'chance')::int);
+    end if;
   end if;
 
   update private.rounds set
     extra_time = extra_time or p_kind = 'time',
     second_chance = second_chance or p_kind = 'chance',
+    revealed = revealed or p_kind = 'answer',
     removed = case when p_kind = 'half' and removed is null then array(
       select (i - 1)::smallint from unnest(option_order) with ordinality as t(o, i)
       where o <> 0 order by random() limit 2) else removed end
   where game_id = p_game and n = p_n returning * into v_round;
-  return jsonb_build_object('removed', v_round.removed);
+  return jsonb_build_object('removed', v_round.removed,
+    'revealed', case when v_round.revealed then array_position(v_round.option_order, 0::smallint) - 1 end);
 end $$;
 
 -- ---------- Responder ----------
@@ -749,7 +764,7 @@ begin
     diamonds = diamonds - case when p_currency = 'diamonds' then v_price else 0 end,
     silver = silver - case when p_currency = 'silver' then v_price else 0 end,
     n_half = n_half + v_item.n_half, n_time = n_time + v_item.n_time, n_chance = n_chance + v_item.n_chance,
-    boost = boost + v_item.n_boost, saver = saver + v_item.n_saver,
+    n_answer = n_answer + v_item.n_answer, boost = boost + v_item.n_boost, saver = saver + v_item.n_saver,
     owned = case when v_item.kind in ('power', 'extra') then owned else owned || p_item end,
     title = case when v_item.kind = 'title' then p_item else title end,
     frame = case when v_item.kind = 'frame' then p_item else frame end,
@@ -859,10 +874,12 @@ returns jsonb language sql stable set search_path = '' as $$
     'answered', p_round.answered_at is not null, 'choice', p_round.choice, 'points', p_round.points,
     'timed_out', p_round.timed_out, 'removed', p_round.removed, 'extra_time', p_round.extra_time,
     'second_chance', p_round.second_chance, 'first_choice', p_round.first_choice, 'second', p_round.first_choice is not null,
+    'revealed', case when p_round.revealed then array_position(p_round.option_order, 0::smallint) - 1 end,
     'elapsed', greatest(0, round(extract(epoch from p_now - p_round.served_at) * 1000) - private.free_ms(p_round)),
     'correct', case when p_round.answered_at is not null then array_position(p_round.option_order, 0::smallint) - 1 end,
     'used', (select jsonb_build_object('half', coalesce(bool_or(removed is not null), false),
-               'time', coalesce(bool_or(extra_time), false), 'chance', coalesce(bool_or(second_chance), false))
+               'time', coalesce(bool_or(extra_time), false), 'chance', coalesce(bool_or(second_chance), false),
+               'answer', coalesce(bool_or(revealed), false))
              from private.rounds where game_id = p_game.id));
 $$;
 

@@ -133,7 +133,7 @@ const TEXT = {
     shop: 'Tienda',
     goShop: 'Ir a la tienda',
     shopTitle: 'Tienda del reino',
-    shopInvite: 'Entra con tu cuenta para ganar monedas, comprar y guardar tus comodines. Recibirás 3 de cada tipo de regalo.',
+    shopInvite: 'Entra con tu cuenta para ganar monedas, comprar y guardar tus comodines. Recibirás de regalo 3 de 50:50, 3 de +5 segundos y 3 de Doble oportunidad.',
     shopError: 'No se pudo cargar la tienda.',
     shopHelp: 'Ganas 1 moneda por cada acierto en partidas de ranking y 1 diamante cada vez que entras 7 días seguidos. Llevas {n} de 7.',
     diamondsSoon: 'Próximamente podrás comprar diamantes.',
@@ -148,7 +148,8 @@ const TEXT = {
       time: ['+5 segundos', 'Más tiempo para responder'],
       half: ['50:50', 'Quita dos respuestas incorrectas'],
       chance: ['Doble oportunidad', 'Si fallas, eliges otra vez'],
-      pack: ['Cofre de comodines', '5 de cada tipo'],
+      answer: ['Respuesta correcta', 'Te señala la correcta. Uno por partida'],
+      pack: ['Cofre de comodines', '5 de 50:50, 5 de +5 segundos y 5 de Doble oportunidad'],
       double: ['Doble de monedas', 'Monedas de oro ×2 en 5 partidas de ranking'],
       saver: ['Salvador de racha', 'Si faltas un día, tu racha sigue'],
       theme_papyrus: ['Papiro egipcio'],
@@ -299,6 +300,10 @@ const TEXT = {
     powerTime: 'Más tiempo',
     powerChance: 'Oportunidad',
     powerChanceTitle: 'Doble',
+    powerAnswerTitle: 'Respuesta',
+    powerAnswer: 'Señala la correcta',
+    answerArmed: 'Toca otra vez para gastarlo',
+    answerOn: 'La correcta es la {letter}. ¡Tócala!',
     chanceOn: 'Puedes fallar una vez.',
     chanceRetry: '¡Fallaste! Te queda otra oportunidad.',
     powerError: 'No se pudo usar el comodín.',
@@ -456,7 +461,7 @@ const TEXT = {
     shop: 'Shop',
     goShop: 'Go to the shop',
     shopTitle: 'Kingdom shop',
-    shopInvite: 'Sign in to earn coins, buy items and keep your power-ups. You will get 3 of each as a gift.',
+    shopInvite: 'Sign in to earn coins, buy items and keep your power-ups. You will get 3 of 50:50, 3 of +5 seconds and 3 of Double Chance as a gift.',
     shopError: 'Could not load the shop.',
     shopHelp: 'You earn 1 coin per correct answer in ranked games and 1 diamond each time you come back 7 days in a row. You are at {n} of 7.',
     diamondsSoon: 'Buying diamonds is coming soon.',
@@ -471,7 +476,8 @@ const TEXT = {
       time: ['+5 seconds', 'More time to answer'],
       half: ['50:50', 'Removes two wrong answers'],
       chance: ['Double Chance', 'If you miss, choose again'],
-      pack: ['Power-up chest', '5 of each'],
+      answer: ['Right answer', 'Points at the right one. One per game'],
+      pack: ['Power-up chest', '5 of 50:50, 5 of +5 seconds and 5 of Double Chance'],
       double: ['Double coins', 'Gold coins ×2 in 5 ranked games'],
       saver: ['Streak saver', 'If you miss a day, your streak goes on'],
       theme_papyrus: ['Egyptian papyrus'],
@@ -622,6 +628,10 @@ const TEXT = {
     powerTime: 'More time',
     powerChance: 'Chance',
     powerChanceTitle: 'Double',
+    powerAnswerTitle: 'Answer',
+    powerAnswer: 'Shows the right one',
+    answerArmed: 'Tap again to spend it',
+    answerOn: 'The right one is {letter}. Tap it!',
     chanceOn: 'You can miss once.',
     chanceRetry: 'Wrong! You have one more try.',
     powerError: 'Could not use the power-up.',
@@ -718,8 +728,8 @@ const state = {
   invite: null,        // invitación a una sala en vivo: { code, name, category }
   game: null,          // partida del servidor: { id, ranked, saved, live, shareCode }
   room: null,          // última respuesta de room_state durante un duelo en vivo
-  used: {},            // comodines gastados: { half, time, chance }
-  round: [],           // [{ es: {q, options}, en: {q, options}, correct, removed, extraTime, secondChance, firstChoice }]
+  used: {},            // comodines gastados: { half, time, chance, answer }
+  round: [],           // [{ es: {q, options}, en: {q, options}, correct, removed, extraTime, secondChance, revealed, firstChoice }]
   current: 0,
   score: 0,
   results: [],         // true / false por pregunta
@@ -1218,12 +1228,17 @@ function renderGame() {
 
   document.querySelectorAll('.power').forEach((button) => {
     const kind = button.dataset.power;
-    const active = Boolean({ half: round.removed, time: round.extraTime, chance: round.secondChance }[kind]);
+    const active = Boolean({ half: round.removed, time: round.extraTime, chance: round.secondChance, answer: Number.isInteger(round.revealed) }[kind]);
     button.classList.toggle('is-on', active);
     button.setAttribute('aria-disabled', String(!canUsePower(kind)));
     const stock = button.querySelector('.stock');
     stock.hidden = !online.wallet;
     stock.textContent = online.wallet ? t('stock', { n: online.wallet.powers[kind] }) : '';
+    if (kind === 'answer') { // solo lo ve quien lo tiene
+      button.hidden = !state.used.answer && !(online.wallet && online.wallet.powers.answer);
+      button.classList.toggle('is-armed', armed === round);
+      $('answerHint').textContent = t(armed === round ? 'answerArmed' : 'powerAnswer');
+    }
   });
 
   const room = state.room;
@@ -1240,19 +1255,20 @@ function renderGame() {
     rival.textContent = rivalChoice === i ? room.rival.name : '';
     button.classList.toggle('is-chosen', checking && outcome.chosen === i);
     button.classList.toggle('is-removed', removed);
+    button.classList.toggle('is-revealed', !answered && !checking && round.revealed === i);
     button.setAttribute('aria-disabled', String(answered || checking || removed || isWrong));
   });
 
   const feedback = $('feedback');
   const retrying = Number.isInteger(round.firstChoice);
-  feedback.className = 'feedback' + (answered ? (outcome.type === 'good' ? ' good' : ' bad') : retrying ? ' bad' : '');
+  feedback.className = 'feedback' + (answered ? (outcome.type === 'good' ? ' good' : ' bad') : Number.isInteger(round.revealed) ? ' good' : retrying ? ' bad' : '');
   const waiting = answered && room && room.phase === 'question' && room.rival && room.rival.hits.length <= state.current;
   const waitingTeams = answered && room && room.players && room.phase === 'question' && room.n === state.current + 1;
   feedback.textContent = answered
     ? t(outcome.second && outcome.type === 'good' ? 'goodSecond' : outcome.type,
       { points: outcome.points, base: CONFIG.BASE_POINTS, bonus: outcome.points - CONFIG.BASE_POINTS })
       + (waiting ? ' · ' + t('waitAnswer', { name: room.rival.name }) : waitingTeams ? ' · ' + t('waitTeams') : '')
-    : checking ? t('checking') : retrying ? t('chanceRetry') : round.secondChance ? t('chanceOn') : '';
+    : checking ? t('checking') : Number.isInteger(round.revealed) ? t('answerOn', { letter: LETTERS[round.revealed] }) : retrying ? t('chanceRetry') : round.secondChance ? t('chanceOn') : '';
 }
 
 function renderResults() {
@@ -1855,10 +1871,13 @@ let powerRequest = Promise.resolve();
 function canUsePower(kind) {
   const round = state.round[state.current];
   if (state.phase !== 'question' || state.used[kind]) return false;
-  if (online.wallet && !online.wallet.powers[kind]) return false;
+  if (online.wallet ? !online.wallet.powers[kind] : kind === 'answer') return false;
+  if (round.revealing || Number.isInteger(round.revealed)) return false; // con la respuesta a la vista, otro comodín se desperdiciaría
   // Juntos en la misma pregunta asegurarían el acierto
   return !((kind === 'half' && round.secondChance) || (kind === 'chance' && (round.removed || round.halving)));
 }
+
+let armed = null; // pregunta en la que ya se tocó una vez el comodín de respuesta correcta
 
 /** Usa un comodín en la pregunta actual. */
 function usePower(kind) {
@@ -1867,6 +1886,13 @@ function usePower(kind) {
     return;
   }
   const round = state.round[state.current];
+  if (kind === 'answer' && armed !== round) { // es muy caro: se pide un segundo toque para no gastarlo por error
+    armed = round;
+    setTimeout(() => { if (armed === round) { armed = null; if (state.screen === 'game') renderGame(); } }, 3000);
+    renderGame();
+    return;
+  }
+  armed = null;
   const n = state.current + 1;
   const { wallet } = online;
   state.used[kind] = true;
@@ -1876,9 +1902,11 @@ function usePower(kind) {
   if (kind === 'half') round.halving = true;
   if (kind === 'time') { round.extraTime = true; clock.extend(CONFIG.EXTRA_SECONDS); }
   if (kind === 'chance') round.secondChance = true;
+  if (kind === 'answer') round.revealing = true;
   renderGame();
   const request = online.call('use_powerup', { p_game: state.game.id, p_n: n, p_kind: kind }, 1).then((result) => {
     if (kind === 'half') round.removed = result.removed;
+    if (kind === 'answer') round.revealed = result.revealed;
   }, (error) => {
     state.used[kind] = false;
     if (error.message === 'no_powerups') online.loadShop().catch(() => {}); // gastado en otro dispositivo
@@ -1890,6 +1918,7 @@ function usePower(kind) {
     if (kind === 'half') round.halving = false;
     if (kind === 'time') round.extraTime = false;
     if (kind === 'chance') round.secondChance = false;
+    if (kind === 'answer') round.revealing = false;
     toast(t(error.message === 'no_powerups' ? 'no_powerups' : 'powerError'));
   }).then(() => { if (state.screen === 'game') renderGame(); });
   powerRequest = Promise.all([powerRequest, request]);
@@ -2092,7 +2121,7 @@ const live = {
       state.score = me.score;
       state.results = me.hits;
       state.used = me.used;
-      state.round[n - 1] = { ...room.question, removed: me.removed, extraTime: me.extra_time, secondChance: me.second_chance, firstChoice: me.first_choice };
+      state.round[n - 1] = { ...room.question, removed: me.removed, extraTime: me.extra_time, secondChance: me.second_chance, revealed: me.revealed, firstChoice: me.first_choice };
       const limit = CONFIG.SECONDS + (me.extra_time ? CONFIG.EXTRA_SECONDS : 0);
       state.phase = 'checking';
       state.outcome = { chosen: me.choice };
@@ -2278,6 +2307,7 @@ async function copyLink(field, done) {
 let toastId = 0;
 function toast(message) {
   $('toast').textContent = message;
+  $('toast').classList.toggle('on-top', state.screen === 'game');
   $('toast').classList.add('show');
   clearTimeout(toastId);
   toastId = setTimeout(() => $('toast').classList.remove('show'), 2600);

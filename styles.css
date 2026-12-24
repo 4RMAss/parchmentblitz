@@ -482,6 +482,10 @@ main { flex: 1; display: flex; flex-direction: column; justify-content: center; 
 .power[aria-disabled="true"] { cursor: default; opacity: .45; }
 .power.is-on { opacity: 1; background: linear-gradient(#e6c657, #a97c22); color: #26140a; }
 .power.is-on strong { color: #26140a; }
+.power-answer { grid-column: 1 / -1; display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 44px; border-color: var(--gold-light); background: linear-gradient(#5c1d2c, #2c0b14); }
+.power-answer[hidden] { display: none; }
+.power-answer.is-armed { background: linear-gradient(#a12a3c, #5c0f1b); }
+.option.is-revealed { opacity: 1; border-color: #fff0a8; box-shadow: 0 5px 0 var(--lip), 0 0 22px 5px rgba(255, 224, 120, .7); }
 .option.is-removed { opacity: .22; text-decoration: line-through; cursor: default; }
 
 /* Sala de espera */
@@ -779,21 +783,22 @@ button.chip { border-color: var(--gold); background: linear-gradient(var(--wood-
 
 /* ---------- Aviso flotante ---------- */
 .toast {
-  position: fixed; left: 50%; bottom: 24px; z-index: 10;
+  position: fixed; left: 12px; right: 12px; width: fit-content; margin-inline: auto; bottom: 24px; z-index: 10;
   max-width: calc(100vw - 32px); padding: 12px 20px;
   border: 2px solid var(--gold); border-radius: 8px;
   background: #24140d; color: #fbeecb; font-weight: 600; text-align: center;
   box-shadow: 0 8px 20px rgba(0, 0, 0, .6);
-  opacity: 0; visibility: hidden; transform: translate(-50%, 12px);
+  opacity: 0; visibility: hidden; transform: translateY(12px); pointer-events: none;
   transition: opacity .2s, transform .2s, visibility .2s;
 }
-.toast.show { opacity: 1; visibility: visible; transform: translate(-50%, 0); }
+.toast.show { opacity: 1; visibility: visible; transform: none; }
+.toast.on-top { top: 10px; bottom: auto; } /* durante la partida no tapa las respuestas */
 
 /* ---------- Adaptación ---------- */
 @media (hover: hover) {
   .btn:hover, .option:hover:not([aria-disabled="true"]) { filter: brightness(1.12); }
   .tool:hover, .lang-btn:not([aria-pressed="true"]):hover { color: var(--gold-light); }
-  .category input:not(:checked):hover + .category-plate { background: rgba(255, 250, 230, .85); }
+  .category input:not(:checked):hover + .category-plate { border-color: var(--gold); }
 }
 @media (min-width: 600px) {
   .options { grid-template-columns: 1fr 1fr; gap: 16px; }
