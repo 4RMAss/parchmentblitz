@@ -18,6 +18,7 @@ const CONFIG = {
   BET_MS: 9000,          // para apostar contra una partida grabada; en vivo lo marca la sala
   EXTRA_SECONDS: 5,      // comodín de tiempo
   FREEZE_SECONDS: 3,     // el reloj se detiene al usar cualquier comodín
+  REVEAL_MS: 1100,      // lo que se ve la correcta antes de marcarla con el comodín
   LOADING_MS: 6000,     // la pantalla de carga nunca dura más que esto
   POLL_MS: 900,          // cada cuánto se consulta la sala en vivo
   MATCH_MS: 5000,       // espera mínima a un rival conectado; la máxima es 1,8 veces mayor
@@ -149,7 +150,7 @@ const TEXT = {
       time: ['+5 segundos', 'Más tiempo para responder'],
       half: ['50:50', 'Quita dos respuestas incorrectas'],
       chance: ['Doble oportunidad', 'Si fallas, eliges otra vez'],
-      answer: ['Respuesta correcta', 'Te señala la correcta. Uno por partida'],
+      answer: ['Respuesta correcta', 'Marca la correcta por ti. Uno por partida'],
       pack: ['Cofre de comodines', '5 de 50:50, 5 de +5 segundos y 5 de Doble oportunidad'],
       double: ['Doble de monedas', 'Monedas de oro ×2 en 5 partidas de «Iniciar duelo»'],
       saver: ['Salvador de racha', 'Si faltas un día, tu racha sigue'],
@@ -190,11 +191,12 @@ const TEXT = {
     bought: 'Compra realizada',
     not_enough: 'No te alcanza todavía. ¡Sigue jugando!',
     buyError: 'No se pudo completar. Revisa tu saldo antes de volver a intentarlo.',
+    powerupUsed: 'Ya usaste este comodín en esta partida.',
     no_powerups: 'Ya no te quedan comodines de este tipo.',
     claimNoPowers: 'No se pudo guardar el puntaje: usaste comodines que tu cuenta ya no tiene.',
     gift: '¡7 días seguidos! Ganaste 1 diamante',
     gifts: {
-      answer: ['¡Un regalo del reino!', 'Recibes un comodín muy valioso: te señala la respuesta correcta en una pregunta. Guárdalo para cuando más lo necesites.'],
+      answer: ['¡Un regalo del reino!', 'Recibes un comodín muy valioso: marca por ti la respuesta correcta en una pregunta. Guárdalo para cuando más lo necesites.'],
       christmas: ['¡Feliz Navidad!', 'El reino te envía este regalo.'],
       newyear: ['¡Feliz Año Nuevo!', 'Empieza el año con buen pie.'],
       halloween: ['¡Feliz Halloween!', 'Un regalo para una noche de misterios.'],
@@ -382,9 +384,10 @@ const TEXT = {
     powerChance: 'Oportunidad',
     powerChanceTitle: 'Doble',
     powerAnswerTitle: 'Respuesta',
-    powerAnswer: 'Señala la correcta',
+    powerAnswer: 'Marca la correcta',
     answerArmed: 'Toca otra vez para gastarlo',
-    answerOn: 'La correcta es la {letter}. ¡Tócala!',
+    answerOn: '¡La correcta es la {letter}!',
+    answerWait: 'Buscando la respuesta…',
     chanceOn: 'Puedes fallar una vez.',
     chanceRetry: '¡Fallaste! Te queda otra oportunidad.',
     powerError: 'No se pudo usar el comodín.',
@@ -557,7 +560,7 @@ const TEXT = {
       time: ['+5 seconds', 'More time to answer'],
       half: ['50:50', 'Removes two wrong answers'],
       chance: ['Double Chance', 'If you miss, choose again'],
-      answer: ['Right answer', 'Points at the right one. One per game'],
+      answer: ['Right answer', 'Picks the right one for you. One per game'],
       pack: ['Power-up chest', '5 of 50:50, 5 of +5 seconds and 5 of Double Chance'],
       double: ['Double coins', 'Gold coins ×2 in 5 “Start Duel” games'],
       saver: ['Streak saver', 'If you miss a day, your streak goes on'],
@@ -598,11 +601,12 @@ const TEXT = {
     bought: 'Purchase complete',
     not_enough: 'Not enough yet. Keep playing!',
     buyError: 'Could not complete it. Check your balance before trying again.',
+    powerupUsed: 'You already used this power-up in this game.',
     no_powerups: 'You have none of these power-ups left.',
     claimNoPowers: 'The score could not be saved: you used power-ups your account no longer has.',
     gift: '7 days in a row! You earned 1 diamond',
     gifts: {
-      answer: ['A gift from the realm!', 'You get a very valuable power-up: it points at the right answer in one question. Save it for when you need it most.'],
+      answer: ['A gift from the realm!', 'You get a very valuable power-up: it picks the right answer for you in one question. Save it for when you need it most.'],
       christmas: ['Merry Christmas!', 'The realm sends you this gift.'],
       newyear: ['Happy New Year!', 'Start the year on the right foot.'],
       halloween: ['Happy Halloween!', 'A gift for a night of mysteries.'],
@@ -790,9 +794,10 @@ const TEXT = {
     powerChance: 'Chance',
     powerChanceTitle: 'Double',
     powerAnswerTitle: 'Answer',
-    powerAnswer: 'Shows the right one',
+    powerAnswer: 'Picks the right one',
     answerArmed: 'Tap again to spend it',
-    answerOn: 'The right one is {letter}. Tap it!',
+    answerOn: 'The right one is {letter}!',
+    answerWait: 'Finding the answer…',
     chanceOn: 'You can miss once.',
     chanceRetry: 'Wrong! You have one more try.',
     powerError: 'Could not use the power-up.',
@@ -1427,7 +1432,7 @@ function renderGame() {
     key.textContent = isCorrect ? '✓' : isWrong ? '✗' : letter;
     button.classList.toggle('is-correct', isCorrect);
     button.classList.toggle('is-wrong', isWrong);
-    const removed = Boolean(round.removed && round.removed.includes(i));
+    const removed = Boolean(round.removed && round.removed.includes(i)) || (Number.isInteger(round.revealed) && i !== round.revealed);
     rival.hidden = rivalChoice !== i;
     rival.textContent = rivalChoice === i ? room.rival.name : '';
     button.classList.toggle('is-chosen', checking && outcome.chosen === i);
@@ -1446,7 +1451,7 @@ function renderGame() {
       { points: outcome.points, base: CONFIG.BASE_POINTS, bonus: outcome.points - CONFIG.BASE_POINTS })
       + (outcome.bet ? ' · ' + t(outcome.bet > 0 ? 'betWon' : 'betLost', { n: Math.abs(outcome.bet) }) : '')
       + (waiting ? ' · ' + t('waitAnswer', { name: room.rival.name }) : waitingTeams ? ' · ' + t('waitTeams') : '')
-    : checking ? t('checking') : Number.isInteger(round.revealed) ? t('answerOn', { letter: LETTERS[round.revealed] }) : retrying ? t('chanceRetry') : round.secondChance ? t('chanceOn') : '';
+    : checking ? t('checking') : Number.isInteger(round.revealed) ? t('answerOn', { letter: LETTERS[round.revealed] }) : round.revealing ? t('answerWait') : retrying ? t('chanceRetry') : round.secondChance ? t('chanceOn') : '';
 }
 
 /** Apuesta antes de la última pregunta. */
@@ -2087,8 +2092,9 @@ function beginQuestion(left, limit) {
 }
 
 function answer(position) {
-  const { removed, firstChoice } = state.round[state.current] || {};
+  const { removed, firstChoice, revealing, revealed } = state.round[state.current] || {};
   if (coach.step || state.phase !== 'question' || firstChoice === position || (removed && removed.includes(position))) return;
+  if ((revealing || Number.isInteger(revealed)) && position !== revealed) return; // no se puede desperdiciar «Respuesta correcta»
   finishQuestion(clock.remaining() > 0 ? position : null);
 }
 
@@ -2110,6 +2116,9 @@ let armed = null; // pregunta en la que ya se tocó una vez el comodín de respu
 /** Usa un comodín en la pregunta actual. */
 function usePower(kind) {
   if (!canUsePower(kind)) {
+    const { removed, extraTime, secondChance, revealing } = state.round[state.current] || {};
+    const isOn = { half: removed, time: extraTime, chance: secondChance, answer: revealing }[kind];
+    if (state.phase === 'question' && !state.game.tutorial && state.used[kind] && !isOn) toast(t('powerupUsed'));
     if (!state.game.run && !state.game.tutorial && state.phase === 'question' && !state.used[kind] && online.wallet && !online.wallet.powers[kind]) toast(t('no_powerups'));
     return;
   }
@@ -2135,7 +2144,12 @@ function usePower(kind) {
   renderGame();
   const request = online.call('use_powerup', { p_game: state.game.id, p_n: n, p_kind: kind }, 1).then((result) => {
     if (kind === 'half') round.removed = result.removed;
-    if (kind === 'answer') round.revealed = result.revealed;
+    if (kind === 'answer') {
+      round.revealed = result.revealed;
+      optionButtons[round.revealed].button.scrollIntoView({ block: 'nearest' });
+      // Se ve cuál es y se marca sola; con el tiempo casi agotado, al momento
+      setTimeout(() => { if (state.round[state.current] === round) answer(round.revealed); }, clock.remaining() > 1.5 ? CONFIG.REVEAL_MS : 0);
+    }
   }, (error) => {
     state.used[kind] = false;
     if (error.message === 'no_powerups') online.loadShop().catch(() => {}); // gastado en otro dispositivo

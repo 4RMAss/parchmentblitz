@@ -485,7 +485,8 @@ main { flex: 1; display: flex; flex-direction: column; justify-content: center; 
 .power-answer { grid-column: 1 / -1; display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 44px; border-color: var(--gold-light); background: linear-gradient(#5c1d2c, #2c0b14); }
 .power-answer[hidden] { display: none; }
 .power-answer.is-armed { background: linear-gradient(#a12a3c, #5c0f1b); }
-.option.is-revealed { opacity: 1; border-color: #fff0a8; box-shadow: 0 5px 0 var(--lip), 0 0 22px 5px rgba(255, 224, 120, .7); }
+.option.is-revealed { opacity: 1; border-color: #fff0a8; background: linear-gradient(#ecd06a, #b38426); color: #26140a; text-shadow: none; box-shadow: 0 5px 0 var(--lip), 0 0 22px 5px rgba(255, 224, 120, .7); animation: revealed .55s ease-in-out infinite alternate; }
+@keyframes revealed { to { transform: scale(1.025); box-shadow: 0 5px 0 var(--lip), 0 0 30px 9px rgba(255, 224, 120, .9); } }
 .option.is-removed { opacity: .22; text-decoration: line-through; cursor: default; }
 
 /* Sala de espera */
