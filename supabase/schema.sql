@@ -295,7 +295,7 @@ create table if not exists private.notices (
 create index if not exists notices_unread on private.notices (user_id) where read_at is null;
 alter table private.notices enable row level security;
 
--- Salas por equipos: hasta 4 contra 4
+-- Salas de grupo: por equipos, hasta 4 contra 4, o todos contra todos, hasta 8 (melee: todos en el equipo 0)
 create table if not exists private.team_rooms (
   id         uuid primary key default gen_random_uuid(),
   code       text not null unique default private.new_code(),
@@ -316,6 +316,7 @@ create table if not exists private.team_players (
   joined_at timestamptz not null default clock_timestamp()
 );
 create index if not exists team_players_room_idx on private.team_players (room_id);
+alter table private.team_rooms   add column if not exists melee boolean not null default false;
 alter table private.team_rooms   enable row level security;
 alter table private.team_players enable row level security;
 alter table private.wallets add column if not exists boost  integer not null default 0 check (boost >= 0); -- partidas con doble de monedas
@@ -1600,22 +1601,24 @@ returns integer language sql stable set search_path = '' as $$
   from private.team_players p join private.games g on g.id = p.game_id where p.room_id = p_room and p.team = p_team;
 $$;
 
-create or replace function public.create_team(p_category text, p_name text)
+drop function if exists public.create_team(text, text); -- antes de «todos contra todos»
+create or replace function public.create_team(p_category text, p_name text, p_melee boolean default false)
 returns jsonb language plpgsql volatile security definer set search_path = '' as $$
 declare
   v_name text := private.player_name(p_name);
-  v_game private.games := private.new_game(p_category, false, true);
+  v_melee boolean := coalesce(p_melee, false);
+  v_game private.games := private.new_game(p_category, v_melee, true); -- cada uno por su cuenta: vale para el ranking
   v_room private.team_rooms;
 begin
   delete from private.team_rooms where created_at < now() - interval '1 day';
-  insert into private.team_rooms (category) values (p_category) returning * into v_room;
+  insert into private.team_rooms (category, melee) values (p_category, v_melee) returning * into v_room;
   insert into private.team_players (game_id, room_id, team, name) values (v_game.id, v_room.id, 0, v_name);
   return jsonb_build_object('id', v_game.id, 'code', v_room.code);
 end $$;
 
 create or replace function public.team_info(p_code text)
 returns jsonb language sql stable security definer set search_path = '' as $$
-  select jsonb_build_object('host', (select name from private.team_players where game_id = private.team_host(r.id)), 'category', r.category)
+  select jsonb_build_object('host', (select name from private.team_players where game_id = private.team_host(r.id)), 'category', r.category, 'melee', r.melee)
   from private.team_rooms r
   where r.code = p_code and r.n = 0 and r.created_at > now() - interval '6 hours'
     and (select count(*) from private.team_players where room_id = r.id) between 1 and 7;
@@ -1644,9 +1647,10 @@ begin
     end if;
     select t, count(p.game_id) into v_team, v_size
     from generate_series(0, 1) t left join private.team_players p on p.room_id = v_room.id and p.team = t
+    where t = 0 or not v_room.melee
     group by t order by 2, 1 limit 1;
-    if v_size >= 4 then raise exception 'room_unavailable'; end if;
-    v_game := (private.new_game(v_room.category, false, true)).id;
+    if v_size >= (case when v_room.melee then 8 else 4 end) then raise exception 'room_unavailable'; end if;
+    v_game := (private.new_game(v_room.category, v_room.melee, true)).id;
     insert into private.team_players (game_id, room_id, team, name) values (v_game, v_room.id, v_team, v_name);
   end if;
   return jsonb_build_object('id', v_game, 'code', v_room.code);
@@ -1658,7 +1662,7 @@ declare
   v_room private.team_rooms := private.own_team(p_game);
   v_to   integer := (select 1 - team from private.team_players where game_id = p_game);
 begin
-  if v_room.n <> 0 then raise exception 'room_unavailable'; end if;
+  if v_room.n <> 0 or v_room.melee then raise exception 'room_unavailable'; end if;
   if (select count(*) from private.team_players where room_id = v_room.id and team = v_to) >= 4 then
     raise exception 'team_full';
   end if;
@@ -1671,9 +1675,9 @@ declare v_room private.team_rooms := private.own_team(p_game);
 begin
   if v_room.n <> 0 then return; end if; -- reintento de red
   if private.team_host(v_room.id) <> p_game then raise exception 'not_host'; end if;
-  if (select count(distinct team) from private.team_players
+  if (select case when v_room.melee then count(*) else count(distinct team) end from private.team_players
       where room_id = v_room.id and (seen > clock_timestamp() - interval '15 seconds' or game_id = p_game)) < 2 then
-    raise exception 'team_empty';
+    raise exception '%', case when v_room.melee then 'melee_empty' else 'team_empty' end;
   end if;
   -- Empiezan solo quienes están mirando la sala
   delete from private.games where id in (select game_id from private.team_players
@@ -1688,10 +1692,23 @@ end $$;
 -- Otra partida: vuelven todos a la sala de espera, con los mismos equipos
 create or replace function public.team_again(p_game uuid)
 returns void language plpgsql volatile security definer set search_path = '' as $$
-declare v_room private.team_rooms := private.own_team(p_game);
+declare
+  v_room private.team_rooms := private.own_team(p_game);
+  v_id   uuid;
+  v_old  uuid;
 begin
   if not v_room.finished then return; end if;
   if private.team_host(v_room.id) <> p_game then raise exception 'not_host'; end if;
+  if v_room.melee then
+    -- La partida que termina cuenta para el ranking: quien se fue la conserva y a los demás se les guarda aparte
+    delete from private.team_players where room_id = v_room.id and has_left;
+    for v_id in select game_id from private.team_players where room_id = v_room.id loop
+      insert into private.games (user_id, category, ranked, score, created_at, finished_at)
+      select user_id, category, ranked, score, created_at, finished_at
+      from private.games where id = v_id and user_id is not null and score > 0 returning id into v_old;
+      if found then update private.rounds set game_id = v_old where game_id = v_id; end if;
+    end loop;
+  end if;
   delete from private.games where id in (select game_id from private.team_players where room_id = v_room.id and has_left);
   delete from private.rounds where game_id in (select game_id from private.team_players where room_id = v_room.id);
   update private.games set score = 0, silver = 0, finished_at = null, created_at = now()
@@ -1740,7 +1757,10 @@ begin
         v_room.finished := true;
         v_scores := array[private.team_score(v_room.id, 0), private.team_score(v_room.id, 1)];
         -- Hay premio para quien tiene cuenta y no juega solo contra sí mismo
-        perform private.pay_game(p.game_id, v_scores[p.team + 1] > v_scores[2 - p.team])
+        perform private.pay_game(p.game_id, case when v_room.melee then g.score > (
+            select max(f.score) from private.team_players o join private.games f on f.id = o.game_id
+            where o.room_id = v_room.id and o.game_id <> p.game_id)
+          else v_scores[p.team + 1] > v_scores[2 - p.team] end)
         from private.team_players p join private.games g on g.id = p.game_id
         where p.room_id = v_room.id and g.user_id is not null and exists (
           select 1 from private.team_players o join private.games f on f.id = o.game_id
@@ -1769,7 +1789,7 @@ begin
   v_host := private.team_host(v_room.id);
 
   return jsonb_build_object(
-    'phase', v_phase, 'code', v_room.code, 'category', v_room.category, 'n', v_room.n,
+    'phase', v_phase, 'code', v_room.code, 'category', v_room.category, 'melee', v_room.melee, 'n', v_room.n,
     'starts_in', greatest(0, round(extract(epoch from v_room.starts_at - v_now) * 1000)),
     'question', case when v_phase in ('question', 'reveal') then private.question_json(v_round) end,
     'me', jsonb_build_object('name', v_player.name, 'team', v_player.team, 'host', v_host = p_game)
@@ -2025,7 +2045,7 @@ revoke all on function public.start_game(text, text), public.next_question(uuid)
   public.get_friends(boolean, boolean), public.add_friend(text), public.friend_action(text, text),
   public.challenge_friend(text, text, boolean), public.accept_challenge(uuid), public.decline_challenge(uuid),
   public.get_records(), public.start_run(text), public.answer_run(uuid, integer, integer, integer),
-  public.find_rival(text, text), public.play_recorded(uuid), public.place_bet(uuid, integer), public.create_team(text, text), public.team_info(text), public.join_team(text, text), public.switch_team(uuid),
+  public.find_rival(text, text), public.play_recorded(uuid), public.place_bet(uuid, integer), public.create_team(text, text, boolean), public.team_info(text), public.join_team(text, text), public.switch_team(uuid),
   public.start_team(uuid), public.team_again(uuid), public.leave_team(uuid), public.team_state(uuid)
   from public, anon, authenticated;
 grant execute on function public.start_game(text, text), public.next_question(uuid),
@@ -2034,7 +2054,7 @@ grant execute on function public.start_game(text, text), public.next_question(uu
   public.room_state(uuid), public.room_rematch(uuid), public.leave_room(uuid),
   public.leaderboard(text, boolean), public.get_shop(), public.get_missions(),
   public.get_records(), public.start_run(text), public.answer_run(uuid, integer, integer, integer),
-  public.find_rival(text, text), public.play_recorded(uuid), public.place_bet(uuid, integer), public.create_team(text, text), public.team_info(text), public.join_team(text, text), public.switch_team(uuid),
+  public.find_rival(text, text), public.play_recorded(uuid), public.place_bet(uuid, integer), public.create_team(text, text, boolean), public.team_info(text), public.join_team(text, text), public.switch_team(uuid),
   public.start_team(uuid), public.team_again(uuid), public.leave_team(uuid), public.team_state(uuid) to anon, authenticated;
 grant execute on function public.claim_game(uuid), public.get_profile(),
   public.set_nickname(text, text), public.delete_account(),

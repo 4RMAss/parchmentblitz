@@ -295,6 +295,7 @@ main { flex: 1; display: flex; flex-direction: column; justify-content: center; 
 .home-form .btn-google { margin-bottom: 12px; }
 .home-status { margin-bottom: 16px; text-align: center; font-size: 1.1rem; font-weight: 600; text-wrap: balance; }
 #nickCancel, #roomBtns { margin-top: 13px; }
+#meleeBtn { grid-column: 1 / -1; }
 .or { display: flex; align-items: center; gap: 12px; margin: 4px 0 14px; color: var(--ink-soft); }
 .or::before, .or::after { content: ""; flex: 1; border-top: 1px solid var(--edge); }
 .home-user { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 12px; margin-bottom: 14px; font-size: 1.08rem; font-weight: 600; overflow-wrap: anywhere; }
@@ -728,9 +729,17 @@ button.chip { border-color: var(--gold); background: linear-gradient(var(--wood-
 .team-cards .versus { align-self: center; }
 .team-card { flex: 1; min-width: 0; padding: 10px 8px; border: 2px solid var(--gold); border-radius: 8px; background: linear-gradient(var(--team), var(--team-dark)); }
 .team-card h3 { margin-bottom: 8px; font: 900 1.1rem/1.2 var(--display); color: #fff3cf; }
+/* Todos contra todos: una sola lista, y la cuenta atrás encima */
+.melee { --team: #7a5520; --team-dark: #33210d; }
+.team-cards.melee { flex-direction: column; }
+.team-cards.melee .versus { order: -1; }
+.team-cards.melee .versus:not(.counting), .team-cards.melee .team-1 { display: none; }
+.team-cards.melee .team-0, .team-bar.melee .bar-side { --team: #7a5520; --team-dark: #33210d; }
+.team-cards.melee ul { display: grid; grid-template-columns: 1fr 1fr; column-gap: 8px; }
+.team-table b { min-width: 30px; font: 900 1rem/1 var(--display); color: var(--gold-light); }
 .team-card ul, .team-table { margin: 0; padding: 0; list-style: none; }
 .team-card li { display: flex; align-items: center; gap: 7px; min-height: 46px; padding: 4px 5px; border-top: 1px solid rgba(255, 243, 207, .25); text-align: left; font-size: .92rem; line-height: 1.15; }
-.team-card li > span:last-child, .team-table li > span:nth-child(2) { min-width: 0; overflow-wrap: anywhere; }
+.team-card li > span:last-child, .team-table .avatar + span { min-width: 0; overflow-wrap: anywhere; }
 .team-card .avatar, .team-table .avatar { flex: none; width: 32px; height: 32px; font-size: .95rem; }
 .team-card li.me { border-radius: 5px; background: rgba(255, 243, 207, .16); font-weight: 700; }
 .team-card li.is-away { opacity: .6; }

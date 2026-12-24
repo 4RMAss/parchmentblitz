@@ -26,7 +26,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Lora:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'"> <!-- sin retrasar la pantalla de carga -->
-  <link rel="stylesheet" href="styles.css?v=430f824b">
+  <link rel="stylesheet" href="styles.css?v=384b8aed">
 </head>
 <body>
 
@@ -276,6 +276,7 @@
             <div class="action-row" id="roomBtns">
               <button type="submit" class="btn btn-small" id="liveBtn" data-i18n="live"></button>
               <button type="submit" class="btn btn-small" id="teamBtn" data-i18n="teams"></button>
+              <button type="submit" class="btn btn-small" id="meleeBtn" data-i18n="melee"></button>
             </div>
             <div class="solo" id="soloModes">
               <p data-i18n="soloTitle"></p>
@@ -332,9 +333,9 @@
 
       <!-- ============ PANTALLA DE DUELO ============ -->
       <section class="screen lobby" id="screen-team" hidden>
-        <h2 class="duel-title" id="teamTitle" tabindex="-1" data-i18n="teamTitle"></h2>
+        <h2 class="duel-title" id="teamTitle" tabindex="-1"></h2>
         <p class="lobby-cat" id="teamCat"></p>
-        <div class="team-cards">
+        <div class="team-cards" id="teamCards">
           <div class="team-card team-0">
             <h3 id="teamName0"></h3>
             <ul id="teamList0"></ul>
@@ -356,7 +357,7 @@
               <button type="button" class="btn btn-small" id="teamCopy" data-i18n="copyCode"></button>
             </div>
             <input class="link-field" id="teamField" type="text" readonly hidden data-i18n-aria="copyCode">
-            <p class="share-help" data-i18n="teamHelp"></p>
+            <p class="share-help" id="teamHelp"></p>
           </div>
           <button type="button" class="btn btn-small" id="teamLeave" data-i18n="leave"></button>
         </div>
@@ -752,6 +753,6 @@
   <script src="vendor/supabase.js?v=af329581"></script>
   <script src="arte.js?v=e914145e"></script>
   <script src="online.js?v=e11c8fcd"></script>
-  <script src="script.js?v=b36a21b3"></script>
+  <script src="script.js?v=2b550119"></script>
 </body>
 </html>

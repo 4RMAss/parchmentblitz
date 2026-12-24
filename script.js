@@ -309,6 +309,16 @@ const TEXT = {
     waitTeams: 'Esperando a los demás…',
     teamWin: '¡Ganan los {name}!',
     teamDetail: 'Puntaje de cada equipo: el promedio de sus jugadores.',
+    melee: 'Todos contra todos',
+    meleeInvite: '¡{name} te espera para un todos contra todos de {category}!',
+    meleeInviteText: '⚔️ ¡{name} armó un todos contra todos de {category} en ParchmentBlitz! Código de sala: {code}. Entra ya:',
+    meleeHelp: 'De 2 a 8 jugadores, cada uno por su cuenta. Todos responden las mismas 7 preguntas y gana quien sume más puntos.',
+    meleeSeats: 'Jugadores: {n} de 8',
+    melee_empty: 'Hace falta al menos otro jugador.',
+    meleeWin: '¡{name} gana la partida!',
+    meleeTie: '¡Empate en el primer lugar!',
+    meleeDetail: 'Quedaste en el puesto {n} de {total}.',
+    place: '{n}.º',
     teamAgain: 'Otra partida',
     teamAgainWait: 'El anfitrión puede empezar otra partida.',
     joinLabel: '¿Te dieron un código de sala?',
@@ -326,7 +336,8 @@ const TEXT = {
       'Con Doble oportunidad puedes fallar una vez.',
       'Entra 7 días seguidos y gana 1 diamante.',
       'Juega con amigos para ganar monedas de plata y de oro.',
-      'Reúne hasta 4 jugadores por equipo y conquista la sala.'
+      'Reúne hasta 4 jugadores por equipo y conquista la sala.',
+      'En «Todos contra todos» caben hasta 8 jugadores en la misma sala.'
     ],
     matchTitle: 'Buscando rival',
     matchFound: '¡Rival encontrado!',
@@ -721,6 +732,16 @@ const TEXT = {
     waitTeams: 'Waiting for the others…',
     teamWin: 'The {name} win!',
     teamDetail: 'Each team scores the average of its players.',
+    melee: 'Free for all',
+    meleeInvite: '{name} is waiting for you for a {category} free for all!',
+    meleeInviteText: '⚔️ {name} set up a {category} free for all on ParchmentBlitz! Room code: {code}. Join now:',
+    meleeHelp: '2 to 8 players, everyone for themselves. All answer the same 7 questions and the highest score wins.',
+    meleeSeats: 'Players: {n} of 8',
+    melee_empty: 'At least one more player is needed.',
+    meleeWin: '{name} wins the game!',
+    meleeTie: 'A tie for first place!',
+    meleeDetail: 'You finished in place {n} of {total}.',
+    place: '#{n}',
     teamAgain: 'Play again',
     teamAgainWait: 'The host can start another game.',
     joinLabel: 'Got a room code?',
@@ -738,7 +759,8 @@ const TEXT = {
       'With Double chance you can miss once.',
       'Sign in 7 days in a row and earn 1 diamond.',
       'Play with friends to earn silver and gold coins.',
-      'Gather up to 4 players per team and conquer the room.'
+      'Gather up to 4 players per team and conquer the room.',
+      'A “Free for all” room fits up to 8 players.'
     ],
     matchTitle: 'Finding a rival',
     matchFound: 'Rival found!',
@@ -1234,13 +1256,14 @@ function renderHome() {
   document.querySelectorAll('[data-mode]').forEach((button) => { button.disabled = loading; });
   $('liveBtn').disabled = loading;
   $('teamBtn').disabled = loading;
+  $('meleeBtn').disabled = loading;
   $('joinField').hidden = !ready || Boolean(challenge || invite);
   $('declineBtn').hidden = !challenge && !invite;
-  $('rulesText').textContent = invite && invite.team ? t('teamHelp') : invite ? t('rulesLive') : challenge ? t('rulesChallenge', { name: challenge.name }) : t('rules');
+  $('rulesText').textContent = invite && invite.team ? t(invite.melee ? 'meleeHelp' : 'teamHelp') : invite ? t('rulesLive') : challenge ? t('rulesChallenge', { name: challenge.name }) : t('rules');
 
   $('challengeBox').hidden = !challenge && !invite;
   $('challengeTitle').textContent = t(invite ? 'liveTitle' : 'challengeTitle');
-  $('challengeText').textContent = invite ? t(invite.team ? 'teamInvite' : 'liveInvite', { name: invite.name, category: categoryName(invite.category) })
+  $('challengeText').textContent = invite ? t(invite.melee ? 'meleeInvite' : invite.team ? 'teamInvite' : 'liveInvite', { name: invite.name, category: categoryName(invite.category) })
     : challenge ? t('challenge', { name: challenge.name, score: challenge.score, category: categoryName(challenge.category) }) : '';
   showGift();
 }
@@ -1295,17 +1318,28 @@ function teamSide(team) {
   return { name: TEXT[state.lang].teamNames[team], score: state.room.scores[team] };
 }
 
-/** Sala de espera por equipos. */
+/** Todos contra todos: los jugadores, del primero al último, y el puesto de cada uno. */
+function standings() {
+  const { players } = state.room;
+  return players.map((player) => ({ ...player, place: 1 + players.filter((p) => p.score > player.score).length }))
+    .sort((a, b) => a.place - b.place || b.me - a.me);
+}
+
+/** Sala de espera de grupo: por equipos o todos contra todos. */
 function renderTeam() {
-  const { me, players, phase, category, code } = state.room;
+  const { me, players, phase, category, code, melee } = state.room;
   const counting = phase === 'countdown';
-  const ready = [0, 1].every((team) => players.some((p) => p.team === team && (p.online || p.me)));
+  const present = players.filter((p) => p.online || p.me);
+  const ready = melee ? present.length > 1 : [0, 1].every((team) => present.some((p) => p.team === team));
   const host = players.find((p) => p.host) || me;
+  $('teamTitle').textContent = t(melee ? 'melee' : 'teamTitle');
+  $('teamHelp').textContent = t(melee ? 'meleeHelp' : 'teamHelp');
+  $('teamCards').classList.toggle('melee', Boolean(melee));
   $('teamCat').textContent = categoryName(category);
   $('teamCount').textContent = counting ? Math.max(1, live.secondsToStart()) : 'VS';
   $('teamCount').classList.toggle('counting', counting);
   [0, 1].forEach((team) => {
-    $('teamName' + team).textContent = TEXT[state.lang].teamNames[team];
+    $('teamName' + team).textContent = melee ? t('meleeSeats', { n: players.length }) : TEXT[state.lang].teamNames[team];
     const members = players.filter((p) => p.team === team);
     const rows = members.map((player) => {
       const row = document.createElement('li');
@@ -1325,7 +1359,7 @@ function renderTeam() {
       row.append(setAvatar(avatar, player.name, player.avatar, player.frame), name);
       return row;
     });
-    while (rows.length < 4) {
+    while (rows.length < (melee ? 8 : 4)) {
       const row = document.createElement('li');
       row.className = 'free';
       row.textContent = t('freeSeat');
@@ -1333,33 +1367,36 @@ function renderTeam() {
     }
     $('teamList' + team).replaceChildren(...rows);
   });
-  $('teamStatus').textContent = counting ? t('getReady') : !ready ? t('teamWaitRival')
+  $('teamStatus').textContent = counting ? t('getReady') : !ready ? t(melee ? 'melee_empty' : 'teamWaitRival')
     : me.host ? t('teamReady') : t('teamWaitHost', { name: host.name });
   $('teamStart').hidden = counting || !me.host;
   $('teamStart').disabled = !ready;
-  $('teamSwitch').hidden = counting;
+  $('teamSwitch').hidden = counting || Boolean(melee);
   $('teamSwitch').disabled = players.filter((p) => p.team !== me.team).length >= 4;
   $('teamShare').hidden = counting;
   $('teamLeave').hidden = counting;
   $('teamCode').textContent = code;
   const link = roomLink(code);
   $('teamInvite').href = 'https://wa.me/?text='
-    + encodeURIComponent(t('teamInviteText', { name: me.name, category: categoryName(category), code }) + '\n' + link);
+    + encodeURIComponent(t(melee ? 'meleeInviteText' : 'teamInviteText', { name: me.name, category: categoryName(category), code }) + '\n' + link);
   $('teamField').value = link;
   $('teamField').hidden = !state.copyFallback;
 }
 
-/** Marcador de los dos equipos durante la partida. */
+/** Marcador de la partida: los dos equipos o, en todos contra todos, uno mismo y el mejor de los demás. */
 function renderTeamBar() {
   const { room } = state;
   const teams = Boolean(room && room.players);
   $('teamBar').hidden = !teams;
   if (!teams) return;
-  [0, 1].forEach((team) => {
-    const { name, score } = teamSide(team);
-    $('barName' + team).textContent = name;
-    $('barScore' + team).textContent = score;
-    $('barName' + team).parentElement.classList.toggle('mine', room.me.team === team);
+  const table = room.melee && standings();
+  const own = table && table.find((p) => p.me);
+  const sides = table ? [own, table.find((p) => !p.me) || own] : [teamSide(0), teamSide(1)];
+  $('teamBar').classList.toggle('melee', Boolean(table));
+  sides.forEach(({ name, score, place }, i) => {
+    $('barName' + i).textContent = place ? t('place', { n: place }) + ' ' + name : name;
+    $('barScore' + i).textContent = score;
+    $('barName' + i).parentElement.classList.toggle('mine', table ? i === 0 : room.me.team === i);
   });
   const done = room.n === state.current + 1 ? room.players.filter((p) => p.answered).length : room.players.length;
   $('barState').textContent = t('teamAnswered', { n: done, total: room.players.length });
@@ -1550,9 +1587,11 @@ function renderResults() {
   $('teamTable').hidden = !players;
   if (!rival) return;
   const diff = mine.score - rival.score;
-  $('duelTitle').textContent = diff === 0 ? t('tie') : t(players ? 'teamWin' : 'win', { name: diff > 0 ? mine.name : rival.name });
-  if (players) renderTeamTable(players);
-  $('duelDetail').textContent = players ? t('teamDetail') : t(diff === 0 ? 'tieDetail' : diff > 0 ? 'winDetail' : 'loseDetail', { rival: rival.name, diff: Math.abs(diff) })
+  const table = players && state.room.melee ? standings() : null;
+  $('duelTitle').textContent = table && table.filter((p) => p.place === 1).length > 1 ? t('meleeTie')
+    : diff === 0 ? t('tie') : t(table ? 'meleeWin' : players ? 'teamWin' : 'win', { name: diff > 0 ? mine.name : rival.name });
+  if (players) renderTeamTable(table || [...players].sort((a, b) => b.score - a.score));
+  $('duelDetail').textContent = table ? t('meleeDetail', { n: table.find((p) => p.me).place, total: table.length }) : players ? t('teamDetail') : t(diff === 0 ? 'tieDetail' : diff > 0 ? 'winDetail' : 'loseDetail', { rival: rival.name, diff: Math.abs(diff) })
     + (rival.recorded ? ' ' + t(rival.other ? 'recordedOther' : 'recordedDetail', { name: rival.name }) : '');
   $('duelMyName').textContent = mine.name;
   setAvatar($('duelMyAvatar'), mine.name, mine.avatar, mine.frame);
@@ -1567,6 +1606,10 @@ function renderResults() {
 /** Los dos lados del duelo: jugador y rival, o los dos equipos. rival es null si se jugó sin nadie. */
 function duelSides() {
   const { room, game, challenge } = state;
+  if (game.live && room.melee) {
+    const table = standings();
+    return { mine: table.find((p) => p.me), rival: table.find((p) => !p.me) || null };
+  }
   if (game.live && room.players) return { mine: teamSide(room.me.team), rival: teamSide(1 - room.me.team) };
   return {
     mine: { name: state.name, score: state.score, avatar: online.avatar, frame: myFrame() },
@@ -1575,20 +1618,27 @@ function duelSides() {
 }
 
 function renderTeamTable(players) {
-  $('teamTable').replaceChildren(...[...players].sort((a, b) => b.score - a.score).map((player) => {
+  $('teamTable').replaceChildren(...players.map((player) => {
     const row = document.createElement('li');
-    row.className = 'team-' + player.team + (player.me ? ' me' : '');
+    row.className = (player.place ? 'melee' : 'team-' + player.team) + (player.me ? ' me' : '');
     const avatar = document.createElement('span');
     avatar.className = 'avatar';
     avatar.setAttribute('aria-hidden', 'true');
     const name = document.createElement('span');
     name.textContent = player.name;
-    const small = document.createElement('small');
-    small.textContent = TEXT[state.lang].teamNames[player.team];
-    name.append(small);
+    if (!player.place) {
+      const small = document.createElement('small');
+      small.textContent = TEXT[state.lang].teamNames[player.team];
+      name.append(small);
+    }
     const score = document.createElement('strong');
     score.textContent = player.score;
     row.append(setAvatar(avatar, player.name, player.avatar, player.frame), name, score);
+    if (player.place) {
+      const place = document.createElement('b');
+      place.textContent = t('place', { n: player.place });
+      row.prepend(place);
+    }
     return row;
   }));
 }
@@ -2719,7 +2769,7 @@ const live = {
     state.room = room;
     state.name = me.name;
     state.category = room.category;
-    if (!state.game.team) Object.assign(state.game, { ranked: true, saved: Boolean(online.user), open: room.open });
+    if (!state.game.team || room.melee) Object.assign(state.game, { ranked: true, saved: Boolean(online.user), open: room.open });
 
     if (phase === 'lobby' || (phase === 'countdown' && n === 1)) {
       if (state.current !== -1) { resetDuel(); state.current = -1; } // revancha
@@ -2801,8 +2851,8 @@ function roomLink(code) {
   return url.href;
 }
 
-/** Crea una sala o entra en la de la invitación. */
-async function startLive(team) {
+/** Crea una sala o entra en la de la invitación. team: de grupo; melee: todos contra todos. */
+async function startLive(team, melee) {
   if (state.phase === 'loading') return;
   state.phase = 'loading';
   renderHome();
@@ -2811,7 +2861,7 @@ async function startLive(team) {
     const kind = team ? 'team' : 'room';
     const room = invite
       ? await online.call('join_' + kind, { p_code: invite.code, p_name: state.name })
-      : await online.call('create_' + kind, { p_category: state.category, p_name: state.name });
+      : await online.call('create_' + kind, { p_category: state.category, p_name: state.name, ...(melee && { p_melee: true }) });
     clearChallenge();
     await live.enter(room.id, team);
   } catch (error) {
@@ -2835,7 +2885,7 @@ async function loadInvite(code) {
   try {
     const room = await online.call('room_info', { p_code: code }, 2);
     const info = room || await online.call('team_info', { p_code: code }, 2);
-    if (info) state.invite = { code, name: info.host, category: info.category, team: !room };
+    if (info) state.invite = { code, name: info.host, category: info.category, team: !room, melee: Boolean(info.melee) };
     else {
       clearChallenge();
       toast(t('room_unavailable'));
@@ -3763,7 +3813,8 @@ $('startForm').addEventListener('submit', async (event) => {
   event.preventDefault();
   if ($('startBtn').disabled || online.status !== 'ready') return;
   sound.unlock();
-  const isTeam = state.invite ? state.invite.team : event.submitter === $('teamBtn');
+  const isMelee = event.submitter === $('meleeBtn');
+  const isTeam = state.invite ? state.invite.team : isMelee || event.submitter === $('teamBtn');
   const isLive = Boolean(state.invite) || isTeam || event.submitter === $('liveBtn');
   const typed = cleanName($('playerName').value);
   if (!online.user) {
@@ -3783,7 +3834,7 @@ $('startForm').addEventListener('submit', async (event) => {
   state.name = online.nickname || typed;
   state.category = state.challenge ? state.challenge.category
     : document.querySelector('input[name="category"]:checked').value;
-  if (isLive) startLive(isTeam); else if (state.challenge) startDuel(); else startMatch();
+  if (isLive) startLive(isTeam, isMelee); else if (state.challenge) startDuel(); else startMatch();
 });
 
 document.querySelectorAll('[data-mode]').forEach((button) => button.addEventListener('click', () => { sound.unlock(); solo.open(button.dataset.mode); }));
@@ -3811,7 +3862,7 @@ $('teamLeave').addEventListener('click', () => { live.leave(); showScreen('home'
   try {
     await online.call(action, { p_game: state.game.id });
   } catch (error) {
-    toast(t(['team_full', 'team_empty'].includes(error.message) ? error.message : 'friendError'));
+    toast(t(['team_full', 'team_empty', 'melee_empty'].includes(error.message) ? error.message : 'friendError'));
   }
   live.poll();
 }));
