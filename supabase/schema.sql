@@ -240,6 +240,7 @@ create index if not exists duels_rgame_idx    on private.duels (receiver_game);
 
 -- Regalos por fecha: se reciben una vez al año al entrar en esos días (UTC).
 -- El aniversario no tiene fechas: vale 7 días desde que la cuenta cumple un año más.
+-- 'answer' tampoco: es de bienvenida y cada cuenta lo recibe una sola vez.
 create table if not exists private.gifts (
   id       text primary key,
   starts   text check (starts ~ '^\d\d-\d\d$'), -- mes-día
@@ -250,6 +251,8 @@ create table if not exists private.gifts (
   n_time   integer not null default 0,
   n_chance integer not null default 0
 );
+alter table private.gifts add column if not exists n_answer integer not null default 0;
+insert into private.gifts (id, n_answer) values ('answer', 1) on conflict (id) do update set n_answer = excluded.n_answer;
 insert into private.gifts (id, starts, ends, coins, silver, n_half, n_time, n_chance) values
   ('newyear',     '01-01', '01-03', 100, 100, 1, 1, 1),
   ('halloween',   '10-30', '11-01', 50,  50,  1, 1, 1),
@@ -290,7 +293,7 @@ create index if not exists team_players_room_idx on private.team_players (room_i
 alter table private.team_rooms   enable row level security;
 alter table private.team_players enable row level security;
 alter table private.wallets add column if not exists boost  integer not null default 0 check (boost >= 0); -- partidas con doble de monedas
-alter table private.wallets add column if not exists n_answer integer not null default 0 check (n_answer >= 0); -- no se regala al empezar
+alter table private.wallets add column if not exists n_answer integer not null default 0 check (n_answer >= 0); -- el primero llega como regalo
 alter table private.wallets add column if not exists saver  integer not null default 0 check (saver >= 0);
 alter table private.wallets add column if not exists theme  text;
 alter table private.wallets add column if not exists effect text;
@@ -872,19 +875,22 @@ declare
   v_gift  private.gifts;
 begin
   for v_gift in select * from private.gifts
-    where to_char(p_today, 'MM-DD') between starts and ends
+    where to_char(p_today, 'MM-DD') between starts and ends or id = 'answer'
        or (id = 'anniversary' and v_years >= 1 and p_today < v_since + v_years * interval '1 year' + interval '7 days')
   loop
     insert into private.gifts_given (user_id, gift, year) values (p_user, v_gift.id,
       -- los 7 días del aniversario pueden pasar al año siguiente
-      extract(year from case when v_gift.id = 'anniversary' then v_since + v_years * interval '1 year' else p_today end)::int)
+      case v_gift.id when 'answer' then 0
+        when 'anniversary' then extract(year from v_since + v_years * interval '1 year')
+        else extract(year from p_today) end)
     on conflict do nothing;
     continue when not found;
     update private.wallets set coins = coins + v_gift.coins, silver = silver + v_gift.silver,
-      n_half = n_half + v_gift.n_half, n_time = n_time + v_gift.n_time, n_chance = n_chance + v_gift.n_chance
+      n_half = n_half + v_gift.n_half, n_time = n_time + v_gift.n_time, n_chance = n_chance + v_gift.n_chance,
+      n_answer = n_answer + v_gift.n_answer
     where user_id = p_user;
     v_list := v_list || jsonb_build_object('id', v_gift.id, 'years', v_years, 'coins', v_gift.coins, 'silver', v_gift.silver,
-      'powers', jsonb_build_object('half', v_gift.n_half, 'time', v_gift.n_time, 'chance', v_gift.n_chance));
+      'powers', jsonb_build_object('half', v_gift.n_half, 'time', v_gift.n_time, 'chance', v_gift.n_chance, 'answer', v_gift.n_answer));
   end loop;
   return v_list;
 end $$;

@@ -134,7 +134,7 @@ const TEXT = {
     shop: 'Tienda',
     goShop: 'Ir a la tienda',
     shopTitle: 'Tienda del reino',
-    shopInvite: 'Entra con tu cuenta para ganar monedas, comprar y guardar tus comodines. Recibirás de regalo 3 de 50:50, 3 de +5 segundos y 3 de Doble oportunidad.',
+    shopInvite: 'Entra con tu cuenta para ganar monedas, comprar y guardar tus comodines. Recibirás de regalo 3 de 50:50, 3 de +5 segundos, 3 de Doble oportunidad y 1 de Respuesta correcta.',
     shopError: 'No se pudo cargar la tienda.',
     shopHelp: 'Ganas 1 moneda por cada acierto en «Iniciar duelo», 1 por cada 3 en Supervivencia y 60 segundos, y 1 diamante cada vez que entras 7 días seguidos. Llevas {n} de 7.',
     diamondsSoon: 'Próximamente podrás comprar diamantes.',
@@ -194,6 +194,7 @@ const TEXT = {
     claimNoPowers: 'No se pudo guardar el puntaje: usaste comodines que tu cuenta ya no tiene.',
     gift: '¡7 días seguidos! Ganaste 1 diamante',
     gifts: {
+      answer: ['¡Un regalo del reino!', 'Recibes un comodín muy valioso: te señala la respuesta correcta en una pregunta. Guárdalo para cuando más lo necesites.'],
       christmas: ['¡Feliz Navidad!', 'El reino te envía este regalo.'],
       newyear: ['¡Feliz Año Nuevo!', 'Empieza el año con buen pie.'],
       halloween: ['¡Feliz Halloween!', 'Un regalo para una noche de misterios.'],
@@ -541,7 +542,7 @@ const TEXT = {
     shop: 'Shop',
     goShop: 'Go to the shop',
     shopTitle: 'Kingdom shop',
-    shopInvite: 'Sign in to earn coins, buy items and keep your power-ups. You will get 3 of 50:50, 3 of +5 seconds and 3 of Double Chance as a gift.',
+    shopInvite: 'Sign in to earn coins, buy items and keep your power-ups. You will get 3 of 50:50, 3 of +5 seconds, 3 of Double Chance and 1 Right answer as a gift.',
     shopError: 'Could not load the shop.',
     shopHelp: 'You earn 1 coin per correct answer in “Start Duel” games, 1 for every 3 in Survival and 60 seconds, and 1 diamond each time you come back 7 days in a row. You are at {n} of 7.',
     diamondsSoon: 'Buying diamonds is coming soon.',
@@ -601,6 +602,7 @@ const TEXT = {
     claimNoPowers: 'The score could not be saved: you used power-ups your account no longer has.',
     gift: '7 days in a row! You earned 1 diamond',
     gifts: {
+      answer: ['A gift from the realm!', 'You get a very valuable power-up: it points at the right answer in one question. Save it for when you need it most.'],
       christmas: ['Merry Christmas!', 'The realm sends you this gift.'],
       newyear: ['Happy New Year!', 'Start the year on the right foot.'],
       halloween: ['Happy Halloween!', 'A gift for a night of mysteries.'],
