@@ -142,13 +142,22 @@ const TEXT = {
     coins: '{n} monedas',
     coin: '1 moneda',
     diamonds: '{n} diamantes',
-    kinds: { power: 'Comodines', title: 'Títulos', frame: 'Marcos para tu foto', avatar: 'Foto de perfil', name: 'Cambio de nombre' },
-    kindHelp: { power: 'Puedes usar uno de cada tipo por partida.', title: 'Se ven junto a tu nombre en el ranking.', frame: 'Se ven en el ranking y en los duelos.', avatar: 'Reemplaza tu foto de Google ante todos. Lo que compras es tuyo: puedes quitarlo y volver a usarlo gratis.', name: 'Tu primer nombre fue gratis; cambiarlo es un lujo.' },
+    kinds: { power: 'Comodines', title: 'Títulos', frame: 'Marcos para tu foto', avatar: 'Foto de perfil', extra: 'Ayudas de progreso', theme: 'Pergaminos', effect: 'Efectos de victoria', name: 'Cambio de nombre' },
+    kindHelp: { power: 'Puedes usar uno de cada tipo por partida.', title: 'Se ven junto a tu nombre en el ranking.', frame: 'Se ven en el ranking y en los duelos.', avatar: 'Reemplaza tu foto de Google ante todos. Lo que compras es tuyo: puedes quitarlo y volver a usarlo gratis.', extra: 'Se usan solos cuando hacen falta.', theme: 'Cambian el aspecto de todo el juego en tus dispositivos.', effect: 'Se ven en tu pantalla al ganar un duelo. Toca «Ver» para probarlos.', name: 'Tu primer nombre fue gratis; cambiarlo es un lujo.' },
     items: {
       time: ['+5 segundos', 'Más tiempo para responder'],
       half: ['50:50', 'Quita dos respuestas incorrectas'],
       chance: ['Doble oportunidad', 'Si fallas, eliges otra vez'],
       pack: ['Cofre de comodines', '5 de cada tipo'],
+      double: ['Doble de monedas', 'Monedas de oro ×2 en 5 partidas de ranking'],
+      saver: ['Salvador de racha', 'Si faltas un día, tu racha sigue'],
+      theme_papyrus: ['Papiro egipcio'],
+      theme_wood: ['Madera oscura'],
+      theme_night: ['Noche estrellada', 'Descansa la vista'],
+      theme_gold: ['Tinta dorada'],
+      effect_coins: ['Lluvia de monedas'],
+      effect_fireworks: ['Fuegos artificiales'],
+      effect_dragon: ['Aliento de dragón'],
       rename: ['Nombre nuevo', 'Tu ranking y tus amigos se mantienen'],
       title_scribe: ['Escriba Real'],
       title_keeper: ['Guardián del Reloj'],
@@ -170,6 +179,9 @@ const TEXT = {
       avatar_jester: ['Bufón']
     },
     have: 'Tienes {n}',
+    haveGames: 'Te quedan {n} partidas',
+    preview: 'Ver',
+    streakSaved: 'Tu salvador de racha protegió el día que faltaste.',
     equip: 'Usar',
     unequip: 'Quitar',
     buyConfirm: '¿Comprar «{item}» por {price}?',
@@ -453,13 +465,22 @@ const TEXT = {
     coins: '{n} coins',
     coin: '1 coin',
     diamonds: '{n} diamonds',
-    kinds: { power: 'Power-ups', title: 'Titles', frame: 'Frames for your photo', avatar: 'Profile picture', name: 'Name change' },
-    kindHelp: { power: 'You can use one of each per game.', title: 'Shown next to your name in the ranking.', frame: 'Shown in the ranking and in duels.', avatar: 'Replaces your Google picture for everyone. What you buy is yours: take it off and use it again for free.', name: 'Your first name was free; changing it is a luxury.' },
+    kinds: { power: 'Power-ups', title: 'Titles', frame: 'Frames for your photo', avatar: 'Profile picture', extra: 'Progress boosts', theme: 'Parchments', effect: 'Victory effects', name: 'Name change' },
+    kindHelp: { power: 'You can use one of each per game.', title: 'Shown next to your name in the ranking.', frame: 'Shown in the ranking and in duels.', avatar: 'Replaces your Google picture for everyone. What you buy is yours: take it off and use it again for free.', extra: 'They are used automatically when needed.', theme: 'They change the look of the whole game on your devices.', effect: 'Shown on your screen when you win a duel. Tap “View” to try them.', name: 'Your first name was free; changing it is a luxury.' },
     items: {
       time: ['+5 seconds', 'More time to answer'],
       half: ['50:50', 'Removes two wrong answers'],
       chance: ['Double Chance', 'If you miss, choose again'],
       pack: ['Power-up chest', '5 of each'],
+      double: ['Double coins', 'Gold coins ×2 in 5 ranked games'],
+      saver: ['Streak saver', 'If you miss a day, your streak goes on'],
+      theme_papyrus: ['Egyptian papyrus'],
+      theme_wood: ['Dark wood'],
+      theme_night: ['Starry night', 'Easy on the eyes'],
+      theme_gold: ['Golden ink'],
+      effect_coins: ['Coin rain'],
+      effect_fireworks: ['Fireworks'],
+      effect_dragon: ['Dragon’s breath'],
       rename: ['New name', 'You keep your ranking and friends'],
       title_scribe: ['Royal Scribe'],
       title_keeper: ['Keeper of the Clock'],
@@ -481,6 +502,9 @@ const TEXT = {
       avatar_jester: ['Jester']
     },
     have: 'You have {n}',
+    haveGames: '{n} games left',
+    preview: 'View',
+    streakSaved: 'Your streak saver covered the day you missed.',
     equip: 'Use',
     unequip: 'Remove',
     buyConfirm: 'Buy “{item}” for {price}?',
@@ -908,9 +932,15 @@ const optionButtons = LETTERS.map((letter, i) => {
   return { button, key, label, rival, letter };
 });
 
+/** Pergamino comprado en la tienda. */
+function renderTheme() {
+  document.body.dataset.theme = (online.wallet && online.wallet.theme) || '';
+}
+
 function render() {
   document.documentElement.lang = state.lang;
   document.title = t('pageTitle');
+  renderTheme();
   document.body.classList.toggle('at-home', state.screen === 'home');
 
   document.querySelectorAll('[data-i18n]').forEach((el) => { el.textContent = t(el.dataset.i18n); });
@@ -1393,6 +1423,7 @@ function renderShop() {
   const { wallet, items, user } = online;
   const loading = state.shop === 'loading' || online.status === 'loading';
   const failed = !loading && !items.length;
+  renderTheme();
   renderPurse($('shopPurse'));
   $('shopNote').textContent = wallet ? t('shopHelp', { n: (wallet.streak - 1) % 7 + 1 }) : '';
   $('shopSilver').textContent = wallet ? t('silverHelp', { n: wallet.silver_today }) : '';
@@ -1401,7 +1432,7 @@ function renderShop() {
   $('shopRetry').hidden = !failed;
   $('shopSoon').hidden = !items.length;
 
-  $('shopList').replaceChildren(...['power', 'avatar', 'frame', 'title', 'name'].filter(() => items.length).map((kind) => {
+  $('shopList').replaceChildren(...['power', 'extra', 'avatar', 'frame', 'theme', 'effect', 'title', 'name'].filter(() => items.length).map((kind) => {
     const section = document.createElement('section');
     section.className = 'parchment shop-group';
     const heading = document.createElement('h3');
@@ -1440,12 +1471,30 @@ function shopItem(item) {
     avatar.setAttribute('aria-hidden', 'true');
     row.append(setAvatar(avatar, online.nickname || 'P', isFrame ? online.avatar : item.id, isFrame ? item.id : ''));
   }
+  if (item.kind === 'theme') {
+    const chip = document.createElement('span');
+    chip.className = 'chip';
+    chip.dataset.theme = item.id;
+    chip.setAttribute('aria-hidden', 'true');
+    chip.textContent = 'Aa';
+    row.append(chip);
+  }
+  if (item.kind === 'effect') {
+    const chip = document.createElement('button');
+    chip.type = 'button';
+    chip.className = 'chip';
+    chip.textContent = t('preview');
+    chip.setAttribute('aria-label', t('preview') + ': ' + name);
+    chip.addEventListener('click', () => celebrate(item.id));
+    row.append(chip);
+  }
   const info = document.createElement('div');
   info.className = 'shop-info';
   const title = document.createElement('strong');
   title.textContent = name;
   info.append(title);
-  const stock = wallet && item.id in wallet.powers ? t('have', { n: wallet.powers[item.id] }) : '';
+  const stock = wallet && item.id in wallet.powers ? t('have', { n: wallet.powers[item.id] })
+    : wallet && item.kind === 'extra' ? t(item.id === 'double' ? 'haveGames' : 'have', { n: wallet.extras[item.id] }) : '';
   if (detail || stock) {
     const small = document.createElement('small');
     small.textContent = [detail, stock].filter(Boolean).join(' · ');
@@ -1610,7 +1659,10 @@ function showScreen(name) {
   const finished = name === 'results' && state.screen === 'game';
   state.screen = name;
   render();
-  if (finished && wonDuel()) music.victory(); else music.update();
+  if (finished && wonDuel()) {
+    music.victory();
+    celebrate(online.wallet && online.wallet.effect);
+  } else music.update();
   window.scrollTo(0, 0);
 }
 
@@ -2300,6 +2352,61 @@ async function shopCall(name, args, done) {
   if (state.screen === 'shop') renderShop();
 }
 
+/** Efecto de victoria: partículas dibujadas sobre toda la pantalla durante unos segundos. */
+function celebrate(effect) {
+  if (!effect || document.querySelector('.sky') || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const canvas = document.createElement('canvas');
+  canvas.className = 'sky';
+  const width = canvas.width = window.innerWidth;
+  const height = canvas.height = window.innerHeight;
+  const pen = canvas.getContext('2d');
+  document.body.append(canvas);
+  const random = (min, max) => min + Math.random() * (max - min);
+  const pick = (list) => list[Math.floor(Math.random() * list.length)];
+  const parts = [];
+  const add = (delay, x, y, vx, vy, gravity, life, size, color, coin) => parts.push({ delay, x, y, vx, vy, gravity, life, size, color, coin });
+  if (effect === 'effect_coins') {
+    for (let i = 0; i < 90; i++) add(random(0, 2), random(0, width), -20, random(-20, 20), random(60, 200), 500, 3, random(7, 13), pick(['#f0cb58', '#d4af37', '#fff0a8']), true);
+  } else if (effect === 'effect_fireworks') {
+    for (let burst = 0; burst < 7; burst++) {
+      const [x, y, color] = [random(width * .15, width * .85), random(height * .12, height * .5), pick(['#ffd84a', '#ff5a5f', '#5cc3e6', '#7fe0ae', '#e59bff'])];
+      for (let i = 0; i < 46; i++) {
+        const [angle, speed] = [Math.PI * 2 * i / 46, random(90, 240)];
+        add(burst * .38, x, y, Math.cos(angle) * speed, Math.sin(angle) * speed, 130, random(.8, 1.4), random(2, 4), color);
+      }
+    }
+  } else {
+    for (let i = 0; i < 240; i++) {
+      const side = i % 2;
+      add(random(0, 2), side ? width + 10 : -10, height * random(.72, .8), (side ? -1 : 1) * random(.35, 1.1) * width, random(-260, -20), -120, random(.7, 1.3), random(6, 20), pick(['#fff6b0', '#ffc02e', '#ff6a12', '#e23b12']));
+    }
+  }
+  const start = performance.now();
+  const draw = (now) => {
+    const time = (now - start) / 1000;
+    let alive = false;
+    pen.clearRect(0, 0, width, height);
+    for (const part of parts) {
+      const age = time - part.delay;
+      if (age > part.life) continue;
+      alive = true;
+      if (age < 0) continue;
+      const left = 1 - age / part.life;
+      const size = part.coin ? part.size : part.size * (.3 + .7 * left);
+      pen.globalAlpha = Math.min(1, left * 2);
+      pen.fillStyle = part.color;
+      pen.beginPath();
+      // Las monedas giran: su ancho sube y baja
+      pen.ellipse(part.x + part.vx * age, part.y + part.vy * age + part.gravity * age * age / 2,
+        part.coin ? Math.max(1.5, size * Math.abs(Math.cos(age * 6 + part.x))) : size, size, 0, 0, Math.PI * 2);
+      pen.fill();
+      if (part.coin) { pen.strokeStyle = '#7a5414'; pen.stroke(); }
+    }
+    if (alive) requestAnimationFrame(draw); else canvas.remove();
+  };
+  requestAnimationFrame(draw);
+}
+
 /** Regalos por fecha, de uno en uno. Se muestran en el inicio, nunca durante un duelo. */
 function showGift() {
   const dialog = $('giftDialog');
@@ -2323,6 +2430,10 @@ function showGift() {
 }
 
 function announceGift() {
+  if (online.streakSaved) {
+    online.streakSaved = false;
+    toast(t('streakSaved'));
+  }
   if (!online.bonus) return;
   toast(t('gift'));
   online.bonus = 0;

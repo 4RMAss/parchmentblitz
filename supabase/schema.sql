@@ -94,7 +94,7 @@ create index if not exists games_rival_idx on private.games (rival_game);
 -- Tienda: lo que se vende y lo que tiene cada jugador
 create table if not exists private.items (
   id        text primary key,
-  kind      text not null check (kind in ('power', 'title', 'frame', 'name', 'avatar')),
+  kind      text not null check (kind in ('power', 'title', 'frame', 'name', 'avatar', 'extra', 'theme', 'effect')),
   coins     integer check (coins > 0),    -- null: no se vende por monedas
   diamonds  integer check (diamonds > 0),
   n_half    integer not null default 0,   -- comodines que entrega
@@ -103,7 +103,7 @@ create table if not exists private.items (
   sort      integer not null
 );
 alter table private.items drop constraint if exists items_kind_check;
-alter table private.items add constraint items_kind_check check (kind in ('power', 'title', 'frame', 'name', 'avatar'));
+alter table private.items add constraint items_kind_check check (kind in ('power', 'title', 'frame', 'name', 'avatar', 'extra', 'theme', 'effect'));
 -- Los primeros marcos, de un solo color, se retiraron antes de venderse
 delete from private.items where id in ('frame_bronze', 'frame_emerald', 'frame_gold', 'frame_fire');
 insert into private.items (id, kind, coins, diamonds, n_half, n_time, n_chance, sort) values
@@ -150,6 +150,20 @@ create table if not exists private.wallets (
 
 -- Plata: se gana jugando con amigos y cuesta el doble que las monedas normales
 alter table private.items   add column if not exists silver integer check (silver > 0);
+alter table private.items add column if not exists n_boost integer not null default 0; -- partidas con doble de monedas
+alter table private.items add column if not exists n_saver integer not null default 0; -- días de racha perdonados
+insert into private.items (id, kind, coins, diamonds, n_boost, n_saver, sort) values
+  ('double',           'extra',  null, 1,  5, 0, 5),
+  ('saver',            'extra',  15, null, 0, 1, 6),
+  ('theme_papyrus',    'theme',  1000, 50, 0, 0, 50),
+  ('theme_wood',       'theme',  1000, 50, 0, 0, 51),
+  ('theme_night',      'theme',  1000, 50, 0, 0, 52),
+  ('theme_gold',       'theme',  1500, 75, 0, 0, 53),
+  ('effect_coins',     'effect', 1000, 50, 0, 0, 60),
+  ('effect_fireworks', 'effect', 1500, 75, 0, 0, 61),
+  ('effect_dragon',    'effect', 1500, 75, 0, 0, 62)
+on conflict (id) do update set kind = excluded.kind, coins = excluded.coins, diamonds = excluded.diamonds,
+  n_boost = excluded.n_boost, n_saver = excluded.n_saver, sort = excluded.sort;
 update private.items set silver = coins * 2 where silver is distinct from coins * 2;
 alter table private.wallets add column if not exists silver       integer not null default 0 check (silver >= 0);
 alter table private.wallets add column if not exists silver_today integer not null default 0; -- ganada en silver_day
@@ -266,6 +280,11 @@ create table if not exists private.team_players (
 create index if not exists team_players_room_idx on private.team_players (room_id);
 alter table private.team_rooms   enable row level security;
 alter table private.team_players enable row level security;
+alter table private.wallets add column if not exists boost  integer not null default 0 check (boost >= 0); -- partidas con doble de monedas
+alter table private.wallets add column if not exists saver  integer not null default 0 check (saver >= 0);
+alter table private.wallets add column if not exists theme  text;
+alter table private.wallets add column if not exists effect text;
+alter table private.games   add column if not exists boosted boolean not null default false; -- gastó una partida con doble de monedas
 alter table private.wallets add column if not exists avatar text; -- retrato de la tienda en lugar de la foto de Google
 alter table private.friendships enable row level security;
 alter table private.blocks      enable row level security;
@@ -325,7 +344,8 @@ returns jsonb language sql stable set search_path = '' as $$
   select jsonb_build_object('coins', coins, 'diamonds', diamonds, 'silver', silver,
     'silver_today', case when silver_day = (now() at time zone 'utc')::date then silver_today else 0 end,
     'powers', jsonb_build_object('half', n_half, 'time', n_time, 'chance', n_chance),
-    'streak', streak, 'owned', to_jsonb(owned), 'frame', frame, 'title', title, 'avatar', avatar)
+    'streak', streak, 'owned', to_jsonb(owned), 'frame', frame, 'title', title, 'avatar', avatar,
+    'theme', theme, 'effect', effect, 'extras', jsonb_build_object('double', boost, 'saver', saver))
   from private.wallets where user_id = p_user;
 $$;
 
@@ -608,6 +628,15 @@ begin
     if v_round.points > 0 and v_game.ranked and v_game.user_id is not null then
       v_coins := 1;
       perform private.reward(v_game.user_id, 1);
+      if not v_game.boosted then -- el doble se gasta con el primer acierto de la partida
+        update private.wallets set boost = boost - 1 where user_id = v_game.user_id and boost > 0;
+        v_game.boosted := found;
+        update private.games set boosted = v_game.boosted where id = p_game;
+      end if;
+      if v_game.boosted then
+        v_coins := 2;
+        update private.wallets set coins = coins + 1 where user_id = v_game.user_id;
+      end if;
     end if;
     if v_game.finished_at is not null and not v_game.in_room then
       perform private.settle_duel(d.id, v_game.score) from private.duels d where d.receiver_game = p_game;
@@ -677,9 +706,14 @@ declare
   v_streak integer;
   v_bonus integer := 0;
   v_gifts jsonb := '[]'::jsonb;
+  v_saved boolean := false;
 begin
   if v_uid is not null then
     perform private.open_wallet(v_uid);
+    -- Faltó un solo día y lleva un salvador de racha: cuenta como si hubiera entrado
+    update private.wallets set saver = saver - 1, last_day = v_today - 1
+    where user_id = v_uid and last_day = v_today - 2 and saver > 0 and streak % 7 <> 0;
+    v_saved := found;
     update private.wallets set streak = case when last_day = v_today - 1 then streak + 1 else 1 end, last_day = v_today
     where user_id = v_uid and last_day is distinct from v_today returning streak into v_streak;
     if found and v_streak % 7 = 0 then
@@ -690,7 +724,7 @@ begin
   end if;
   return jsonb_build_object(
     'items', (select jsonb_agg(jsonb_build_object('id', id, 'kind', kind, 'coins', coins, 'diamonds', diamonds, 'silver', silver) order by sort) from private.items),
-    'wallet', private.wallet_json(v_uid), 'bonus', v_bonus, 'gifts', v_gifts);
+    'wallet', private.wallet_json(v_uid), 'bonus', v_bonus, 'gifts', v_gifts, 'saved', v_saved);
 end $$;
 
 create or replace function public.buy_item(p_item text, p_currency text)
@@ -715,10 +749,13 @@ begin
     diamonds = diamonds - case when p_currency = 'diamonds' then v_price else 0 end,
     silver = silver - case when p_currency = 'silver' then v_price else 0 end,
     n_half = n_half + v_item.n_half, n_time = n_time + v_item.n_time, n_chance = n_chance + v_item.n_chance,
-    owned = case when v_item.kind = 'power' then owned else owned || p_item end,
+    boost = boost + v_item.n_boost, saver = saver + v_item.n_saver,
+    owned = case when v_item.kind in ('power', 'extra') then owned else owned || p_item end,
     title = case when v_item.kind = 'title' then p_item else title end,
     frame = case when v_item.kind = 'frame' then p_item else frame end,
-    avatar = case when v_item.kind = 'avatar' then p_item else avatar end
+    avatar = case when v_item.kind = 'avatar' then p_item else avatar end,
+    theme = case when v_item.kind = 'theme' then p_item else theme end,
+    effect = case when v_item.kind = 'effect' then p_item else effect end
   where user_id = v_uid and not (p_item = any (owned))
     and case p_currency when 'coins' then coins when 'silver' then silver else diamonds end >= v_price;
   if not found then raise exception 'not_enough'; end if;
@@ -735,7 +772,9 @@ begin
   update private.wallets set
     title = case when v_kind = 'title' then nullif(p_item, title) else title end,
     frame = case when v_kind = 'frame' then nullif(p_item, frame) else frame end,
-    avatar = case when v_kind = 'avatar' then nullif(p_item, avatar) else avatar end
+    avatar = case when v_kind = 'avatar' then nullif(p_item, avatar) else avatar end,
+    theme = case when v_kind = 'theme' then nullif(p_item, theme) else theme end,
+    effect = case when v_kind = 'effect' then nullif(p_item, effect) else effect end
   where user_id = auth.uid() and p_item = any (owned);
   if not found then raise exception 'not_owned'; end if;
   return private.wallet_json(auth.uid());

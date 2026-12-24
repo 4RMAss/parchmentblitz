@@ -44,8 +44,8 @@ const online = {
   },
 
   async loadShop() {
-    const { items, wallet, bonus, gifts } = await this.call('get_shop', {}, 1);
-    Object.assign(this, { items, wallet, bonus: bonus || this.bonus, gifts: this.gifts.concat(gifts || []) });
+    const { items, wallet, bonus, gifts, saved } = await this.call('get_shop', {}, 1);
+    Object.assign(this, { items, wallet, bonus: bonus || this.bonus, gifts: this.gifts.concat(gifts || []), streakSaved: saved || this.streakSaved });
   },
 
   /** Retrato de la tienda o, si no lleva ninguno, la foto de su cuenta de Google. */
