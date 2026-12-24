@@ -143,6 +143,8 @@ main { flex: 1; display: flex; flex-direction: column; justify-content: center; 
 }
 .ad-slot > * { position: relative; }
 .ad-bottom { margin-top: 10px; }
+/* El marco solo aparece cuando hay un anuncio dentro */
+.ad:not(:has(.ad-slot > *)) { display: none; }
 
 /* ---------- Pergamino ---------- */
 .parchment { position: relative; isolation: isolate; color: var(--ink); padding: 24px 22px; }
