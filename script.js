@@ -141,8 +141,8 @@ const TEXT = {
     coins: '{n} monedas',
     coin: '1 moneda',
     diamonds: '{n} diamantes',
-    kinds: { power: 'Comodines', title: 'Títulos', frame: 'Marcos para tu foto', name: 'Cambio de nombre' },
-    kindHelp: { power: 'Puedes usar uno de cada tipo por partida.', title: 'Se ven junto a tu nombre en el ranking.', frame: 'Se ven en el ranking y en los duelos.', name: 'Tu primer nombre fue gratis; cambiarlo es un lujo.' },
+    kinds: { power: 'Comodines', title: 'Títulos', frame: 'Marcos para tu foto', avatar: 'Foto de perfil', name: 'Cambio de nombre' },
+    kindHelp: { power: 'Puedes usar uno de cada tipo por partida.', title: 'Se ven junto a tu nombre en el ranking.', frame: 'Se ven en el ranking y en los duelos.', avatar: 'Reemplaza tu foto de Google ante todos. Lo que compras es tuyo: puedes quitarlo y volver a usarlo gratis.', name: 'Tu primer nombre fue gratis; cambiarlo es un lujo.' },
     items: {
       time: ['+5 segundos', 'Más tiempo para responder'],
       half: ['50:50', 'Quita dos respuestas incorrectas'],
@@ -153,10 +153,20 @@ const TEXT = {
       title_keeper: ['Guardián del Reloj'],
       title_sage: ['Sabio del Reino'],
       title_blitz: ['Rayo del Pergamino'],
-      frame_bronze: ['Marco de bronce'],
-      frame_emerald: ['Marco de esmeralda'],
-      frame_gold: ['Marco de oro'],
-      frame_fire: ['Marco de fuego']
+      frame_shield: ['Escudo del guardián'],
+      frame_swords: ['Espadas cruzadas'],
+      frame_castle: ['Murallas del castillo'],
+      frame_cannons: ['Cañones de asedio'],
+      frame_dragon: ['Dragón guardián'],
+      frame_crown: ['Corona del reino'],
+      avatar_knight: ['Caballero'],
+      avatar_king: ['Rey'],
+      avatar_queen: ['Reina'],
+      avatar_wizard: ['Mago'],
+      avatar_archer: ['Arquero'],
+      avatar_viking: ['Vikingo'],
+      avatar_dragon: ['Dragón'],
+      avatar_jester: ['Bufón']
     },
     have: 'Tienes {n}',
     equip: 'Usar',
@@ -300,6 +310,7 @@ const TEXT = {
     nickPlaceholder: 'Elige tu nombre de usuario',
     nickSave: 'Guardar nombre',
     nickChange: 'Cambiar nombre de usuario',
+    photoChange: 'Cambiar foto de perfil',
     nickHint: 'Piénsalo bien: cada cambio se paga. Elige con qué moneda.',
     nickFirst: 'Elígelo con calma: es gratis, pero cambiarlo después cuesta muchas monedas.',
     nickConfirm: '¿Pasar a llamarte «{name}» por {price}?',
@@ -430,8 +441,8 @@ const TEXT = {
     coins: '{n} coins',
     coin: '1 coin',
     diamonds: '{n} diamonds',
-    kinds: { power: 'Power-ups', title: 'Titles', frame: 'Frames for your photo', name: 'Name change' },
-    kindHelp: { power: 'You can use one of each per game.', title: 'Shown next to your name in the ranking.', frame: 'Shown in the ranking and in duels.', name: 'Your first name was free; changing it is a luxury.' },
+    kinds: { power: 'Power-ups', title: 'Titles', frame: 'Frames for your photo', avatar: 'Profile picture', name: 'Name change' },
+    kindHelp: { power: 'You can use one of each per game.', title: 'Shown next to your name in the ranking.', frame: 'Shown in the ranking and in duels.', avatar: 'Replaces your Google picture for everyone. What you buy is yours: take it off and use it again for free.', name: 'Your first name was free; changing it is a luxury.' },
     items: {
       time: ['+5 seconds', 'More time to answer'],
       half: ['50:50', 'Removes two wrong answers'],
@@ -442,10 +453,20 @@ const TEXT = {
       title_keeper: ['Keeper of the Clock'],
       title_sage: ['Sage of the Realm'],
       title_blitz: ['Parchment Lightning'],
-      frame_bronze: ['Bronze frame'],
-      frame_emerald: ['Emerald frame'],
-      frame_gold: ['Gold frame'],
-      frame_fire: ['Fire frame']
+      frame_shield: ['Guardian’s shield'],
+      frame_swords: ['Crossed swords'],
+      frame_castle: ['Castle walls'],
+      frame_cannons: ['Siege cannons'],
+      frame_dragon: ['Guardian dragon'],
+      frame_crown: ['Crown of the realm'],
+      avatar_knight: ['Knight'],
+      avatar_king: ['King'],
+      avatar_queen: ['Queen'],
+      avatar_wizard: ['Wizard'],
+      avatar_archer: ['Archer'],
+      avatar_viking: ['Viking'],
+      avatar_dragon: ['Dragon'],
+      avatar_jester: ['Jester']
     },
     have: 'You have {n}',
     equip: 'Use',
@@ -589,6 +610,7 @@ const TEXT = {
     nickPlaceholder: 'Choose your username',
     nickSave: 'Save username',
     nickChange: 'Change username',
+    photoChange: 'Change profile picture',
     nickHint: 'Think it over: every change has a price. Choose how to pay.',
     nickFirst: 'Take your time: it is free now, but changing it later costs a lot of coins.',
     nickConfirm: 'Change your name to “{name}” for {price}?',
@@ -893,18 +915,21 @@ function renderSound() {
 
 /** Foto del jugador; sin foto (invitados) o si no carga, la inicial de su nombre. */
 function setAvatar(el, name, url, frame) {
-  el.dataset.frame = frame || '';
-  const key = name + ' ' + (url || '');
+  const border = frame ? artUrl(frame) : '';
+  const key = [name, url || '', border && frame].join(' ');
   if (el.dataset.key === key) return el; // evita parpadeos al repintar
   el.dataset.key = key;
+  el.classList.toggle('framed', Boolean(border));
   el.textContent = (Array.from(name)[0] || '?').toUpperCase();
-  if (url) {
+  [[url && (artUrl(url) || url), 'photo'], [border, 'border']].forEach(([src, className]) => {
+    if (!src) return;
     const image = new Image();
     image.alt = '';
+    image.className = className;
     image.referrerPolicy = 'no-referrer';
     image.addEventListener('load', () => { if (el.dataset.key === key) el.append(image); });
-    image.src = url;
-  }
+    image.src = src;
+  });
   return el;
 }
 
@@ -1352,13 +1377,14 @@ function renderShop() {
   $('shopRetry').hidden = !failed;
   $('shopSoon').hidden = !items.length;
 
-  $('shopList').replaceChildren(...['power', 'title', 'frame', 'name'].filter(() => items.length).map((kind) => {
+  $('shopList').replaceChildren(...['power', 'avatar', 'frame', 'title', 'name'].filter(() => items.length).map((kind) => {
     const section = document.createElement('section');
     section.className = 'parchment shop-group';
     const heading = document.createElement('h3');
     heading.textContent = TEXT[state.lang].kinds[kind];
     const help = document.createElement('p');
     help.textContent = TEXT[state.lang].kindHelp[kind];
+    section.dataset.kind = kind;
     const list = document.createElement('ul');
     list.append(...items.filter((item) => item.kind === kind).map(shopItem));
     section.append(heading, help, list);
@@ -1383,11 +1409,12 @@ function shopItem(item) {
   const { wallet } = online;
   const [name, detail] = TEXT[state.lang].items[item.id] || [item.id];
   const row = document.createElement('li');
-  if (item.kind === 'frame') { // vista previa con la foto del jugador
+  if (['frame', 'avatar'].includes(item.kind)) { // vista previa: los marcos, con la foto del jugador
+    const isFrame = item.kind === 'frame';
     const avatar = document.createElement('span');
     avatar.className = 'avatar';
     avatar.setAttribute('aria-hidden', 'true');
-    row.append(setAvatar(avatar, online.nickname || 'P', online.avatar, item.id));
+    row.append(setAvatar(avatar, online.nickname || 'P', isFrame ? online.avatar : item.id, isFrame ? item.id : ''));
   }
   const info = document.createElement('div');
   info.className = 'shop-info';
@@ -2854,6 +2881,11 @@ $('boardCategory').addEventListener('change', (event) => { state.board.category 
 document.querySelectorAll('.btn-google').forEach((button) => button.addEventListener('click', signIn));
 $('nickForm').addEventListener('submit', submitNickname);
 $('nickCancel').addEventListener('click', () => { state.editingNick = false; state.nickError = ''; renderRanking(); });
+$('photoChange').addEventListener('click', () => {
+  openShop();
+  const section = document.querySelector('[data-kind=avatar]');
+  if (section) section.scrollIntoView();
+});
 $('nickChange').addEventListener('click', () => { state.editingNick = true; $('nickInput').value = online.nickname; renderRanking(); $('nickInput').focus(); });
 $('signOut').addEventListener('click', signOut);
 $('deleteAccount').addEventListener('click', deleteAccount);

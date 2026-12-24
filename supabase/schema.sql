@@ -94,7 +94,7 @@ create index if not exists games_rival_idx on private.games (rival_game);
 -- Tienda: lo que se vende y lo que tiene cada jugador
 create table if not exists private.items (
   id        text primary key,
-  kind      text not null check (kind in ('power', 'title', 'frame', 'name')),
+  kind      text not null check (kind in ('power', 'title', 'frame', 'name', 'avatar')),
   coins     integer check (coins > 0),    -- null: no se vende por monedas
   diamonds  integer check (diamonds > 0),
   n_half    integer not null default 0,   -- comodines que entrega
@@ -103,7 +103,9 @@ create table if not exists private.items (
   sort      integer not null
 );
 alter table private.items drop constraint if exists items_kind_check;
-alter table private.items add constraint items_kind_check check (kind in ('power', 'title', 'frame', 'name'));
+alter table private.items add constraint items_kind_check check (kind in ('power', 'title', 'frame', 'name', 'avatar'));
+-- Los primeros marcos, de un solo color, se retiraron antes de venderse
+delete from private.items where id in ('frame_bronze', 'frame_emerald', 'frame_gold', 'frame_fire');
 insert into private.items (id, kind, coins, diamonds, n_half, n_time, n_chance, sort) values
   ('time',          'power', 60,   3,    0, 1, 0, 1),
   ('half',          'power', 80,   4,    1, 0, 0, 2),
@@ -113,10 +115,20 @@ insert into private.items (id, kind, coins, diamonds, n_half, n_time, n_chance, 
   ('title_keeper',  'title', 500,  25,   0, 0, 0, 11),
   ('title_sage',    'title', 500,  25,   0, 0, 0, 12),
   ('title_blitz',   'title', 500,  25,   0, 0, 0, 13),
-  ('frame_bronze',  'frame', null, 50,   0, 0, 0, 20),
-  ('frame_emerald', 'frame', null, 80,   0, 0, 0, 21),
-  ('frame_gold',    'frame', null, 120,  0, 0, 0, 22),
-  ('frame_fire',    'frame', null, 150,  0, 0, 0, 23),
+  ('frame_shield',  'frame', null, 60,   0, 0, 0, 20),
+  ('frame_swords',  'frame', null, 80,   0, 0, 0, 21),
+  ('frame_castle',  'frame', null, 100,  0, 0, 0, 22),
+  ('frame_cannons', 'frame', null, 120,  0, 0, 0, 23),
+  ('frame_dragon',  'frame', null, 150,  0, 0, 0, 24),
+  ('frame_crown',   'frame', null, 200,  0, 0, 0, 25),
+  ('avatar_knight', 'avatar', 2000, 100, 0, 0, 0, 40), -- como el cambio de nombre
+  ('avatar_king',   'avatar', 2000, 100, 0, 0, 0, 41),
+  ('avatar_queen',  'avatar', 2000, 100, 0, 0, 0, 42),
+  ('avatar_wizard', 'avatar', 2000, 100, 0, 0, 0, 43),
+  ('avatar_archer', 'avatar', 2000, 100, 0, 0, 0, 44),
+  ('avatar_viking', 'avatar', 2000, 100, 0, 0, 0, 45),
+  ('avatar_dragon', 'avatar', 2000, 100, 0, 0, 0, 46),
+  ('avatar_jester', 'avatar', 2000, 100, 0, 0, 0, 47),
   ('rename',        'name',  2000, 100,  0, 0, 0, 30) -- caro a propósito: el nombre se elige pensándolo
 on conflict (id) do update set kind = excluded.kind, coins = excluded.coins, diamonds = excluded.diamonds,
   n_half = excluded.n_half, n_time = excluded.n_time, n_chance = excluded.n_chance, sort = excluded.sort;
@@ -254,6 +266,7 @@ create table if not exists private.team_players (
 create index if not exists team_players_room_idx on private.team_players (room_id);
 alter table private.team_rooms   enable row level security;
 alter table private.team_players enable row level security;
+alter table private.wallets add column if not exists avatar text; -- retrato de la tienda en lugar de la foto de Google
 alter table private.friendships enable row level security;
 alter table private.blocks      enable row level security;
 alter table private.duels       enable row level security;
@@ -277,7 +290,8 @@ $$;
 -- que solo se aceptan imágenes alojadas por Google.
 create or replace function private.avatar(p_user uuid)
 returns text language sql stable set search_path = '' as $$
-  select substring(raw_user_meta_data ->> 'avatar_url' from '^https://lh[0-9]+\.googleusercontent\.com/[A-Za-z0-9_=/.-]{1,250}$')
+  select coalesce((select avatar from private.wallets where user_id = p_user),
+    substring(raw_user_meta_data ->> 'avatar_url' from '^https://lh[0-9]+\.googleusercontent\.com/[A-Za-z0-9_=/.-]{1,250}$'))
   from auth.users where id = p_user;
 $$;
 
@@ -311,7 +325,7 @@ returns jsonb language sql stable set search_path = '' as $$
   select jsonb_build_object('coins', coins, 'diamonds', diamonds, 'silver', silver,
     'silver_today', case when silver_day = (now() at time zone 'utc')::date then silver_today else 0 end,
     'powers', jsonb_build_object('half', n_half, 'time', n_time, 'chance', n_chance),
-    'streak', streak, 'owned', to_jsonb(owned), 'frame', frame, 'title', title)
+    'streak', streak, 'owned', to_jsonb(owned), 'frame', frame, 'title', title, 'avatar', avatar)
   from private.wallets where user_id = p_user;
 $$;
 
@@ -703,7 +717,8 @@ begin
     n_half = n_half + v_item.n_half, n_time = n_time + v_item.n_time, n_chance = n_chance + v_item.n_chance,
     owned = case when v_item.kind = 'power' then owned else owned || p_item end,
     title = case when v_item.kind = 'title' then p_item else title end,
-    frame = case when v_item.kind = 'frame' then p_item else frame end
+    frame = case when v_item.kind = 'frame' then p_item else frame end,
+    avatar = case when v_item.kind = 'avatar' then p_item else avatar end
   where user_id = v_uid and not (p_item = any (owned))
     and case p_currency when 'coins' then coins when 'silver' then silver else diamonds end >= v_price;
   if not found then raise exception 'not_enough'; end if;
@@ -719,7 +734,8 @@ begin
   select kind into v_kind from private.items where id = p_item;
   update private.wallets set
     title = case when v_kind = 'title' then nullif(p_item, title) else title end,
-    frame = case when v_kind = 'frame' then nullif(p_item, frame) else frame end
+    frame = case when v_kind = 'frame' then nullif(p_item, frame) else frame end,
+    avatar = case when v_kind = 'avatar' then nullif(p_item, avatar) else avatar end
   where user_id = auth.uid() and p_item = any (owned);
   if not found then raise exception 'not_owned'; end if;
   return private.wallet_json(auth.uid());
