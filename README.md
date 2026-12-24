@@ -15,5 +15,7 @@ HTML, CSS y JavaScript puros, sin instalación, pero hay que servirlo como pági
 - `.well-known/assetlinks.json`: vincula la app con el dominio
 - `vendor/`: biblioteca oficial de Supabase (MIT)
 
+Antes de publicar cambios en los `.css` o `.js`, ejecuta `sh version.sh`: así ningún navegador mezcla versiones.
+
 Las preguntas no están aquí porque incluyen las respuestas.
 **No subas nunca** el archivo de preguntas ni claves `sb_secret_` o `service_role`.
