@@ -295,6 +295,32 @@ alter table private.wallets add column if not exists avatar text; -- retrato de 
 alter table private.friendships enable row level security;
 alter table private.blocks      enable row level security;
 alter table private.duels       enable row level security;
+-- Modos en solitario. Cada partida es una fila que avanza de pregunta en pregunta
+alter table private.questions add column if not exists level smallint not null default 2 check (level between 1 and 3); -- 1 fácil, 3 difícil
+create table if not exists private.runs (
+  id           uuid primary key default gen_random_uuid(),   -- secreto del jugador
+  user_id      uuid references auth.users (id) on delete cascade,
+  mode         text not null check (mode in ('survival', 'sprint')),
+  n            integer not null default 0,                   -- pregunta en curso
+  score        integer not null default 0,                   -- aciertos
+  left_ms      integer not null,                             -- tiempo para la pregunta en curso
+  asked        integer[] not null default '{}',
+  option_order smallint[],
+  served_at    timestamptz,
+  last         jsonb,                                        -- última respuesta, por si se repite la llamada
+  created_at   timestamptz not null default now(),
+  finished_at  timestamptz
+);
+create index if not exists runs_user on private.runs (user_id, created_at);
+create table if not exists private.records (
+  user_id uuid not null references auth.users (id) on delete cascade,
+  mode    text not null,
+  score   integer not null,
+  at      timestamptz not null default now(),
+  primary key (user_id, mode)
+);
+alter table private.runs      enable row level security;
+alter table private.records   enable row level security;
 alter table private.items     enable row level security;
 alter table private.wallets   enable row level security;
 alter table private.questions enable row level security;
@@ -1070,6 +1096,108 @@ begin
   delete from auth.users where id = auth.uid(); -- borra en cascada perfil y partidas
 end $$;
 
+-- ---------- Modos en solitario ----------
+-- Supervivencia: 10 segundos por pregunta, cada vez más difíciles; el primer error termina.
+-- Contrarreloj: 60 segundos en total; cada acierto suma 2 y cada fallo resta 3.
+create or replace function private.next_run_question(p_run uuid, p_pause_ms integer)
+returns jsonb language plpgsql volatile set search_path = '' as $$
+declare
+  v_run      private.runs;
+  v_question integer;
+begin
+  select * into v_run from private.runs where id = p_run;
+  select id into v_question from private.questions
+  where active and id <> all (v_run.asked)
+  order by case when v_run.mode = 'survival'
+             then abs(level - case when v_run.n < 10 then 1 when v_run.n < 25 then 2 else 3 end) else 0 end, random()
+  limit 1;
+  if not found then return null; end if; -- ya respondió todas
+  update private.runs set n = n + 1, asked = asked || v_question,
+    option_order = array(select x from generate_series(0, 3) as x order by random()),
+    served_at = clock_timestamp() + p_pause_ms * interval '1 millisecond' -- mientras ve si acertó
+  where id = p_run returning * into v_run;
+  return private.question_json(jsonb_populate_record(null::private.rounds, jsonb_build_object(
+    'n', v_run.n, 'question_id', v_question, 'option_order', v_run.option_order)));
+end $$;
+
+create or replace function private.record(p_mode text)
+returns integer language sql stable set search_path = '' as $$
+  select coalesce((select score from private.records where user_id = auth.uid() and mode = p_mode), 0);
+$$;
+
+create or replace function public.get_records()
+returns jsonb language sql stable security definer set search_path = '' as $$
+  select jsonb_build_object('survival', private.record('survival'), 'sprint', private.record('sprint'));
+$$;
+
+create or replace function public.start_run(p_mode text)
+returns jsonb language plpgsql volatile security definer set search_path = '' as $$
+declare
+  v_uid uuid := auth.uid();
+  v_run private.runs;
+begin
+  if p_mode is null or p_mode not in ('survival', 'sprint') then raise exception 'bad_mode'; end if;
+  if v_uid is not null then
+    if (select count(*) from private.runs where user_id = v_uid and created_at > now() - interval '1 hour') >= 120 then
+      raise exception 'rate_limit';
+    end if;
+  elsif (select count(*) from private.runs where user_id is null and created_at > now() - interval '1 minute') >= 120 then
+    raise exception 'rate_limit';
+  end if;
+  if random() < 0.02 then -- los récords se guardan aparte
+    delete from private.runs where created_at < now() - interval '1 day';
+  end if;
+  insert into private.runs (user_id, mode, left_ms)
+  values (v_uid, p_mode, case p_mode when 'sprint' then 60000 else 10000 end) returning * into v_run;
+  return jsonb_build_object('id', v_run.id, 'left', v_run.left_ms, 'best', private.record(p_mode),
+    'question', private.next_run_question(v_run.id, 0));
+end $$;
+
+create or replace function public.answer_run(p_run uuid, p_n integer, p_choice integer, p_elapsed_ms integer)
+returns jsonb language plpgsql volatile security definer set search_path = '' as $$
+declare
+  v_run     private.runs;
+  v_correct integer;
+  v_elapsed numeric;
+  v_late    boolean;
+  v_hit     boolean;
+  v_next    jsonb;
+begin
+  select * into v_run from private.runs where id = p_run for update;
+  if not found or (v_run.user_id is not null and v_run.user_id is distinct from auth.uid()) then
+    raise exception 'game_not_found';
+  end if;
+  if (v_run.last ->> 'n')::int = p_n then return v_run.last; end if; -- reintento de red
+  if v_run.finished_at is not null or p_n is distinct from v_run.n then raise exception 'not_served'; end if;
+
+  v_correct := array_position(v_run.option_order, 0::smallint) - 1;
+  v_elapsed := greatest(coalesce(p_elapsed_ms, 0), 0,
+    extract(epoch from clock_timestamp() - v_run.served_at) * 1000 - 1500);
+  v_late := p_choice is null or v_elapsed >= v_run.left_ms;
+  v_hit := not v_late and p_choice = v_correct;
+  if v_run.mode = 'sprint' then
+    v_run.left_ms := case when v_late then 0
+      else greatest(0, v_run.left_ms - v_elapsed + case when v_hit then 2000 else -3000 end) end;
+  elsif not v_hit then
+    v_run.left_ms := 0;
+  end if;
+  v_run.score := v_run.score + v_hit::int;
+  update private.runs set score = v_run.score, left_ms = v_run.left_ms where id = p_run;
+  if v_hit and v_run.user_id is not null then -- se guarda en cada acierto: salir o perder la conexión no lo borra
+    insert into private.records as r (user_id, mode, score) values (v_run.user_id, v_run.mode, v_run.score)
+    on conflict (user_id, mode) do update set score = excluded.score, at = now() where excluded.score > r.score;
+  end if;
+
+  if v_run.left_ms > 0 then
+    v_next := private.next_run_question(p_run, case v_run.mode when 'sprint' then 800 else 1300 end);
+  end if;
+  v_run.last := jsonb_build_object('n', p_n, 'correct', v_correct, 'hit', v_hit, 'timed_out', v_late,
+    'score', v_run.score, 'left', v_run.left_ms, 'question', v_next);
+  update private.runs set last = v_run.last, finished_at = case when v_next is null then clock_timestamp() end
+  where id = p_run;
+  return v_run.last;
+end $$;
+
 -- ---------- Rival al azar, por nivel ----------
 -- Puntos del ranking general: la suma del mejor puntaje de cada categoría
 create or replace function private.level(p_user uuid)
@@ -1627,6 +1755,7 @@ revoke all on function public.start_game(text, text), public.next_question(uuid)
   public.get_shop(), public.buy_item(text, text), public.equip_item(text),
   public.get_friends(boolean, boolean), public.add_friend(text), public.friend_action(text, text),
   public.challenge_friend(text, text, boolean), public.accept_challenge(uuid), public.decline_challenge(uuid),
+  public.get_records(), public.start_run(text), public.answer_run(uuid, integer, integer, integer),
   public.find_rival(text, text), public.play_recorded(uuid), public.create_team(text, text), public.team_info(text), public.join_team(text, text), public.switch_team(uuid),
   public.start_team(uuid), public.team_again(uuid), public.leave_team(uuid), public.team_state(uuid)
   from public, anon, authenticated;
@@ -1635,6 +1764,7 @@ grant execute on function public.start_game(text, text), public.next_question(uu
   public.create_room(text, text), public.room_info(text), public.join_room(text, text),
   public.room_state(uuid), public.room_rematch(uuid), public.leave_room(uuid),
   public.leaderboard(text, boolean), public.get_shop(),
+  public.get_records(), public.start_run(text), public.answer_run(uuid, integer, integer, integer),
   public.find_rival(text, text), public.play_recorded(uuid), public.create_team(text, text), public.team_info(text), public.join_team(text, text), public.switch_team(uuid),
   public.start_team(uuid), public.team_again(uuid), public.leave_team(uuid), public.team_state(uuid) to anon, authenticated;
 grant execute on function public.claim_game(uuid), public.get_profile(),

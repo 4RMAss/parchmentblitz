@@ -356,7 +356,7 @@ main { flex: 1; display: flex; flex-direction: column; justify-content: center; 
 }
 
 /* Mecha encendida: --left va de 1 a 0 */
-.timer { --left: 1; --fuse: #d4af37; display: flex; align-items: center; gap: 18px; margin: 12px 0 14px; }
+.timer { --left: 1; --fuse: #d4af37; position: relative; display: flex; align-items: center; gap: 18px; margin: 12px 0 14px; }
 .timer.hurry { --fuse: var(--fire); }
 .fuse {
   position: relative; flex: 1; height: 16px; border-radius: 8px;
@@ -518,6 +518,15 @@ main { flex: 1; display: flex; flex-direction: column; justify-content: center; 
 .stats dt { font-size: .9rem; color: var(--ink-soft); }
 .stats dd { font: 900 1.6rem/1.2 var(--display); }
 .result-actions { display: grid; gap: 15px; margin-top: 22px; }
+.solo { margin-top: 18px; text-align: center; }
+.solo > p { margin-bottom: 8px; font-weight: 700; }
+.mode-best { font-weight: 700; }
+.run-score { margin-top: 10px; font-size: 1.15rem; }
+.run-score strong { display: block; font: 900 4.2rem/1 var(--display); }
+.time-change { position: absolute; right: 66px; top: -14px; font: 900 1.25rem/1 var(--display); opacity: 0; }
+.time-change.good { color: #8fe0ab; animation: time-change .8s ease-out; }
+.time-change.bad { color: #ff9d94; animation: time-change .8s ease-out; }
+@keyframes time-change { 0% { opacity: 0; transform: translateY(10px); } 25%, 70% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-6px); } }
 .action-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 #againBtn[hidden] + #homeBtn { grid-column: 1 / -1; }
 .link-field { width: 100%; padding: 10px; border: 1px solid var(--gold); border-radius: 5px; background: var(--wood-900); }

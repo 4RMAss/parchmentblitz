@@ -26,7 +26,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Lora:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'"> <!-- sin retrasar la pantalla de carga -->
-  <link rel="stylesheet" href="styles.css?v=0d429794">
+  <link rel="stylesheet" href="styles.css?v=d0e1014e">
 </head>
 <body>
 
@@ -240,6 +240,13 @@
               <button type="submit" class="btn btn-small" id="liveBtn" data-i18n="live"></button>
               <button type="submit" class="btn btn-small" id="teamBtn" data-i18n="teams"></button>
             </div>
+            <div class="solo" id="soloModes">
+              <p data-i18n="soloTitle"></p>
+              <div class="action-row">
+                <button type="button" class="btn btn-small" data-mode="survival" data-i18n="survival"></button>
+                <button type="button" class="btn btn-small" data-mode="sprint" data-i18n="sprint"></button>
+              </div>
+            </div>
             <div class="join" id="joinField">
               <label for="joinInput" data-i18n="joinLabel"></label>
               <div class="add-row">
@@ -325,7 +332,7 @@
             <ol class="pips" id="pips" aria-hidden="true"></ol>
           </div>
           <div class="hud-score">
-            <span class="hud-label" data-i18n="score"></span>
+            <span class="hud-label" id="scoreLabel"></span>
             <strong id="scoreText">0</strong>
           </div>
         </div>
@@ -348,6 +355,7 @@
             <div class="fuse-rope"></div>
             <div class="fuse-spark"></div>
           </div>
+          <span class="time-change" id="timeChange" aria-hidden="true"></span>
           <span class="timer-num" id="timerNum" role="timer">10</span>
         </div>
 
@@ -357,7 +365,7 @@
           <p class="feedback" id="feedback" role="status"></p>
         </div>
 
-        <div class="powers" role="group" data-i18n-aria="powers">
+        <div class="powers" id="powers" role="group" data-i18n-aria="powers">
           <button type="button" class="power" data-power="half"><strong>50:50</strong><span data-i18n="powerHalf"></span><span class="stock" hidden></span></button>
           <button type="button" class="power" data-power="time"><strong>+5 s</strong><span data-i18n="powerTime"></span><span class="stock" hidden></span></button>
           <button type="button" class="power" data-power="chance"><strong data-i18n="powerChanceTitle"></strong><span data-i18n="powerChance"></span><span class="stock" hidden></span></button>
@@ -368,6 +376,21 @@
       </section>
 
       <!-- ============ PANTALLA DE RESULTADOS ============ -->
+      <section class="screen results" id="screen-run" hidden>
+        <div class="parchment result-card">
+          <span class="wax" id="runSeal" aria-hidden="true"></span>
+          <p class="result-name" id="runMode"></p>
+          <h2 class="rank" id="runTitle" tabindex="-1"></h2>
+          <p class="run-score"><strong id="runScore"></strong> <span id="runUnit"></span></p>
+          <p class="rank-line" id="runBest"></p>
+        </div>
+        <div class="result-actions">
+          <button type="button" class="btn btn-primary" id="runAgain" data-i18n="again"></button>
+          <a class="btn" id="runShare" target="_blank" rel="noopener" data-i18n="share"></a>
+          <button type="button" class="btn btn-small" id="runHome" data-i18n="home"></button>
+        </div>
+      </section>
+
       <section class="screen results" id="screen-results" hidden>
         <div class="duel" id="duelBox" hidden>
           <h2 class="duel-title" id="duelTitle" tabindex="-1"></h2>
@@ -585,6 +608,17 @@
     </form>
   </dialog>
 
+  <!-- Reglas de un modo en solitario -->
+  <dialog class="popup" id="modeDialog" aria-labelledby="modeTitle">
+    <form class="parchment" method="dialog">
+      <h2 class="popup-title" id="modeTitle"></h2>
+      <p id="modeRules"></p>
+      <p class="mode-best" id="modeBest"></p>
+      <button type="submit" class="btn btn-primary" value="go" data-i18n="modeGo" autofocus></button>
+      <button type="submit" class="link-btn" value="" data-i18n="notNow"></button>
+    </form>
+  </dialog>
+
   <!-- Regalo por fecha -->
   <dialog class="popup" id="giftDialog" aria-labelledby="giftTitle">
     <form class="parchment gift" method="dialog">
@@ -611,6 +645,6 @@
   <script src="vendor/supabase.js?v=af329581"></script>
   <script src="arte.js?v=e914145e"></script>
   <script src="online.js?v=cd69d2dd"></script>
-  <script src="script.js?v=9a02f2df"></script>
+  <script src="script.js?v=e48103b0"></script>
 </body>
 </html>

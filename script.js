@@ -224,6 +224,28 @@ const TEXT = {
     namePlaceholder: 'Escribe tu nombre',
     nameError: 'Escribe tu nombre para jugar.',
     live: 'Sala 1 contra 1',
+    soloTitle: 'Para jugar en solitario',
+    survival: 'Supervivencia',
+    sprint: '60 segundos',
+    survivalRules: 'Las preguntas son cada vez más difíciles, con 10 segundos para cada una. Al primer error se acaba.',
+    sprintRules: 'Tienes 60 segundos para acertar todas las que puedas. Cada acierto suma 2 segundos y cada fallo resta 3.',
+    modeGo: 'Empezar',
+    noRecord: 'Aún no tienes récord.',
+    myRecord: 'Tu récord: {n}',
+    runProgress: 'Pregunta {n}',
+    hitsLabel: 'Aciertos',
+    runGood: '¡Correcto!',
+    runBad: 'Incorrecto.',
+    runTimeout: '¡Se acabó el tiempo!',
+    runHits: 'aciertos',
+    runHit: 'acierto',
+    newRecord: '¡Nuevo récord!',
+    runOver: 'Fin de la partida',
+    runAll: '¡Respondiste todas!',
+    oldRecord: 'Tu récord anterior era {n}.',
+    firstRecord: 'Este es tu primer récord.',
+    quitRun: '¿Terminar la partida aquí?',
+    shareRun: '¡{n} en {mode}! ¿Puedes superarme en ParchmentBlitz?',
     teams: 'Sala por equipos',
     teamNames: ['Leones', 'Dragones'],
     teamTitle: 'Sala por equipos',
@@ -552,6 +574,28 @@ const TEXT = {
     namePlaceholder: 'Enter your name',
     nameError: 'Enter your name to play.',
     live: '1 vs 1 room',
+    soloTitle: 'Play on your own',
+    survival: 'Survival',
+    sprint: '60 seconds',
+    survivalRules: 'Questions get harder and harder, with 10 seconds for each. One mistake and it is over.',
+    sprintRules: 'You have 60 seconds to get as many right as you can. Each right answer adds 2 seconds and each miss takes away 3.',
+    modeGo: 'Start',
+    noRecord: 'You have no record yet.',
+    myRecord: 'Your record: {n}',
+    runProgress: 'Question {n}',
+    hitsLabel: 'Correct',
+    runGood: 'Correct!',
+    runBad: 'Wrong.',
+    runTimeout: 'Time is up!',
+    runHits: 'right answers',
+    runHit: 'right answer',
+    newRecord: 'New record!',
+    runOver: 'Game over',
+    runAll: 'You answered them all!',
+    oldRecord: 'Your previous record was {n}.',
+    firstRecord: 'This is your first record.',
+    quitRun: 'End the game here?',
+    shareRun: '{n} in {mode}! Can you beat me on ParchmentBlitz?',
     teams: 'Team room',
     teamNames: ['Lions', 'Dragons'],
     teamTitle: 'Team room',
@@ -961,8 +1005,8 @@ function render() {
   if (!['home', 'friends'].includes(state.screen)) $('openApp').hidden = true; // ya está jugando aquí
   renderSound();
 
-  for (const name of ['home', 'lobby', 'game', 'results', 'ranking', 'shop', 'friends', 'team']) $('screen-' + name).hidden = state.screen !== name;
-  ({ home: renderHome, lobby: renderLobby, game: renderGame, results: renderResults, ranking: renderRanking, shop: renderShop, friends: renderFriends, team: renderTeam })[state.screen]();
+  for (const name of ['home', 'lobby', 'game', 'results', 'ranking', 'shop', 'friends', 'team', 'run']) $('screen-' + name).hidden = state.screen !== name;
+  ({ home: renderHome, lobby: renderLobby, game: renderGame, results: renderResults, ranking: renderRanking, shop: renderShop, friends: renderFriends, team: renderTeam, run: renderRun })[state.screen]();
   renderBadge();
   if ($('duelDialog').open) renderDuelDialog();
   if ($('intro').open) renderIntro();
@@ -1055,6 +1099,8 @@ function renderHome() {
   $('startBtn').disabled = loading;
   $('startBtn').textContent = t(loading ? 'preparing' : invite ? 'joinRoom' : challenge ? 'accept' : 'start');
   $('roomBtns').hidden = !ready || Boolean(challenge || invite);
+  $('soloModes').hidden = !ready || Boolean(challenge || invite);
+  document.querySelectorAll('[data-mode]').forEach((button) => { button.disabled = loading; });
   $('liveBtn').disabled = loading;
   $('teamBtn').disabled = loading;
   $('joinField').hidden = !ready || Boolean(challenge || invite);
@@ -1218,12 +1264,16 @@ function renderGame() {
   const answered = state.phase === 'answered';
   const outcome = state.outcome;
 
-  $('progressText').textContent = t('progress', { n: state.current + 1, total });
+  const { run } = state.game;
+  $('progressText').textContent = t(run ? 'runProgress' : 'progress', { n: state.current + 1, total });
+  $('scoreLabel').textContent = t(run ? 'hitsLabel' : 'score');
+  $('pips').hidden = Boolean(run);
+  $('powers').hidden = Boolean(run);
   $('scoreText').textContent = state.score;
   renderPips($('pips'), state.results, state.current);
   renderRival();
 
-  $('questionCat').textContent = categoryName(state.category);
+  $('questionCat').textContent = run ? t(run.mode) + (run.best ? ' · ' + t('myRecord', { n: run.best }) : '') : categoryName(state.category);
   $('questionText').textContent = question.q;
 
   document.querySelectorAll('.power').forEach((button) => {
@@ -1264,7 +1314,7 @@ function renderGame() {
   feedback.className = 'feedback' + (answered ? (outcome.type === 'good' ? ' good' : ' bad') : Number.isInteger(round.revealed) ? ' good' : retrying ? ' bad' : '');
   const waiting = answered && room && room.phase === 'question' && room.rival && room.rival.hits.length <= state.current;
   const waitingTeams = answered && room && room.players && room.phase === 'question' && room.n === state.current + 1;
-  feedback.textContent = answered
+  feedback.textContent = answered && run ? t({ good: 'runGood', bad: 'runBad', timeout: 'runTimeout' }[outcome.type]) : answered
     ? t(outcome.second && outcome.type === 'good' ? 'goodSecond' : outcome.type,
       { points: outcome.points, base: CONFIG.BASE_POINTS, bonus: outcome.points - CONFIG.BASE_POINTS })
       + (waiting ? ' · ' + t('waitAnswer', { name: room.rival.name }) : waitingTeams ? ' · ' + t('waitTeams') : '')
@@ -1869,6 +1919,7 @@ function answer(position) {
 let powerRequest = Promise.resolve();
 
 function canUsePower(kind) {
+  if (state.game.run) return false;
   const round = state.round[state.current];
   if (state.phase !== 'question' || state.used[kind]) return false;
   if (online.wallet ? !online.wallet.powers[kind] : kind === 'answer') return false;
@@ -1882,7 +1933,7 @@ let armed = null; // pregunta en la que ya se tocó una vez el comodín de respu
 /** Usa un comodín en la pregunta actual. */
 function usePower(kind) {
   if (!canUsePower(kind)) {
-    if (state.phase === 'question' && !state.used[kind] && online.wallet && !online.wallet.powers[kind]) toast(t('no_powerups'));
+    if (!state.game.run && state.phase === 'question' && !state.used[kind] && online.wallet && !online.wallet.powers[kind]) toast(t('no_powerups'));
     return;
   }
   const round = state.round[state.current];
@@ -1924,6 +1975,114 @@ function usePower(kind) {
   powerRequest = Promise.all([powerRequest, request]);
 }
 
+// ---------- Modos en solitario ----------
+
+const solo = {
+  /** Mejor marca conocida: la de la cuenta o, sin cuenta, la de este dispositivo. */
+  best(mode, saved) {
+    return online.user ? saved : Number(store.get('best-' + mode)) || 0;
+  },
+
+  /** Explica las reglas y empieza si el jugador quiere. */
+  open(mode) {
+    const dialog = $('modeDialog');
+    const show = (best) => { $('modeBest').textContent = best ? t('myRecord', { n: best }) : t('noRecord'); };
+    $('modeTitle').textContent = t(mode);
+    $('modeRules').textContent = t(mode + 'Rules');
+    if (online.user) {
+      $('modeBest').textContent = '…';
+      online.call('get_records', {}, 1).then((records) => show(records[mode]), () => { $('modeBest').textContent = ''; });
+    } else show(this.best(mode));
+    dialog.returnValue = '';
+    dialog.showModal();
+    dialog.addEventListener('close', () => { if (dialog.returnValue === 'go') this.start(mode); }, { once: true });
+  },
+
+  async start(mode) {
+    if (state.phase === 'loading') return;
+    clearTimeout(advanceId);
+    state.phase = 'loading';
+    render();
+    let data;
+    try {
+      data = await online.call('start_run', { p_mode: mode });
+    } catch (error) {
+      state.phase = 'idle';
+      showScreen('home');
+      toast(t(error.message === 'rate_limit' ? 'rate_limit' : 'startError'));
+      return;
+    }
+    clearChallenge();
+    state.room = null;
+    state.game = { id: data.id, live: false, run: { mode, best: this.best(mode, data.best), left: data.left } };
+    resetDuel();
+    state.round = [data.question];
+    showScreen('game');
+    this.ask();
+  },
+
+  ask() {
+    const left = state.game.run.left / 1000;
+    beginQuestion(left, state.game.run.mode === 'sprint' ? Math.max(60, left) : left);
+  },
+
+  async check(game, position, elapsed) {
+    const { run } = game;
+    const { current } = state;
+    let result;
+    try {
+      result = await online.call('answer_run', { p_run: game.id, p_n: current + 1, p_choice: position, p_elapsed_ms: elapsed }, 2);
+    } catch {
+      if (state.game === game) abortDuel();
+      return;
+    }
+    const { hit, question } = result;
+    if (!online.user && result.score > this.best(run.mode)) store.set('best-' + run.mode, String(result.score));
+    if (state.game !== game) return; // salió de la partida
+    state.score = result.score;
+    state.results.push(hit);
+    run.left = result.left;
+    showOutcome({ points: hit ? 1 : 0, correct: result.correct, timed_out: result.timed_out }, position);
+    const sprint = run.mode === 'sprint';
+    if (sprint && !result.timed_out) {
+      const change = $('timeChange');
+      change.className = 'time-change';
+      void change.offsetWidth; // vuelve a empezar la animación
+      change.textContent = hit ? '+2' : '−3';
+      change.classList.add(hit ? 'good' : 'bad');
+    }
+    advanceId = setTimeout(() => {
+      if (question) {
+        state.round.push(question);
+        state.current++;
+        this.ask();
+        return;
+      }
+      run.all = result.left > 0;
+      state.phase = 'idle';
+      showScreen('run');
+      $('runTitle').focus({ preventScroll: true });
+      if (state.score > run.best) {
+        music.victory();
+        celebrate(online.wallet && online.wallet.effect);
+      }
+    }, question ? (sprint ? 800 : 1300) : CONFIG.FEEDBACK_MS); // las mismas pausas que en supabase/schema.sql
+  }
+};
+
+function renderRun() {
+  const { run } = state.game || {};
+  if (!run) return; // ya se está preparando otra
+  const record = state.score > run.best;
+  $('runSeal').textContent = state.score;
+  $('runMode').textContent = t(run.mode);
+  $('runTitle').textContent = t(run.all ? 'runAll' : record ? 'newRecord' : 'runOver');
+  $('runScore').textContent = state.score;
+  $('runUnit').textContent = t(state.score === 1 ? 'runHit' : 'runHits');
+  $('runBest').textContent = record ? t(run.best ? 'oldRecord' : 'firstRecord', { n: run.best }) : run.best ? t('myRecord', { n: run.best }) : t('noRecord');
+  $('runShare').href = 'https://wa.me/?text=' + encodeURIComponent(t('shareRun', { n: state.score + ' ' + t(state.score === 1 ? 'runHit' : 'runHits'), mode: t(run.mode) }) + '\n' + pageUrl());
+}
+
 /** position: opción elegida (0-3), o null si se agotó el tiempo. */
 async function finishQuestion(position) {
   if (state.phase !== 'question') return;
@@ -1936,6 +2095,10 @@ async function finishQuestion(position) {
   state.phase = 'checking';
   state.outcome = { chosen: position };
   renderGame();
+  if (game.run) {
+    solo.check(game, position, elapsed);
+    return;
+  }
   let result;
   try {
     await powerRequest; // el comodín debe llegar al servidor antes que la respuesta
@@ -2768,7 +2931,7 @@ const back = {
     const { game } = state;
     if (state.screen === 'game') {
       this.hold();
-      if (!await ask(t('quitGame')) || state.game !== game || state.screen !== 'game') return;
+      if (!await ask(t(game.run ? 'quitRun' : 'quitGame')) || state.game !== game || state.screen !== 'game') return;
     }
     if (game && game.live) live.leave();
     else {
@@ -2998,6 +3161,9 @@ $('startForm').addEventListener('submit', async (event) => {
   if (isLive) startLive(isTeam); else if (state.challenge) startDuel(); else startMatch();
 });
 
+document.querySelectorAll('[data-mode]').forEach((button) => button.addEventListener('click', () => { sound.unlock(); solo.open(button.dataset.mode); }));
+$('runAgain').addEventListener('click', () => solo.start(state.game.run.mode));
+$('runHome').addEventListener('click', () => { state.game = null; showScreen('home'); });
 $('joinBtn').addEventListener('click', joinByCode);
 $('joinInput').addEventListener('keydown', (event) => {
   if (event.key !== 'Enter') return;
