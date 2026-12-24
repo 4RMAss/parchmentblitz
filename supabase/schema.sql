@@ -750,7 +750,9 @@ begin
     raise exception 'powerup_unavailable';
   end if;
   if (p_kind = 'half' and v_round.second_chance) or (p_kind = 'chance' and v_round.removed is not null)
-     or (p_kind = 'answer' and v_game.user_id is null) then -- los invitados no tienen de dónde gastarlo
+     or (p_kind = 'answer' and (v_game.user_id is null -- los invitados no tienen de dónde gastarlo
+       -- en todo o nada sería ganar la apuesta sin riesgo
+       or (p_n = 7 and (v_game.bet is not null or exists (select 1 from private.rooms where p_game in (host, guest)))))) then
     raise exception 'powerup_unavailable';
   end if;
   if exists (select 1 from private.rounds where game_id = p_game and n <> p_n

@@ -150,7 +150,7 @@ const TEXT = {
       time: ['+5 segundos', 'Más tiempo para responder'],
       half: ['50:50', 'Quita dos respuestas incorrectas'],
       chance: ['Doble oportunidad', 'Si fallas, eliges otra vez'],
-      answer: ['Respuesta correcta', 'Marca la correcta por ti. Uno por partida'],
+      answer: ['Respuesta correcta', 'Marca la correcta por ti. Uno por partida; no vale en todo o nada'],
       pack: ['Cofre de comodines', '5 de 50:50, 5 de +5 segundos y 5 de Doble oportunidad'],
       double: ['Doble de monedas', 'Monedas de oro ×2 en 5 partidas de «Iniciar duelo»'],
       saver: ['Salvador de racha', 'Si faltas un día, tu racha sigue'],
@@ -196,7 +196,7 @@ const TEXT = {
     claimNoPowers: 'No se pudo guardar el puntaje: usaste comodines que tu cuenta ya no tiene.',
     gift: '¡7 días seguidos! Ganaste 1 diamante',
     gifts: {
-      answer: ['¡Un regalo del reino!', 'Recibes un comodín muy valioso: marca por ti la respuesta correcta en una pregunta. Guárdalo para cuando más lo necesites.'],
+      answer: ['¡Un regalo del reino!', 'Recibes un comodín muy valioso: marca por ti la respuesta correcta en una pregunta. No vale en todo o nada: úsalo antes.'],
       christmas: ['¡Feliz Navidad!', 'El reino te envía este regalo.'],
       newyear: ['¡Feliz Año Nuevo!', 'Empieza el año con buen pie.'],
       halloween: ['¡Feliz Halloween!', 'Un regalo para una noche de misterios.'],
@@ -386,6 +386,8 @@ const TEXT = {
     powerAnswerTitle: 'Respuesta',
     powerAnswer: 'Marca la correcta',
     answerArmed: 'Toca otra vez para gastarlo',
+    answerNoBet: 'No vale en todo o nada',
+    betNoAnswer: 'Aquí no vale el comodín «Respuesta».',
     answerOn: '¡La correcta es la {letter}!',
     answerWait: 'Buscando la respuesta…',
     chanceOn: 'Puedes fallar una vez.',
@@ -560,7 +562,7 @@ const TEXT = {
       time: ['+5 seconds', 'More time to answer'],
       half: ['50:50', 'Removes two wrong answers'],
       chance: ['Double Chance', 'If you miss, choose again'],
-      answer: ['Right answer', 'Picks the right one for you. One per game'],
+      answer: ['Right answer', 'Picks the right one for you. One per game; not in all or nothing'],
       pack: ['Power-up chest', '5 of 50:50, 5 of +5 seconds and 5 of Double Chance'],
       double: ['Double coins', 'Gold coins ×2 in 5 “Start Duel” games'],
       saver: ['Streak saver', 'If you miss a day, your streak goes on'],
@@ -606,7 +608,7 @@ const TEXT = {
     claimNoPowers: 'The score could not be saved: you used power-ups your account no longer has.',
     gift: '7 days in a row! You earned 1 diamond',
     gifts: {
-      answer: ['A gift from the realm!', 'You get a very valuable power-up: it picks the right answer for you in one question. Save it for when you need it most.'],
+      answer: ['A gift from the realm!', 'You get a very valuable power-up: it picks the right answer for you in one question. It does not work in all or nothing, so use it before.'],
       christmas: ['Merry Christmas!', 'The realm sends you this gift.'],
       newyear: ['Happy New Year!', 'Start the year on the right foot.'],
       halloween: ['Happy Halloween!', 'A gift for a night of mysteries.'],
@@ -796,6 +798,8 @@ const TEXT = {
     powerAnswerTitle: 'Answer',
     powerAnswer: 'Picks the right one',
     answerArmed: 'Tap again to spend it',
+    answerNoBet: 'Not in all or nothing',
+    betNoAnswer: 'The “Answer” power-up does not work here.',
     answerOn: 'The right one is {letter}!',
     answerWait: 'Finding the answer…',
     chanceOn: 'You can miss once.',
@@ -899,6 +903,7 @@ const state = {
   current: 0,
   score: 0,
   stake: 0,            // puntos apostados en la última pregunta
+  betAsked: false,     // ya se ofreció apostar contra una partida grabada
   betPoints: 0,        // lo que se ganó o perdió con ellos
   results: [],         // true / false por pregunta
   phase: 'idle',       // idle | loading | question | checking | answered
@@ -1419,7 +1424,7 @@ function renderGame() {
     if (kind === 'answer') { // solo lo ve quien lo tiene
       button.hidden = !state.used.answer && !(online.wallet && online.wallet.powers.answer);
       button.classList.toggle('is-armed', armed === round);
-      $('answerHint').textContent = t(armed === round ? 'answerArmed' : 'powerAnswer');
+      $('answerHint').textContent = t(armed === round ? 'answerArmed' : inBetRound() && !state.used.answer ? 'answerNoBet' : 'powerAnswer');
     }
   });
 
@@ -1477,6 +1482,7 @@ function renderBet() {
   $('betCount').classList.toggle('counting', counting);
   $('betStatus').textContent = closed ? t('betGo') : !mine.score ? t('betZero') : !chosen ? t('betAsk') : room ? t('waitAnswer', { name: rival.name }) : '';
   $('bets').hidden = !mine.score;
+  $('betNoAnswer').hidden = Boolean(state.game.tutorial || state.used.answer || !(online.wallet && online.wallet.powers.answer));
   document.querySelectorAll('[data-share]').forEach((button) => {
     const share = Number(button.dataset.share);
     button.querySelector('strong').textContent = betStake(mine.score, share);
@@ -2070,6 +2076,7 @@ function resetDuel() {
   state.current = 0;
   state.score = 0;
   state.stake = 0;     // puntos apostados en la última pregunta
+  state.betAsked = false;
   state.betPoints = 0; // lo que se ganó o perdió con ellos
   state.results = [];
   state.used = {};
@@ -2100,12 +2107,19 @@ function answer(position) {
 
 let powerRequest = Promise.resolve();
 
+/** ¿Es la pregunta de todo o nada? Ahí no vale «Respuesta»: sería ganar la apuesta sin riesgo. */
+function inBetRound() {
+  const { room } = state;
+  return state.current + 1 === CONFIG.QUESTIONS_PER_DUEL && !state.game.tutorial && Boolean(state.betAsked || (room && !room.players));
+}
+
 function canUsePower(kind) {
   if (state.game.run) return false;
   if (state.game.tutorial) return kind === 'half' && state.current === 1 && state.phase === 'question' && !state.used.half;
   const round = state.round[state.current];
   if (state.phase !== 'question' || state.used[kind]) return false;
   if (online.wallet ? !online.wallet.powers[kind] : kind === 'answer') return false;
+  if (kind === 'answer' && inBetRound()) return false;
   if (round.revealing || Number.isInteger(round.revealed)) return false; // con la respuesta a la vista, otro comodín se desperdiciaría
   // Juntos en la misma pregunta asegurarían el acierto
   return !((kind === 'half' && round.secondChance) || (kind === 'chance' && (round.removed || round.halving)));
@@ -2119,6 +2133,7 @@ function usePower(kind) {
     const { removed, extraTime, secondChance, revealing } = state.round[state.current] || {};
     const isOn = { half: removed, time: extraTime, chance: secondChance, answer: revealing }[kind];
     if (state.phase === 'question' && !state.game.tutorial && state.used[kind] && !isOn) toast(t('powerupUsed'));
+    else if (state.phase === 'question' && kind === 'answer' && !state.used.answer && inBetRound()) toast(t('betNoAnswer'));
     if (!state.game.run && !state.game.tutorial && state.phase === 'question' && !state.used[kind] && online.wallet && !online.wallet.powers[kind]) toast(t('no_powerups'));
     return;
   }
@@ -2361,6 +2376,7 @@ async function nextStep() {
   const { game } = state;
   if (state.current + 1 < CONFIG.QUESTIONS_PER_DUEL) {
     if (state.current + 2 === CONFIG.QUESTIONS_PER_DUEL && state.challenge && state.challenge.recorded && state.score) {
+      state.betAsked = true;
       await new Promise((resolve) => bet.show(CONFIG.BET_MS, resolve));
       if (state.game !== game) return;
     }
