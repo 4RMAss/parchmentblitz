@@ -246,6 +246,7 @@ const TEXT = {
     soloTitle: 'Para jugar en solitario',
     survival: 'Supervivencia',
     sprint: '60 segundos',
+    updating: 'Actualizando el juego…',
     modeCoins: 'Con tu cuenta ganas 1 moneda de oro por cada 3 aciertos.',
     survivalRules: 'Las preguntas son cada vez más difíciles, con 10 segundos para cada una. Al primer error se acaba.',
     sprintRules: 'Tienes 60 segundos para acertar todas las que puedas. Cada acierto suma 2 segundos y cada fallo resta 3.',
@@ -633,6 +634,7 @@ const TEXT = {
     soloTitle: 'Play on your own',
     survival: 'Survival',
     sprint: '60 seconds',
+    updating: 'Updating the game…',
     modeCoins: 'With an account you earn 1 gold coin for every 3 right answers.',
     survivalRules: 'Questions get harder and harder, with 10 seconds for each. One mistake and it is over.',
     sprintRules: 'You have 60 seconds to get as many right as you can. Each right answer adds 2 seconds and each miss takes away 3.',
@@ -3466,6 +3468,59 @@ function startIntro(params) {
   if (store.get('intro') !== '1') openIntro();
 }
 
+/** Versiones nuevas: sw.js las descarga enteras y aquí se decide cuándo empezar a usarlas. */
+const updates = {
+  registration: null,
+  ready: false,       // hay otra versión descargada y esta página es de la anterior
+  hiddenAt: 0,
+
+  /** Busca una versión nueva y, si la hay, espera a que se descargue. */
+  async check(onFound) {
+    const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+    try {
+      await Promise.race([this.registration.update(), wait(2500)]);
+    } catch { return; /* sin conexión */ }
+    const worker = this.registration.installing;
+    if (!worker) return;
+    if (onFound) onFound();
+    await Promise.race([wait(12000), new Promise((resolve) => {
+      worker.addEventListener('statechange', () => { if (['activated', 'redundant'].includes(worker.state)) resolve(); });
+    })]);
+  },
+
+  /** Al abrir el juego: la versión nueva se instala durante la pantalla de carga. */
+  async start(url) {
+    const sw = navigator.serviceWorker;
+    let current = Boolean(sw.controller); // en la primera visita la página ya es la última
+    const first = !current;
+    sw.addEventListener('controllerchange', () => { this.ready = current; current = true; });
+    try {
+      this.registration = await sw.register('sw.js');
+    } catch { return; }
+    if (first) return;
+    await this.check(() => { $('loadingTip').textContent = t('updating'); });
+    if (this.ready) await this.apply(url);
+  },
+
+  /** Vuelve a abrir el juego con la versión nueva; nunca dos veces seguidas. */
+  apply(url) {
+    const last = Number(store.get('updated')) || 0;
+    if (Date.now() - last < 60000) return null;
+    store.set('updated', String(Date.now()));
+    window.location.replace(url);
+    return new Promise(() => {}); // se queda la pantalla de carga
+  },
+
+  /** Al volver a la app después de un rato, si no hay nada a medias. */
+  async resume() {
+    if (!this.registration || Date.now() - this.hiddenAt < 60000) return;
+    if (!this.ready) await this.check();
+    const idle = state.screen === 'home' && state.phase === 'idle' && !document.hidden
+      && !document.querySelector('dialog[open]') && document.activeElement.tagName !== 'INPUT';
+    if (this.ready && idle) this.apply(window.location.href);
+  }
+};
+
 /* Pantalla de carga: avanza al llegar las letras y al conectar la cuenta. La
    primera vez de cada visita dura lo justo para verse; sin conexión se retira igual. */
 const loading = {
@@ -3478,7 +3533,8 @@ const loading = {
     if (this.steps === 3) setTimeout(() => this.ready(), 350); // deja ver la barra llena
   },
 
-  start() {
+  /** updated: se cumple cuando ya no hay una versión nueva que esperar. */
+  start(updated) {
     let seen = false;
     try {
       seen = Boolean(sessionStorage.getItem('parchmentblitz.splash'));
@@ -3491,7 +3547,7 @@ const loading = {
     const loaded = new Promise((resolve) => { this.ready = resolve; });
     const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
     document.fonts.ready.then(() => this.step());
-    this.finished = Promise.race([Promise.all([loaded, wait(seen ? 0 : 1800)]), wait(CONFIG.LOADING_MS)]).then(() => {
+    this.finished = Promise.race([Promise.all([loaded, wait(seen ? 0 : 1800)]), wait(CONFIG.LOADING_MS)]).then(() => updated).then(() => {
       document.querySelector('.app').inert = false;
       $('loading').classList.add('is-done');
       setTimeout(() => $('loading').remove(), 400);
@@ -3596,8 +3652,10 @@ document.querySelectorAll('.power').forEach((button) => button.addEventListener(
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { // sin esto, la música seguiría sonando con el juego cerrado
     if (sound.ctx) sound.ctx.suspend().catch(() => {});
+    updates.hiddenAt = Date.now();
     return;
   }
+  updates.resume();
   if (sound.ctx && !sound.muted) sound.unlock();
   live.poll();
   social.poll();
@@ -3687,9 +3745,10 @@ document.addEventListener('keydown', (event) => {
   const browserLang = (navigator.language || 'es').toLowerCase().startsWith('es') ? 'es' : 'en';
   state.lang = [params.get('idioma'), store.get('lang'), browserLang].find((lang) => lang === 'es' || lang === 'en');
   render();
-  loading.start();
+  // Al volver de Google no se busca: recargar perdería la entrada
+  const canUpdate = 'serviceWorker' in navigator && window.location.protocol === 'https:' && !params.has('code') && !params.has('error');
+  loading.start(canUpdate && updates.start(window.location.href));
   loading.finished.then(() => { startIntro(params); showGift(); });
   offerApp(params);
   connect(params);
-  if ('serviceWorker' in navigator && window.location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 })();

@@ -1,15 +1,15 @@
 // Guarda el juego en el dispositivo para que abra al instante, como una app.
-// Cuando hay una versión nueva, se descarga entera mientras se juega y se usa
-// la próxima vez que se abre: nunca se mezclan archivos de dos versiones.
+// Cuando hay una versión nueva, se descarga entera durante la pantalla de carga
+// (ver «updates» en script.js): nunca se mezclan archivos de dos versiones.
 // version.sh actualiza estas líneas:
 const FILES = [
   'styles.css?v=6e3c4d52',
   'arte.js?v=e914145e',
   'online.js?v=cd69d2dd',
-  'script.js?v=3f5d45db',
+  'script.js?v=ff016e8e',
   'vendor/supabase.js?v=af329581'
 ];
-const VERSION = '776bf11f';
+const VERSION = 'fd44b5ad';
 const MUSIC = 'musica-1'; // cambiar al publicar otra música (y ?v= en script.js)
 
 const OFFLINE = `<!DOCTYPE html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>ParchmentBlitz</title>
@@ -25,6 +25,7 @@ async function install() {
   const cache = await caches.open(VERSION);
   await cache.addAll(FILES.map((file) => new Request(file, { cache: 'reload' })));
   await cache.put('./', response);
+  await cache.put('./auto', new Response('')); // esta versión sabe pasar sola a la siguiente
   await self.skipWaiting();
 }
 
@@ -33,6 +34,12 @@ async function activate() {
   const old = (await caches.keys()).filter((key) => key !== VERSION && key !== MUSIC);
   await Promise.all(old.slice(0, -1).map((key) => caches.delete(key)));
   await self.clients.claim();
+  // Las versiones de antes no sabían actualizarse al abrir: se vuelve a cargar la página
+  const previous = old.length && await caches.open(old[old.length - 1]);
+  if (previous && !await previous.match('./auto')) {
+    const pages = await self.clients.matchAll({ type: 'window' });
+    pages.forEach((page) => { page.navigate(page.url).catch(() => {}); }); // sin esperar: la página espera a este paso
+  }
 }
 
 async function playSaved(request) {
