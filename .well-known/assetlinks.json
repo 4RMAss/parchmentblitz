@@ -3,6 +3,9 @@
   "target": {
     "namespace": "android_app",
     "package_name": "com.parchmentblitz.app",
-    "sha256_cert_fingerprints": ["9F:7F:E8:93:7B:8E:AF:2B:39:2F:90:5E:64:80:AB:22:9E:D4:13:DD:C0:55:9D:C7:D5:AA:71:AD:60:6E:13:A8"]
+    "sha256_cert_fingerprints": [
+      "E4:51:D2:A8:9A:44:69:42:26:A5:ED:14:7B:9A:B2:E2:F0:91:64:BF:12:3E:CC:44:93:6A:91:68:85:D1:BA:E1",
+      "9F:7F:E8:93:7B:8E:AF:2B:39:2F:90:5E:64:80:AB:22:9E:D4:13:DD:C0:55:9D:C7:D5:AA:71:AD:60:6E:13:A8"
+    ]
   }
 }]
