@@ -247,6 +247,25 @@ const TEXT = {
     survival: 'Supervivencia',
     sprint: '60 segundos',
     updating: 'Actualizando el juego…',
+    missions: 'Misiones de hoy',
+    missionPrize: 'Cada misión te da',
+    missionsLeft: 'Hay misiones nuevas en {time}.',
+    missionsGuest: 'Entra con tu cuenta para cumplirlas y ganar las monedas.',
+    missionsGo: 'A jugar',
+    missionsCount: '{n} de 3 cumplidas',
+    missionPaid: 'Cumplida',
+    missionDone: '¡Misión cumplida! +{n} de oro y +{n} de plata',
+    missionsAll: '¡Cumpliste las 3 misiones de hoy! +{n} de oro y +{n} de plata',
+    missionKinds: {
+      hits: 'Acierta {n} preguntas',
+      duels: 'Juega {n} duelos',
+      wins: 'Gana {n} duelos',
+      win: 'Gana un duelo',
+      friend: 'Gana a un amigo en una sala, un reto o por equipos',
+      survival: 'Llega a {n} aciertos en Supervivencia',
+      sprint: 'Logra {n} aciertos en 60 segundos',
+      category: 'Acierta {n} preguntas de {category}'
+    },
     modeCoins: 'Con tu cuenta ganas 1 moneda de oro por cada 3 aciertos.',
     survivalRules: 'Las preguntas son cada vez más difíciles, con 10 segundos para cada una. Al primer error se acaba.',
     sprintRules: 'Tienes 60 segundos para acertar todas las que puedas. Cada acierto suma 2 segundos y cada fallo resta 3.',
@@ -635,6 +654,25 @@ const TEXT = {
     survival: 'Survival',
     sprint: '60 seconds',
     updating: 'Updating the game…',
+    missions: 'Today’s missions',
+    missionPrize: 'Each mission gives you',
+    missionsLeft: 'New missions in {time}.',
+    missionsGuest: 'Sign in to complete them and earn the coins.',
+    missionsGo: 'Play',
+    missionsCount: '{n} of 3 completed',
+    missionPaid: 'Completed',
+    missionDone: 'Mission complete! +{n} gold and +{n} silver',
+    missionsAll: 'You completed all 3 missions today! +{n} gold and +{n} silver',
+    missionKinds: {
+      hits: 'Answer {n} questions correctly',
+      duels: 'Play {n} duels',
+      wins: 'Win {n} duels',
+      win: 'Win a duel',
+      friend: 'Beat a friend in a room, a challenge or as a team',
+      survival: 'Reach {n} correct answers in Survival',
+      sprint: 'Get {n} correct answers in 60 seconds',
+      category: 'Answer {n} {category} questions correctly'
+    },
     modeCoins: 'With an account you earn 1 gold coin for every 3 right answers.',
     survivalRules: 'Questions get harder and harder, with 10 seconds for each. One mistake and it is over.',
     sprintRules: 'You have 60 seconds to get as many right as you can. Each right answer adds 2 seconds and each miss takes away 3.',
@@ -1087,6 +1125,7 @@ function render() {
   for (const name of ['home', 'lobby', 'game', 'bet', 'results', 'ranking', 'shop', 'friends', 'team', 'run']) $('screen-' + name).hidden = state.screen !== name;
   ({ home: renderHome, lobby: renderLobby, game: renderGame, bet: renderBet, results: renderResults, ranking: renderRanking, shop: renderShop, friends: renderFriends, team: renderTeam, run: renderRun })[state.screen]();
   renderBadge();
+  missions.draw();
   if ($('duelDialog').open) renderDuelDialog();
   if ($('intro').open) renderIntro();
   if (coach.step) coach.draw();
@@ -1860,6 +1899,7 @@ function showScreen(name) {
     music.victory();
     celebrate(online.wallet && online.wallet.effect);
   } else music.update();
+  if (['home', 'results', 'run', 'shop'].includes(name)) missions.refresh();
   window.scrollTo(0, 0);
 }
 
@@ -2018,6 +2058,7 @@ async function startDuel(request, origin = 'friends') {
 }
 
 function resetDuel() {
+  missions.dirty = true;
   state.round = [];
   state.current = 0;
   state.score = 0;
@@ -3093,7 +3134,7 @@ const social = {
     const fresh = events.find(([, , id]) => !this.known || !this.known.has(id));
     if (!this.playing) {
       // Un amigo terminó el reto guardado: pudo llegar plata
-      if (fresh && fresh[0] === 'newResult') online.loadShop().then(render).catch(() => {});
+      if (fresh && fresh[0] === 'newResult') online.loadShop().then(render).then(() => { missions.dirty = true; missions.refresh(); }).catch(() => {});
       if (fresh && state.screen !== 'friends') toast(t(fresh[0], { name: fresh[1] }));
       this.known = new Set(events.map(([, , id]) => id));
     }
@@ -3388,6 +3429,7 @@ async function connect(params) {
   if (online.status !== 'ready') return;
   if (!returning) announceGift();
   social.poll();
+  missions.refresh();
 
   // Duelo en vivo a medias: la página se recargó o el móvil la cerró
   const savedRoom = store.get('room') || '';
@@ -3418,7 +3460,7 @@ async function connect(params) {
   let noPowers = false;
   const saved = pending ? await online.call('claim_game', { p_game: pending }, 1)
     .catch((error) => { noPowers = error.message === 'no_powerups'; return false; }) : false;
-  if (saved) online.loadShop().then(render).catch(() => {}); // monedas ganadas y comodines gastados
+  if (saved) online.loadShop().then(render).then(() => { missions.dirty = true; missions.refresh(); }).catch(() => {}); // monedas ganadas y comodines gastados
   if (saved || store.get('returnTo') === 'ranking') openRanking();
   else if (store.get('returnTo') === 'shop') openShop();
   else if (store.get('returnTo') === 'friends') openFriends();
@@ -3473,6 +3515,89 @@ function startIntro(params) {
   if (['code', 'error', 'sala', 'retador', 'amigo'].some((key) => params.has(key)) || store.get('room')) return;
   if (store.get('intro') !== '1') openIntro();
 }
+
+/** Misiones del día. El servidor lleva la cuenta y paga al cumplirlas; aquí se muestran. */
+const missions = {
+  data: null,   // respuesta de get_missions
+  until: 0,     // cuándo cambian
+  dirty: true,  // se ha jugado desde la última vez que se pidieron
+  busy: false,
+
+  async refresh() {
+    if (online.status !== 'ready' || this.busy || (!this.dirty && Date.now() < this.until)) return;
+    const old = this.data;
+    this.busy = true;
+    this.dirty = false;
+    try {
+      const data = await online.call('get_missions', {}, 1);
+      this.data = data;
+      this.until = Date.now() + data.left * 1000;
+      if (online.wallet && data.wallet && state.screen !== 'game') online.wallet = data.wallet;
+      const paid = (list) => list.filter((mission) => mission.paid).length;
+      const fresh = old && old.day === data.day ? paid(data.list) - paid(old.list) : 0;
+      if (fresh > 0) {
+        toast(t(paid(data.list) === data.list.length ? 'missionsAll' : 'missionDone', { n: data.coins * fresh }));
+        sound.success();
+      }
+    } catch { this.dirty = true; /* se intenta en la próxima pantalla */ }
+    this.busy = false;
+    render();
+  },
+
+  text({ kind, goal }) {
+    const kinds = TEXT[state.lang].missionKinds;
+    const key = kind === 'wins' && goal === 1 ? 'win' : kinds[kind] ? kind : 'category';
+    return kinds[key].replace('{n}', goal).replace('{category}', key === 'category' ? categoryName(kind) : '');
+  },
+
+  draw() {
+    const { data } = this;
+    document.querySelectorAll('[data-missions]').forEach((button) => {
+      const home = state.screen === 'home';
+      button.hidden = !data || (home ? Boolean(state.challenge || state.invite) : !online.user);
+      if (!data) return;
+      const count = data.list.filter((mission) => mission.paid).length;
+      const label = document.createElement('span');
+      label.className = 'sr-only';
+      label.textContent = t('missionsCount', { n: count });
+      button.querySelector('.pips').replaceChildren(label, ...data.list.map((mission) => {
+        const pip = document.createElement('i');
+        pip.classList.toggle('is-done', Boolean(mission.paid));
+        return pip;
+      }));
+    });
+    if ($('missionsDialog').open) this.drawList();
+  },
+
+  drawList() {
+    const { data } = this;
+    $('missionPrize').replaceChildren(money('coins', data.coins), money('silver', data.silver));
+    $('missionList').replaceChildren(...data.list.map((mission) => {
+      const item = document.createElement('li');
+      item.classList.toggle('is-done', Boolean(mission.paid));
+      const name = document.createElement('span');
+      name.textContent = this.text(mission);
+      const count = document.createElement('strong');
+      count.textContent = mission.paid ? t('missionPaid') : mission.done + '/' + mission.goal;
+      const bar = document.createElement('span');
+      bar.className = 'mission-bar';
+      bar.setAttribute('aria-hidden', 'true');
+      bar.style.setProperty('--done', mission.paid ? 1 : mission.done / mission.goal);
+      item.append(name, count, bar);
+      return item;
+    }));
+    const minutes = Math.max(1, Math.ceil((this.until - Date.now()) / 60000));
+    const hours = Math.floor(minutes / 60);
+    $('missionsLeft').textContent = t('missionsLeft', { time: (hours ? hours + '\u00a0h\u00a0' + minutes % 60 : minutes) + '\u00a0min' });
+    $('missionsSignIn').hidden = Boolean(online.user);
+  },
+
+  open() {
+    $('missionsDialog').showModal();
+    this.drawList();
+    this.refresh(); // por si cambiaron con el juego abierto
+  }
+};
 
 /** Versiones nuevas: sw.js las descarga enteras y aquí se decide cuándo empezar a usarlas. */
 const updates = {
@@ -3578,6 +3703,7 @@ document.querySelectorAll('.lang-btn').forEach((button) => {
   });
 });
 
+document.querySelectorAll('[data-missions]').forEach((button) => button.addEventListener('click', () => missions.open()));
 $('giftDialog').addEventListener('close', () => { online.gifts.shift(); showGift(); });
 $('intro').addEventListener('close', showGift);
 $('soundBtn').addEventListener('click', () => {

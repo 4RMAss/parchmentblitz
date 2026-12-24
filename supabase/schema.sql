@@ -323,6 +323,16 @@ create table if not exists private.records (
   at      timestamptz not null default now(),
   primary key (user_id, mode)
 );
+-- Misiones del día: lo que lleva hecho cada jugador (ver private.missions)
+create table if not exists private.daily (
+  user_id uuid not null references auth.users (id) on delete cascade,
+  day     date not null,
+  counts  jsonb not null default '{}',          -- {"duels": 2, "hits": 9, "movies": 4…}
+  paid    integer[] not null default '{}',      -- misiones ya cumplidas y cobradas
+  primary key (user_id, day)
+);
+alter table private.games add column if not exists rival_score integer; -- puntos a superar contra una partida grabada
+alter table private.daily     enable row level security;
 alter table private.runs      enable row level security;
 alter table private.records   enable row level security;
 alter table private.items     enable row level security;
@@ -399,6 +409,92 @@ returns void language sql volatile set search_path = '' as $$
   where a = least(p_u, p_v) and b = greatest(p_u, p_v) and accepted;
 $$;
 
+-- ---------- Misiones del día ----------
+-- El día cambia a medianoche de Perú. Todos los jugadores tienen las mismas tres.
+create or replace function private.mission_day()
+returns date language sql stable set search_path = '' as $$
+  select (now() at time zone 'America/Lima')::date;
+$$;
+
+-- kind: 'duels' (duelos terminados), 'hits' (aciertos), 'wins' (duelos ganados), 'friend' (ganados
+-- con amigos), 'survival' y 'sprint' (aciertos en una partida) o una categoría (aciertos en ella)
+create or replace function private.missions(p_day date)
+returns table (id integer, kind text, goal integer) language sql immutable set search_path = '' as $$
+  with d as (select p_day - date '2026-12-24' as n)
+  select 1, (array['hits', 'duels', 'sprint', 'hits'])[n % 4 + 1], (array[15, 3, 8, 20])[n % 4 + 1] from d
+  union all
+  select 2, (array['movies', 'myths', 'general', 'games', 'history', 'music', 'geography', 'sports', 'science', 'football'])[n % 10 + 1], 5 from d
+  union all
+  select 3, (array['friend', 'survival', 'wins', 'wins'])[n % 4 + 1], (array[1, 6, 2, 1])[n % 4 + 1] from d;
+$$;
+
+-- Suma lo hecho y paga al momento cada misión cumplida: 10 de oro y 10 de plata
+create or replace function private.track(p_user uuid, p_counts jsonb)
+returns void language plpgsql volatile set search_path = '' as $$
+declare
+  v_day  date := private.mission_day();
+  v_row  private.daily;
+  v_done integer[];
+begin
+  if p_user is null then return; end if;
+  insert into private.daily (user_id, day) values (p_user, v_day) on conflict do nothing;
+  if found then delete from private.daily where user_id = p_user and day < v_day; end if;
+  select * into v_row from private.daily where user_id = p_user and day = v_day for update;
+  select v_row.counts || jsonb_object_agg(c.key, case when c.key in ('survival', 'sprint') -- la mejor partida del día
+    then greatest(c.had, c.value::integer) else c.had + c.value::integer end) into v_row.counts
+  from (select key, value, coalesce((v_row.counts ->> key)::integer, 0) as had from jsonb_each_text(p_counts)) c;
+  v_done := array(select m.id from private.missions(v_day) m
+    where m.id <> all (v_row.paid) and coalesce((v_row.counts ->> m.kind)::integer, 0) >= m.goal);
+  update private.daily set counts = v_row.counts, paid = v_row.paid || v_done where user_id = p_user and day = v_day;
+  if cardinality(v_done) > 0 then
+    perform private.open_wallet(p_user);
+    update private.wallets set coins = coins + 10 * cardinality(v_done), silver = silver + 10 * cardinality(v_done)
+    where user_id = p_user;
+  end if;
+end $$;
+
+create or replace function private.track_hit()
+returns trigger language plpgsql set search_path = '' as $$
+begin
+  perform private.track(user_id, jsonb_build_object('hits', 1, category, 1)) from private.games where id = new.game_id;
+  return null;
+end $$;
+drop trigger if exists track_hit on private.rounds;
+create trigger track_hit after update on private.rounds for each row
+  when (new.points > 0 and coalesce(old.points, 0) = 0) execute function private.track_hit();
+
+create or replace function private.track_game()
+returns trigger language plpgsql set search_path = '' as $$
+begin
+  perform private.track(new.user_id, jsonb_build_object('duels', 1, 'wins', coalesce(new.total > new.rival_score, false)::integer));
+  return null;
+end $$;
+drop trigger if exists track_game on private.games;
+create trigger track_game after update on private.games for each row
+  when (new.finished_at is not null and old.finished_at is null) execute function private.track_game();
+
+create or replace function private.track_run()
+returns trigger language plpgsql set search_path = '' as $$
+begin
+  perform private.track(new.user_id, jsonb_build_object('hits', 1, new.mode, new.score, category, 1))
+  from private.questions where id = new.asked[cardinality(new.asked)];
+  return null;
+end $$;
+drop trigger if exists track_run on private.runs;
+create trigger track_run after update on private.runs for each row
+  when (new.score > old.score) execute function private.track_run();
+
+create or replace function public.get_missions()
+returns jsonb language sql stable security definer set search_path = '' as $$
+  with d as (select private.mission_day() as day)
+  select jsonb_build_object('day', d.day, 'coins', 10, 'silver', 10,
+    'left', ceil(extract(epoch from (d.day + 1)::timestamp at time zone 'America/Lima' - now())),
+    'list', (select jsonb_agg(jsonb_build_object('id', m.id, 'kind', m.kind, 'goal', m.goal,
+        'done', least(m.goal, coalesce((mine.counts ->> m.kind)::integer, 0)), 'paid', coalesce(m.id = any (mine.paid), false)) order by m.id)
+      from private.missions(d.day) m left join private.daily mine on mine.user_id = auth.uid() and mine.day = d.day),
+    'wallet', private.wallet_json(auth.uid())) from d;
+$$;
+
 -- Premio por una partida terminada en una sala privada o un reto entre amigos:
 -- 1 de plata por acierto, 3 más por ganar y 1 de oro por cada 3 aciertos
 drop function if exists private.give_silver(uuid, boolean);
@@ -416,6 +512,7 @@ declare
   v_hits   integer := private.hit_count(p_game);
   v_silver integer := v_hits + case when p_won then 3 else 0 end;
 begin
+  if p_won then perform private.track(v_user, '{"wins": 1, "friend": 1}'); end if;
   perform private.open_wallet(v_user);
   update private.wallets set silver = silver + v_silver, coins = coins + v_hits / 3,
     silver_today = v_silver + case when silver_day = v_today then silver_today else 0 end, silver_day = v_today
@@ -561,7 +658,7 @@ begin
     where share_code = p_code and category = p_category and finished_at is not null and (ranked or not in_room);
   end if;
   v_game := private.new_game(p_category, v_rival.id is null, false);
-  update private.games set rival_game = v_rival.id where id = v_game.id;
+  update private.games set rival_game = v_rival.id, rival_score = v_rival.total where id = v_game.id;
   if v_rival.id is null then
     perform private.deal_questions(v_game.id, p_category);
   else
@@ -739,18 +836,21 @@ create or replace function public.claim_game(p_game uuid)
 returns boolean language plpgsql volatile security definer set search_path = '' as $$
 declare
   v_used record;
+  v_game private.games;
   v_room private.rooms;
 begin
   if auth.uid() is null then raise exception 'not_signed_in'; end if;
   -- La sala se bloquea antes que la partida, igual que en room_state
   select * into v_room from private.rooms where (host = p_game or guest = p_game) and not open for update;
   update private.games set user_id = auth.uid()
-  where id = p_game and user_id is null and ranked and finished_at > now() - interval '1 day';
+  where id = p_game and user_id is null and ranked and finished_at > now() - interval '1 day' returning * into v_game;
   if not found then return false; end if;
   select count(removed)::int as half, count(*) filter (where extra_time)::int as extra,
          count(*) filter (where second_chance)::int as chance, count(*) filter (where points > 0)::int as hits
   into v_used from private.rounds where game_id = p_game;
   perform private.spend_powers(auth.uid(), v_used.half, v_used.extra, v_used.chance);
+  perform private.track(auth.uid(), jsonb_build_object('duels', 1, 'hits', v_used.hits, v_game.category, v_used.hits,
+    'wins', coalesce(v_game.total > v_game.rival_score, false)::integer));
   if v_room.id is null then
     perform private.reward(auth.uid(), v_used.hits);
   elsif v_room.finished then -- si no, se paga cuando termine la sala
@@ -1020,6 +1120,9 @@ begin
           from private.games h, private.games g where h.id = v_room.host and g.id = v_room.guest;
           perform private.pay_duel(v_room.host, v_room.guest);
           perform private.pay_duel(v_room.guest, v_room.host);
+        else
+          perform private.track(a.user_id, '{"wins": 1}') from private.games a, private.games b
+          where (a.id, b.id) in ((v_room.host, v_room.guest), (v_room.guest, v_room.host)) and a.total > b.total;
         end if;
       else
         v_room.n := v_room.n + 1;
@@ -1415,6 +1518,7 @@ begin
     insert into private.rounds (game_id, n, question_id, option_order)
     select p_game, n, question_id, option_order from private.rounds where game_id = v_rival.id;
   end if;
+  update private.games set rival_score = v_rival.total where id = p_game;
   return jsonb_build_object('id', p_game, 'ranked', true, 'saved', v_uid is not null,
     'rival', case when v_rival.id is not null then jsonb_build_object(
       'name', (select nickname from private.profiles where user_id = v_rival.user_id),
@@ -1876,7 +1980,7 @@ revoke all on function public.start_game(text, text), public.next_question(uuid)
   public.claim_game(uuid), public.create_room(text, text), public.room_info(text), public.join_room(text, text),
   public.room_state(uuid), public.room_rematch(uuid), public.leave_room(uuid), public.get_profile(),
   public.set_nickname(text, text), public.delete_account(), public.leaderboard(text, boolean),
-  public.get_shop(), public.buy_item(text, text), public.equip_item(text),
+  public.get_missions(), public.get_shop(), public.buy_item(text, text), public.equip_item(text),
   public.get_friends(boolean, boolean), public.add_friend(text), public.friend_action(text, text),
   public.challenge_friend(text, text, boolean), public.accept_challenge(uuid), public.decline_challenge(uuid),
   public.get_records(), public.start_run(text), public.answer_run(uuid, integer, integer, integer),
@@ -1887,7 +1991,7 @@ grant execute on function public.start_game(text, text), public.next_question(uu
   public.answer_question(uuid, integer, integer, integer), public.use_powerup(uuid, integer, text),
   public.create_room(text, text), public.room_info(text), public.join_room(text, text),
   public.room_state(uuid), public.room_rematch(uuid), public.leave_room(uuid),
-  public.leaderboard(text, boolean), public.get_shop(),
+  public.leaderboard(text, boolean), public.get_shop(), public.get_missions(),
   public.get_records(), public.start_run(text), public.answer_run(uuid, integer, integer, integer),
   public.find_rival(text, text), public.play_recorded(uuid), public.place_bet(uuid, integer), public.create_team(text, text), public.team_info(text), public.join_team(text, text), public.switch_team(uuid),
   public.start_team(uuid), public.team_again(uuid), public.leave_team(uuid), public.team_state(uuid) to anon, authenticated;

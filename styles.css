@@ -694,6 +694,28 @@ button.chip { border-color: var(--gold); background: linear-gradient(var(--wood-
 .nick-prices[hidden] { display: none; }
 .nick-prices .buy { min-width: 0; padding: 8px 4px; }
 
+.missions-btn {
+  display: flex; align-items: center; justify-content: center; gap: 7px; width: 100%; min-height: 46px; padding: 8px; cursor: pointer;
+  border: 1px solid var(--gold); border-radius: 6px; background: linear-gradient(var(--wood-500), var(--wood-700)); color: #fff3cf; font: 700 .95rem/1.2 var(--display);
+}
+.missions-btn[hidden] { display: none; }
+.missions-btn .icon { width: 22px; height: 22px; flex: none; }
+.home-form .missions-btn { margin: 0 0 16px; }
+.results > .missions-btn { margin-top: 18px; }
+.shop > .missions-btn { max-width: 340px; margin: 0 auto 12px; }
+.pips { display: inline-flex; gap: 4px; }
+.pips i { width: 11px; height: 11px; border: 1.5px solid var(--gold); border-radius: 50%; }
+.pips .is-done { background: radial-gradient(circle at 35% 30%, #fff2b8, var(--gold) 60%); }
+.mission-prize { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 12px; }
+#missionPrize { display: inline-flex; gap: 14px; }
+.missions { display: grid; gap: 10px; width: 100%; margin: 0; padding: 0; list-style: none; text-align: left; }
+.missions li { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 8px 12px; padding: 11px 12px; border: 1px solid rgba(141, 110, 99, .6); border-radius: 6px; background: var(--paper-veil); }
+.missions strong { font-variant-numeric: tabular-nums; }
+.mission-bar { grid-column: 1 / -1; height: 9px; overflow: hidden; border-radius: 5px; background: rgba(93, 64, 55, .28); }
+.mission-bar::after { content: ""; display: block; width: calc(var(--done) * 100%); height: 100%; border-radius: 5px; background: linear-gradient(90deg, #8a5a12, #c9952a); }
+.missions .is-done strong { color: var(--good); }
+.missions .is-done .mission-bar::after { background: var(--good); }
+#missionsSignIn p { margin-bottom: 10px; }
 .gift { text-align: center; }
 .gift ul { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 14px 0 18px; padding: 0; list-style: none; }
 .gift li { padding: 7px 12px; border: 1px solid rgba(141, 110, 99, .6); border-radius: 6px; font-weight: 700; }

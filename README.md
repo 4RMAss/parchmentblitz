@@ -1,6 +1,6 @@
 # ParchmentBlitz
 
-Duelo de trivia contra el reloj, en español e inglés: 7 preguntas, 10 segundos cada una, comodines, una apuesta de puntos antes de la última, duelos en vivo, retos por enlace y una práctica guiada para quien empieza.
+Duelo de trivia contra el reloj, en español e inglés: 7 preguntas, 10 segundos cada una, comodines, una apuesta de puntos antes de la última, misiones diarias, duelos en vivo, retos por enlace y una práctica guiada para quien empieza.
 
 HTML, CSS y JavaScript puros, sin instalación, pero hay que servirlo como página web (no como archivo) para entrar con Google.
 

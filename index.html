@@ -26,7 +26,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Lora:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'"> <!-- sin retrasar la pantalla de carga -->
-  <link rel="stylesheet" href="styles.css?v=6e3c4d52">
+  <link rel="stylesheet" href="styles.css?v=76e71b8b">
 </head>
 <body>
 
@@ -138,8 +138,8 @@
     <symbol id="icon-sound" viewBox="0 0 24 24">
       <path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/>
     </symbol>
-    <symbol id="icon-music" viewBox="0 0 24 24">
-      <path d="M9 17.500V5.500l10-2v12"/><circle cx="6.500" cy="17.500" r="2.500"/><circle cx="16.500" cy="15.500" r="2.500"/>
+    <symbol id="icon-mission" viewBox="0 0 24 24">
+      <path d="M7 4h11.500a2 2 0 0 1 2 2v2H17M7 4a2 2 0 0 0-2 2v11.500M7 4a2 2 0 0 1 2 2v12a2 2 0 0 1-4 0v-.5H3.500v.5a2 2 0 0 0 2 2H15a2 2 0 0 0 2-2V6M11.500 12l1.500 1.500 2.500-3"/>
     </symbol>
     <symbol id="icon-muted" viewBox="0 0 24 24">
       <path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM16 9.500l5 5M21 9.500l-5 5"/>
@@ -223,6 +223,8 @@
               <input type="text" id="playerName" maxlength="18" autocomplete="username" autocapitalize="none" spellcheck="false" enterkeyhint="go" aria-describedby="nameError">
               <p class="field-error" id="nameError" role="alert"></p>
             </div>
+
+            <button type="button" class="missions-btn" data-missions hidden><svg class="icon" aria-hidden="true"><use href="#icon-mission"/></svg><span data-i18n="missions"></span><span class="pips"></span></button>
 
             <fieldset class="field" id="categoryField">
               <legend data-i18n="categoryLabel"></legend>
@@ -449,6 +451,7 @@
           <p class="rank-line" id="runBest"></p>
         </div>
         <p class="earned" id="runEarned" hidden></p>
+        <button type="button" class="missions-btn" data-missions hidden><svg class="icon" aria-hidden="true"><use href="#icon-mission"/></svg><span data-i18n="missions"></span><span class="pips"></span></button>
         <div class="result-actions">
           <button type="button" class="btn btn-primary" id="runAgain" data-i18n="again"></button>
           <a class="btn" id="runShare" target="_blank" rel="noopener" data-i18n="share"></a>
@@ -492,6 +495,7 @@
         </div>
 
         <p class="earned" id="earned" hidden></p>
+        <button type="button" class="missions-btn" data-missions hidden><svg class="icon" aria-hidden="true"><use href="#icon-mission"/></svg><span data-i18n="missions"></span><span class="pips"></span></button>
         <div class="save-box">
           <p id="saveText"></p>
           <div id="saveSignIn"><button type="button" class="btn-google"><svg aria-hidden="true"><use href="#icon-google"/></svg><span data-i18n="google"></span></button></div>
@@ -577,6 +581,7 @@
       <section class="screen shop" id="screen-shop" hidden>
         <h2 class="duel-title" id="shopTitle" tabindex="-1" data-i18n="shopTitle"></h2>
         <div class="purse" id="shopPurse"></div>
+        <button type="button" class="missions-btn" data-missions hidden><svg class="icon" aria-hidden="true"><use href="#icon-mission"/></svg><span data-i18n="missions"></span><span class="pips"></span></button>
         <p class="shop-note" id="shopNote"></p>
         <p class="shop-note" id="shopSilver"></p>
         <div class="save-box" id="shopGuest" hidden>
@@ -708,6 +713,18 @@
     </form>
   </dialog>
 
+  <!-- Misiones del día -->
+  <dialog class="popup" id="missionsDialog" aria-labelledby="missionsTitle">
+    <form class="parchment" method="dialog">
+      <h2 class="popup-title" id="missionsTitle" data-i18n="missions"></h2>
+      <p class="mission-prize"><span data-i18n="missionPrize"></span> <span id="missionPrize"></span></p>
+      <ul class="missions" id="missionList"></ul>
+      <p class="popup-help" id="missionsLeft"></p>
+      <div id="missionsSignIn"><p data-i18n="missionsGuest"></p><button type="button" class="btn-google"><svg aria-hidden="true"><use href="#icon-google"/></svg><span data-i18n="google"></span></button></div>
+      <button type="submit" class="btn btn-primary" data-i18n="missionsGo" autofocus></button>
+    </form>
+  </dialog>
+
   <!-- Regalo por fecha -->
   <dialog class="popup" id="giftDialog" aria-labelledby="giftTitle">
     <form class="parchment gift" method="dialog">
@@ -734,6 +751,6 @@
   <script src="vendor/supabase.js?v=af329581"></script>
   <script src="arte.js?v=e914145e"></script>
   <script src="online.js?v=cd69d2dd"></script>
-  <script src="script.js?v=436ac069"></script>
+  <script src="script.js?v=9e1c3a09"></script>
 </body>
 </html>
