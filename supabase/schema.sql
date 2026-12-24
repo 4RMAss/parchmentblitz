@@ -283,6 +283,18 @@ create table if not exists private.gifts_given (
 alter table private.gifts       enable row level security;
 alter table private.gifts_given enable row level security;
 
+-- Mensajes del juego para un jugador: salen al entrar, hasta que los lee
+create table if not exists private.notices (
+  id         bigint generated always as identity primary key,
+  user_id    uuid not null references auth.users (id) on delete cascade,
+  es         text[] not null check (cardinality(es) = 2), -- título y texto
+  en         text[] not null check (cardinality(en) = 2),
+  created_at timestamptz not null default now(),
+  read_at    timestamptz
+);
+create index if not exists notices_unread on private.notices (user_id) where read_at is null;
+alter table private.notices enable row level security;
+
 -- Salas por equipos: hasta 4 contra 4
 create table if not exists private.team_rooms (
   id         uuid primary key default gen_random_uuid(),
@@ -935,8 +947,15 @@ begin
   end if;
   return jsonb_build_object(
     'items', (select jsonb_agg(jsonb_build_object('id', id, 'kind', kind, 'coins', coins, 'diamonds', diamonds, 'silver', silver) order by sort) from private.items),
-    'wallet', private.wallet_json(v_uid), 'bonus', v_bonus, 'gifts', v_gifts, 'saved', v_saved);
+    'wallet', private.wallet_json(v_uid), 'bonus', v_bonus, 'gifts', v_gifts, 'saved', v_saved,
+    'notices', coalesce((select jsonb_agg(jsonb_build_object('notice', id, 'es', es, 'en', en) order by id)
+      from private.notices where user_id = v_uid and read_at is null), '[]'::jsonb));
 end $$;
+
+create or replace function public.read_notice(p_id bigint)
+returns void language sql volatile security definer set search_path = '' as $$
+  update private.notices set read_at = now() where id = p_id and user_id = auth.uid() and read_at is null;
+$$;
 
 create or replace function public.buy_item(p_item text, p_currency text)
 returns jsonb language plpgsql volatile security definer set search_path = '' as $$
@@ -2000,7 +2019,7 @@ revoke all on function public.start_game(text, text), public.next_question(uuid)
   public.claim_game(uuid), public.create_room(text, text), public.room_info(text), public.join_room(text, text),
   public.room_state(uuid), public.room_rematch(uuid), public.leave_room(uuid), public.get_profile(),
   public.set_nickname(text, text), public.delete_account(), public.leaderboard(text, boolean),
-  public.get_missions(), public.get_shop(), public.buy_item(text, text), public.equip_item(text),
+  public.get_missions(), public.get_shop(), public.read_notice(bigint), public.buy_item(text, text), public.equip_item(text),
   public.get_friends(boolean, boolean), public.add_friend(text), public.friend_action(text, text),
   public.challenge_friend(text, text, boolean), public.accept_challenge(uuid), public.decline_challenge(uuid),
   public.get_records(), public.start_run(text), public.answer_run(uuid, integer, integer, integer),
@@ -2017,6 +2036,6 @@ grant execute on function public.start_game(text, text), public.next_question(uu
   public.start_team(uuid), public.team_again(uuid), public.leave_team(uuid), public.team_state(uuid) to anon, authenticated;
 grant execute on function public.claim_game(uuid), public.get_profile(),
   public.set_nickname(text, text), public.delete_account(),
-  public.buy_item(text, text), public.equip_item(text),
+  public.read_notice(bigint), public.buy_item(text, text), public.equip_item(text),
   public.get_friends(boolean, boolean), public.add_friend(text), public.friend_action(text, text),
   public.challenge_friend(text, text, boolean), public.accept_challenge(uuid), public.decline_challenge(uuid) to authenticated;

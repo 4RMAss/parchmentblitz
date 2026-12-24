@@ -3067,7 +3067,7 @@ function showGift() {
   const dialog = $('giftDialog');
   const gift = online.gifts[0];
   if (!gift || !loading.done || state.screen !== 'home' || state.phase === 'loading' || store.get('room') || !dialog.showModal || dialog.open || document.querySelector('dialog[open]')) return;
-  const [title, text] = TEXT[state.lang].gifts[gift.id] || ['', ''];
+  const [title, text] = gift.notice ? gift[state.lang] : TEXT[state.lang].gifts[gift.id] || ['', '']; // también, mensajes del juego
   const [one, many] = TEXT[state.lang].yearCount;
   $('giftTitle').textContent = title;
   $('giftText').textContent = text.replace('{years}', gift.years === 1 ? one : many.replace('{n}', gift.years));
@@ -3078,10 +3078,11 @@ function showGift() {
   };
   $('giftList').replaceChildren(
     ...['coins', 'silver'].filter((key) => gift[key]).map((key) => row(money(key, gift[key]))),
-    ...Object.entries(gift.powers).filter(([, n]) => n).map(([id, n]) => row(n + ' × ' + TEXT[state.lang].items[id][0]))
+    ...Object.entries(gift.powers || {}).filter(([, n]) => n).map(([id, n]) => row(n + ' × ' + TEXT[state.lang].items[id][0]))
   );
+  $('giftTake').textContent = t(gift.notice ? 'coachNext' : 'giftTake');
   dialog.showModal();
-  sound.success();
+  if (!gift.notice) sound.success();
 }
 
 function announceGift() {
@@ -3720,7 +3721,11 @@ document.querySelectorAll('.lang-btn').forEach((button) => {
 });
 
 document.querySelectorAll('[data-missions]').forEach((button) => button.addEventListener('click', () => missions.open()));
-$('giftDialog').addEventListener('close', () => { online.gifts.shift(); showGift(); });
+$('giftDialog').addEventListener('close', () => {
+  const { notice } = online.gifts.shift() || {};
+  if (notice) online.call('read_notice', { p_id: notice }, 1).catch(() => {}); // si falla, volverá a salir
+  showGift();
+});
 $('intro').addEventListener('close', showGift);
 $('soundBtn').addEventListener('click', () => {
   sound.toggle();
