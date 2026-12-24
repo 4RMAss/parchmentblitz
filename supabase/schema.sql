@@ -12,7 +12,7 @@ revoke all on schema private from public, anon, authenticated;
 
 create table if not exists private.questions (
   id          integer generated always as identity primary key,
-  category    text not null check (category in ('general', 'history', 'geography', 'science', 'football')),
+  category    text not null check (category in ('general', 'history', 'geography', 'science', 'football', 'movies', 'music', 'sports', 'myths', 'games')),
   es_q        text not null unique,
   en_q        text not null,
   es_options  text[] not null check (cardinality(es_options) = 4), -- la correcta va primero
@@ -191,7 +191,7 @@ create unique index if not exists profiles_code_key on private.profiles (code);
 
 alter table private.questions drop constraint if exists questions_category_check;
 alter table private.questions add constraint questions_category_check
-  check (category in ('general', 'history', 'geography', 'science', 'football'));
+  check (category in ('general', 'history', 'geography', 'science', 'football', 'movies', 'music', 'sports', 'myths', 'games'));
 
 -- Las salas usan el mismo tipo de código, corto para poder dictarlo
 alter table private.rooms alter column code set default private.new_code();
@@ -455,7 +455,7 @@ declare
   v_uid  uuid := auth.uid();
   v_game private.games;
 begin
-  if p_category is null or p_category not in ('general', 'history', 'geography', 'science', 'football') then
+  if not exists (select 1 from private.questions where category = p_category and active) then
     raise exception 'bad_category';
   end if;
   if v_uid is not null then
@@ -479,15 +479,29 @@ begin
 end $$;
 
 -- Elige 7 preguntas al azar y baraja sus opciones
+-- Preguntas que un jugador ya vio y cuándo, para no repetírselas enseguida
+create or replace function private.seen_questions(p_user uuid)
+returns table (question_id integer, at timestamptz) language sql stable set search_path = '' as $$
+  select r.question_id, max(r.served_at) from private.games g join private.rounds r on r.game_id = g.id
+  where g.user_id = p_user and g.created_at > now() - interval '60 days' and r.served_at is not null
+  group by r.question_id;
+$$;
+
 create or replace function private.deal_questions(p_game uuid, p_category text)
 returns void language sql volatile set search_path = '' as $$
-  -- La última, la de la apuesta, sale de entre las más difíciles
-  with hard as (
-    select id from (select id from private.questions where category = p_category and active
-                    order by level desc, random() limit 8) h
+  -- Se juega con la mitad de la categoría que hace más tiempo que no ve el jugador, y primero
+  -- lo que nunca vio. La última, la de la apuesta, sale de entre las más difíciles
+  with pool as (
+    select q.id, q.level from private.questions q
+    left join private.seen_questions((select user_id from private.games where id = p_game)) s on s.question_id = q.id
+    where q.category = p_category and q.active
+    order by s.at nulls first, random()
+    limit (select greatest(14, count(*) / 2) from private.questions where category = p_category and active)
+  ), hard as (
+    select id from (select id from pool order by level desc, random() limit 8) h
     order by random() limit 1
   ), easy as (
-    select id from private.questions where category = p_category and active and id not in (select id from hard)
+    select id from pool where id not in (select id from hard)
     order by random() limit 6
   )
   insert into private.rounds (game_id, n, question_id, option_order)
@@ -1185,7 +1199,10 @@ begin
   select id into v_question from private.questions
   where active and id <> all (v_run.asked)
   order by case when v_run.mode = 'survival'
-             then abs(level - case when v_run.n < 10 then 1 when v_run.n < 25 then 2 else 3 end) else 0 end, random()
+             then abs(level - case when v_run.n < 10 then 1 when v_run.n < 25 then 2 else 3 end) else 0 end,
+    -- Antes las que no le salieron en sus partidas del último día
+    exists (select 1 from private.runs r where r.user_id = v_run.user_id and r.id <> p_run
+      and r.created_at > now() - interval '1 day' and private.questions.id = any (r.asked)), random()
   limit 1;
   if not found then return null; end if; -- ya respondió todas
   update private.runs set n = n + 1, asked = asked || v_question,
@@ -1262,13 +1279,18 @@ begin
   if v_hit and v_run.user_id is not null then -- se guarda en cada acierto: salir o perder la conexión no lo borra
     insert into private.records as r (user_id, mode, score) values (v_run.user_id, v_run.mode, v_run.score)
     on conflict (user_id, mode) do update set score = excluded.score, at = now() where excluded.score > r.score;
+    if v_run.score % 3 = 0 then -- 1 moneda de oro por cada 3 aciertos
+      perform private.open_wallet(v_run.user_id);
+      update private.wallets set coins = coins + 1 where user_id = v_run.user_id;
+    end if;
   end if;
 
   if v_run.left_ms > 0 then
     v_next := private.next_run_question(p_run, case v_run.mode when 'sprint' then 800 else 1300 end);
   end if;
   v_run.last := jsonb_build_object('n', p_n, 'correct', v_correct, 'hit', v_hit, 'timed_out', v_late,
-    'score', v_run.score, 'left', v_run.left_ms, 'question', v_next);
+    'score', v_run.score, 'left', v_run.left_ms, 'question', v_next,
+    'coins', case when v_run.user_id is not null then v_run.score / 3 else 0 end); -- las de toda la partida
   update private.runs set last = v_run.last, finished_at = case when v_next is null then clock_timestamp() end
   where id = p_run;
   return v_run.last;
@@ -1329,7 +1351,7 @@ begin
   if v_room.guest is not null then return jsonb_build_object('live', true); end if;
   if v_room.id is null or not v_room.open then raise exception 'room_not_found'; end if;
 
-  -- Entre los 5 jugadores más cercanos, una partida que no haya visto
+  -- Entre los 5 jugadores más cercanos, una partida que no haya visto y con preguntas casi todas nuevas
   select g.* into v_rival from (
     select p.user_id from private.profiles p
     where not p.hidden and p.user_id is distinct from v_uid
@@ -1341,6 +1363,8 @@ begin
   join private.games g on g.user_id = near.user_id
   where g.category = v_game.category and g.ranked and g.score > 0 and g.finished_at is not null
     and (select count(*) from private.rounds where game_id = g.id) = 7
+    and (select count(*) from private.rounds r join private.seen_questions(v_uid) s on s.question_id = r.question_id
+      where r.game_id = g.id) <= 2
     and (v_uid is null or not exists (select 1 from private.games mine where mine.user_id = v_uid
       and (mine.rival_game = g.id or mine.id = g.rival_game or mine.rival_game = g.rival_game)))
     and not exists (select 1 from private.rooms r join private.games o on o.id in (r.host, r.guest)

@@ -26,7 +26,7 @@ const CONFIG = {
   MAX_NAME: 18
 };
 const MAX_SCORE = CONFIG.QUESTIONS_PER_DUEL * (CONFIG.BASE_POINTS + CONFIG.SECONDS * CONFIG.POINTS_PER_SECOND);
-const CATEGORIES = ['general', 'history', 'geography', 'science', 'football'];
+const CATEGORIES = ['general', 'history', 'geography', 'science', 'football', 'movies', 'music', 'sports', 'myths', 'games'];
 const LETTERS = ['A', 'B', 'C', 'D'];
 
 /* ---------- 2. Preguntas ----------
@@ -136,7 +136,7 @@ const TEXT = {
     shopTitle: 'Tienda del reino',
     shopInvite: 'Entra con tu cuenta para ganar monedas, comprar y guardar tus comodines. Recibirás de regalo 3 de 50:50, 3 de +5 segundos y 3 de Doble oportunidad.',
     shopError: 'No se pudo cargar la tienda.',
-    shopHelp: 'Ganas 1 moneda por cada acierto en «Iniciar duelo» y 1 diamante cada vez que entras 7 días seguidos. Llevas {n} de 7.',
+    shopHelp: 'Ganas 1 moneda por cada acierto en «Iniciar duelo», 1 por cada 3 en Supervivencia y 60 segundos, y 1 diamante cada vez que entras 7 días seguidos. Llevas {n} de 7.',
     diamondsSoon: 'Próximamente podrás comprar diamantes.',
     silverHelp: 'La plata se gana jugando con amigos: 1 por acierto y 3 por ganar, hasta 40 al día. Hoy llevas {n}.',
     silver: '{n} de plata',
@@ -246,6 +246,7 @@ const TEXT = {
     soloTitle: 'Para jugar en solitario',
     survival: 'Supervivencia',
     sprint: '60 segundos',
+    modeCoins: 'Con tu cuenta ganas 1 moneda de oro por cada 3 aciertos.',
     survivalRules: 'Las preguntas son cada vez más difíciles, con 10 segundos para cada una. Al primer error se acaba.',
     sprintRules: 'Tienes 60 segundos para acertar todas las que puedas. Cada acierto suma 2 segundos y cada fallo resta 3.',
     modeGo: 'Empezar',
@@ -413,7 +414,7 @@ const TEXT = {
     deleted: 'Cuenta eliminada',
     deleteError: 'No se pudo eliminar la cuenta. Inténtalo de nuevo.',
     privacy: 'Privacidad',
-    categories: { general: 'Cultura General', history: 'Historia Mundial', geography: 'Geografía', science: 'Ciencia y Misterios', football: 'Fútbol' },
+    categories: { general: 'Cultura General', history: 'Historia Mundial', geography: 'Geografía', science: 'Ciencia y Misterios', football: 'Fútbol', movies: 'Cine y Series', music: 'Música', sports: 'Deportes', myths: 'Mitología', games: 'Videojuegos' },
     ranks: [
       ['Aprendiz', 'Todo gran sabio empezó barriendo la biblioteca.'],
       ['Escriba', 'Tu pluma ya conoce el camino de los libros.'],
@@ -522,7 +523,7 @@ const TEXT = {
     shopTitle: 'Kingdom shop',
     shopInvite: 'Sign in to earn coins, buy items and keep your power-ups. You will get 3 of 50:50, 3 of +5 seconds and 3 of Double Chance as a gift.',
     shopError: 'Could not load the shop.',
-    shopHelp: 'You earn 1 coin per correct answer in “Start Duel” games and 1 diamond each time you come back 7 days in a row. You are at {n} of 7.',
+    shopHelp: 'You earn 1 coin per correct answer in “Start Duel” games, 1 for every 3 in Survival and 60 seconds, and 1 diamond each time you come back 7 days in a row. You are at {n} of 7.',
     diamondsSoon: 'Buying diamonds is coming soon.',
     silverHelp: 'You earn silver by playing with friends: 1 per correct answer and 3 for winning, up to 40 a day. Today: {n}.',
     silver: '{n} silver',
@@ -632,6 +633,7 @@ const TEXT = {
     soloTitle: 'Play on your own',
     survival: 'Survival',
     sprint: '60 seconds',
+    modeCoins: 'With an account you earn 1 gold coin for every 3 right answers.',
     survivalRules: 'Questions get harder and harder, with 10 seconds for each. One mistake and it is over.',
     sprintRules: 'You have 60 seconds to get as many right as you can. Each right answer adds 2 seconds and each miss takes away 3.',
     modeGo: 'Start',
@@ -799,7 +801,7 @@ const TEXT = {
     deleted: 'Account deleted',
     deleteError: 'Could not delete the account. Please try again.',
     privacy: 'Privacy',
-    categories: { general: 'General Knowledge', history: 'World History', geography: 'Geography', science: 'Science & Mysteries', football: 'Football' },
+    categories: { general: 'General Knowledge', history: 'World History', geography: 'Geography', science: 'Science & Mysteries', football: 'Football', movies: 'Movies & TV', music: 'Music', sports: 'Sports', myths: 'Mythology', games: 'Video Games' },
     ranks: [
       ['Apprentice', 'Every great sage began by sweeping the library.'],
       ['Scribe', 'Your quill already knows its way around books.'],
@@ -2170,6 +2172,10 @@ const solo = {
     if (state.game !== game) return; // salió de la partida
     state.score = result.score;
     state.results.push(hit);
+    if (online.wallet && result.coins > state.earned.coins) {
+      online.wallet.coins += result.coins - state.earned.coins;
+      state.earned.coins = result.coins;
+    }
     run.left = result.left;
     showOutcome({ points: hit ? 1 : 0, correct: result.correct, timed_out: result.timed_out }, position);
     const sprint = run.mode === 'sprint';
@@ -2209,6 +2215,10 @@ function renderRun() {
   $('runScore').textContent = state.score;
   $('runUnit').textContent = t(state.score === 1 ? 'runHit' : 'runHits');
   $('runBest').textContent = record ? t(run.best ? 'oldRecord' : 'firstRecord', { n: run.best }) : run.best ? t('myRecord', { n: run.best }) : t('noRecord');
+  const { coins } = state.earned;
+  $('runEarned').hidden = !coins;
+  $('runEarned').textContent = t('earned', { coins: moneyText('coins', coins) });
+  $('runEarned').prepend(symbol('coin'));
   $('runShare').href = 'https://wa.me/?text=' + encodeURIComponent(t('shareRun', { n: state.score + ' ' + t(state.score === 1 ? 'runHit' : 'runHits'), mode: t(run.mode) }) + '\n' + pageUrl());
 }
 

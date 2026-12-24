@@ -26,7 +26,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Lora:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'"> <!-- sin retrasar la pantalla de carga -->
-  <link rel="stylesheet" href="styles.css?v=fec17b61">
+  <link rel="stylesheet" href="styles.css?v=6e3c4d52">
 </head>
 <body>
 
@@ -76,6 +76,21 @@
     </symbol>
     <symbol id="icon-football" viewBox="0 0 24 24">
       <circle cx="12" cy="12" r="9"/><path d="M12 8l3.800 2.800-1.450 4.450h-4.700L8.200 10.800zM12 8V3.200M15.800 10.800l4.600-1.600M14.350 15.250l2.900 3.900M9.650 15.250l-2.900 3.900M8.200 10.800L3.600 9.200"/>
+    </symbol>
+    <symbol id="icon-movies" viewBox="0 0 24 24">
+      <path d="M3.500 10h17v10h-17zM3.500 10l-.9-3.500 16.500-4.200.9 3.500zM7.500 5.300l2.400 3M12.500 4l2.400 3M8 10l-1.500 0M10 13.300v3.900l3.600-1.950z"/>
+    </symbol>
+    <symbol id="icon-music" viewBox="0 0 24 24">
+      <path d="M9 18V5.500l11-2.500v12.500M9 9.500l11-2.500"/><circle cx="6.500" cy="18" r="2.500"/><circle cx="17.500" cy="15.500" r="2.500"/>
+    </symbol>
+    <symbol id="icon-sports" viewBox="0 0 24 24">
+      <circle cx="12" cy="15" r="6"/><path d="M8.600 10 5 2.500h5l2 4.500 2-4.500h5L15.400 10M12 12.200l.9 1.800 2 .3-1.450 1.400.35 2-1.800-.95-1.800.95.35-2-1.450-1.400 2-.3z"/>
+    </symbol>
+    <symbol id="icon-myths" viewBox="0 0 24 24">
+      <path d="M12 21.500V3M12 3 10.300 5.300M12 3l1.700 2.300M5 4v4.500c0 3 2.500 4.500 7 4.500s7-1.500 7-4.500V4M5 4 3.500 6.300M5 4l1.500 2.300M19 4l-1.500 2.300M19 4l1.500 2.300M9.500 17.500h5"/>
+    </symbol>
+    <symbol id="icon-games" viewBox="0 0 24 24">
+      <path d="M7.500 7h9a5 5 0 0 1 4.900 4.200l.8 4.800a2.500 2.500 0 0 1-4.400 2L15.700 15.500H8.300L6.200 18a2.500 2.500 0 0 1-4.400-2l.8-4.800A5 5 0 0 1 7.500 7zM8 9.500v4M6 11.500h4M15.300 12.700h.01M17.700 10.300h.01"/>
     </symbol>
     <symbol id="icon-trophy" viewBox="0 0 24 24">
       <path d="M7 4h10v5a5 5 0 0 1-10 0zM7 5.500H3.500c0 3.500 1.500 5 4 5M17 5.500h3.500c0 3.500-1.500 5-4 5M12 14v4M8 20.500h8M9.500 18h5"/>
@@ -231,6 +246,26 @@
                 <label class="category">
                   <input type="radio" name="category" value="football">
                   <span class="category-plate"><svg class="icon" aria-hidden="true"><use href="#icon-football"/></svg><span data-cat="football"></span></span>
+                </label>
+                <label class="category">
+                  <input type="radio" name="category" value="movies">
+                  <span class="category-plate"><svg class="icon" aria-hidden="true"><use href="#icon-movies"/></svg><span data-cat="movies"></span></span>
+                </label>
+                <label class="category">
+                  <input type="radio" name="category" value="music">
+                  <span class="category-plate"><svg class="icon" aria-hidden="true"><use href="#icon-music"/></svg><span data-cat="music"></span></span>
+                </label>
+                <label class="category">
+                  <input type="radio" name="category" value="sports">
+                  <span class="category-plate"><svg class="icon" aria-hidden="true"><use href="#icon-sports"/></svg><span data-cat="sports"></span></span>
+                </label>
+                <label class="category">
+                  <input type="radio" name="category" value="myths">
+                  <span class="category-plate"><svg class="icon" aria-hidden="true"><use href="#icon-myths"/></svg><span data-cat="myths"></span></span>
+                </label>
+                <label class="category">
+                  <input type="radio" name="category" value="games">
+                  <span class="category-plate"><svg class="icon" aria-hidden="true"><use href="#icon-games"/></svg><span data-cat="games"></span></span>
                 </label>
               </div>
             </fieldset>
@@ -413,6 +448,7 @@
           <p class="run-score"><strong id="runScore"></strong> <span id="runUnit"></span></p>
           <p class="rank-line" id="runBest"></p>
         </div>
+        <p class="earned" id="runEarned" hidden></p>
         <div class="result-actions">
           <button type="button" class="btn btn-primary" id="runAgain" data-i18n="again"></button>
           <a class="btn" id="runShare" target="_blank" rel="noopener" data-i18n="share"></a>
@@ -522,6 +558,11 @@
             <option value="geography" data-cat="geography"></option>
             <option value="science" data-cat="science"></option>
             <option value="football" data-cat="football"></option>
+            <option value="movies" data-cat="movies"></option>
+            <option value="music" data-cat="music"></option>
+            <option value="sports" data-cat="sports"></option>
+            <option value="myths" data-cat="myths"></option>
+            <option value="games" data-cat="games"></option>
           </select>
           <p class="board-help" id="boardHelp" data-i18n="boardHelp"></p>
           <p class="board-message" id="boardMessage" role="status"></p>
@@ -631,6 +672,11 @@
         <option value="geography" data-cat="geography"></option>
         <option value="science" data-cat="science"></option>
         <option value="football" data-cat="football"></option>
+        <option value="movies" data-cat="movies"></option>
+        <option value="music" data-cat="music"></option>
+        <option value="sports" data-cat="sports"></option>
+        <option value="myths" data-cat="myths"></option>
+        <option value="games" data-cat="games"></option>
       </select>
       <button type="button" class="btn btn-primary" id="duelLive" data-i18n="duelLive"></button>
       <p class="popup-help" id="duelLiveHelp"></p>
@@ -655,6 +701,7 @@
     <form class="parchment" method="dialog">
       <h2 class="popup-title" id="modeTitle"></h2>
       <p id="modeRules"></p>
+      <p data-i18n="modeCoins"></p>
       <p class="mode-best" id="modeBest"></p>
       <button type="submit" class="btn btn-primary" value="go" data-i18n="modeGo" autofocus></button>
       <button type="submit" class="link-btn" value="" data-i18n="notNow"></button>
@@ -687,6 +734,6 @@
   <script src="vendor/supabase.js?v=af329581"></script>
   <script src="arte.js?v=e914145e"></script>
   <script src="online.js?v=cd69d2dd"></script>
-  <script src="script.js?v=3f634ece"></script>
+  <script src="script.js?v=3f5d45db"></script>
 </body>
 </html>
