@@ -138,6 +138,9 @@ alter table private.profiles add column if not exists seen_at timestamptz;      
 alter table private.profiles add column if not exists busy    boolean not null default false; -- está en una partida
 create unique index if not exists profiles_code_key on private.profiles (code);
 
+-- Las salas usan el mismo tipo de código, corto para poder dictarlo
+alter table private.rooms alter column code set default private.new_code();
+
 create table if not exists private.friendships (
   a            uuid not null references auth.users (id) on delete cascade, -- siempre a < b: una fila por pareja
   b            uuid not null references auth.users (id) on delete cascade,

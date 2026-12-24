@@ -189,7 +189,11 @@ const TEXT = {
     nameLabel: 'Tu nombre',
     namePlaceholder: 'Escribe tu nombre',
     nameError: 'Escribe tu nombre para jugar.',
-    live: 'Duelo en vivo con un amigo',
+    live: 'Crear sala en vivo',
+    joinLabel: '¿Te dieron un código de sala?',
+    join: 'Entrar',
+    roomCode: 'Código de la sala',
+    openApp: 'Abrir en la app',
     joinRoom: 'Entrar a la sala',
     liveTitle: 'Duelo en vivo',
     liveInvite: '¡{name} te espera para un duelo en vivo de {category}!',
@@ -206,8 +210,8 @@ const TEXT = {
     inviteCopied: 'Enlace de la sala copiado',
     inviteHelp: 'Vuelve aquí después de enviarlo: el duelo empieza cuando los dos estén en la sala.',
     leave: 'Salir de la sala',
-    inviteText: '⚔️ ¡{name} te espera en ParchmentBlitz para un duelo EN VIVO de {category}! Entra ya:',
-    room_unavailable: 'Esa sala ya no está disponible. Pide otro enlace o crea tu propia sala.',
+    inviteText: '⚔️ ¡{name} te espera en ParchmentBlitz para un duelo EN VIVO de {category}! Código de sala: {code}. Entra ya:',
+    room_unavailable: 'Esa sala ya no está disponible. Revisa el código o crea tu propia sala.',
     thinking: 'Pensando…',
     rivalHit: '✓ Acertó',
     rivalMiss: '✗ Falló',
@@ -432,7 +436,11 @@ const TEXT = {
     nameLabel: 'Your name',
     namePlaceholder: 'Enter your name',
     nameError: 'Enter your name to play.',
-    live: 'Live duel with a friend',
+    live: 'Create a live room',
+    joinLabel: 'Got a room code?',
+    join: 'Join',
+    roomCode: 'Room code',
+    openApp: 'Open in the app',
     joinRoom: 'Enter the room',
     liveTitle: 'Live duel',
     liveInvite: '{name} is waiting for you in a live {category} duel!',
@@ -449,8 +457,8 @@ const TEXT = {
     inviteCopied: 'Room link copied',
     inviteHelp: 'Come back here after sending it: the duel starts when you are both in the room.',
     leave: 'Leave the room',
-    inviteText: '⚔️ {name} is waiting for you on ParchmentBlitz for a LIVE {category} duel! Join now:',
-    room_unavailable: 'That room is no longer available. Ask for another link or create your own room.',
+    inviteText: '⚔️ {name} is waiting for you on ParchmentBlitz for a LIVE {category} duel! Room code: {code}. Join now:',
+    room_unavailable: 'That room is no longer available. Check the code or create your own room.',
     thinking: 'Thinking…',
     rivalHit: '✓ Correct',
     rivalMiss: '✗ Wrong',
@@ -681,6 +689,7 @@ function render() {
   document.querySelectorAll('[data-cat]').forEach((el) => { el.textContent = categoryName(el.dataset.cat); });
   document.querySelectorAll('.lang-btn').forEach((el) => el.setAttribute('aria-pressed', String(el.dataset.lang === state.lang)));
   $('langGroup').setAttribute('aria-label', t('language'));
+  if (!['home', 'friends'].includes(state.screen)) $('openApp').hidden = true; // ya está jugando aquí
   renderSound();
 
   for (const name of ['home', 'lobby', 'game', 'results', 'ranking', 'shop', 'friends']) $('screen-' + name).hidden = state.screen !== name;
@@ -774,6 +783,7 @@ function renderHome() {
   $('startBtn').textContent = t(loading ? 'preparing' : invite ? 'joinRoom' : challenge ? 'accept' : 'start');
   $('liveBtn').hidden = !ready || Boolean(challenge || invite);
   $('liveBtn').disabled = loading;
+  $('joinField').hidden = !ready || Boolean(challenge || invite);
   $('declineBtn').hidden = !challenge && !invite;
   $('rulesText').textContent = invite ? t('rulesLive') : challenge ? t('rulesChallenge', { name: challenge.name }) : t('rules');
 
@@ -803,7 +813,8 @@ function renderLobby() {
   $('lobbySave').hidden = Boolean(rival) || !invited;
   $('leaveBtn').hidden = counting;
   const link = roomLink(code);
-  const text = t('inviteText', { name: me.name, category: categoryName(category) });
+  $('roomCode').textContent = code;
+  const text = t('inviteText', { name: me.name, category: categoryName(category), code });
   $('inviteBtn').href = 'https://wa.me/?text=' + encodeURIComponent(text + '\n' + link);
   $('roomField').value = link;
   $('roomField').hidden = !state.copyFallback;
@@ -1638,9 +1649,44 @@ async function loadInvite(code) {
   if (state.screen === 'home') renderHome();
 }
 
-function readInvite(params) {
-  const code = params.get('sala') || '';
-  return /^[0-9a-f]{8}$/.test(code) ? code : '';
+/** Código de sala escrito a mano o en el enlace; '' si no tiene forma de código. */
+function roomCode(text) {
+  const code = (text || '').replace(/[^A-Za-z0-9]/g, '');
+  if (/^[0-9a-f]{8}$/i.test(code)) return code.toLowerCase(); // formato anterior
+  return code.length === 6 ? code.toUpperCase() : '';
+}
+
+const readInvite = (params) => roomCode(params.get('sala'));
+
+async function joinByCode() {
+  const code = roomCode($('joinInput').value);
+  if (!code) {
+    $('joinInput').focus();
+    toast(t('room_unavailable'));
+    return;
+  }
+  $('joinBtn').disabled = true;
+  await loadInvite(code); // muestra quién espera y la categoría antes de entrar
+  $('joinBtn').disabled = false;
+  if (state.invite) {
+    $('joinInput').value = '';
+    window.scrollTo(0, 0);
+    $('startBtn').focus({ preventScroll: true });
+  }
+}
+
+/** Si el enlace se abrió en el navegador y la app está instalada, ofrece pasar a ella. */
+async function offerApp(params) {
+  if (!['sala', 'amigo', 'retador'].some((key) => params.has(key)) || !navigator.getInstalledRelatedApps) return;
+  if (document.referrer.startsWith('android-app://com.parchmentblitz.app')
+    || window.matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches) return;
+  const { host, pathname, search, href } = window.location;
+  try {
+    if (!(await navigator.getInstalledRelatedApps()).some((app) => app.id === 'com.parchmentblitz.app')) return;
+  } catch { return; }
+  $('openApp').href = `intent://${host}${pathname}${search}#Intent;scheme=https;package=com.parchmentblitz.app;`
+    + `S.browser_fallback_url=${encodeURIComponent(href)};end`;
+  $('openApp').hidden = false;
 }
 
 /* ---------- 11. Reto por enlace ---------- */
@@ -2186,6 +2232,12 @@ $('startForm').addEventListener('submit', async (event) => {
   if (isLive) startLive(); else startDuel();
 });
 
+$('joinBtn').addEventListener('click', joinByCode);
+$('joinInput').addEventListener('keydown', (event) => {
+  if (event.key !== 'Enter') return;
+  event.preventDefault(); // Intro no debe iniciar una partida normal
+  joinByCode();
+});
 $('declineBtn').addEventListener('click', () => { clearChallenge(); renderHome(); });
 $('copyBtn').addEventListener('click', () => copyLink($('linkField'), 'copied'));
 $('inviteCopy').addEventListener('click', () => copyLink($('roomField'), 'inviteCopied'));
@@ -2267,6 +2319,7 @@ document.addEventListener('keydown', (event) => {
   state.lang = [params.get('idioma'), store.get('lang'), browserLang].find((lang) => lang === 'es' || lang === 'en');
   render();
   startIntro(params);
+  offerApp(params);
   connect(params);
   if ('serviceWorker' in navigator && window.location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 })();

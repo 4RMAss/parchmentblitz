@@ -142,6 +142,9 @@
     <main>
 
       <!-- ============ PANTALLA DE INICIO ============ -->
+      <!-- Solo si el enlace se abrió en el navegador y la app está instalada -->
+      <a class="btn btn-small open-app" id="openApp" data-i18n="openApp" hidden></a>
+
       <section class="screen home" id="screen-home">
         <div class="hero">
           <svg class="emblem" viewBox="0 0 200 200" aria-hidden="true">
@@ -210,6 +213,13 @@
 
             <button type="submit" class="btn btn-primary" id="startBtn"></button>
             <button type="submit" class="btn" id="liveBtn" data-i18n="live"></button>
+            <div class="join" id="joinField">
+              <label for="joinInput" data-i18n="joinLabel"></label>
+              <div class="add-row">
+                <input type="text" id="joinInput" maxlength="9" placeholder="K7P2QX" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go">
+                <button type="button" class="buy" id="joinBtn" data-i18n="join"></button>
+              </div>
+            </div>
             <button type="button" class="link-btn" id="declineBtn" data-i18n="decline" hidden></button>
             <p class="rules" id="rulesText"></p>
             <button type="button" class="link-btn" id="howTo" data-i18n="howTo"></button>
@@ -237,6 +247,7 @@
         <p class="lobby-status" id="lobbyStatus" role="status"></p>
         <div class="result-actions">
           <div class="lobby-share" id="lobbyShare">
+            <p class="room-code"><span data-i18n="roomCode"></span> <strong id="roomCode"></strong></p>
             <a class="btn btn-primary" id="inviteBtn" target="_blank" rel="noopener" data-i18n="invite"></a>
             <button type="button" class="btn" id="inviteCopy" data-i18n="inviteCopy"></button>
             <input class="link-field" id="roomField" type="text" readonly hidden data-i18n-aria="inviteCopy">
