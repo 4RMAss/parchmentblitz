@@ -13,29 +13,31 @@ const ONLINE_CONFIG = {
 
 const online = {
   client: null,
+  status: 'loading', // loading | ready | failed
   user: null,
   nickname: null,
-
-  /** Google solo puede devolver al jugador a una página web, no a un archivo. */
-  get canSignIn() { return Boolean(this.client) && /^https?:$/.test(window.location.protocol); },
+  canChangeAt: null, // fecha desde la que puede cambiar su nombre; null si ya puede
 
   /** Recupera la sesión guardada o termina el regreso desde Google. */
   async init() {
-    if (!window.supabase) return;
-    this.client = window.supabase.createClient(ONLINE_CONFIG.URL, ONLINE_CONFIG.KEY, { auth: { flowType: 'pkce' } });
-    const { data } = await this.client.auth.getSession();
-    this.user = data.session ? data.session.user : null;
-    this.client.auth.onAuthStateChange((event, session) => { this.user = session ? session.user : null; });
-    if (!this.user) return;
-    // El apodo guardado evita esperar a la red; se actualiza en segundo plano
-    this.nickname = store.get('nick') || null;
-    const refresh = this.call('get_nickname').then((name) => this.setNickname(name)).catch(() => {});
-    if (!this.nickname) await refresh;
+    try {
+      // Google solo puede devolver al jugador a una página web, no a un archivo
+      if (!window.supabase || !/^https?:$/.test(window.location.protocol)) throw new Error('offline');
+      this.client = window.supabase.createClient(ONLINE_CONFIG.URL, ONLINE_CONFIG.KEY, { auth: { flowType: 'pkce' } });
+      const { data } = await this.client.auth.getSession();
+      this.user = data.session ? data.session.user : null;
+      this.client.auth.onAuthStateChange((event, session) => { this.user = session ? session.user : null; });
+      if (this.user) await this.loadProfile();
+      this.status = 'ready';
+    } catch {
+      this.status = 'failed';
+    }
   },
 
-  setNickname(name) {
-    this.nickname = name || null;
-    store.set('nick', name || '');
+  async loadProfile() {
+    const profile = await this.call('get_profile', {}, 2);
+    this.nickname = profile ? profile.nickname : null;
+    this.canChangeAt = profile && profile.can_change_at ? new Date(profile.can_change_at) : null;
   },
 
   /** Llama a una función del servidor. "retries" solo para las que se pueden repetir sin riesgo. */
@@ -61,6 +63,7 @@ const online = {
   async signOut() {
     await this.client.auth.signOut({ scope: 'local' });
     this.user = null;
-    this.setNickname(null);
+    this.nickname = null;
+    this.canChangeAt = null;
   }
 };

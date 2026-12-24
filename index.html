@@ -130,18 +130,17 @@
           </div>
 
           <form class="parchment home-form" id="startForm" novalidate>
-            <div id="homeGuest" hidden>
-              <button type="button" class="btn-google"><svg aria-hidden="true"><use href="#icon-google"/></svg><span data-i18n="google"></span></button>
-              <p class="or" data-i18n="orGuest"></p>
-            </div>
+            <p class="home-status" id="homeStatus" role="status"></p>
+            <div id="homeSignIn" hidden><button type="button" class="btn-google"><svg aria-hidden="true"><use href="#icon-google"/></svg><span data-i18n="google"></span></button></div>
+            <button type="button" class="btn btn-small" id="homeRetry" data-i18n="retry" hidden></button>
             <div class="home-user" id="homeUser" hidden>
               <span id="homeSignedAs"></span>
               <button type="button" class="link-btn" id="homeAccount" data-i18n="account"></button>
             </div>
 
             <div class="field" id="nameField">
-              <label for="playerName" id="nameLabel"></label>
-              <input type="text" id="playerName" maxlength="18" autocomplete="nickname" autocapitalize="words" spellcheck="false" enterkeyhint="go" aria-describedby="nameError">
+              <label for="playerName" data-i18n="nickLabel"></label>
+              <input type="text" id="playerName" maxlength="18" autocomplete="username" autocapitalize="none" spellcheck="false" enterkeyhint="go" aria-describedby="nameError">
               <p class="field-error" id="nameError" role="alert"></p>
             </div>
 
@@ -238,7 +237,6 @@
 
         <div class="save-box">
           <p id="saveText"></p>
-          <div id="saveSignIn"><button type="button" class="btn-google"><svg aria-hidden="true"><use href="#icon-google"/></svg><span data-i18n="google"></span></button></div>
           <button type="button" class="btn btn-small" id="saveRanking" data-i18n="seeRanking"></button>
         </div>
 
@@ -263,12 +261,15 @@
           </div>
           <form id="nickForm" novalidate hidden>
             <label for="nickInput" data-i18n="nickLabel"></label>
-            <input type="text" id="nickInput" maxlength="18" autocomplete="nickname" spellcheck="false" aria-describedby="nickError">
+            <input type="text" id="nickInput" maxlength="18" autocomplete="username" spellcheck="false" aria-describedby="nickError">
             <p class="nick-error" id="nickError" role="alert"></p>
+            <p class="nick-hint" id="nickHint" data-i18n="nickHint"></p>
             <button type="submit" class="btn btn-small" id="nickSave" data-i18n="nickSave"></button>
+            <button type="button" class="btn btn-small" id="nickCancel" data-i18n="cancel"></button>
           </form>
           <div id="accountUser" hidden>
             <p id="signedAs"></p>
+            <p id="nickWait" hidden></p>
             <div class="account-links">
               <button type="button" id="nickChange" data-i18n="nickChange"></button>
               <button type="button" id="signOut" data-i18n="signOut"></button>

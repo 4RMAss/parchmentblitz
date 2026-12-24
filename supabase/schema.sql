@@ -26,6 +26,7 @@ create table if not exists private.profiles (
   hidden      boolean not null default false, -- true: no aparece en el ranking
   created_at  timestamptz not null default now()
 );
+alter table private.profiles add column if not exists nickname_changed_at timestamptz; -- null: nunca lo cambió
 create unique index if not exists profiles_nickname_key on private.profiles (lower(nickname));
 
 create table if not exists private.games (
@@ -60,7 +61,11 @@ alter table private.profiles  enable row level security;
 alter table private.games     enable row level security;
 alter table private.rounds    enable row level security;
 
--- ---------- Empezar partida ----------
+-- Funciones de versiones anteriores que ya no se usan
+drop function if exists public.claim_game(uuid);
+drop function if exists public.get_nickname();
+
+-- ---------- Empezar partida (solo con cuenta) ----------
 -- Con p_code (código de un reto) se repiten las preguntas del retador; esas
 -- partidas son amistosas y no puntúan, porque las preguntas ya son conocidas.
 create or replace function public.start_game(p_category text, p_code text default null)
@@ -70,20 +75,17 @@ declare
   v_rival private.games;
   v_game  private.games;
 begin
+  if v_uid is null then raise exception 'not_signed_in'; end if;
   if p_category is null or p_category not in ('general', 'history', 'geography', 'science') then
     raise exception 'bad_category';
   end if;
 
-  -- Límites contra abuso
-  if v_uid is not null then
-    if (select count(*) from private.games where user_id = v_uid and created_at > now() - interval '1 hour') >= 60 then
-      raise exception 'rate_limit';
-    end if;
-  elsif (select count(*) from private.games where user_id is null and created_at > now() - interval '1 minute') >= 120 then
+  -- Límite contra abuso
+  if (select count(*) from private.games where user_id = v_uid and created_at > now() - interval '1 hour') >= 60 then
     raise exception 'rate_limit';
   end if;
 
-  -- Limpieza ocasional de partidas abandonadas o sin dueño
+  -- Limpieza ocasional de partidas abandonadas (y de invitados, de cuando se permitían)
   if random() < 0.02 then
     delete from private.games
     where (finished_at is null and created_at < now() - interval '1 day')
@@ -112,7 +114,8 @@ begin
   ) q;
 
   return jsonb_build_object('id', v_game.id, 'ranked', v_game.ranked,
-                            'saved', v_uid is not null, 'rival_score', v_rival.score);
+    'rival_score', v_rival.score,
+    'rival_name', (select nickname from private.profiles where user_id = v_rival.user_id and not hidden));
 end $$;
 
 -- ---------- Pedir la siguiente pregunta ----------
@@ -125,7 +128,7 @@ declare
   v_q     private.questions;
 begin
   select * into v_game from private.games where id = p_game for update;
-  if not found or (v_game.user_id is not null and v_game.user_id is distinct from auth.uid()) then
+  if not found or v_game.user_id is distinct from auth.uid() then
     raise exception 'game_not_found';
   end if;
 
@@ -157,7 +160,7 @@ declare
   v_elapsed numeric;
 begin
   select * into v_game from private.games where id = p_game for update;
-  if not found or (v_game.user_id is not null and v_game.user_id is distinct from auth.uid()) then
+  if not found or v_game.user_id is distinct from auth.uid() then
     raise exception 'game_not_found';
   end if;
   select * into v_round from private.rounds where game_id = p_game and n = p_n;
@@ -190,20 +193,20 @@ begin
     'score', v_game.score, 'share_code', case when v_game.finished_at is not null then v_game.share_code end);
 end $$;
 
--- ---------- Guardar una partida jugada antes de entrar ----------
-create or replace function public.claim_game(p_game uuid)
-returns boolean language plpgsql volatile security definer set search_path = '' as $$
-begin
-  if auth.uid() is null then raise exception 'not_signed_in'; end if;
-  update private.games set user_id = auth.uid()
-  where id = p_game and user_id is null and ranked and finished_at > now() - interval '1 day';
-  return found;
-end $$;
-
 -- ---------- Perfil ----------
-create or replace function public.get_nickname()
-returns text language sql stable security definer set search_path = '' as $$
-  select nickname from private.profiles where user_id = auth.uid();
+-- El nombre de usuario se puede corregir una vez; después, una vez cada 30 días.
+create or replace function private.next_nickname_change(p_changed_at timestamptz)
+returns timestamptz language sql immutable set search_path = '' as $$
+  select p_changed_at + interval '720 hours';
+$$;
+
+-- can_change_at: null si ya puede cambiarlo
+create or replace function public.get_profile()
+returns jsonb language sql stable security definer set search_path = '' as $$
+  select jsonb_build_object('nickname', nickname, 'can_change_at',
+    case when private.next_nickname_change(nickname_changed_at) > now()
+         then private.next_nickname_change(nickname_changed_at) end)
+  from private.profiles where user_id = auth.uid();
 $$;
 
 create or replace function public.set_nickname(p_nickname text)
@@ -212,11 +215,20 @@ declare
   v_name text := btrim(regexp_replace(
     regexp_replace(coalesce(p_nickname, ''), '[\u0001-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]', '', 'g'),
     '\s+', ' ', 'g'));
+  v_old  private.profiles;
 begin
   if auth.uid() is null then raise exception 'not_signed_in'; end if;
   if char_length(v_name) not between 2 and 18 then raise exception 'nickname_length'; end if;
-  insert into private.profiles (user_id, nickname) values (auth.uid(), v_name)
-  on conflict (user_id) do update set nickname = excluded.nickname;
+
+  select * into v_old from private.profiles where user_id = auth.uid() for update;
+  if not found then
+    insert into private.profiles (user_id, nickname) values (auth.uid(), v_name);
+  elsif v_old.nickname <> v_name then
+    if private.next_nickname_change(v_old.nickname_changed_at) > now() then
+      raise exception 'nickname_cooldown';
+    end if;
+    update private.profiles set nickname = v_name, nickname_changed_at = now() where user_id = auth.uid();
+  end if;
   return v_name;
 exception when unique_violation then raise exception 'nickname_taken';
 end $$;
@@ -255,10 +267,10 @@ $$;
 
 -- ---------- Permisos: solo lo imprescindible ----------
 revoke all on function public.start_game(text, text), public.next_question(uuid),
-  public.answer_question(uuid, integer, integer, integer), public.claim_game(uuid),
-  public.get_nickname(), public.set_nickname(text), public.delete_account(),
-  public.leaderboard(text, boolean) from public, anon, authenticated;
+  public.answer_question(uuid, integer, integer, integer), public.get_profile(),
+  public.set_nickname(text), public.delete_account(), public.leaderboard(text, boolean),
+  private.next_nickname_change(timestamptz) from public, anon, authenticated;
+grant execute on function public.leaderboard(text, boolean) to anon, authenticated;
 grant execute on function public.start_game(text, text), public.next_question(uuid),
-  public.answer_question(uuid, integer, integer, integer), public.leaderboard(text, boolean) to anon, authenticated;
-grant execute on function public.claim_game(uuid), public.get_nickname(),
+  public.answer_question(uuid, integer, integer, integer), public.get_profile(),
   public.set_nickname(text), public.delete_account() to authenticated;
