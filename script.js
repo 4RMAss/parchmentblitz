@@ -122,6 +122,12 @@ const TEXT = {
     start: 'Iniciar Duelo',
     accept: 'Aceptar el Duelo',
     decline: 'Rechazar el reto y jugar por mi cuenta',
+    orGuest: 'o juega como invitado',
+    account: 'Mi cuenta',
+    playAs: 'Juegas como {name}',
+    signedIn: 'Sesión iniciada',
+    rulesChallenge: 'Este duelo no es en vivo: {name} ya jugó. Tú respondes las mismas 7 preguntas e intentas superar su puntaje.',
+    shareHelp: 'Tu rival juega cuando abra el enlace, con las mismas 7 preguntas.',
     rules: '7 preguntas, 10 segundos cada una. Cuanto antes aciertes, más puntos ganas.',
     challengeTitle: 'Te llaman a duelo',
     challenge: '¡{name} te desafía a superar sus {score} puntos en {category}!',
@@ -206,6 +212,12 @@ const TEXT = {
     start: 'Start Duel',
     accept: 'Accept the Duel',
     decline: 'Decline and play on my own',
+    orGuest: 'or play as a guest',
+    account: 'My account',
+    playAs: 'You play as {name}',
+    signedIn: 'Signed in',
+    rulesChallenge: 'This duel is not live: {name} has already played. You answer the same 7 questions and try to beat their score.',
+    shareHelp: 'Your rival plays when they open the link, with the same 7 questions.',
     rules: '7 questions, 10 seconds each. The sooner you get it right, the more you score.',
     challengeTitle: 'You have been challenged',
     challenge: '{name} challenges you to beat their {score} points in {category}!',
@@ -329,7 +341,7 @@ const state = {
   results: [],         // true / false por pregunta
   phase: 'idle',       // idle | loading | question | checking | answered
   outcome: null,       // { type: 'good'|'bad'|'timeout', chosen, bonus }
-  nameError: false,
+  nameError: '',       // clave de TEXT
   copyFallback: false,
   board: { status: 'loading', data: null, weekly: true, category: 'all' },
   editingNick: false,
@@ -456,8 +468,14 @@ function renderSound() {
 function renderHome() {
   const duel = state.challenge;
   $('playerName').placeholder = t('namePlaceholder');
-  $('playerName').setAttribute('aria-invalid', String(state.nameError));
-  $('nameError').textContent = state.nameError ? t('nameError') : '';
+  $('playerName').setAttribute('aria-invalid', String(Boolean(state.nameError)));
+  $('nameError').textContent = state.nameError ? t(state.nameError) : '';
+  $('nameLabel').textContent = t(online.user ? 'nickLabel' : 'nameLabel');
+  $('homeGuest').hidden = Boolean(online.user) || !online.canSignIn;
+  $('homeUser').hidden = !online.nickname;
+  $('nameField').hidden = Boolean(online.nickname);
+  $('homeSignedAs').textContent = online.nickname ? t('playAs', { name: online.nickname }) : '';
+  $('rulesText').textContent = duel ? t('rulesChallenge', { name: duel.name }) : t('rules');
   $('challengeBox').hidden = !duel;
   $('categoryField').hidden = Boolean(duel);
   $('declineBtn').hidden = !duel;
@@ -869,6 +887,8 @@ async function signIn() {
   const { game } = state;
   const pending = state.screen === 'results' && game && game.ranked && !game.saved;
   store.set('pending', pending ? game.id : '');
+  store.set('returnTo', state.screen === 'home' ? 'home' : 'ranking');
+  store.set('challenge', state.screen === 'home' && state.challenge ? window.location.search : '');
   try {
     await online.signIn(pageUrl().href);
   } catch {
@@ -880,7 +900,7 @@ async function saveNickname(event) {
   event.preventDefault();
   $('nickSave').disabled = true;
   try {
-    online.nickname = await online.call('set_nickname', { p_nickname: cleanName($('nickInput').value) });
+    online.setNickname(await online.call('set_nickname', { p_nickname: cleanName($('nickInput').value) }));
     $('nickInput').value = online.nickname;
     state.nickError = '';
     state.editingNick = false;
@@ -911,13 +931,17 @@ async function deleteAccount() {
   toast(t('deleted'));
 }
 
-/** Al volver de Google: guarda la partida pendiente y muestra el ranking. */
+/** Al volver de Google: sigue donde estaba el jugador y guarda la partida pendiente. */
 async function finishSignIn(returning, failed) {
-  await online.init().catch(() => {});
-  if (!returning && !failed) {
-    if (state.screen !== 'game') render();
-    return;
+  if (returning || failed) {
+    // Recupera el reto que se estaba aceptando al ir a Google
+    state.challenge = readChallenge(new URLSearchParams(store.get('challenge') || ''));
+    store.set('challenge', '');
+    renderHome();
   }
+  await online.init().catch(() => {});
+  if (state.screen === 'home') renderHome();
+  if (!returning && !failed) return;
   if (!online.user) {
     toast(t('signInError'));
     return;
@@ -927,6 +951,11 @@ async function finishSignIn(returning, failed) {
   let saved = false;
   if (pending) saved = await online.call('claim_game', { p_game: pending }, 1).catch(() => false);
   if (state.screen !== 'home' || state.phase === 'loading') return; // ya empezó otra partida
+  if (store.get('returnTo') === 'home') {
+    toast(t('signedIn'));
+    if (!online.nickname) $('playerName').focus();
+    return;
+  }
   openRanking();
   if (saved) toast(t(online.nickname ? 'saveDone' : 'saveNoName'));
 }
@@ -950,18 +979,35 @@ document.querySelectorAll('.lang-btn').forEach((button) => {
 $('soundBtn').addEventListener('click', () => { sound.toggle(); renderSound(); });
 
 $('playerName').addEventListener('input', () => {
-  if (state.nameError) { state.nameError = false; renderHome(); }
+  if (state.nameError) { state.nameError = ''; renderHome(); }
 });
 
-$('startForm').addEventListener('submit', (event) => {
+function showNameError(key) {
+  state.nameError = key;
+  renderHome();
+  $('playerName').focus();
+}
+
+$('startForm').addEventListener('submit', async (event) => {
   event.preventDefault();
+  if ($('startBtn').disabled) return;
   sound.unlock();
-  const name = cleanName($('playerName').value);
+  let name = online.nickname || cleanName($('playerName').value);
   if (!name) {
-    state.nameError = true;
-    renderHome();
-    $('playerName').focus();
+    showNameError('nameError');
     return;
+  }
+  if (online.user && !online.nickname) { // primera partida con cuenta: reserva el apodo
+    $('startBtn').disabled = true;
+    try {
+      name = await online.call('set_nickname', { p_nickname: name });
+      online.setNickname(name);
+    } catch (error) {
+      if (['nickname_taken', 'nickname_length'].includes(error.message)) {
+        showNameError(error.message);
+        return;
+      }
+    }
   }
   state.name = name;
   store.set('name', name);
@@ -976,6 +1022,7 @@ $('againBtn').addEventListener('click', startDuel);
 $('homeBtn').addEventListener('click', () => { clearChallenge(); showScreen('home'); });
 
 $('rankNav').addEventListener('click', openRanking);
+$('homeAccount').addEventListener('click', openRanking);
 $('saveRanking').addEventListener('click', openRanking);
 $('rankHome').addEventListener('click', () => showScreen('home'));
 $('boardRetry').addEventListener('click', loadBoard);

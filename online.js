@@ -26,7 +26,16 @@ const online = {
     const { data } = await this.client.auth.getSession();
     this.user = data.session ? data.session.user : null;
     this.client.auth.onAuthStateChange((event, session) => { this.user = session ? session.user : null; });
-    if (this.user) this.nickname = await this.call('get_nickname').catch(() => null);
+    if (!this.user) return;
+    // El apodo guardado evita esperar a la red; se actualiza en segundo plano
+    this.nickname = store.get('nick') || null;
+    const refresh = this.call('get_nickname').then((name) => this.setNickname(name)).catch(() => {});
+    if (!this.nickname) await refresh;
+  },
+
+  setNickname(name) {
+    this.nickname = name || null;
+    store.set('nick', name || '');
   },
 
   /** Llama a una función del servidor. "retries" solo para las que se pueden repetir sin riesgo. */
@@ -52,6 +61,6 @@ const online = {
   async signOut() {
     await this.client.auth.signOut({ scope: 'local' });
     this.user = null;
-    this.nickname = null;
+    this.setNickname(null);
   }
 };

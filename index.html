@@ -130,8 +130,17 @@
           </div>
 
           <form class="parchment home-form" id="startForm" novalidate>
-            <div class="field">
-              <label for="playerName" data-i18n="nameLabel"></label>
+            <div id="homeGuest" hidden>
+              <button type="button" class="btn-google"><svg aria-hidden="true"><use href="#icon-google"/></svg><span data-i18n="google"></span></button>
+              <p class="or" data-i18n="orGuest"></p>
+            </div>
+            <div class="home-user" id="homeUser" hidden>
+              <span id="homeSignedAs"></span>
+              <button type="button" class="link-btn" id="homeAccount" data-i18n="account"></button>
+            </div>
+
+            <div class="field" id="nameField">
+              <label for="playerName" id="nameLabel"></label>
               <input type="text" id="playerName" maxlength="18" autocomplete="nickname" autocapitalize="words" spellcheck="false" enterkeyhint="go" aria-describedby="nameError">
               <p class="field-error" id="nameError" role="alert"></p>
             </div>
@@ -160,7 +169,7 @@
 
             <button type="submit" class="btn btn-primary" id="startBtn"></button>
             <button type="button" class="link-btn" id="declineBtn" data-i18n="decline" hidden></button>
-            <p class="rules" data-i18n="rules"></p>
+            <p class="rules" id="rulesText"></p>
           </form>
         </div>
       </section>
@@ -235,6 +244,7 @@
 
         <div class="result-actions">
           <a class="btn btn-primary" id="shareBtn" target="_blank" rel="noopener" data-i18n="share"></a>
+          <p class="share-help" data-i18n="shareHelp"></p>
           <button type="button" class="btn" id="copyBtn" data-i18n="copy"></button>
           <input class="link-field" id="linkField" type="text" readonly hidden data-i18n-aria="copy">
           <div class="action-row">
