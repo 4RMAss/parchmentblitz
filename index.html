@@ -51,6 +51,15 @@
     <symbol id="icon-science" viewBox="0 0 24 24">
       <path d="M9 3h6M10 3v6L4.500 18.500A1.700 1.700 0 0 0 6 21h12a1.700 1.700 0 0 0 1.500-2.500L14 9V3M7.500 14.500h9M11 17.500h.01M14 16.800h.01"/>
     </symbol>
+    <symbol id="icon-trophy" viewBox="0 0 24 24">
+      <path d="M7 4h10v5a5 5 0 0 1-10 0zM7 5.500H3.500c0 3.500 1.500 5 4 5M17 5.500h3.500c0 3.500-1.500 5-4 5M12 14v4M8 20.500h8M9.500 18h5"/>
+    </symbol>
+    <symbol id="icon-google" viewBox="0 0 48 48">
+      <path fill="#EA4335" d="M24 9.500c3.540 0 6.710 1.220 9.210 3.600l6.850-6.850C35.900 2.380 30.470 0 24 0 14.620 0 6.510 5.380 2.560 13.220l7.980 6.190C12.430 13.720 17.740 9.500 24 9.500z"/>
+      <path fill="#4285F4" d="M46.980 24.550c0-1.570-.15-3.090-.38-4.550H24v9.020h12.940c-.58 2.960-2.260 5.480-4.780 7.180l7.730 6c4.510-4.180 7.090-10.360 7.090-17.650z"/>
+      <path fill="#FBBC05" d="M10.530 28.590c-.48-1.450-.76-2.990-.76-4.590s.27-3.140.76-4.590l-7.980-6.190C.92 16.460 0 20.120 0 24c0 3.880.92 7.540 2.560 10.780l7.970-6.190z"/>
+      <path fill="#34A853" d="M24 48c6.480 0 11.930-2.130 15.890-5.810l-7.730-6c-2.150 1.450-4.920 2.300-8.160 2.300-6.260 0-11.570-4.220-13.470-9.910l-7.980 6.190C6.510 42.620 14.620 48 24 48z"/>
+    </symbol>
     <symbol id="icon-sound" viewBox="0 0 24 24">
       <path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/>
     </symbol>
@@ -62,7 +71,10 @@
   <div class="app">
 
     <header class="topbar">
-      <span class="brand" id="brand">ParchmentBlitz</span>
+      <span class="brand">ParchmentBlitz</span>
+      <button type="button" class="tool rank-nav" id="rankNav">
+        <svg class="icon" aria-hidden="true"><use href="#icon-trophy"/></svg><span data-i18n="ranking"></span>
+      </button>
       <div class="topbar-tools">
         <button type="button" class="tool" id="soundBtn">
           <svg class="icon" aria-hidden="true"><use id="soundIcon" href="#icon-sound"/></svg>
@@ -208,6 +220,12 @@
           </dl>
         </div>
 
+        <div class="save-box">
+          <p id="saveText"></p>
+          <div id="saveSignIn"><button type="button" class="btn-google"><svg aria-hidden="true"><use href="#icon-google"/></svg><span data-i18n="google"></span></button></div>
+          <button type="button" class="btn btn-small" id="saveRanking" data-i18n="seeRanking"></button>
+        </div>
+
         <div class="result-actions">
           <a class="btn btn-primary" id="shareBtn" target="_blank" rel="noopener" data-i18n="share"></a>
           <button type="button" class="btn" id="copyBtn" data-i18n="copy"></button>
@@ -218,6 +236,51 @@
           </div>
         </div>
       </section>
+
+      <!-- ============ RANKING GLOBAL ============ -->
+      <section class="screen ranking" id="screen-ranking" hidden>
+        <div class="save-box">
+          <div id="accountGuest">
+            <p data-i18n="accountInvite"></p>
+            <button type="button" class="btn-google"><svg aria-hidden="true"><use href="#icon-google"/></svg><span data-i18n="google"></span></button>
+          </div>
+          <form id="nickForm" novalidate hidden>
+            <label for="nickInput" data-i18n="nickLabel"></label>
+            <input type="text" id="nickInput" maxlength="18" autocomplete="nickname" spellcheck="false" aria-describedby="nickError">
+            <p class="nick-error" id="nickError" role="alert"></p>
+            <button type="submit" class="btn btn-small" id="nickSave" data-i18n="nickSave"></button>
+          </form>
+          <div id="accountUser" hidden>
+            <p id="signedAs"></p>
+            <div class="account-links">
+              <button type="button" id="nickChange" data-i18n="nickChange"></button>
+              <button type="button" id="signOut" data-i18n="signOut"></button>
+              <button type="button" id="deleteAccount" data-i18n="deleteAccount"></button>
+            </div>
+          </div>
+        </div>
+
+        <div class="parchment board">
+          <h2 class="board-title" id="boardTitle" tabindex="-1" data-i18n="boardTitle"></h2>
+          <div class="board-tabs">
+            <button type="button" id="weekBtn" data-i18n="week"></button>
+            <button type="button" id="allTimeBtn" data-i18n="allTime"></button>
+          </div>
+          <select id="boardCategory" data-i18n-aria="categoryFilter">
+            <option value="all" data-i18n="allCategories"></option>
+            <option value="general" data-cat="general"></option>
+            <option value="history" data-cat="history"></option>
+            <option value="geography" data-cat="geography"></option>
+            <option value="science" data-cat="science"></option>
+          </select>
+          <p class="board-help" id="boardHelp" data-i18n="boardHelp"></p>
+          <p class="board-message" id="boardMessage" role="status"></p>
+          <button type="button" class="btn btn-small" id="boardRetry" data-i18n="retry" hidden></button>
+          <ol class="board-list" id="boardList"></ol>
+        </div>
+
+        <button type="button" class="btn" id="rankHome" data-i18n="home"></button>
+      </section>
     </main>
 
     <aside class="ad ad-bottom" data-i18n-aria="ad">
@@ -226,11 +289,14 @@
         <!-- Espacio para Google AdSense -->
       </div>
     </aside>
+    <footer><a href="privacidad.html" data-i18n="privacy"></a></footer>
   </div>
 
   <div class="toast" id="toast" role="status"></div>
 
   <noscript>ParchmentBlitz necesita JavaScript para funcionar. / ParchmentBlitz needs JavaScript to run.</noscript>
+  <script src="vendor/supabase.js"></script>
+  <script src="online.js"></script>
   <script src="script.js"></script>
 </body>
 </html>

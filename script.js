@@ -21,7 +21,10 @@ const MAX_SCORE = CONFIG.QUESTIONS_PER_DUEL * (CONFIG.BASE_POINTS + CONFIG.SECON
 const CATEGORIES = ['general', 'history', 'geography', 'science'];
 const LETTERS = ['A', 'B', 'C', 'D'];
 
-/* ---------- 2. Banco de preguntas ----------
+/* ---------- 2. Banco de preguntas sin conexión ----------
+   Solo se usa si no hay conexión con el servidor. Las partidas con
+   ranking reciben sus preguntas de Supabase.
+
    "answer" es la posición (0-3) de la opción correcta.
    IMPORTANTE: cada pregunta debe ocupar la misma posición, y tener sus
    opciones en el mismo orden, en "es" y en "en". Así se puede cambiar de
@@ -145,6 +148,44 @@ const TEXT = {
     winDetail: 'Has superado a {rival} por {diff} puntos.',
     loseDetail: 'Te faltaron {diff} puntos para igualar a {rival}.',
     tieDetail: 'Ninguno cede. Habrá que batirse de nuevo.',
+    ranking: 'Ranking',
+    preparing: 'Preparando el duelo…',
+    checking: 'Comprobando…',
+    connectionLost: 'Se perdió la conexión y la partida no se pudo terminar.',
+    saveOffline: 'Partida sin conexión: no cuenta para el ranking.',
+    saveFriendly: 'Los duelos por enlace son amistosos y no cuentan para el ranking.',
+    saveInvite: 'Entra con tu cuenta para guardar este puntaje en el ranking global.',
+    saveDone: 'Puntaje guardado en el ranking global.',
+    saveNoName: 'Puntaje guardado. Elige un apodo para aparecer en el ranking.',
+    seeRanking: 'Ver ranking',
+    google: 'Continuar con Google',
+    signInError: 'No se pudo entrar. Inténtalo de nuevo.',
+    boardTitle: 'Ranking global',
+    boardHelp: 'Suma tu mejor partida de cada categoría.',
+    week: 'Esta semana',
+    allTime: 'Histórico',
+    allCategories: 'Todas las categorías',
+    categoryFilter: 'Categoría',
+    boardLoading: 'Consultando los registros…',
+    boardError: 'No se pudo cargar el ranking.',
+    retry: 'Reintentar',
+    boardEmpty: 'Aún no hay nadie aquí. ¡Estrena la tabla!',
+    you: 'tú',
+    accountInvite: 'Entra para guardar tus puntajes. Solo se mostrará tu apodo.',
+    signedAs: 'Compites como {name}',
+    nickLabel: 'Apodo para el ranking',
+    nickSave: 'Guardar apodo',
+    nickChange: 'Cambiar apodo',
+    nickSaved: 'Apodo guardado',
+    nickname_taken: 'Ese apodo ya está en uso. Prueba con otro.',
+    nickname_length: 'El apodo debe tener entre 2 y 18 caracteres.',
+    nickError: 'No se pudo guardar el apodo. Inténtalo de nuevo.',
+    signOut: 'Cerrar sesión',
+    deleteAccount: 'Eliminar cuenta',
+    deleteConfirm: '¿Eliminar tu cuenta, tu apodo y todos tus puntajes? No se puede deshacer.',
+    deleted: 'Cuenta eliminada',
+    deleteError: 'No se pudo eliminar la cuenta. Inténtalo de nuevo.',
+    privacy: 'Privacidad',
     categories: { general: 'Cultura General', history: 'Historia Mundial', geography: 'Geografía', science: 'Ciencia y Misterios' },
     ranks: [
       ['Aprendiz', 'Todo gran sabio empezó barriendo la biblioteca.'],
@@ -191,6 +232,44 @@ const TEXT = {
     winDetail: 'You beat {rival} by {diff} points.',
     loseDetail: 'You were {diff} points short of matching {rival}.',
     tieDetail: 'Neither yields. A rematch is in order.',
+    ranking: 'Ranking',
+    preparing: 'Preparing the duel…',
+    checking: 'Checking…',
+    connectionLost: 'The connection was lost and the game could not be finished.',
+    saveOffline: 'Offline game: it does not count towards the ranking.',
+    saveFriendly: 'Link duels are friendly and do not count towards the ranking.',
+    saveInvite: 'Sign in to save this score to the global ranking.',
+    saveDone: 'Score saved to the global ranking.',
+    saveNoName: 'Score saved. Choose a nickname to appear in the ranking.',
+    seeRanking: 'See ranking',
+    google: 'Continue with Google',
+    signInError: 'Could not sign in. Please try again.',
+    boardTitle: 'Global ranking',
+    boardHelp: 'Adds up your best game in each category.',
+    week: 'This week',
+    allTime: 'All time',
+    allCategories: 'All categories',
+    categoryFilter: 'Category',
+    boardLoading: 'Checking the records…',
+    boardError: 'Could not load the ranking.',
+    retry: 'Try again',
+    boardEmpty: 'Nobody here yet. Be the first!',
+    you: 'you',
+    accountInvite: 'Sign in to save your scores. Only your nickname is shown.',
+    signedAs: 'You compete as {name}',
+    nickLabel: 'Ranking nickname',
+    nickSave: 'Save nickname',
+    nickChange: 'Change nickname',
+    nickSaved: 'Nickname saved',
+    nickname_taken: 'That nickname is taken. Try another one.',
+    nickname_length: 'The nickname must have 2 to 18 characters.',
+    nickError: 'Could not save the nickname. Please try again.',
+    signOut: 'Sign out',
+    deleteAccount: 'Delete account',
+    deleteConfirm: 'Delete your account, nickname and all your scores? This cannot be undone.',
+    deleted: 'Account deleted',
+    deleteError: 'Could not delete the account. Please try again.',
+    privacy: 'Privacy',
     categories: { general: 'General Knowledge', history: 'World History', geography: 'Geography', science: 'Science & Mysteries' },
     ranks: [
       ['Apprentice', 'Every great sage began by sweeping the library.'],
@@ -242,15 +321,19 @@ const state = {
   screen: 'home',
   name: '',
   category: 'general',
-  challenge: null,     // { name, score, category }
-  round: [],           // [{ index, optionOrder }]
+  challenge: null,     // { name, score, category, code }
+  game: null,          // partida del servidor: { id, ranked, saved, shareCode }; null si es sin conexión
+  round: [],           // [{ es: {q, options}, en: {q, options}, correct }]
   current: 0,
   score: 0,
   results: [],         // true / false por pregunta
-  phase: 'idle',       // idle | question | answered
+  phase: 'idle',       // idle | loading | question | checking | answered
   outcome: null,       // { type: 'good'|'bad'|'timeout', chosen, bonus }
   nameError: false,
-  copyFallback: false
+  copyFallback: false,
+  board: { status: 'loading', data: null, weekly: true, category: 'all' },
+  editingNick: false,
+  nickError: ''        // clave de TEXT
 };
 
 /* ---------- 6. Sonido (Web Audio API) ---------- */
@@ -359,8 +442,8 @@ function render() {
   $('langGroup').setAttribute('aria-label', t('language'));
   renderSound();
 
-  for (const name of ['home', 'game', 'results']) $('screen-' + name).hidden = state.screen !== name;
-  ({ home: renderHome, game: renderGame, results: renderResults })[state.screen]();
+  for (const name of ['home', 'game', 'results', 'ranking']) $('screen-' + name).hidden = state.screen !== name;
+  ({ home: renderHome, game: renderGame, results: renderResults, ranking: renderRanking })[state.screen]();
 }
 
 function renderSound() {
@@ -378,21 +461,24 @@ function renderHome() {
   $('challengeBox').hidden = !duel;
   $('categoryField').hidden = Boolean(duel);
   $('declineBtn').hidden = !duel;
-  $('startBtn').textContent = t(duel ? 'accept' : 'start');
+  $('startBtn').disabled = state.phase === 'loading';
+  $('startBtn').textContent = t(state.phase === 'loading' ? 'preparing' : duel ? 'accept' : 'start');
   if (duel) {
     $('challengeText').textContent = t('challenge', { name: duel.name, score: duel.score, category: categoryName(duel.category) });
   }
 }
 
 function renderGame() {
-  const { index, optionOrder } = state.round[state.current];
-  const question = QUESTIONS[state.lang][state.category][index];
+  const round = state.round[state.current];
+  const question = round[state.lang];
+  const total = CONFIG.QUESTIONS_PER_DUEL;
+  const checking = state.phase === 'checking';
   const answered = state.phase === 'answered';
   const outcome = state.outcome;
 
-  $('progressText').textContent = t('progress', { n: state.current + 1, total: state.round.length });
+  $('progressText').textContent = t('progress', { n: state.current + 1, total });
   $('scoreText').textContent = state.score;
-  $('pips').replaceChildren(...state.round.map((_, i) => {
+  $('pips').replaceChildren(...Array.from({ length: total }, (_, i) => {
     const pip = document.createElement('li');
     if (i < state.results.length) pip.className = state.results[i] ? 'hit' : 'miss';
     else if (i === state.current) pip.className = 'now';
@@ -403,20 +489,21 @@ function renderGame() {
   $('questionText').textContent = question.q;
 
   optionButtons.forEach(({ button, key, label, letter }, i) => {
-    const isCorrect = answered && optionOrder[i] === question.answer;
+    const isCorrect = answered && i === round.correct;
     const isWrong = answered && !isCorrect && outcome.chosen === i;
-    label.textContent = question.options[optionOrder[i]];
+    label.textContent = question.options[i];
     key.textContent = isCorrect ? '✓' : isWrong ? '✗' : letter;
     button.classList.toggle('is-correct', isCorrect);
     button.classList.toggle('is-wrong', isWrong);
-    button.setAttribute('aria-disabled', String(answered));
+    button.classList.toggle('is-chosen', checking && outcome.chosen === i);
+    button.setAttribute('aria-disabled', String(answered || checking));
   });
 
   const feedback = $('feedback');
   feedback.className = 'feedback' + (answered ? (outcome.type === 'good' ? ' good' : ' bad') : '');
   feedback.textContent = answered
     ? t(outcome.type, { points: CONFIG.BASE_POINTS + outcome.bonus, base: CONFIG.BASE_POINTS, bonus: outcome.bonus })
-    : '';
+    : checking ? t('checking') : '';
 }
 
 function renderResults() {
@@ -438,6 +525,8 @@ function renderResults() {
   $('linkField').value = link;
   $('linkField').hidden = !state.copyFallback;
 
+  renderSaveBox();
+
   const rival = state.challenge;
   $('duelBox').hidden = !rival;
   if (!rival) return;
@@ -450,6 +539,54 @@ function renderResults() {
   $('duelRivalScore').textContent = rival.score;
   $('shieldMe').classList.toggle('winner', diff > 0);
   $('shieldRival').classList.toggle('winner', diff < 0);
+}
+
+function renderSaveBox() {
+  const game = state.game;
+  const message = !game ? 'saveOffline'
+    : !game.ranked ? 'saveFriendly'
+    : !game.saved ? 'saveInvite'
+    : online.nickname ? 'saveDone' : 'saveNoName';
+  $('saveText').textContent = t(message);
+  $('saveSignIn').hidden = message !== 'saveInvite' || !online.canSignIn;
+  $('saveRanking').hidden = message === 'saveInvite' && online.canSignIn;
+}
+
+function renderRanking() {
+  const { status, data, weekly, category } = state.board;
+  $('weekBtn').setAttribute('aria-pressed', String(weekly));
+  $('allTimeBtn').setAttribute('aria-pressed', String(!weekly));
+  $('boardCategory').value = category;
+  $('boardHelp').hidden = category !== 'all';
+
+  const top = data ? data.top : [];
+  const message = status === 'loading' ? 'boardLoading' : status === 'error' ? 'boardError' : top.length ? '' : 'boardEmpty';
+  $('boardMessage').textContent = message ? t(message) : '';
+  $('boardRetry').hidden = status !== 'error';
+  $('boardList').hidden = Boolean(message);
+  // Si el jugador no está entre los primeros, su fila se añade al final
+  const rows = data && data.me && !top.some((row) => row.me) ? [...top, data.me] : top;
+  $('boardList').replaceChildren(...rows.map((row) => {
+    const item = document.createElement('li');
+    item.className = (row.me ? 'me ' : '') + (row.pos <= 3 ? 'medal medal-' + row.pos : '');
+    [['pos', row.pos], ['nick', row.nickname + (row.me ? ' (' + t('you') + ')' : '')], ['pts', row.score]].forEach(([cls, value]) => {
+      const cell = document.createElement('span');
+      cell.className = cls;
+      cell.textContent = value;
+      item.append(cell);
+    });
+    return item;
+  }));
+
+  const signedIn = Boolean(online.user);
+  const askNick = signedIn && (!online.nickname || state.editingNick);
+  $('accountGuest').hidden = signedIn || !online.canSignIn;
+  $('nickForm').hidden = !askNick;
+  $('accountUser').hidden = !signedIn;
+  $('signedAs').textContent = online.nickname ? t('signedAs', { name: online.nickname }) : '';
+  $('nickChange').hidden = askNick;
+  $('nickError').textContent = state.nickError ? t(state.nickError) : '';
+  $('nickInput').setAttribute('aria-invalid', String(Boolean(state.nickError)));
 }
 
 function showScreen(name) {
@@ -500,17 +637,41 @@ const clock = {
 /* ---------- 9. Desarrollo del duelo ---------- */
 let advanceId = 0;
 
-function startDuel() {
+/** Partida con las preguntas incluidas en este archivo. */
+function localRound(category) {
+  const pick = (question, order) => ({ q: question.q, options: order.map((i) => question.options[i]) });
+  return shuffle(QUESTIONS.es[category].map((_, i) => i)).slice(0, CONFIG.QUESTIONS_PER_DUEL).map((index) => {
+    const order = shuffle([0, 1, 2, 3]);
+    const es = QUESTIONS.es[category][index];
+    return { es: pick(es, order), en: pick(QUESTIONS.en[category][index], order), correct: order.indexOf(es.answer) };
+  });
+}
+
+async function startDuel() {
+  if (state.phase === 'loading') return;
   clearTimeout(advanceId);
-  const bank = QUESTIONS[state.lang][state.category];
-  state.round = shuffle(bank.map((_, i) => i))
-    .slice(0, CONFIG.QUESTIONS_PER_DUEL)
-    .map((index) => ({ index, optionOrder: shuffle([0, 1, 2, 3]) }));
+  state.phase = 'loading';
+  render();
+
+  let game = null;
+  let round = null;
+  try {
+    const code = state.challenge ? state.challenge.code : null;
+    game = await online.call('start_game', { p_category: state.category, p_code: code });
+    round = [await online.call('next_question', { p_game: game.id }, 1)];
+    // El servidor conoce el puntaje real del retador; el de la URL se puede manipular
+    if (state.challenge && game.rival_score !== null) state.challenge.score = game.rival_score;
+  } catch { // Sin conexión se juega igual, con las preguntas locales
+    game = null;
+    round = localRound(state.category);
+  }
+
+  state.game = game && { id: game.id, ranked: game.ranked, saved: game.saved, shareCode: null };
+  state.round = round;
   state.current = 0;
   state.score = 0;
   state.results = [];
   state.copyFallback = false;
-  state.phase = 'question';
   state.outcome = null;
   showScreen('game');
   beginQuestion();
@@ -530,20 +691,41 @@ function answer(position) {
 }
 
 /** position: opción elegida (0-3), o null si se agotó el tiempo. */
-function finishQuestion(position) {
+async function finishQuestion(position) {
   if (state.phase !== 'question') return;
   // El bono usa el mismo número que muestra el reloj
-  const secondsLeft = Math.ceil(clock.remaining());
+  const left = clock.remaining();
   clock.draw();
   clock.stop();
 
-  const { index, optionOrder } = state.round[state.current];
-  const isCorrect = position !== null && optionOrder[position] === QUESTIONS[state.lang][state.category][index].answer;
-  const bonus = isCorrect ? secondsLeft * CONFIG.POINTS_PER_SECOND : 0;
+  const round = state.round[state.current];
+  let points = 0;
+  let timedOut = position === null;
+  if (state.game) {
+    state.phase = 'checking';
+    state.outcome = { chosen: position };
+    renderGame();
+    try {
+      const result = await online.call('answer_question', {
+        p_game: state.game.id, p_n: state.current + 1, p_choice: position,
+        p_elapsed_ms: Math.round((CONFIG.SECONDS - left) * 1000)
+      }, 2);
+      round.correct = result.correct;
+      points = result.points;
+      timedOut = result.timed_out;
+      state.game.shareCode = result.share_code;
+    } catch {
+      abortDuel();
+      return;
+    }
+  } else if (position === round.correct) {
+    points = CONFIG.BASE_POINTS + Math.ceil(left) * CONFIG.POINTS_PER_SECOND;
+  }
 
-  if (isCorrect) state.score += CONFIG.BASE_POINTS + bonus;
+  const isCorrect = points > 0;
+  state.score += points;
   state.results.push(isCorrect);
-  state.outcome = { type: isCorrect ? 'good' : position === null ? 'timeout' : 'bad', chosen: position, bonus };
+  state.outcome = { type: isCorrect ? 'good' : timedOut ? 'timeout' : 'bad', chosen: position, bonus: points - CONFIG.BASE_POINTS };
   state.phase = 'answered';
   if (isCorrect) sound.success(); else sound.error();
   renderGame();
@@ -551,8 +733,22 @@ function finishQuestion(position) {
   advanceId = setTimeout(nextStep, CONFIG.FEEDBACK_MS);
 }
 
-function nextStep() {
-  if (state.current + 1 < state.round.length) {
+function abortDuel() {
+  state.phase = 'idle';
+  showScreen('home');
+  toast(t('connectionLost'));
+}
+
+async function nextStep() {
+  if (state.current + 1 < CONFIG.QUESTIONS_PER_DUEL) {
+    if (state.game) {
+      try {
+        state.round.push(await online.call('next_question', { p_game: state.game.id }, 2));
+      } catch {
+        abortDuel();
+        return;
+      }
+    }
     state.current++;
     beginQuestion();
     return;
@@ -572,12 +768,15 @@ function pageUrl() {
 
 function challengeLink() {
   const url = pageUrl();
-  url.search = new URLSearchParams({
+  const params = new URLSearchParams({
     retador: state.name,
     puntos: state.score,
     categoria: state.category,
     idioma: state.lang
-  }).toString();
+  });
+  // Con este código, el rival recibe las mismas preguntas
+  if (state.game && state.game.shareCode) params.set('duelo', state.game.shareCode);
+  url.search = params.toString();
   return url.href;
 }
 
@@ -591,7 +790,8 @@ function readChallenge(params) {
   const points = params.get('puntos') || '';
   const category = params.get('categoria');
   if (!name || !/^\d{1,4}$/.test(points) || Number(points) > MAX_SCORE || !CATEGORIES.includes(category)) return null;
-  return { name, score: Number(points), category };
+  const code = params.get('duelo') || '';
+  return { name, score: Number(points), category, code: /^[0-9a-f]{12}$/.test(code) ? code : null };
 }
 
 async function copyLink() {
@@ -630,12 +830,108 @@ function clearChallenge() {
   // Quita el reto de la barra de direcciones para que no vuelva al recargar
   try {
     const url = new URL(window.location.href);
-    ['retador', 'puntos', 'categoria', 'idioma'].forEach((key) => url.searchParams.delete(key));
+    ['retador', 'puntos', 'categoria', 'idioma', 'duelo'].forEach((key) => url.searchParams.delete(key));
     history.replaceState(null, '', url);
   } catch { /* no permitido en algunos contextos file:// */ }
 }
 
-/* ---------- 11. Eventos ---------- */
+/* ---------- 11. Cuenta y ranking ---------- */
+let boardRequest = 0;
+
+async function loadBoard() {
+  const request = ++boardRequest;
+  const { weekly, category } = state.board;
+  Object.assign(state.board, { status: 'loading', data: null });
+  if (state.screen === 'ranking') renderRanking();
+  let result;
+  try {
+    const data = await online.call('leaderboard', { p_category: category === 'all' ? null : category, p_weekly: weekly }, 1);
+    result = { status: 'ready', data };
+  } catch {
+    result = { status: 'error', data: null };
+  }
+  if (request !== boardRequest) return; // ya se pidió otra tabla
+  Object.assign(state.board, result);
+  if (state.screen === 'ranking') renderRanking();
+}
+
+function openRanking() {
+  state.editingNick = false;
+  state.nickError = '';
+  if (!$('nickInput').value) $('nickInput').value = online.nickname || cleanName(store.get('name'));
+  showScreen('ranking');
+  $('boardTitle').focus({ preventScroll: true });
+  loadBoard();
+}
+
+async function signIn() {
+  // La página se recarga al volver de Google: se recuerda qué partida guardar
+  const { game } = state;
+  const pending = state.screen === 'results' && game && game.ranked && !game.saved;
+  store.set('pending', pending ? game.id : '');
+  try {
+    await online.signIn(pageUrl().href);
+  } catch {
+    toast(t('signInError'));
+  }
+}
+
+async function saveNickname(event) {
+  event.preventDefault();
+  $('nickSave').disabled = true;
+  try {
+    online.nickname = await online.call('set_nickname', { p_nickname: cleanName($('nickInput').value) });
+    $('nickInput').value = online.nickname;
+    state.nickError = '';
+    state.editingNick = false;
+    toast(t('nickSaved'));
+    loadBoard();
+  } catch (error) {
+    state.nickError = ['nickname_taken', 'nickname_length'].includes(error.message) ? error.message : 'nickError';
+  }
+  $('nickSave').disabled = false;
+  renderRanking();
+}
+
+async function signOut() {
+  await online.signOut();
+  $('nickInput').value = '';
+  openRanking();
+}
+
+async function deleteAccount() {
+  if (!window.confirm(t('deleteConfirm'))) return;
+  try {
+    await online.call('delete_account');
+  } catch {
+    toast(t('deleteError'));
+    return;
+  }
+  await signOut();
+  toast(t('deleted'));
+}
+
+/** Al volver de Google: guarda la partida pendiente y muestra el ranking. */
+async function finishSignIn(returning, failed) {
+  await online.init().catch(() => {});
+  if (!returning && !failed) {
+    if (state.screen !== 'game') render();
+    return;
+  }
+  if (!online.user) {
+    toast(t('signInError'));
+    return;
+  }
+  const pending = store.get('pending');
+  store.set('pending', '');
+  let saved = false;
+  if (pending) saved = await online.call('claim_game', { p_game: pending }, 1).catch(() => false);
+  if (state.screen !== 'home' || state.phase === 'loading') return; // ya empezó otra partida
+  openRanking();
+  if (saved) toast(t(online.nickname ? 'saveDone' : 'saveNoName'));
+}
+
+/* ---------- 12. Eventos ---------- */
 document.addEventListener('pointerdown', () => sound.unlock());
 document.addEventListener('click', (event) => {
   sound.unlock();
@@ -679,6 +975,19 @@ $('copyBtn').addEventListener('click', copyLink);
 $('againBtn').addEventListener('click', startDuel);
 $('homeBtn').addEventListener('click', () => { clearChallenge(); showScreen('home'); });
 
+$('rankNav').addEventListener('click', openRanking);
+$('saveRanking').addEventListener('click', openRanking);
+$('rankHome').addEventListener('click', () => showScreen('home'));
+$('boardRetry').addEventListener('click', loadBoard);
+$('weekBtn').addEventListener('click', () => { state.board.weekly = true; loadBoard(); });
+$('allTimeBtn').addEventListener('click', () => { state.board.weekly = false; loadBoard(); });
+$('boardCategory').addEventListener('change', (event) => { state.board.category = event.target.value; loadBoard(); });
+document.querySelectorAll('.btn-google').forEach((button) => button.addEventListener('click', signIn));
+$('nickForm').addEventListener('submit', saveNickname);
+$('nickChange').addEventListener('click', () => { state.editingNick = true; renderRanking(); $('nickInput').focus(); });
+$('signOut').addEventListener('click', signOut);
+$('deleteAccount').addEventListener('click', deleteAccount);
+
 // Teclado: 1-4 o A-D para responder
 document.addEventListener('keydown', (event) => {
   if (state.screen !== 'game' || event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
@@ -687,7 +996,7 @@ document.addEventListener('keydown', (event) => {
   if (position >= 0) { sound.unlock(); answer(position); }
 });
 
-/* ---------- 12. Arranque ---------- */
+/* ---------- 13. Arranque ---------- */
 (function init() {
   const params = new URLSearchParams(window.location.search);
   const browserLang = (navigator.language || 'es').toLowerCase().startsWith('es') ? 'es' : 'en';
@@ -695,4 +1004,5 @@ document.addEventListener('keydown', (event) => {
   state.challenge = readChallenge(params);
   $('playerName').value = cleanName(store.get('name'));
   render();
+  finishSignIn(params.has('code'), params.has('error'));
 })();
