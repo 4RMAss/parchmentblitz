@@ -23,7 +23,7 @@ const CONFIG = {
   MAX_NAME: 18
 };
 const MAX_SCORE = CONFIG.QUESTIONS_PER_DUEL * (CONFIG.BASE_POINTS + CONFIG.SECONDS * CONFIG.POINTS_PER_SECOND);
-const CATEGORIES = ['general', 'history', 'geography', 'science'];
+const CATEGORIES = ['general', 'history', 'geography', 'science', 'football'];
 const LETTERS = ['A', 'B', 'C', 'D'];
 
 /* ---------- 2. Preguntas ----------
@@ -271,7 +271,7 @@ const TEXT = {
     deleted: 'Cuenta eliminada',
     deleteError: 'No se pudo eliminar la cuenta. Inténtalo de nuevo.',
     privacy: 'Privacidad',
-    categories: { general: 'Cultura General', history: 'Historia Mundial', geography: 'Geografía', science: 'Ciencia y Misterios' },
+    categories: { general: 'Cultura General', history: 'Historia Mundial', geography: 'Geografía', science: 'Ciencia y Misterios', football: 'Fútbol' },
     ranks: [
       ['Aprendiz', 'Todo gran sabio empezó barriendo la biblioteca.'],
       ['Escriba', 'Tu pluma ya conoce el camino de los libros.'],
@@ -518,7 +518,7 @@ const TEXT = {
     deleted: 'Account deleted',
     deleteError: 'Could not delete the account. Please try again.',
     privacy: 'Privacy',
-    categories: { general: 'General Knowledge', history: 'World History', geography: 'Geography', science: 'Science & Mysteries' },
+    categories: { general: 'General Knowledge', history: 'World History', geography: 'Geography', science: 'Science & Mysteries', football: 'Football' },
     ranks: [
       ['Apprentice', 'Every great sage began by sweeping the library.'],
       ['Scribe', 'Your quill already knows its way around books.'],

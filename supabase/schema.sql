@@ -12,7 +12,7 @@ revoke all on schema private from public, anon, authenticated;
 
 create table if not exists private.questions (
   id          integer generated always as identity primary key,
-  category    text not null check (category in ('general', 'history', 'geography', 'science')),
+  category    text not null check (category in ('general', 'history', 'geography', 'science', 'football')),
   es_q        text not null unique,
   en_q        text not null,
   es_options  text[] not null check (cardinality(es_options) = 4), -- la correcta va primero
@@ -137,6 +137,10 @@ alter table private.profiles add column if not exists code    text not null defa
 alter table private.profiles add column if not exists seen_at timestamptz;                    -- última señal con el juego abierto
 alter table private.profiles add column if not exists busy    boolean not null default false; -- está en una partida
 create unique index if not exists profiles_code_key on private.profiles (code);
+
+alter table private.questions drop constraint if exists questions_category_check;
+alter table private.questions add constraint questions_category_check
+  check (category in ('general', 'history', 'geography', 'science', 'football'));
 
 -- Las salas usan el mismo tipo de código, corto para poder dictarlo
 alter table private.rooms alter column code set default private.new_code();
@@ -283,7 +287,7 @@ declare
   v_uid  uuid := auth.uid();
   v_game private.games;
 begin
-  if p_category is null or p_category not in ('general', 'history', 'geography', 'science') then
+  if p_category is null or p_category not in ('general', 'history', 'geography', 'science', 'football') then
     raise exception 'bad_category';
   end if;
   if v_uid is not null then
