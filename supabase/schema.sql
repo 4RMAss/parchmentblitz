@@ -88,7 +88,7 @@ create unique index if not exists rooms_guest_key on private.rooms (guest);
 alter table private.games add column if not exists in_room boolean not null default false;
 -- Rival al azar: la sala está abierta a cualquiera y la partida cuenta para el ranking
 alter table private.rooms add column if not exists open  boolean not null default false;
-alter table private.rooms add column if not exists level integer not null default 0; -- puntos de ranking de quien espera
+alter table private.rooms add column if not exists level integer not null default 0; -- nivel de quien espera
 alter table private.games add column if not exists rival_game uuid references private.games (id) on delete set null; -- partida grabada a la que se enfrentó
 -- Apuesta de la última pregunta: suma o resta en el duelo, pero no cuenta para el ranking
 alter table private.games add column if not exists bet        integer;                    -- null: aún no eligió
@@ -1466,7 +1466,8 @@ begin
 end $$;
 
 -- ---------- Rival al azar, por nivel ----------
--- Puntos del ranking general: la suma del mejor puntaje de cada categoría
+-- Lo bien que juega: la suma de su mejor puntaje en cada categoría. El total del
+-- ranking no sirve para esto, porque también crece solo por jugar más.
 create or replace function private.level(p_user uuid)
 returns integer language sql stable set search_path = '' as $$
   select coalesce(sum(best), 0)::int from (
@@ -2009,22 +2010,18 @@ begin
 end $$;
 
 -- ---------- Ranking ----------
--- Suma la mejor partida de cada categoría (o una sola si se indica).
+-- Suma los puntos de todas las partidas (o las de una categoría, si se indica).
 -- La semana empieza el lunes a las 00:00 UTC. En empate, gana quien llegó antes.
 create or replace function public.leaderboard(p_category text default null, p_weekly boolean default false)
 returns jsonb language sql stable security definer set search_path = '' as $$
-  with best as (
-    select distinct on (g.user_id, g.category) g.user_id, g.score, g.finished_at
-    from private.games g
-    where g.ranked and g.finished_at is not null and g.user_id is not null and g.score > 0
+  with board as (
+    select g.user_id, p.nickname, sum(g.score) as score,
+           row_number() over (order by sum(g.score) desc, max(g.finished_at)) as pos
+    from private.games g join private.profiles p on p.user_id = g.user_id and not p.hidden
+    where g.ranked and g.finished_at is not null and g.score > 0
       and (p_category is null or g.category = p_category)
       and (not p_weekly or g.finished_at >= date_trunc('week', now() at time zone 'utc') at time zone 'utc')
-    order by g.user_id, g.category, g.score desc, g.finished_at
-  ), board as (
-    select b.user_id, p.nickname, sum(b.score) as score,
-           row_number() over (order by sum(b.score) desc, max(b.finished_at)) as pos
-    from best b join private.profiles p on p.user_id = b.user_id and not p.hidden
-    group by b.user_id, p.nickname
+    group by g.user_id, p.nickname
   ), shown as (
     select b.pos, b.user_id = auth.uid() as mine, jsonb_build_object('pos', b.pos, 'nickname', b.nickname, 'score', b.score,
              'avatar', private.avatar(b.user_id), 'frame', w.frame, 'title', w.title, 'me', coalesce(b.user_id = auth.uid(), false)) as entry

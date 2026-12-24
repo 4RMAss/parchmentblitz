@@ -238,7 +238,8 @@ const TEXT = {
     checking: 'Comprobando…',
     connectionLost: 'Se perdió la conexión y la partida no se pudo terminar.',
     saveFriendly: 'Los retos son duelos amistosos y no cuentan para el ranking.',
-    saveDone: 'Puntaje guardado en el ranking global.',
+    saveDone: 'Sumaste {n} puntos al ranking global.',
+    claimDone: 'Puntaje guardado en el ranking global.',
     seeRanking: 'Ver ranking',
     google: 'Continuar con Google',
     orGuest: 'o juega como invitado',
@@ -422,7 +423,7 @@ const TEXT = {
     rate_limit: 'Has jugado muchas partidas seguidas. Descansa un rato y vuelve.',
     signInError: 'No se pudo entrar. Inténtalo de nuevo.',
     boardTitle: 'Ranking global',
-    boardHelp: 'Suma tu mejor partida de cada categoría.',
+    boardHelp: 'Cada partida suma sus puntos.',
     week: 'Esta semana',
     allTime: 'Histórico',
     allCategories: 'Todas las categorías',
@@ -663,7 +664,8 @@ const TEXT = {
     checking: 'Checking…',
     connectionLost: 'The connection was lost and the game could not be finished.',
     saveFriendly: 'Challenges are friendly and do not count towards the ranking.',
-    saveDone: 'Score saved to the global ranking.',
+    saveDone: 'You added {n} points to the global ranking.',
+    claimDone: 'Score saved to the global ranking.',
     seeRanking: 'See ranking',
     google: 'Continue with Google',
     orGuest: 'or play as a guest',
@@ -847,7 +849,7 @@ const TEXT = {
     rate_limit: 'You have played many games in a row. Take a break and come back.',
     signInError: 'Could not sign in. Please try again.',
     boardTitle: 'Global ranking',
-    boardHelp: 'Adds up your best game in each category.',
+    boardHelp: 'Every game adds its points.',
     week: 'This week',
     allTime: 'All time',
     allCategories: 'All categories',
@@ -1575,7 +1577,7 @@ function renderResults() {
     $('earned').textContent = t('earned', { coins: moneyText('coins', earned.coins) });
     $('earned').prepend(symbol('coin'));
   }
-  $('saveText').textContent = friend && !state.challenge ? t('saveSent', { name: friend }) : t(isLive && !ranked ? 'saveLive' : !ranked ? 'saveFriendly' : saved ? 'saveDone' : 'saveInvite');
+  $('saveText').textContent = friend && !state.challenge ? t('saveSent', { name: friend }) : t(isLive && !ranked ? 'saveLive' : !ranked ? 'saveFriendly' : saved ? 'saveDone' : 'saveInvite', { n: score });
   $('saveSignIn').hidden = !ranked || saved;
   $('saveRanking').hidden = (isLive && !ranked) || Boolean(friend) || (ranked && !saved);
   $('shareBox').hidden = isRoom || Boolean(friend);
@@ -1670,7 +1672,6 @@ function renderRanking() {
   $('weekBtn').setAttribute('aria-pressed', String(weekly));
   $('allTimeBtn').setAttribute('aria-pressed', String(!weekly));
   $('boardCategory').value = category;
-  $('boardHelp').hidden = category !== 'all';
 
   const top = data ? data.top : [];
   const message = status === 'loading' ? 'boardLoading' : status === 'error' ? 'boardError' : top.length ? '' : 'boardEmpty';
@@ -3552,7 +3553,7 @@ async function connect(params) {
   else if (store.get('returnTo') === 'shop') openShop();
   else if (store.get('returnTo') === 'friends') openFriends();
   else if (!online.nickname) $('playerName').focus();
-  toast(t(noPowers ? 'claimNoPowers' : !saved ? 'signedIn' : online.nickname ? 'saveDone' : 'saveNoName'));
+  toast(t(noPowers ? 'claimNoPowers' : !saved ? 'signedIn' : online.nickname ? 'claimDone' : 'saveNoName'));
 }
 
 /* ---------- 13. Introducción ----------
