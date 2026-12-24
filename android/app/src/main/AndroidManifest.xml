@@ -37,6 +37,17 @@
             </intent-filter>
         </activity>
 
+        <!-- LauncherActivity activa este componente en cada inicio: si no está
+             declarado, Android cierra la app. Abre los ajustes del sitio. -->
+        <activity
+            android:name="com.google.androidbrowserhelper.trusted.ManageDataLauncherActivity"
+            android:exported="false">
+            <meta-data android:name="android.support.customtabs.trusted.MANAGE_SPACE_URL" android:value="https://parchmentblitz.com/" />
+        </activity>
+
+        <!-- Permite volver a la app desde una notificación o ventana del navegador -->
+        <activity android:name="com.google.androidbrowserhelper.trusted.FocusActivity" android:exported="false" />
+
         <!-- Pasa la imagen de carga al navegador -->
         <provider
             android:name="androidx.core.content.FileProvider"

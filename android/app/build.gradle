@@ -11,8 +11,8 @@ android {
         applicationId 'com.parchmentblitz.app' // no se puede cambiar después de publicar
         minSdk 24
         targetSdk 36
-        versionCode 1   // sube de uno en uno con cada versión enviada a Google Play
-        versionName '1.0'
+        versionCode 2   // sube de uno en uno con cada versión enviada a Google Play
+        versionName '1.0.1'
     }
     signingConfigs {
         release {
