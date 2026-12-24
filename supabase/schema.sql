@@ -128,6 +128,61 @@ create table if not exists private.wallets (
   title     text references private.items (id)
 );
 
+-- Amigos. El código (#K7P2QX) es público: sirve para enviar una solicitud.
+create or replace function private.new_code()
+returns text language sql volatile set search_path = '' as $$
+  select string_agg(substr('ABCDEFGHJKMNPQRSTUVWXYZ23456789', 1 + floor(random() * 31)::int, 1), '') from generate_series(1, 6);
+$$;
+alter table private.profiles add column if not exists code    text not null default private.new_code();
+alter table private.profiles add column if not exists seen_at timestamptz;                    -- última señal con el juego abierto
+alter table private.profiles add column if not exists busy    boolean not null default false; -- está en una partida
+create unique index if not exists profiles_code_key on private.profiles (code);
+
+create table if not exists private.friendships (
+  a            uuid not null references auth.users (id) on delete cascade, -- siempre a < b: una fila por pareja
+  b            uuid not null references auth.users (id) on delete cascade,
+  requested_by uuid not null,
+  accepted     boolean not null default false,
+  wins_a       integer not null default 0,
+  wins_b       integer not null default 0,
+  created_at   timestamptz not null default now(),
+  primary key (a, b),
+  check (a < b)
+);
+create index if not exists friendships_b_idx on private.friendships (b);
+
+create table if not exists private.blocks (
+  user_id uuid not null references auth.users (id) on delete cascade,
+  blocked uuid not null references auth.users (id) on delete cascade,
+  primary key (user_id, blocked)
+);
+
+-- Retos entre amigos: en vivo (room_id) o guardados (sender_game)
+create table if not exists private.duels (
+  id             uuid primary key default gen_random_uuid(),
+  sender         uuid not null references auth.users (id) on delete cascade,
+  receiver       uuid not null references auth.users (id) on delete cascade,
+  category       text not null,
+  room_id        uuid references private.rooms (id) on delete cascade,
+  sender_game    uuid references private.games (id) on delete cascade,
+  receiver_game  uuid references private.games (id) on delete set null,
+  declined       boolean not null default false,
+  started_at     timestamptz,  -- cuándo empezó a jugar quien lo recibió
+  done_at        timestamptz,
+  sender_score   integer,
+  receiver_score integer,
+  sender_seen    boolean not null default false, -- ya vio el resultado
+  created_at     timestamptz not null default now()
+);
+create index if not exists duels_sender_idx   on private.duels (sender);
+create index if not exists duels_receiver_idx on private.duels (receiver);
+create index if not exists duels_room_idx     on private.duels (room_id);
+create index if not exists duels_sgame_idx    on private.duels (sender_game);
+create index if not exists duels_rgame_idx    on private.duels (receiver_game);
+
+alter table private.friendships enable row level security;
+alter table private.blocks      enable row level security;
+alter table private.duels       enable row level security;
 alter table private.items     enable row level security;
 alter table private.wallets   enable row level security;
 alter table private.questions enable row level security;
@@ -195,6 +250,28 @@ create or replace function private.frame(p_user uuid)
 returns text language sql stable set search_path = '' as $$
   select frame from private.wallets where user_id = p_user;
 $$;
+
+-- ---------- Marcador entre amigos ----------
+create or replace function private.tally(p_u uuid, p_u_score integer, p_v uuid, p_v_score integer)
+returns void language sql volatile set search_path = '' as $$
+  update private.friendships set
+    wins_a = wins_a + (case when a = p_u then p_u_score > p_v_score else p_v_score > p_u_score end)::int,
+    wins_b = wins_b + (case when b = p_u then p_u_score > p_v_score else p_v_score > p_u_score end)::int
+  where a = least(p_u, p_v) and b = greatest(p_u, p_v) and accepted;
+$$;
+
+-- Cierra un reto guardado, una sola vez
+create or replace function private.settle_duel(p_duel uuid, p_score integer)
+returns void language plpgsql volatile set search_path = '' as $$
+declare v_duel private.duels;
+begin
+  update private.duels d set done_at = now(), receiver_score = p_score,
+    sender_score = (select score from private.games where id = d.sender_game)
+  where id = p_duel and done_at is null returning * into v_duel;
+  if found then
+    perform private.tally(v_duel.sender, v_duel.sender_score, v_duel.receiver, v_duel.receiver_score);
+  end if;
+end $$;
 
 -- Crea una partida vacía tras comprobar la categoría y los límites contra abuso
 create or replace function private.new_game(p_category text, p_ranked boolean, p_in_room boolean)
@@ -413,6 +490,9 @@ begin
       v_coins := 1;
       v_diamonds := private.reward(v_game.user_id, 1);
     end if;
+    if v_game.finished_at is not null and not v_game.in_room then
+      perform private.settle_duel(d.id, v_game.score) from private.duels d where d.receiver_game = p_game;
+    end if;
   end if;
 
   return jsonb_build_object('correct', v_correct, 'points', v_round.points, 'timed_out', v_round.timed_out,
@@ -621,6 +701,8 @@ begin
     elsif v_now >= v_room.closed_at + interval '3 seconds' then
       if v_room.n = 7 then
         v_room.finished := true;
+        perform private.tally(h.user_id, h.score, g.user_id, g.score)
+        from private.games h, private.games g where h.id = v_room.host and g.id = v_room.guest;
       else
         v_room.n := v_room.n + 1;
         v_room.starts_at := v_now + interval '1.2 seconds';
@@ -651,6 +733,10 @@ begin
 
   return jsonb_build_object(
     'phase', v_phase, 'code', v_room.code, 'category', v_room.category, 'n', v_room.n,
+    'invited', case when v_room.guest is null then (
+      select jsonb_build_object('name', p.nickname, 'code', p.code, 'avatar', private.avatar(p.user_id),
+               'frame', private.frame(p.user_id), 'declined', d.declined)
+      from private.duels d join private.profiles p on p.user_id = d.receiver where d.room_id = v_room.id limit 1) end,
     'starts_in', greatest(0, round(extract(epoch from v_room.starts_at - v_now) * 1000)),
     'question', case when v_phase in ('question', 'reveal') then private.question_json(v_mine) end,
     'me', jsonb_build_object(
@@ -761,6 +847,207 @@ begin
   delete from auth.users where id = auth.uid(); -- borra en cascada perfil y partidas
 end $$;
 
+-- ---------- Amigos ----------
+create or replace function private.user_by_code(p_code text)
+returns uuid language sql stable set search_path = '' as $$
+  select user_id from private.profiles where code = upper(regexp_replace(coalesce(p_code, ''), '[^A-Za-z0-9]', '', 'g'));
+$$;
+
+create or replace function private.are_friends(p_u uuid, p_v uuid)
+returns boolean language sql stable set search_path = '' as $$
+  select exists (select 1 from private.friendships where a = least(p_u, p_v) and b = greatest(p_u, p_v) and accepted);
+$$;
+
+-- Lo que un jugador ve de otro
+create or replace function private.player_json(p_user uuid)
+returns jsonb language sql stable set search_path = '' as $$
+  select jsonb_build_object('code', p.code, 'name', p.nickname, 'avatar', private.avatar(p.user_id), 'frame', w.frame, 'title', w.title)
+  from private.profiles p left join private.wallets w on w.user_id = p.user_id where p.user_id = p_user;
+$$;
+
+-- El juego la consulta cada pocos segundos: marca presencia y devuelve amigos,
+-- solicitudes, retos y resultados. p_seen: el jugador está viendo la lista.
+create or replace function public.get_friends(p_busy boolean default false, p_seen boolean default false)
+returns jsonb language plpgsql volatile security definer set search_path = '' as $$
+declare
+  v_uid    uuid := auth.uid();
+  v_result jsonb;
+begin
+  if v_uid is null then raise exception 'not_signed_in'; end if;
+  update private.profiles set seen_at = clock_timestamp(), busy = coalesce(p_busy, false) where user_id = v_uid;
+  if not found then return jsonb_build_object('code', null); end if;
+
+  -- Quien acepta un reto guardado y lo abandona se queda con los puntos que llevaba
+  perform private.settle_duel(d.id, coalesce((select score from private.games where id = d.receiver_game), 0))
+  from private.duels d
+  where (d.sender = v_uid or d.receiver = v_uid) and d.done_at is null and d.started_at < now() - interval '15 minutes';
+  delete from private.duels where (sender = v_uid or receiver = v_uid) and created_at < now() - interval '30 days';
+
+  select jsonb_build_object(
+    'code', (select code from private.profiles where user_id = v_uid),
+    'friends', coalesce((select jsonb_agg(private.player_json(f.other) || jsonb_build_object(
+        'status', case when p.seen_at is null or p.seen_at < now() - interval '35 seconds' then 'offline' when p.busy then 'playing' else 'online' end,
+        'wins', f.mine, 'losses', f.theirs,
+        'waiting', exists (select 1 from private.duels d join private.games g on g.id = d.sender_game
+          where d.sender = v_uid and d.receiver = f.other and d.done_at is null and g.finished_at is not null
+            and d.created_at > now() - interval '7 days'))
+        order by p.seen_at is not null and p.seen_at > now() - interval '35 seconds' desc, lower(p.nickname))
+      from (select case when a = v_uid then b else a end as other, case when a = v_uid then wins_a else wins_b end as mine,
+              case when a = v_uid then wins_b else wins_a end as theirs
+            from private.friendships where (a = v_uid or b = v_uid) and accepted) f
+      join private.profiles p on p.user_id = f.other), '[]'::jsonb),
+    'requests', coalesce((select jsonb_agg(private.player_json(requested_by) order by created_at desc)
+      from private.friendships where (a = v_uid or b = v_uid) and not accepted and requested_by <> v_uid), '[]'::jsonb),
+    'sent', coalesce((select jsonb_agg(private.player_json(case when a = v_uid then b else a end) order by created_at desc)
+      from private.friendships where (a = v_uid or b = v_uid) and not accepted and requested_by = v_uid), '[]'::jsonb),
+    'blocked', coalesce((select jsonb_agg(private.player_json(blocked)) from private.blocks where user_id = v_uid), '[]'::jsonb),
+    'challenges', coalesce((select jsonb_agg(private.player_json(d.sender) || jsonb_build_object(
+        'id', d.id, 'live', d.room_id is not null, 'category', d.category, 'score', g.score) order by d.created_at desc)
+      from private.duels d
+      left join private.rooms r on r.id = d.room_id
+      left join private.games g on g.id = d.sender_game
+      where d.receiver = v_uid and not d.declined and d.started_at is null
+        and (r.guest is null and r.host_seen > now() - interval '10 seconds'
+          or g.finished_at is not null and d.created_at > now() - interval '7 days')), '[]'::jsonb),
+    'results', coalesce((select jsonb_agg(x.entry order by x.done_at desc) from (
+        select d.done_at, private.player_json(case when d.sender = v_uid then d.receiver else d.sender end) || jsonb_build_object(
+          'id', d.id, 'category', d.category, 'new', d.sender = v_uid and not d.sender_seen,
+          'mine', case when d.sender = v_uid then d.sender_score else d.receiver_score end,
+          'theirs', case when d.sender = v_uid then d.receiver_score else d.sender_score end) as entry
+        from private.duels d where (d.sender = v_uid or d.receiver = v_uid) and d.done_at is not null
+        order by d.done_at desc limit 5) x), '[]'::jsonb))
+  into v_result;
+
+  if p_seen then
+    update private.duels set sender_seen = true where sender = v_uid and done_at is not null and not sender_seen;
+  end if;
+  return v_result;
+end $$;
+
+-- Envía una solicitud. Si la otra persona ya había enviado la suya, quedan como amigos.
+create or replace function public.add_friend(p_code text)
+returns text language plpgsql volatile security definer set search_path = '' as $$
+declare
+  v_uid   uuid := auth.uid();
+  v_other uuid := private.user_by_code(p_code);
+  v_row   private.friendships;
+begin
+  if v_uid is null then raise exception 'not_signed_in'; end if;
+  if not exists (select 1 from private.profiles where user_id = v_uid) then raise exception 'no_username'; end if;
+  if v_other = v_uid then raise exception 'own_code'; end if;
+  -- A quien está bloqueado no se le dice: para él, el código no existe
+  if v_other is null or exists (select 1 from private.blocks where user_id = v_other and blocked = v_uid) then
+    raise exception 'friend_not_found';
+  end if;
+  if exists (select 1 from private.blocks where user_id = v_uid and blocked = v_other) then raise exception 'friend_blocked'; end if;
+  if (select count(*) from private.friendships where a = v_uid or b = v_uid) >= 100 then raise exception 'friends_full'; end if;
+
+  insert into private.friendships (a, b, requested_by) values (least(v_uid, v_other), greatest(v_uid, v_other), v_uid)
+  on conflict (a, b) do update set accepted = private.friendships.accepted or private.friendships.requested_by <> v_uid
+  returning * into v_row;
+  return case when v_row.accepted then 'friends' else 'sent' end;
+end $$;
+
+-- accept | remove (también rechaza o cancela una solicitud) | block | unblock
+create or replace function public.friend_action(p_code text, p_action text)
+returns void language plpgsql volatile security definer set search_path = '' as $$
+declare
+  v_uid   uuid := auth.uid();
+  v_other uuid := private.user_by_code(p_code);
+begin
+  if v_uid is null then raise exception 'not_signed_in'; end if;
+  if v_other is null or v_other = v_uid then raise exception 'friend_not_found'; end if;
+  if p_action = 'accept' then
+    update private.friendships set accepted = true
+    where a = least(v_uid, v_other) and b = greatest(v_uid, v_other) and requested_by = v_other;
+    if not found then raise exception 'friend_not_found'; end if;
+  elsif p_action in ('remove', 'block') then
+    delete from private.friendships where a = least(v_uid, v_other) and b = greatest(v_uid, v_other);
+    delete from private.duels where done_at is null and started_at is null
+      and (sender = v_uid and receiver = v_other or sender = v_other and receiver = v_uid);
+    if p_action = 'block' then
+      insert into private.blocks (user_id, blocked) values (v_uid, v_other) on conflict do nothing;
+    end if;
+  elsif p_action = 'unblock' then
+    delete from private.blocks where user_id = v_uid and blocked = v_other;
+  else
+    raise exception 'bad_action';
+  end if;
+end $$;
+
+-- Reta a un amigo. En vivo se abre una sala; si no, quien reta juega primero y
+-- el reto queda guardado 7 días. Son amistosas: no dan monedas ni ranking.
+create or replace function public.challenge_friend(p_code text, p_category text, p_live boolean)
+returns jsonb language plpgsql volatile security definer set search_path = '' as $$
+declare
+  v_uid   uuid := auth.uid();
+  v_other uuid := private.user_by_code(p_code);
+  v_room  jsonb;
+  v_game  private.games;
+begin
+  if v_uid is null then raise exception 'not_signed_in'; end if;
+  if v_other is null or not private.are_friends(v_uid, v_other) then raise exception 'friend_not_found'; end if;
+
+  if p_live then
+    if not exists (select 1 from private.profiles where user_id = v_other and not busy and seen_at > now() - interval '35 seconds') then
+      raise exception 'friend_offline';
+    end if;
+    delete from private.duels where sender = v_uid and receiver = v_other and room_id is not null;
+    v_room := public.create_room(p_category, null);
+    insert into private.duels (sender, receiver, category, room_id)
+    select v_uid, v_other, p_category, id from private.rooms where host = (v_room ->> 'id')::uuid;
+    return v_room;
+  end if;
+
+  if exists (select 1 from private.duels d join private.games g on g.id = d.sender_game
+             where d.sender = v_uid and d.receiver = v_other and d.done_at is null
+               and g.finished_at is not null and d.created_at > now() - interval '7 days') then
+    raise exception 'duel_pending';
+  end if;
+  delete from private.duels where sender = v_uid and receiver = v_other and done_at is null and sender_game is not null;
+  v_game := private.new_game(p_category, false, false);
+  perform private.deal_questions(v_game.id, p_category);
+  insert into private.duels (sender, receiver, category, sender_game) values (v_uid, v_other, p_category, v_game.id);
+  return jsonb_build_object('id', v_game.id, 'ranked', false, 'saved', true);
+end $$;
+
+create or replace function public.accept_challenge(p_id uuid)
+returns jsonb language plpgsql volatile security definer set search_path = '' as $$
+declare
+  v_uid  uuid := auth.uid();
+  v_duel private.duels;
+  v_game private.games;
+  v_room jsonb;
+begin
+  select * into v_duel from private.duels
+  where id = p_id and receiver = v_uid and not declined and started_at is null for update;
+  if not found or not private.are_friends(v_uid, v_duel.sender) then raise exception 'challenge_gone'; end if;
+
+  if v_duel.room_id is not null then
+    v_room := public.join_room((select code from private.rooms where id = v_duel.room_id), null);
+    delete from private.duels where id = p_id;
+    return v_room || jsonb_build_object('live', true);
+  end if;
+
+  if not exists (select 1 from private.games where id = v_duel.sender_game and finished_at is not null) then
+    raise exception 'challenge_gone';
+  end if;
+  v_game := private.new_game(v_duel.category, false, false);
+  insert into private.rounds (game_id, n, question_id, option_order)
+  select v_game.id, n, question_id, option_order from private.rounds where game_id = v_duel.sender_game;
+  update private.duels set started_at = now(), receiver_game = v_game.id where id = p_id;
+  return jsonb_build_object('id', v_game.id, 'live', false, 'ranked', false, 'saved', true, 'category', v_duel.category,
+    'rival', private.player_json(v_duel.sender) || jsonb_build_object('score', (select score from private.games where id = v_duel.sender_game)));
+end $$;
+
+create or replace function public.decline_challenge(p_id uuid)
+returns void language plpgsql volatile security definer set search_path = '' as $$
+begin
+  -- En vivo se marca para avisar a quien espera en la sala; el guardado se borra
+  update private.duels set declined = true where id = p_id and receiver = auth.uid() and room_id is not null;
+  delete from private.duels where id = p_id and receiver = auth.uid() and room_id is null and started_at is null;
+end $$;
+
 -- ---------- Ranking ----------
 -- Suma la mejor partida de cada categoría (o una sola si se indica).
 -- La semana empieza el lunes a las 00:00 UTC. En empate, gana quien llegó antes.
@@ -796,7 +1083,9 @@ revoke all on function public.start_game(text, text), public.next_question(uuid)
   public.claim_game(uuid), public.create_room(text, text), public.room_info(text), public.join_room(text, text),
   public.room_state(uuid), public.room_rematch(uuid), public.leave_room(uuid), public.get_profile(),
   public.set_nickname(text), public.delete_account(), public.leaderboard(text, boolean),
-  public.get_shop(), public.buy_item(text, text), public.equip_item(text)
+  public.get_shop(), public.buy_item(text, text), public.equip_item(text),
+  public.get_friends(boolean, boolean), public.add_friend(text), public.friend_action(text, text),
+  public.challenge_friend(text, text, boolean), public.accept_challenge(uuid), public.decline_challenge(uuid)
   from public, anon, authenticated;
 grant execute on function public.start_game(text, text), public.next_question(uuid),
   public.answer_question(uuid, integer, integer, integer), public.use_powerup(uuid, integer, text),
@@ -805,4 +1094,6 @@ grant execute on function public.start_game(text, text), public.next_question(uu
   public.leaderboard(text, boolean), public.get_shop() to anon, authenticated;
 grant execute on function public.claim_game(uuid), public.get_profile(),
   public.set_nickname(text), public.delete_account(),
-  public.buy_item(text, text), public.equip_item(text) to authenticated;
+  public.buy_item(text, text), public.equip_item(text),
+  public.get_friends(boolean, boolean), public.add_friend(text), public.friend_action(text, text),
+  public.challenge_friend(text, text, boolean), public.accept_challenge(uuid), public.decline_challenge(uuid) to authenticated;

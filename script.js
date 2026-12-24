@@ -18,6 +18,7 @@ const CONFIG = {
   EXTRA_SECONDS: 5,      // comodín de tiempo
   FREEZE_SECONDS: 3,     // el reloj se detiene al usar cualquier comodín
   POLL_MS: 900,          // cada cuánto se consulta la sala en vivo
+  FRIENDS_MS: 10000,     // cada cuánto se consultan amigos y retos
   LOST_MS: 25000,        // sin conexión durante este tiempo se abandona la sala
   MAX_NAME: 18
 };
@@ -71,6 +72,62 @@ const TEXT = {
     winDetail: 'Has superado a {rival} por {diff} puntos.',
     loseDetail: 'Te faltaron {diff} puntos para igualar a {rival}.',
     tieDetail: 'Ninguno cede. Habrá que batirse de nuevo.',
+    friends: 'Amigos',
+    goFriends: 'Ir a amigos',
+    friendsInvite: 'Entra con tu cuenta para agregar amigos y retarlos desde el juego.',
+    friendsNoName: 'Elige un nombre de usuario para que tus amigos te reconozcan.',
+    friendsError: 'No se pudo cargar tu lista de amigos.',
+    myCode: 'Tu código',
+    copyCode: 'Copiar enlace',
+    codeCopied: 'Enlace copiado',
+    codeText: '¡Agrégame en ParchmentBlitz! Soy {name} y mi código es {code}',
+    addLabel: 'Código de tu amigo',
+    add: 'Agregar',
+    friendSent: 'Solicitud enviada',
+    friendAdded: '¡Ya son amigos!',
+    friend_not_found: 'No hay ningún jugador con ese código.',
+    own_code: 'Ese es tu propio código.',
+    friend_blocked: 'Bloqueaste a esa persona. Desbloquéala primero.',
+    friends_full: 'Tu lista de amigos está llena.',
+    friendError: 'No se pudo completar. Inténtalo de nuevo.',
+    friendsEmpty: 'Aún no tienes amigos aquí. Comparte tu código para empezar.',
+    groups: { challenges: 'Te han retado', requests: 'Quieren ser tus amigos', friends: 'Mis amigos', results: 'Últimos retos', sent: 'Solicitudes enviadas', blocked: 'Bloqueados' },
+    status: { online: 'En línea', playing: 'Jugando', offline: 'Desconectado' },
+    record: 'Tú {wins} – {losses}',
+    challengeBtn: 'Retar',
+    acceptDuel: 'Aceptar duelo',
+    play: 'Jugar',
+    acceptFriend: 'Aceptar',
+    reject: 'Rechazar',
+    cancelRequest: 'Cancelar',
+    unblock: 'Desbloquear',
+    manage: 'Opciones de {name}',
+    remove: 'Eliminar',
+    block: 'Bloquear',
+    removeConfirm: '¿Eliminar a {name} de tus amigos? Se borrará su marcador.',
+    blockConfirm: '¿Bloquear a {name}? No podrá enviarte solicitudes ni retos.',
+    beat: '{category} · {score} puntos',
+    liveNow: '{category} · en vivo',
+    duelTitle: 'Retar a {name}',
+    duelLive: 'Duelo en vivo',
+    duelLiveHelp: 'Juegan a la vez, ahora mismo.',
+    duelLiveOff: '{name} no está disponible ahora.',
+    leaveDuel: 'Dejarle un reto',
+    leaveDuelHelp: 'Juegas ahora y {name} responde cuando entre.',
+    leaveDuelOff: '{name} aún tiene pendiente tu último reto.',
+    callText: '¡{name} te reta a un duelo de {category}!',
+    notNow: 'Ahora no',
+    waitFriend: 'Esperando a que {name} acepte…',
+    friendDeclined: '{name} no puede jugar ahora. Puedes dejarle un reto.',
+    friend_offline: 'Ya no está disponible. Puedes dejarle un reto.',
+    duel_pending: 'Aún tiene pendiente tu último reto.',
+    challenge_gone: 'Ese reto ya no está disponible.',
+    newChallenge: '¡{name} te dejó un reto!',
+    newRequest: '{name} quiere ser tu amigo',
+    newResult: '{name} respondió a tu reto',
+    resultLine: '{category} · {mine} – {theirs}',
+    outcomes: { win: 'Ganaste', lose: 'Perdiste', tie: 'Empate' },
+    saveSent: 'Reto enviado a {name}. Tiene 7 días para responder.',
     ranking: 'Ranking',
     shop: 'Tienda',
     goShop: 'Ir a la tienda',
@@ -124,7 +181,7 @@ const TEXT = {
     preparing: 'Preparando el duelo…',
     checking: 'Comprobando…',
     connectionLost: 'Se perdió la conexión y la partida no se pudo terminar.',
-    saveFriendly: 'Los duelos por enlace son amistosos y no cuentan para el ranking.',
+    saveFriendly: 'Los retos son duelos amistosos y no cuentan para el ranking.',
     saveDone: 'Puntaje guardado en el ranking global.',
     seeRanking: 'Ver ranking',
     google: 'Continuar con Google',
@@ -258,6 +315,62 @@ const TEXT = {
     winDetail: 'You beat {rival} by {diff} points.',
     loseDetail: 'You were {diff} points short of matching {rival}.',
     tieDetail: 'Neither yields. A rematch is in order.',
+    friends: 'Friends',
+    goFriends: 'Go to friends',
+    friendsInvite: 'Sign in to add friends and challenge them from the game.',
+    friendsNoName: 'Choose a username so your friends can recognize you.',
+    friendsError: 'Could not load your friends list.',
+    myCode: 'Your code',
+    copyCode: 'Copy link',
+    codeCopied: 'Link copied',
+    codeText: 'Add me on ParchmentBlitz! I am {name} and my code is {code}',
+    addLabel: "Your friend's code",
+    add: 'Add',
+    friendSent: 'Request sent',
+    friendAdded: 'You are now friends!',
+    friend_not_found: 'There is no player with that code.',
+    own_code: 'That is your own code.',
+    friend_blocked: 'You blocked that person. Unblock them first.',
+    friends_full: 'Your friends list is full.',
+    friendError: 'Could not complete it. Try again.',
+    friendsEmpty: 'No friends here yet. Share your code to get started.',
+    groups: { challenges: 'You were challenged', requests: 'Friend requests', friends: 'My friends', results: 'Latest challenges', sent: 'Requests sent', blocked: 'Blocked' },
+    status: { online: 'Online', playing: 'Playing', offline: 'Offline' },
+    record: 'You {wins} – {losses}',
+    challengeBtn: 'Challenge',
+    acceptDuel: 'Accept duel',
+    play: 'Play',
+    acceptFriend: 'Accept',
+    reject: 'Decline',
+    cancelRequest: 'Cancel',
+    unblock: 'Unblock',
+    manage: 'Options for {name}',
+    remove: 'Remove',
+    block: 'Block',
+    removeConfirm: 'Remove {name} from your friends? Your win record will be deleted.',
+    blockConfirm: 'Block {name}? They will not be able to send you requests or challenges.',
+    beat: '{category} · {score} points',
+    liveNow: '{category} · live',
+    duelTitle: 'Challenge {name}',
+    duelLive: 'Live duel',
+    duelLiveHelp: 'You both play at the same time, right now.',
+    duelLiveOff: '{name} is not available right now.',
+    leaveDuel: 'Leave a challenge',
+    leaveDuelHelp: 'You play now and {name} answers later.',
+    leaveDuelOff: '{name} has not answered your last challenge yet.',
+    callText: '{name} challenges you to a {category} duel!',
+    notNow: 'Not now',
+    waitFriend: 'Waiting for {name} to accept…',
+    friendDeclined: '{name} cannot play now. You can leave a challenge.',
+    friend_offline: 'No longer available. You can leave a challenge.',
+    duel_pending: 'They have not answered your last challenge yet.',
+    challenge_gone: 'That challenge is no longer available.',
+    newChallenge: '{name} left you a challenge!',
+    newRequest: '{name} wants to be your friend',
+    newResult: '{name} answered your challenge',
+    resultLine: '{category} · {mine} – {theirs}',
+    outcomes: { win: 'You won', lose: 'You lost', tie: 'Tie' },
+    saveSent: 'Challenge sent to {name}. They have 7 days to answer.',
     ranking: 'Ranking',
     shop: 'Shop',
     goShop: 'Go to the shop',
@@ -311,7 +424,7 @@ const TEXT = {
     preparing: 'Preparing the duel…',
     checking: 'Checking…',
     connectionLost: 'The connection was lost and the game could not be finished.',
-    saveFriendly: 'Link duels are friendly and do not count towards the ranking.',
+    saveFriendly: 'Challenges are friendly and do not count towards the ranking.',
     saveDone: 'Score saved to the global ranking.',
     seeRanking: 'See ranking',
     google: 'Continue with Google',
@@ -456,6 +569,8 @@ const state = {
   editingNick: false,
   nickError: '',       // clave de TEXT
   earned: null,        // { coins, diamonds } ganados en la partida
+  duelFriend: null,    // amigo al que se va a retar en el cuadro de diálogo
+  managing: '',        // código del amigo con las opciones abiertas
   shop: 'idle',        // idle | loading | error
   buying: false
 };
@@ -568,8 +683,10 @@ function render() {
   $('langGroup').setAttribute('aria-label', t('language'));
   renderSound();
 
-  for (const name of ['home', 'lobby', 'game', 'results', 'ranking', 'shop']) $('screen-' + name).hidden = state.screen !== name;
-  ({ home: renderHome, lobby: renderLobby, game: renderGame, results: renderResults, ranking: renderRanking, shop: renderShop })[state.screen]();
+  for (const name of ['home', 'lobby', 'game', 'results', 'ranking', 'shop', 'friends']) $('screen-' + name).hidden = state.screen !== name;
+  ({ home: renderHome, lobby: renderLobby, game: renderGame, results: renderResults, ranking: renderRanking, shop: renderShop, friends: renderFriends })[state.screen]();
+  renderBadge();
+  if ($('duelDialog').open) renderDuelDialog();
   if ($('intro').open) renderIntro();
 }
 
@@ -667,21 +784,23 @@ function renderHome() {
 }
 
 function renderLobby() {
-  const { me, rival, phase, category, code } = state.room;
+  const { me, rival, phase, category, code, invited } = state.room;
   const counting = phase === 'countdown';
   $('lobbyCat').textContent = categoryName(category);
   $('lobbyMyName').textContent = me.name;
   setAvatar($('lobbyMyAvatar'), me.name, me.avatar, me.frame);
   setAvatar($('lobbyRivalAvatar'), rival ? rival.name : '?', rival && rival.avatar, rival && rival.frame);
-  $('lobbyRivalName').textContent = rival ? rival.name : t('emptySeat');
+  if (!rival && invited) setAvatar($('lobbyRivalAvatar'), invited.name, invited.avatar, invited.frame);
+  $('lobbyRivalName').textContent = rival ? rival.name : invited ? invited.name : t('emptySeat');
   $('lobbyRivalState').textContent = rival ? t(rival.online ? 'inRoom' : 'notInRoom') : '…';
   $('lobbyMe').classList.add('winner');
   $('lobbyRival').classList.toggle('winner', Boolean(rival && rival.online));
   $('lobbyRival').classList.toggle('empty', !rival);
   $('lobbyCount').textContent = counting ? Math.max(1, live.secondsToStart()) : 'VS';
   $('lobbyCount').classList.toggle('counting', counting);
-  $('lobbyStatus').textContent = counting ? t('getReady') : rival ? t('waitReturn', { name: rival.name }) : t('waitRival');
-  $('lobbyShare').hidden = Boolean(rival);
+  $('lobbyStatus').textContent = counting ? t('getReady') : rival ? t('waitReturn', { name: rival.name }) : invited ? t(invited.declined ? 'friendDeclined' : 'waitFriend', { name: invited.name }) : t('waitRival');
+  $('lobbyShare').hidden = Boolean(rival || invited);
+  $('lobbySave').hidden = Boolean(rival) || !invited;
   $('leaveBtn').hidden = counting;
   const link = roomLink(code);
   const text = t('inviteText', { name: me.name, category: categoryName(category) });
@@ -788,7 +907,7 @@ function renderResults() {
   $('linkField').value = link;
   $('linkField').hidden = !state.copyFallback;
 
-  const { live: isLive, ranked, saved } = state.game;
+  const { live: isLive, ranked, saved, friend } = state.game;
   const { earned } = state;
   $('earned').hidden = !earned || !earned.coins;
   if (earned && earned.coins) {
@@ -796,10 +915,11 @@ function renderResults() {
     $('earned').textContent = t(earned.diamonds ? 'earnedBoth' : 'earned', vars);
     $('earned').prepend(symbol('coin'));
   }
-  $('saveText').textContent = t(isLive ? 'saveLive' : !ranked ? 'saveFriendly' : saved ? 'saveDone' : 'saveInvite');
+  $('saveText').textContent = friend && !state.challenge ? t('saveSent', { name: friend }) : t(isLive ? 'saveLive' : !ranked ? 'saveFriendly' : saved ? 'saveDone' : 'saveInvite');
   $('saveSignIn').hidden = !ranked || saved;
-  $('saveRanking').hidden = isLive || (ranked && !saved);
-  $('shareBox').hidden = isLive;
+  $('saveRanking').hidden = isLive || Boolean(friend) || (ranked && !saved);
+  $('shareBox').hidden = isLive || Boolean(friend);
+  $('resultFriends').hidden = !friend;
   $('againBtn').hidden = isLive;
   $('rematchBox').hidden = !isLive;
   if (isLive) renderRematch();
@@ -959,6 +1079,123 @@ function shopItem(item) {
   return row;
 }
 
+/* Amigos */
+function renderBadge() {
+  const { friends } = online;
+  const count = friends && friends.code
+    ? friends.challenges.length + friends.requests.length + friends.results.filter((r) => r.new).length : 0;
+  $('friendsBadge').hidden = !count;
+  $('friendsBadge').textContent = count;
+}
+
+function renderFriends() {
+  const { friends: data, user, status } = online;
+  const loading = status === 'loading' || (user && !data && !social.failed);
+  const failed = status === 'failed' || (user && !data && social.failed);
+  $('friendsGuest').hidden = Boolean(user) || status !== 'ready';
+  $('friendsNoName').hidden = !data || Boolean(data.code);
+  $('friendsMessage').textContent = loading || failed ? t(loading ? 'connecting' : 'friendsError') : '';
+  $('friendsRetry').hidden = !failed;
+  const ok = Boolean(data && data.code);
+  $('friendsBody').hidden = !ok;
+  if (!ok) return;
+
+  $('myCode').textContent = '#' + data.code;
+  const link = friendLink(data.code);
+  $('codeShare').href = 'https://wa.me/?text='
+    + encodeURIComponent(t('codeText', { name: online.nickname, code: '#' + data.code }) + '\n' + link);
+  $('codeField').value = link;
+  $('codeField').hidden = !state.copyFallback;
+
+  const groups = ['challenges', 'requests', 'friends', 'results', 'sent', 'blocked']
+    .filter((kind) => data[kind].length || kind === 'friends');
+  $('friendsList').replaceChildren(...groups.map((kind) => {
+    const section = document.createElement('section');
+    section.className = 'parchment shop-group';
+    const heading = document.createElement('h3');
+    heading.textContent = TEXT[state.lang].groups[kind];
+    const list = document.createElement('ul');
+    list.append(...data[kind].map((person) => friendRow(kind, person)));
+    section.append(heading, list);
+    if (!data[kind].length) {
+      const empty = document.createElement('p');
+      empty.textContent = t('friendsEmpty');
+      section.append(empty);
+    }
+    return section;
+  }));
+}
+
+function friendRow(kind, person) {
+  const { name, code } = person;
+  const row = document.createElement('li');
+  const avatar = document.createElement('span');
+  avatar.className = 'avatar' + (person.status ? ' is-' + person.status : '');
+  avatar.setAttribute('aria-hidden', 'true');
+  const info = document.createElement('div');
+  info.className = 'shop-info';
+  const title = document.createElement('strong');
+  title.textContent = name;
+  const small = document.createElement('small');
+  const category = person.category ? categoryName(person.category) : '';
+  if (kind === 'friends') small.textContent = TEXT[state.lang].status[person.status] + ' · ' + t('record', person);
+  else if (kind === 'challenges') small.textContent = t(person.live ? 'liveNow' : 'beat', { category, score: person.score });
+  else if (kind === 'results') {
+    const diff = person.mine - person.theirs;
+    small.textContent = TEXT[state.lang].outcomes[diff > 0 ? 'win' : diff < 0 ? 'lose' : 'tie'] + ' · ' + t('resultLine', { ...person, category });
+    row.classList.toggle('is-new', person.new);
+  } else small.textContent = '#' + code;
+  info.append(title, small);
+
+  const actions = document.createElement('div');
+  actions.className = 'shop-actions';
+  const button = (text, action, quiet) => {
+    const el = document.createElement('button');
+    el.type = 'button';
+    el.className = 'buy' + (quiet ? ' quiet' : '');
+    el.textContent = text;
+    el.setAttribute('aria-label', text + ': ' + name);
+    el.disabled = social.acting;
+    el.addEventListener('click', action);
+    actions.append(el);
+    return el;
+  };
+  const act = (action) => () => social.act('friend_action', { p_code: code, p_action: action });
+  if (kind === 'challenges') {
+    button(t('play'), () => acceptChallenge(person));
+    button(t('reject'), () => social.act('decline_challenge', { p_id: person.id }), true);
+  } else if (kind === 'requests') {
+    button(t('acceptFriend'), act('accept'));
+    button(t('reject'), act('remove'), true);
+  } else if (kind === 'sent') button(t('cancelRequest'), act('remove'), true);
+  else if (kind === 'blocked') button(t('unblock'), act('unblock'), true);
+  else if (kind === 'friends') {
+    const open = state.managing === code;
+    row.classList.toggle('is-open', open);
+    if (open) {
+      button(t('remove'), () => { if (window.confirm(t('removeConfirm', { name }))) act('remove')(); }, true);
+      button(t('block'), () => { if (window.confirm(t('blockConfirm', { name }))) act('block')(); }, true);
+    } else button(t('challengeBtn'), () => openDuelDialog(person));
+    const more = button(open ? '×' : '⋯', () => { state.managing = open ? '' : code; renderFriends(); }, true);
+    more.classList.add('more');
+    more.setAttribute('aria-label', t('manage', { name }));
+    more.setAttribute('aria-expanded', String(open));
+  }
+  row.append(setAvatar(avatar, name, person.avatar, person.frame), info, actions);
+  return row;
+}
+
+function renderDuelDialog() {
+  const { code } = state.duelFriend;
+  const friend = (online.friends && online.friends.friends.find((f) => f.code === code)) || state.duelFriend;
+  const { name } = friend;
+  $('duelDialogTitle').textContent = t('duelTitle', { name });
+  $('duelLive').disabled = friend.status !== 'online';
+  $('duelLiveHelp').textContent = t(friend.status === 'online' ? 'duelLiveHelp' : 'duelLiveOff', { name });
+  $('duelSave').disabled = friend.waiting;
+  $('duelSaveHelp').textContent = t(friend.waiting ? 'leaveDuelOff' : 'leaveDuelHelp', { name });
+}
+
 function showScreen(name) {
   state.screen = name;
   render();
@@ -1033,7 +1270,8 @@ const clock = {
 /* ---------- 9. Desarrollo del duelo ---------- */
 let advanceId = 0;
 
-async function startDuel() {
+/** request: cómo obtener la partida si es un reto entre amigos; si no, se pide una normal. */
+async function startDuel(request) {
   if (state.phase === 'loading') return;
   clearTimeout(advanceId);
   state.phase = 'loading';
@@ -1043,23 +1281,24 @@ async function startDuel() {
   let first;
   try {
     const code = state.challenge ? state.challenge.code : null;
-    game = await online.call('start_game', { p_category: state.category, p_code: code });
+    game = request ? await request() : await online.call('start_game', { p_category: state.category, p_code: code });
     first = await online.call('next_question', { p_game: game.id }, 1);
   } catch (error) {
     state.phase = 'idle';
-    showScreen('home');
-    toast(t(error.message === 'rate_limit' ? 'rate_limit' : 'startError'));
+    showScreen(request ? 'friends' : 'home');
+    toast(t(['rate_limit', 'duel_pending', 'challenge_gone', 'friend_not_found'].includes(error.message) ? error.message : 'startError'));
+    if (request) social.poll();
     return;
   }
   // El servidor conoce el puntaje y el nombre reales del retador; los de la URL se pueden manipular
-  if (state.challenge && game.rival_score !== null) {
+  if (!request && state.challenge && game.rival_score !== null) {
     state.challenge.score = game.rival_score;
     if (game.rival_name) state.challenge.name = game.rival_name;
     state.challenge.avatar = game.rival_avatar;
     state.challenge.frame = game.rival_frame;
   }
 
-  state.game = { id: game.id, ranked: game.ranked, saved: game.saved, live: false, shareCode: null };
+  state.game = { id: game.id, ranked: game.ranked, saved: game.saved, live: false, shareCode: null, friend: game.friend || '' };
   resetDuel();
   state.round = [first];
   showScreen('game');
@@ -1477,7 +1716,7 @@ function clearChallenge() {
   // Quita el reto o la invitación de la barra de direcciones para que no vuelva al recargar
   try {
     const url = new URL(window.location.href);
-    ['retador', 'puntos', 'categoria', 'idioma', 'duelo', 'sala'].forEach((key) => url.searchParams.delete(key));
+    ['retador', 'puntos', 'categoria', 'idioma', 'duelo', 'sala', 'amigo'].forEach((key) => url.searchParams.delete(key));
     history.replaceState(null, '', url);
   } catch { /* no permitido en algunos contextos file:// */ }
 }
@@ -1544,10 +1783,193 @@ function announceGift() {
   online.gift = null;
 }
 
+/* Amigos: se consulta al servidor cada pocos segundos, con el juego a la vista */
+const social = {
+  timerId: 0,
+  busy: false,
+  again: false,
+  failed: false,
+  acting: false,
+  known: null,    // avisos ya mostrados
+  declined: '',   // último duelo en vivo rechazado o atendido
+
+  get playing() { return ['game', 'lobby'].includes(state.screen) || state.phase === 'loading'; },
+
+  async poll() {
+    clearTimeout(this.timerId);
+    if (!online.user || document.hidden) return;
+    if (this.busy) { this.again = true; return; }
+    this.busy = true;
+    const { user } = online;
+    const before = JSON.stringify(online.friends);
+    try {
+      const data = await online.call('get_friends', { p_busy: this.playing, p_seen: state.screen === 'friends' });
+      if (online.user && online.user.id === user.id) {
+        // El resultado nuevo sigue marcado mientras se mira la lista
+        const old = online.friends && online.friends.results;
+        if (state.screen === 'friends' && old && data.results) {
+          data.results.forEach((r) => { r.new = r.new || old.some((o) => o.id === r.id && o.new); });
+        }
+        online.friends = data;
+        this.failed = false;
+        this.announce(data);
+      }
+    } catch { this.failed = true; }
+    this.busy = false;
+    if (before !== JSON.stringify(online.friends) || this.failed) this.refresh();
+    clearTimeout(this.timerId);
+    this.timerId = setTimeout(() => this.poll(), this.again ? 0 : CONFIG.FRIENDS_MS);
+    this.again = false;
+  },
+
+  refresh() {
+    renderBadge();
+    if (state.screen === 'friends') renderFriends();
+    if ($('duelDialog').open) renderDuelDialog();
+  },
+
+  /** Avisa de lo nuevo y muestra el duelo en vivo que esté esperando. */
+  announce(data) {
+    if (!data.code) return;
+    const events = [
+      ...data.challenges.filter((c) => !c.live).map((c) => ['newChallenge', c.name, c.id]),
+      ...data.requests.map((r) => ['newRequest', r.name, 'r' + r.code]),
+      ...data.results.filter((r) => r.new).map((r) => ['newResult', r.name, r.id + 'x'])
+    ];
+    const fresh = events.find(([, , id]) => !this.known || !this.known.has(id));
+    if (!this.playing) {
+      if (fresh && state.screen !== 'friends') toast(t(fresh[0], { name: fresh[1] }));
+      this.known = new Set(events.map(([, , id]) => id));
+    }
+    const call = data.challenges.find((c) => c.live && c.id !== this.declined);
+    if (call && !this.playing && $('callDialog').showModal && !$('intro').open) {
+      const isNew = !this.call || this.call.id !== call.id;
+      this.call = call;
+      $('callText').textContent = t('callText', { name: call.name, category: categoryName(call.category) });
+      setAvatar($('callAvatar'), call.name, call.avatar, call.frame);
+      if (!$('callDialog').open) {
+        if ($('duelDialog').open) $('duelDialog').close();
+        $('callDialog').showModal();
+      }
+      if (isNew) sound.success();
+    } else if ($('callDialog').open) $('callDialog').close();
+  },
+
+  async act(name, args) {
+    if (this.acting) return null;
+    this.acting = true;
+    if (state.screen === 'friends') renderFriends();
+    let result = null;
+    try {
+      result = await online.call(name, args) || 'ok';
+      state.managing = '';
+    } catch (error) {
+      toast(t(['friend_not_found', 'own_code', 'friend_blocked', 'friends_full'].includes(error.message) ? error.message : 'friendError'));
+    }
+    this.acting = false;
+    if (state.screen === 'friends') renderFriends();
+    this.poll();
+    return result;
+  }
+};
+
+function friendLink(code) {
+  const url = pageUrl();
+  url.search = new URLSearchParams({ amigo: code, idioma: state.lang }).toString();
+  return url.href;
+}
+
+function readFriend(params) {
+  const code = (params.get('amigo') || '').toUpperCase();
+  return /^[A-Z0-9]{6}$/.test(code) ? code : '';
+}
+
+function openFriends() {
+  state.managing = '';
+  state.copyFallback = false;
+  showScreen('friends');
+  $('friendsTitle').focus({ preventScroll: true });
+  social.poll();
+}
+
+async function addFriend(event) {
+  event.preventDefault();
+  const code = $('addInput').value.trim();
+  if (!code) { $('addInput').focus(); return; }
+  const result = await social.act('add_friend', { p_code: code });
+  if (!result) return;
+  $('addInput').value = '';
+  clearChallenge();
+  toast(t(result === 'friends' ? 'friendAdded' : 'friendSent'));
+}
+
+function openDuelDialog(friend) {
+  state.duelFriend = friend;
+  if (!$('duelDialog').showModal) return; // navegadores muy antiguos
+  renderDuelDialog();
+  $('duelDialog').showModal();
+}
+
+/** Quien reta juega primero; su amigo recibirá las mismas preguntas. */
+function leaveDuel(friend, category) {
+  if (state.game && state.game.live) live.leave();
+  clearChallenge();
+  state.name = online.nickname;
+  state.category = category;
+  startDuel(async () => ({
+    ...await online.call('challenge_friend', { p_code: friend.code, p_category: category, p_live: false }), friend: friend.name
+  }));
+}
+
+async function duelLive() {
+  if (state.phase === 'loading') return;
+  const { code } = state.duelFriend;
+  $('duelDialog').close();
+  if (state.game && state.game.live) live.leave();
+  clearChallenge();
+  state.phase = 'loading';
+  try {
+    const room = await online.call('challenge_friend', { p_code: code, p_category: $('duelCategory').value, p_live: true });
+    await live.enter(room.id);
+  } catch (error) {
+    state.phase = 'idle';
+    toast(t(['friend_offline', 'rate_limit', 'friend_not_found'].includes(error.message) ? error.message : 'startError'));
+    social.poll();
+  }
+}
+
+async function acceptChallenge(challenge) {
+  if (state.phase === 'loading') return;
+  if ($('callDialog').open) $('callDialog').close();
+  if (state.game && state.game.live) live.leave();
+  clearChallenge();
+  const accept = () => online.call('accept_challenge', { p_id: challenge.id });
+  if (!challenge.live) {
+    state.name = online.nickname;
+    state.category = challenge.category;
+    startDuel(async () => {
+      const game = await accept();
+      state.challenge = { ...game.rival, category: game.category, code: null };
+      return { ...game, friend: game.rival.name };
+    });
+    return;
+  }
+  social.declined = challenge.id;
+  state.phase = 'loading';
+  try {
+    const room = await accept();
+    await live.enter(room.id);
+  } catch (error) {
+    state.phase = 'idle';
+    toast(t(['challenge_gone', 'room_unavailable'].includes(error.message) ? 'challenge_gone' : 'startError'));
+    social.poll();
+  }
+}
+
 async function signIn() {
   // La página se recarga al volver de Google: se recuerda dónde estaba el jugador
   store.set('returnTo', state.screen);
-  store.set('challenge', state.screen === 'home' && (state.challenge || state.invite) ? window.location.search : '');
+  store.set('challenge', state.screen === 'home' && (state.challenge || state.invite) || state.screen === 'friends' ? window.location.search : '');
   // La partida del invitado se guardará en su cuenta al volver
   if (state.screen === 'results' && state.game.ranked && !state.game.saved) store.set('pending', state.game.id);
   try {
@@ -1576,6 +1998,8 @@ async function submitNickname(event) {
   if (!state.nickError) {
     state.editingNick = false;
     toast(t('nickSaved'));
+    social.poll();
+    if ($('addInput').value) { openFriends(); return; } // venía de un enlace para agregar a alguien
     loadBoard(); // la tabla ya muestra el nombre nuevo
   }
   renderRanking();
@@ -1583,6 +2007,8 @@ async function submitNickname(event) {
 
 async function signOut() {
   await online.signOut();
+  social.known = null;
+  $('friendsBadge').hidden = true;
   openRanking();
 }
 
@@ -1605,6 +2031,7 @@ async function connect(params) {
   if (returning) store.set('challenge', '');
   state.challenge = readChallenge(link);
   const inviteCode = readInvite(link);
+  const friendCode = readFriend(link);
   renderHome();
 
   await online.init();
@@ -1612,6 +2039,7 @@ async function connect(params) {
   render();
   if (online.status !== 'ready') return;
   if (!returning) announceGift();
+  social.poll();
 
   // Duelo en vivo a medias: la página se recargó o el móvil la cerró
   const roomId = store.get('room');
@@ -1625,6 +2053,10 @@ async function connect(params) {
     store.set('room', '');
   }
   if (inviteCode) await loadInvite(inviteCode);
+  if (friendCode) { // enlace para agregar a alguien: el código queda escrito y se confirma con un toque
+    $('addInput').value = '#' + friendCode;
+    if (online.user || !returning) openFriends();
+  }
   if (!returning) return;
 
   if (!online.user) {
@@ -1639,6 +2071,7 @@ async function connect(params) {
   if (saved) online.loadShop().then(render).catch(() => {}); // monedas ganadas y comodines gastados
   if (saved || store.get('returnTo') === 'ranking') openRanking();
   else if (store.get('returnTo') === 'shop') openShop();
+  else if (store.get('returnTo') === 'friends') openFriends();
   else if (!online.nickname) $('playerName').focus();
   toast(t(noPowers ? 'claimNoPowers' : !saved ? 'signedIn' : online.nickname ? 'saveDone' : 'saveNoName'));
 }
@@ -1690,7 +2123,7 @@ function introNext() {
 }
 
 function startIntro(params) {
-  if (['code', 'error', 'sala', 'retador'].some((key) => params.has(key)) || store.get('room')) return;
+  if (['code', 'error', 'sala', 'retador', 'amigo'].some((key) => params.has(key)) || store.get('room')) return;
   if (store.get('intro') !== '1') { openIntro(); return; }
   try { // una vez por visita, no en cada recarga
     if (sessionStorage.getItem('parchmentblitz.splash')) return;
@@ -1760,8 +2193,11 @@ $('leaveBtn').addEventListener('click', () => { live.leave(); showScreen('home')
 $('rematchBtn').addEventListener('click', requestRematch);
 document.querySelectorAll('.power').forEach((button) => button.addEventListener('click', () => usePower(button.dataset.power)));
 // Al volver de WhatsApp, la sala se actualiza enseguida
-document.addEventListener('visibilitychange', () => { if (!document.hidden) live.poll(); });
-$('againBtn').addEventListener('click', startDuel);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { live.poll(); social.poll(); } });
+$('againBtn').addEventListener('click', () => {
+  if (state.game.friend) clearChallenge(); // el reto del amigo ya terminó
+  startDuel();
+});
 $('homeBtn').addEventListener('click', () => { if (state.game.live) live.leave(); clearChallenge(); showScreen('home'); });
 
 $('introNext').addEventListener('click', introNext);
@@ -1775,6 +2211,29 @@ $('howTo').addEventListener('click', () => openIntro({ page: 0 }));
   if (state.game && state.game.live) live.leave();
   openShop();
 }));
+['friendsNav', 'resultFriends'].forEach((id) => $(id).addEventListener('click', () => {
+  if (state.game && state.game.live) live.leave();
+  clearChallenge();
+  openFriends();
+}));
+$('friendsRetry').addEventListener('click', () => { if (online.status === 'failed') window.location.reload(); else social.poll(); });
+$('friendsHome').addEventListener('click', () => showScreen('home'));
+$('friendsPickName').addEventListener('click', openRanking);
+$('codeCopy').addEventListener('click', () => copyLink($('codeField'), 'codeCopied'));
+$('addForm').addEventListener('submit', addFriend);
+$('duelCancel').addEventListener('click', () => $('duelDialog').close());
+$('duelLive').addEventListener('click', duelLive);
+$('duelSave').addEventListener('click', () => { $('duelDialog').close(); leaveDuel(state.duelFriend, $('duelCategory').value); });
+$('lobbySave').addEventListener('click', () => leaveDuel(state.room.invited, state.room.category));
+$('callAccept').addEventListener('click', () => acceptChallenge(social.call));
+$('callDecline').addEventListener('click', () => $('callDialog').close('declined'));
+$('callDialog').addEventListener('cancel', (event) => { event.preventDefault(); $('callDialog').close('declined'); });
+$('callDialog').addEventListener('close', () => {
+  if ($('callDialog').returnValue !== 'declined') return;
+  $('callDialog').returnValue = '';
+  social.declined = social.call.id;
+  online.call('decline_challenge', { p_id: social.call.id }, 1).catch(() => {});
+});
 $('shopRetry').addEventListener('click', openShop);
 $('shopHome').addEventListener('click', () => showScreen('home'));
 $('rankNav').addEventListener('click', openRanking);

@@ -19,6 +19,7 @@ const online = {
   wallet: null,      // monedas, diamantes, comodines y artículos; null sin cuenta
   items: [],         // lo que se vende en la tienda
   gift: null,        // comodín regalado por la racha, pendiente de anunciar
+  friends: null,     // respuesta de get_friends: amigos, solicitudes, retos y resultados
   canChangeAt: null, // fecha desde la que puede cambiar su nombre; null si ya puede
 
   /** Recupera la sesión guardada o termina el regreso desde Google. */
@@ -76,6 +77,7 @@ const online = {
     this.user = null;
     this.nickname = null;
     this.wallet = null;
+    this.friends = null;
     this.canChangeAt = null;
   }
 };

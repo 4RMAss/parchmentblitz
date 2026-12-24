@@ -601,6 +601,41 @@ footer a { display: inline-block; padding: 8px 14px; color: #c9ab8c; font-size: 
 .power .stock { position: absolute; top: -9px; right: -5px; min-width: 28px; padding: 3px 5px; border: 1px solid var(--gold); border-radius: 11px; background: var(--wood-900); color: #fff3cf; font: 700 .8rem/1 var(--body); }
 .board-list .nick small { display: block; font-size: .85rem; font-weight: 400; font-style: italic; color: var(--ink-soft); }
 
+/* ---------- Amigos ---------- */
+.badge { min-width: 20px; padding: 3px 5px; border-radius: 10px; background: #b3202f; color: #fff; font: 700 .78rem/1.1 var(--body); }
+.badge[hidden] { display: none; }
+#friendsNav { position: relative; }
+.friends .save-box .btn, .my-code .btn { width: 100%; }
+.my-code { text-align: center; }
+.my-code .code { margin: 4px 0 12px; font: 900 2rem/1.1 var(--display); letter-spacing: .08em; color: var(--ink); user-select: all; }
+.my-code form { margin-top: 18px; padding-top: 14px; border-top: 1px solid rgba(141, 110, 99, .5); text-align: left; }
+.my-code label { display: block; margin-bottom: 6px; font-weight: 700; }
+.my-code .link-field { margin-top: 10px; color: #f4e4bc; }
+.add-row { display: flex; gap: 10px; }
+.add-row input { flex: 1; min-width: 0; padding: 10px 12px; border: 2px solid #8d6e63; border-radius: 6px; background: #fdf3d6; color: var(--ink); font: 700 1.1rem/1.2 var(--body); text-transform: uppercase; }
+.add-row input::placeholder { color: #8a7358; font-weight: 400; }
+.buy.quiet { min-width: 44px; background: none; border-color: #8d6e63; color: var(--ink); box-shadow: none; }
+.buy.more { padding: 6px; font-size: 1.2rem; }
+#friendsHome { margin-top: 18px; }
+.friends li.is-open { flex-wrap: wrap; }
+.friends li.is-open .shop-info { flex-basis: calc(100% - 60px); }
+.friends li.is-open .shop-actions { width: 100%; }
+.friends .shop-info strong { overflow-wrap: anywhere; }
+.friends li.is-new { background: rgba(212, 175, 55, .25); box-shadow: 0 0 0 6px rgba(212, 175, 55, .25); border-top-color: transparent; }
+.avatar.is-online, .avatar.is-playing, .avatar.is-offline { overflow: visible; }
+.avatar.is-online img, .avatar.is-playing img, .avatar.is-offline img { border-radius: 50%; }
+.avatar.is-online::after, .avatar.is-playing::after { content: ''; position: absolute; right: -3px; bottom: -3px; z-index: 1; width: 14px; height: 14px; border: 2px solid #f4e4bc; border-radius: 50%; background: #1f9d5b; }
+.avatar.is-playing::after { background: #d98a10; }
+.popup { width: min(100% - 32px, 400px); max-width: none; margin: auto; padding: 12px; border: 0; background: none; color: var(--ink); overflow: visible; }
+.popup::backdrop { background: rgba(20, 11, 7, .82); }
+.popup .parchment { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 26px 20px; text-align: center; }
+.popup-title { font: 900 1.35rem/1.25 var(--display); overflow-wrap: anywhere; text-wrap: balance; }
+.popup .btn { width: 100%; }
+.popup select { width: 100%; min-height: 46px; padding: 8px 10px; border: 2px solid #8d6e63; border-radius: 6px; background: #fdf3d6; color: var(--ink); font: 600 1rem/1.2 var(--body); }
+.popup-help { margin-top: -4px; font-size: .95rem; color: var(--ink-soft); }
+.popup .avatar { width: 72px; height: 72px; font-size: 1.8rem; }
+.popup .link-btn { margin: 0; }
+
 /* Marcos de la foto */
 .avatar[data-frame^="frame_"] { overflow: visible; border-color: transparent; }
 .avatar[data-frame^="frame_"] img { border-radius: 50%; }
@@ -678,10 +713,13 @@ footer a { display: inline-block; padding: 8px 14px; color: #c9ab8c; font-size: 
   .tagline { font-size: 1.2rem; }
 }
 @media (max-width: 459px) {
-  .nav .icon { display: none; }
+  .nav .tool { flex-direction: column; gap: 3px; padding: 0 6px; font-size: .78rem; }
+  .nav .icon { width: 20px; height: 20px; }
+  .nav .badge { position: absolute; top: -5px; right: 0; }
 }
 @media (max-width: 359px) {
-  .nav .tool { padding: 0 4px; font-size: .88rem; }
+  .nav { gap: 0; }
+  .nav .tool { padding: 0 2px; font-size: .7rem; }
   .shop-group li { flex-wrap: wrap; }
   .shop-info { flex-basis: 140px; }
   .category-plate { font-size: .86rem; gap: 6px; padding: 6px; }

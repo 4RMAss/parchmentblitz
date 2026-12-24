@@ -79,6 +79,9 @@
       <path d="M22 6h34v24c0 12-9 20-17 24-8-4-17-12-17-24z" fill="#1d6b46" stroke="#d4af37" stroke-width="2.500"/><path d="M64 6h34v24c0 12-9 20-17 24-8-4-17-12-17-24z" fill="#8e1b2c" stroke="#d4af37" stroke-width="2.500"/>
       <text x="60" y="35" font-family="Cinzel, Georgia, serif" font-weight="900" font-size="15" text-anchor="middle" fill="#f3dc8c" stroke="#1b110c" stroke-width="4" paint-order="stroke">VS</text>
     </symbol>
+    <symbol id="icon-friends" viewBox="0 0 24 24">
+      <circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c0-4 2.500-6.500 6.500-6.500s6.500 2.500 6.500 6.500M15.500 5a3.200 3.200 0 0 1 0 6.200M18 14.200c2.200.8 3.500 2.800 3.500 5.800"/>
+    </symbol>
     <symbol id="icon-coin" viewBox="0 0 24 24">
       <circle cx="12" cy="12" r="10" fill="url(#gold)" stroke="#5d3d0c" stroke-width="1.500"/>
       <circle cx="12" cy="12" r="7" fill="none" stroke="#7a5414" stroke-width="1.200"/>
@@ -113,6 +116,9 @@
         </button>
         <button type="button" class="tool" id="shopNav">
           <svg class="icon" aria-hidden="true"><use href="#icon-shop"/></svg><span data-i18n="shop"></span>
+        </button>
+        <button type="button" class="tool" id="friendsNav">
+          <svg class="icon" aria-hidden="true"><use href="#icon-friends"/></svg><span data-i18n="friends"></span><span class="badge" id="friendsBadge" hidden></span>
         </button>
       </nav>
       <div class="topbar-tools">
@@ -236,6 +242,7 @@
             <input class="link-field" id="roomField" type="text" readonly hidden data-i18n-aria="inviteCopy">
             <p class="share-help" data-i18n="inviteHelp"></p>
           </div>
+          <button type="button" class="btn" id="lobbySave" data-i18n="leaveDuel" hidden></button>
           <button type="button" class="btn btn-small" id="leaveBtn" data-i18n="leave"></button>
         </div>
       </section>
@@ -339,6 +346,7 @@
             <button type="button" class="btn btn-small" id="againBtn" data-i18n="again"></button>
             <button type="button" class="btn btn-small" id="homeBtn" data-i18n="home"></button>
           </div>
+          <button type="button" class="btn btn-small" id="resultFriends" data-i18n="goFriends" hidden></button>
           <button type="button" class="btn btn-small" id="resultShop" data-i18n="goShop"></button>
         </div>
       </section>
@@ -406,6 +414,41 @@
         <p class="shop-note" id="shopSoon" data-i18n="diamondsSoon"></p>
         <button type="button" class="btn" id="shopHome" data-i18n="home"></button>
       </section>
+
+      <!-- ============ AMIGOS ============ -->
+      <section class="screen shop friends" id="screen-friends" hidden>
+        <h2 class="duel-title" id="friendsTitle" tabindex="-1" data-i18n="friends"></h2>
+        <div class="save-box" id="friendsGuest" hidden>
+          <p data-i18n="friendsInvite"></p>
+          <button type="button" class="btn-google"><svg aria-hidden="true"><use href="#icon-google"/></svg><span data-i18n="google"></span></button>
+        </div>
+        <div class="save-box" id="friendsNoName" hidden>
+          <p data-i18n="friendsNoName"></p>
+          <button type="button" class="btn btn-small" id="friendsPickName" data-i18n="nickSave"></button>
+        </div>
+        <p class="board-message" id="friendsMessage" role="status"></p>
+        <button type="button" class="btn btn-small" id="friendsRetry" data-i18n="retry" hidden></button>
+        <div id="friendsBody" hidden>
+          <div class="parchment shop-group my-code">
+            <h3 data-i18n="myCode"></h3>
+            <p class="code" id="myCode"></p>
+            <div class="action-row">
+              <a class="btn btn-small" id="codeShare" target="_blank" rel="noopener">WhatsApp</a>
+              <button type="button" class="btn btn-small" id="codeCopy" data-i18n="copyCode"></button>
+            </div>
+            <input class="link-field" id="codeField" type="text" readonly hidden data-i18n-aria="copyCode">
+            <form id="addForm" novalidate>
+              <label for="addInput" data-i18n="addLabel"></label>
+              <div class="add-row">
+                <input type="text" id="addInput" maxlength="8" placeholder="#K7P2QX" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="send">
+                <button type="submit" class="buy" id="addBtn" data-i18n="add"></button>
+              </div>
+            </form>
+          </div>
+          <div id="friendsList"></div>
+        </div>
+        <button type="button" class="btn" id="friendsHome" data-i18n="home"></button>
+      </section>
     </main>
 
     <aside class="ad ad-bottom" data-i18n-aria="ad">
@@ -430,6 +473,34 @@
     </div>
     <ol class="pips" id="introPips" aria-hidden="true"></ol>
     <button type="button" class="btn btn-primary" id="introNext"></button>
+  </dialog>
+
+  <!-- Elegir cómo retar a un amigo -->
+  <dialog class="popup" id="duelDialog" aria-labelledby="duelDialogTitle">
+    <div class="parchment">
+      <h2 class="popup-title" id="duelDialogTitle"></h2>
+      <select id="duelCategory" data-i18n-aria="categoryLabel">
+        <option value="general" data-cat="general"></option>
+        <option value="history" data-cat="history"></option>
+        <option value="geography" data-cat="geography"></option>
+        <option value="science" data-cat="science"></option>
+      </select>
+      <button type="button" class="btn btn-primary" id="duelLive" data-i18n="duelLive"></button>
+      <p class="popup-help" id="duelLiveHelp"></p>
+      <button type="button" class="btn" id="duelSave" data-i18n="leaveDuel"></button>
+      <p class="popup-help" id="duelSaveHelp"></p>
+      <button type="button" class="link-btn" id="duelCancel" data-i18n="cancel"></button>
+    </div>
+  </dialog>
+
+  <!-- Un amigo reta en vivo -->
+  <dialog class="popup" id="callDialog" aria-labelledby="callText">
+    <div class="parchment">
+      <span class="avatar" id="callAvatar" aria-hidden="true"></span>
+      <h2 class="popup-title" id="callText"></h2>
+      <button type="button" class="btn btn-primary" id="callAccept" data-i18n="acceptDuel"></button>
+      <button type="button" class="btn" id="callDecline" data-i18n="notNow"></button>
+    </div>
   </dialog>
 
   <div class="toast" id="toast" role="status"></div>
