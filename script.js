@@ -129,7 +129,7 @@ const TEXT = {
     newResult: '{name} respondió a tu reto',
     resultLine: '{category} · {mine} – {theirs}',
     outcomes: { win: 'Ganaste', lose: 'Perdiste', tie: 'Empate' },
-    saveSent: 'Reto enviado a {name}. Tiene 7 días para responder. Cuando lo haga, los dos ganarán plata.',
+    saveSent: 'Reto enviado a {name}. Tiene 7 días para responder. Cuando lo haga, los dos ganarán plata y oro.',
     ranking: 'Ranking',
     shop: 'Tienda',
     goShop: 'Ir a la tienda',
@@ -138,7 +138,7 @@ const TEXT = {
     shopError: 'No se pudo cargar la tienda.',
     shopHelp: 'Ganas 1 moneda por cada acierto en «Iniciar duelo», 1 por cada 3 en Supervivencia y 60 segundos, y 1 diamante cada vez que entras 7 días seguidos. Llevas {n} de 7.',
     diamondsSoon: 'Próximamente podrás comprar diamantes.',
-    silverHelp: 'La plata se gana jugando con amigos: 1 por acierto y 3 por ganar, hasta 40 al día. Hoy llevas {n}.',
+    silverHelp: 'En salas privadas, equipos y retos con amigos ganas 1 de plata por acierto, 3 más por ganar y 1 de oro por cada 3 aciertos. Hoy llevas {n} de plata.',
     silver: '{n} de plata',
     coins: '{n} monedas',
     coin: '1 moneda',
@@ -303,7 +303,7 @@ const TEXT = {
       'El reloj de arena te da 5 segundos más.',
       'Con Doble oportunidad puedes fallar una vez.',
       'Entra 7 días seguidos y gana 1 diamante.',
-      'Juega con amigos para ganar monedas de plata.',
+      'Juega con amigos para ganar monedas de plata y de oro.',
       'Reúne hasta 4 jugadores por equipo y conquista la sala.'
     ],
     matchTitle: 'Buscando rival',
@@ -517,7 +517,7 @@ const TEXT = {
     newResult: '{name} answered your challenge',
     resultLine: '{category} · {mine} – {theirs}',
     outcomes: { win: 'You won', lose: 'You lost', tie: 'Tie' },
-    saveSent: 'Challenge sent to {name}. They have 7 days to answer. You will both earn silver when they do.',
+    saveSent: 'Challenge sent to {name}. They have 7 days to answer. You will both earn silver and gold when they do.',
     ranking: 'Ranking',
     shop: 'Shop',
     goShop: 'Go to the shop',
@@ -526,7 +526,7 @@ const TEXT = {
     shopError: 'Could not load the shop.',
     shopHelp: 'You earn 1 coin per correct answer in “Start Duel” games, 1 for every 3 in Survival and 60 seconds, and 1 diamond each time you come back 7 days in a row. You are at {n} of 7.',
     diamondsSoon: 'Buying diamonds is coming soon.',
-    silverHelp: 'You earn silver by playing with friends: 1 per correct answer and 3 for winning, up to 40 a day. Today: {n}.',
+    silverHelp: 'In private rooms, teams and friend challenges you earn 1 silver per correct answer, 3 more for winning, and 1 gold coin for every 3 correct answers. Silver today: {n}.',
     silver: '{n} silver',
     coins: '{n} coins',
     coin: '1 coin',
@@ -691,7 +691,7 @@ const TEXT = {
       'The hourglass gives you 5 more seconds.',
       'With Double chance you can miss once.',
       'Sign in 7 days in a row and earn 1 diamond.',
-      'Play with friends to earn silver coins.',
+      'Play with friends to earn silver and gold coins.',
       'Gather up to 4 players per team and conquer the room.'
     ],
     matchTitle: 'Finding a rival',
@@ -1473,7 +1473,9 @@ function renderResults() {
   const isRoom = isLive && !open; // sala privada: se puede pedir la revancha
   const { earned } = state;
   $('earned').hidden = !earned || !(earned.coins || earned.silver);
-  if (earned && earned.silver) {
+  if (earned && earned.silver && earned.coins) {
+    $('earned').replaceChildren(t('earned', { coins: '' }).trim(), money('silver', earned.silver), money('coins', earned.coins));
+  } else if (earned && earned.silver) {
     $('earned').textContent = t('earned', { coins: moneyText('silver', earned.silver) });
     $('earned').prepend(symbol('silver'));
   } else if (earned && earned.coins) {
@@ -1790,7 +1792,7 @@ function friendRow(kind, person) {
   else if (kind === 'results') {
     const diff = person.mine - person.theirs;
     small.textContent = TEXT[state.lang].outcomes[diff > 0 ? 'win' : diff < 0 ? 'lose' : 'tie'] + ' · ' + t('resultLine', { ...person, category })
-      + (person.silver ? ' · +' + moneyText('silver', person.silver) : '');
+      + (person.silver ? ' · +' + moneyText('silver', person.silver) : '') + (person.coins ? ' · +' + moneyText('coins', person.coins) : '');
     row.classList.toggle('is-new', person.new);
   } else small.textContent = '#' + code;
   info.append(title, small);
@@ -2274,7 +2276,7 @@ async function finishQuestion(position) {
   if (!game.live) advanceId = setTimeout(nextStep, CONFIG.FEEDBACK_MS);
 }
 
-/** Plata que el servidor pagó al terminar un duelo con un amigo. */
+/** Plata que el servidor pagó al terminar un duelo con un amigo o en una sala. */
 function earnSilver(silver) {
   if (!silver || !online.wallet) return;
   state.earned.silver = silver;
@@ -2663,6 +2665,10 @@ const live = {
       state.results = me.hits;
       state.phase = 'idle';
       if (state.screen === 'results') { renderResults(); return; }
+      if (online.wallet && me.coins) { // el oro de la sala; con rival al azar ya se sumó en cada acierto
+        online.wallet.coins += me.coins;
+        state.earned.coins += me.coins;
+      }
       earnSilver(me.silver);
       showScreen('results');
       $('duelTitle').focus({ preventScroll: true });

@@ -399,26 +399,38 @@ returns void language sql volatile set search_path = '' as $$
   where a = least(p_u, p_v) and b = greatest(p_u, p_v) and accepted;
 $$;
 
--- Plata por una partida terminada con amigos: 1 por acierto y 3 por ganar, hasta
--- 40 al día para que no convenga jugar contra uno mismo
-create or replace function private.give_silver(p_game uuid, p_won boolean)
+-- Premio por una partida terminada en una sala privada o un reto entre amigos:
+-- 1 de plata por acierto, 3 más por ganar y 1 de oro por cada 3 aciertos
+drop function if exists private.give_silver(uuid, boolean);
+drop function if exists private.pay_silver(uuid, uuid);
+create or replace function private.hit_count(p_game uuid)
+returns integer language sql stable set search_path = '' as $$
+  select count(*)::integer from private.rounds where game_id = p_game and points > 0;
+$$;
+
+create or replace function private.pay_game(p_game uuid, p_won boolean)
 returns void language plpgsql volatile set search_path = '' as $$
 declare
-  v_user  uuid := (select user_id from private.games where id = p_game);
-  v_today date := (now() at time zone 'utc')::date;
-  v_pay   integer;
+  v_user   uuid := (select user_id from private.games where id = p_game);
+  v_today  date := (now() at time zone 'utc')::date;
+  v_hits   integer := private.hit_count(p_game);
+  v_silver integer := v_hits + case when p_won then 3 else 0 end;
 begin
   perform private.open_wallet(v_user);
-  update private.wallets set silver_day = v_today, silver_today = 0
-  where user_id = v_user and silver_day is distinct from v_today;
-  select count(*) filter (where points > 0) + case when p_won then 3 else 0 end
-  into v_pay from private.rounds where game_id = p_game;
-  select greatest(0, least(v_pay, 40 - silver_today)) into v_pay from private.wallets where user_id = v_user for update;
-  update private.wallets set silver = silver + v_pay, silver_today = silver_today + v_pay where user_id = v_user;
-  update private.games set silver = v_pay where id = p_game;
+  update private.wallets set silver = silver + v_silver, coins = coins + v_hits / 3,
+    silver_today = v_silver + case when silver_day = v_today then silver_today else 0 end, silver_day = v_today
+  where user_id = v_user;
+  update private.games set silver = v_silver where id = p_game;
 end $$;
 
-create or replace function private.pay_silver(p_game uuid, p_rival uuid)
+-- El oro de esas partidas; con un rival al azar se gana en cada acierto y la plata es 0
+create or replace function private.friend_gold(p_game uuid)
+returns integer language sql stable set search_path = '' as $$
+  select case when silver > 0 then private.hit_count(id) / 3 else 0 end from private.games where id = p_game;
+$$;
+
+-- Hace falta tener cuenta y no jugar contra uno mismo
+create or replace function private.pay_duel(p_game uuid, p_rival uuid)
 returns void language plpgsql volatile set search_path = '' as $$
 declare
   v_game  private.games;
@@ -426,8 +438,9 @@ declare
 begin
   select * into v_game from private.games where id = p_game;
   select * into v_rival from private.games where id = p_rival;
-  if v_game.finished_at is not null and private.are_friends(v_game.user_id, v_rival.user_id) then
-    perform private.give_silver(p_game, v_game.total > v_rival.total);
+  if v_game.finished_at is not null and v_game.user_id is not null and v_rival.id is not null
+     and v_rival.user_id is distinct from v_game.user_id then
+    perform private.pay_game(p_game, v_game.total > v_rival.total);
   else
     update private.games set silver = 0 where id = p_game;
   end if;
@@ -443,8 +456,8 @@ begin
   where id = p_duel and done_at is null returning * into v_duel;
   if found then
     perform private.tally(v_duel.sender, v_duel.sender_score, v_duel.receiver, v_duel.receiver_score);
-    perform private.pay_silver(v_duel.sender_game, v_duel.receiver_game);
-    perform private.pay_silver(v_duel.receiver_game, v_duel.sender_game);
+    perform private.pay_duel(v_duel.sender_game, v_duel.receiver_game);
+    perform private.pay_duel(v_duel.receiver_game, v_duel.sender_game);
   end if;
 end $$;
 
@@ -692,8 +705,8 @@ begin
                       then null else clock_timestamp() end
     where id = p_game returning * into v_game;
 
-    -- Monedas de oro solo en «Iniciar duelo» y con cuenta: en los retos ya se conocen
-    -- las preguntas y en las salas privadas se podría jugar contra uno mismo
+    -- 1 de oro por acierto solo en «Iniciar duelo» y con cuenta. En las salas privadas y
+    -- los retos entre amigos se paga al terminar (private.pay_game)
     if v_round.points > 0 and v_game.ranked and v_game.user_id is not null and not private.in_private_room(p_game) then
       v_coins := 1;
       perform private.reward(v_game.user_id, 1);
@@ -713,7 +726,8 @@ begin
   end if;
 
   return jsonb_build_object('correct', v_correct, 'points', v_round.points, 'timed_out', v_round.timed_out,
-    'second', v_round.first_choice is not null, 'coins', v_coins,
+    'second', v_round.first_choice is not null,
+    'coins', v_coins + case when v_game.in_room then 0 else private.friend_gold(p_game) end,
     'silver', (select silver from private.games where id = p_game),
     'score', v_game.total, 'bet_points', v_game.bet_points, 'share_code', case when v_game.finished_at is not null then v_game.share_code end);
 end $$;
@@ -723,9 +737,13 @@ end $$;
 -- no sirve para subir al ranking con comodines gratis sin límite.
 create or replace function public.claim_game(p_game uuid)
 returns boolean language plpgsql volatile security definer set search_path = '' as $$
-declare v_used record;
+declare
+  v_used record;
+  v_room private.rooms;
 begin
   if auth.uid() is null then raise exception 'not_signed_in'; end if;
+  -- La sala se bloquea antes que la partida, igual que en room_state
+  select * into v_room from private.rooms where (host = p_game or guest = p_game) and not open for update;
   update private.games set user_id = auth.uid()
   where id = p_game and user_id is null and ranked and finished_at > now() - interval '1 day';
   if not found then return false; end if;
@@ -733,7 +751,11 @@ begin
          count(*) filter (where second_chance)::int as chance, count(*) filter (where points > 0)::int as hits
   into v_used from private.rounds where game_id = p_game;
   perform private.spend_powers(auth.uid(), v_used.half, v_used.extra, v_used.chance);
-  if not private.in_private_room(p_game) then perform private.reward(auth.uid(), v_used.hits); end if;
+  if v_room.id is null then
+    perform private.reward(auth.uid(), v_used.hits);
+  elsif v_room.finished then -- si no, se paga cuando termine la sala
+    perform private.pay_duel(p_game, case when v_room.host = p_game then v_room.guest else v_room.host end);
+  end if;
   return true;
 end $$;
 
@@ -933,7 +955,7 @@ create or replace function private.me_json(p_game private.games, p_round private
 returns jsonb language sql stable set search_path = '' as $$
   select jsonb_build_object(
     'score', p_game.total, 'bet', p_game.bet, 'bet_points', p_game.bet_points,
-    'hits', private.hits(p_game.id), 'silver', p_game.silver,
+    'hits', private.hits(p_game.id), 'silver', p_game.silver, 'coins', private.friend_gold(p_game.id),
     'answered', p_round.answered_at is not null, 'choice', p_round.choice, 'points', p_round.points,
     'timed_out', p_round.timed_out, 'removed', p_round.removed, 'extra_time', p_round.extra_time,
     'second_chance', p_round.second_chance, 'first_choice', p_round.first_choice, 'second', p_round.first_choice is not null,
@@ -996,8 +1018,8 @@ begin
         if not v_room.open then -- con rival al azar ya se ganan monedas de oro
           perform private.tally(h.user_id, h.total, g.user_id, g.total)
           from private.games h, private.games g where h.id = v_room.host and g.id = v_room.guest;
-          perform private.pay_silver(v_room.host, v_room.guest);
-          perform private.pay_silver(v_room.guest, v_room.host);
+          perform private.pay_duel(v_room.host, v_room.guest);
+          perform private.pay_duel(v_room.guest, v_room.host);
         end if;
       else
         v_room.n := v_room.n + 1;
@@ -1108,7 +1130,7 @@ begin
       if found then update private.rounds set game_id = v_old where game_id = v_id; end if;
     end loop;
     delete from private.rounds where game_id in (v_room.host, v_room.guest);
-    update private.games set score = 0, bet = null, bet_points = 0, finished_at = null, created_at = now()
+    update private.games set score = 0, bet = null, bet_points = 0, silver = 0, finished_at = null, created_at = now()
     where id in (v_room.host, v_room.guest);
     perform private.deal_questions(v_room.host, v_room.category);
     insert into private.rounds (game_id, n, question_id, option_order)
@@ -1572,12 +1594,12 @@ begin
       if v_room.n = 7 then
         v_room.finished := true;
         v_scores := array[private.team_score(v_room.id, 0), private.team_score(v_room.id, 1)];
-        -- Hay plata para quien juega con al menos un amigo en la sala
-        perform private.give_silver(p.game_id, v_scores[p.team + 1] > v_scores[2 - p.team])
+        -- Hay premio para quien tiene cuenta y no juega solo contra sí mismo
+        perform private.pay_game(p.game_id, v_scores[p.team + 1] > v_scores[2 - p.team])
         from private.team_players p join private.games g on g.id = p.game_id
-        where p.room_id = v_room.id and exists (
+        where p.room_id = v_room.id and g.user_id is not null and exists (
           select 1 from private.team_players o join private.games f on f.id = o.game_id
-          where o.room_id = v_room.id and private.are_friends(g.user_id, f.user_id));
+          where o.room_id = v_room.id and f.user_id is distinct from g.user_id);
       else
         v_room.n := v_room.n + 1;
         v_room.starts_at := v_now + interval '1.2 seconds';
@@ -1681,6 +1703,7 @@ begin
     'results', coalesce((select jsonb_agg(x.entry order by x.done_at desc) from (
         select d.done_at, private.player_json(case when d.sender = v_uid then d.receiver else d.sender end) || jsonb_build_object(
           'silver', (select silver from private.games where id = case when d.sender = v_uid then d.sender_game else d.receiver_game end),
+          'coins', private.friend_gold(case when d.sender = v_uid then d.sender_game else d.receiver_game end),
           'id', d.id, 'category', d.category, 'new', d.sender = v_uid and not d.sender_seen,
           'mine', case when d.sender = v_uid then d.sender_score else d.receiver_score end,
           'theirs', case when d.sender = v_uid then d.receiver_score else d.sender_score end) as entry
