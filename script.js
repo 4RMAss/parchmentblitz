@@ -16,12 +16,12 @@ const CONFIG = {
   POINTS_PER_SECOND: 10,
   FEEDBACK_MS: 2400,
   EXTRA_SECONDS: 5,      // comodín de tiempo
+  FREEZE_SECONDS: 3,     // el reloj se detiene al usar cualquier comodín
   POLL_MS: 900,          // cada cuánto se consulta la sala en vivo
   LOST_MS: 25000,        // sin conexión durante este tiempo se abandona la sala
   MAX_NAME: 18
 };
-// La pregunta con el comodín x2 vale el doble
-const MAX_SCORE = (CONFIG.QUESTIONS_PER_DUEL + 1) * (CONFIG.BASE_POINTS + CONFIG.SECONDS * CONFIG.POINTS_PER_SECOND);
+const MAX_SCORE = CONFIG.QUESTIONS_PER_DUEL * (CONFIG.BASE_POINTS + CONFIG.SECONDS * CONFIG.POINTS_PER_SECOND);
 const CATEGORIES = ['general', 'history', 'geography', 'science'];
 const LETTERS = ['A', 'B', 'C', 'D'];
 
@@ -110,9 +110,12 @@ const TEXT = {
     powers: 'Comodines',
     powerHalf: 'Quita dos',
     powerTime: 'Más tiempo',
-    powerDouble: 'Puntos dobles',
+    powerChance: 'Oportunidad',
+    powerChanceTitle: 'Doble',
+    chanceOn: 'Puedes fallar una vez.',
+    chanceRetry: '¡Fallaste! Te queda otra oportunidad.',
     powerError: 'No se pudo usar el comodín.',
-    goodDouble: '¡Correcto! +{points} (puntos dobles)',
+    goodSecond: '¡Correcto a la segunda! +{points}',
     rematch: 'Pedir la revancha',
     rematchAccept: 'Aceptar la revancha',
     rematchSent: 'Revancha pedida…',
@@ -138,7 +141,7 @@ const TEXT = {
     retry: 'Reintentar',
     boardEmpty: 'Aún no hay nadie aquí. ¡Estrena la tabla!',
     you: 'tú',
-    accountInvite: 'Entra para guardar tus puntajes en el ranking. Solo se mostrará tu nombre de usuario.',
+    accountInvite: 'Entra para guardar tus puntajes en el ranking. Los demás verán tu nombre de usuario y tu foto de Google.',
     signedAs: 'Compites como {name}',
     nickLabel: 'Nombre de usuario',
     nickPlaceholder: 'Elige tu nombre de usuario',
@@ -245,9 +248,12 @@ const TEXT = {
     powers: 'Power-ups',
     powerHalf: 'Remove two',
     powerTime: 'More time',
-    powerDouble: 'Double points',
+    powerChance: 'Chance',
+    powerChanceTitle: 'Double',
+    chanceOn: 'You can miss once.',
+    chanceRetry: 'Wrong! You have one more try.',
     powerError: 'Could not use the power-up.',
-    goodDouble: 'Correct! +{points} (double points)',
+    goodSecond: 'Correct on the second try! +{points}',
     rematch: 'Ask for a rematch',
     rematchAccept: 'Accept the rematch',
     rematchSent: 'Rematch requested…',
@@ -273,7 +279,7 @@ const TEXT = {
     retry: 'Try again',
     boardEmpty: 'Nobody here yet. Be the first!',
     you: 'you',
-    accountInvite: 'Sign in to save your scores to the ranking. Only your username is shown.',
+    accountInvite: 'Sign in to save your scores to the ranking. Others will see your username and your Google photo.',
     signedAs: 'You compete as {name}',
     nickLabel: 'Username',
     nickPlaceholder: 'Choose your username',
@@ -339,13 +345,13 @@ const state = {
   invite: null,        // invitación a una sala en vivo: { code, name, category }
   game: null,          // partida del servidor: { id, ranked, saved, live, shareCode }
   room: null,          // última respuesta de room_state durante un duelo en vivo
-  used: {},            // comodines gastados: { half, time, double }
-  round: [],           // [{ es: {q, options}, en: {q, options}, correct, removed, extraTime, doubled }]
+  used: {},            // comodines gastados: { half, time, chance }
+  round: [],           // [{ es: {q, options}, en: {q, options}, correct, removed, extraTime, secondChance, firstChoice }]
   current: 0,
   score: 0,
   results: [],         // true / false por pregunta
   phase: 'idle',       // idle | loading | question | checking | answered
-  outcome: null,       // { type: 'good'|'bad'|'timeout', chosen, points, doubled }
+  outcome: null,       // { type: 'good'|'bad'|'timeout', chosen, points, second }
   nameError: '',       // clave de TEXT
   copyFallback: false,
   board: { status: 'loading', data: null, weekly: true, category: 'all' },
@@ -472,6 +478,22 @@ function renderSound() {
   $('soundIcon').setAttribute('href', sound.muted ? '#icon-muted' : '#icon-sound');
 }
 
+/** Foto del jugador; sin foto (invitados) o si no carga, la inicial de su nombre. */
+function setAvatar(el, name, url) {
+  const key = name + ' ' + (url || '');
+  if (el.dataset.key === key) return el; // evita parpadeos al repintar
+  el.dataset.key = key;
+  el.textContent = (Array.from(name)[0] || '?').toUpperCase();
+  if (url) {
+    const image = new Image();
+    image.alt = '';
+    image.referrerPolicy = 'no-referrer';
+    image.addEventListener('load', () => { if (el.dataset.key === key) el.append(image); });
+    image.src = url;
+  }
+  return el;
+}
+
 function renderHome() {
   const { challenge, invite } = state;
   const ready = online.status === 'ready';
@@ -482,6 +504,7 @@ function renderHome() {
   $('homeRetry').hidden = online.status !== 'failed';
   $('homeSignIn').hidden = !ready || !guest;
   $('homeUser').hidden = !ready || !online.nickname;
+  setAvatar($('homeAvatar'), online.nickname || '', online.avatar);
   $('homeSignedAs').textContent = online.nickname ? t('playAs', { name: online.nickname }) : '';
   $('nameField').hidden = !ready || Boolean(online.nickname);
   $('nameLabel').textContent = t(guest ? 'nameLabel' : 'nickLabel');
@@ -508,6 +531,8 @@ function renderLobby() {
   const counting = phase === 'countdown';
   $('lobbyCat').textContent = categoryName(category);
   $('lobbyMyName').textContent = me.name;
+  setAvatar($('lobbyMyAvatar'), me.name, me.avatar);
+  setAvatar($('lobbyRivalAvatar'), rival ? rival.name : '?', rival && rival.avatar);
   $('lobbyRivalName').textContent = rival ? rival.name : t('emptySeat');
   $('lobbyRivalState').textContent = rival ? t(rival.online ? 'inRoom' : 'notInRoom') : '…';
   $('lobbyMe').classList.add('winner');
@@ -543,6 +568,7 @@ function renderRival() {
   const answered = rival.hits.length > state.current;
   const hit = rival.hits[state.current];
   $('rivalName').textContent = rival.name;
+  setAvatar($('rivalAvatar'), rival.name, rival.avatar);
   $('rivalScore').textContent = rival.score;
   $('rivalState').textContent = t(answered ? (hit ? 'rivalHit' : 'rivalMiss') : rival.online ? 'thinking' : 'rivalGone');
   $('rivalState').className = 'rival-state' + (answered ? (hit ? ' good' : ' bad') : '');
@@ -567,16 +593,16 @@ function renderGame() {
 
   document.querySelectorAll('.power').forEach((button) => {
     const kind = button.dataset.power;
-    const active = Boolean({ half: round.removed, time: round.extraTime, double: round.doubled }[kind]);
+    const active = Boolean({ half: round.removed, time: round.extraTime, chance: round.secondChance }[kind]);
     button.classList.toggle('is-on', active);
-    button.setAttribute('aria-disabled', String(Boolean(state.used[kind]) || state.phase !== 'question'));
+    button.setAttribute('aria-disabled', String(!canUsePower(kind)));
   });
 
   const room = state.room;
   const rivalChoice = answered && room && room.n === state.current + 1 && room.rival ? room.rival.choice : null;
   optionButtons.forEach(({ button, key, label, rival, letter }, i) => {
     const isCorrect = answered && i === round.correct;
-    const isWrong = answered && !isCorrect && outcome.chosen === i;
+    const isWrong = round.firstChoice === i || (answered && !isCorrect && outcome.chosen === i);
     label.textContent = question.options[i];
     key.textContent = isCorrect ? '✓' : isWrong ? '✗' : letter;
     button.classList.toggle('is-correct', isCorrect);
@@ -586,17 +612,18 @@ function renderGame() {
     rival.textContent = rivalChoice === i ? room.rival.name : '';
     button.classList.toggle('is-chosen', checking && outcome.chosen === i);
     button.classList.toggle('is-removed', removed);
-    button.setAttribute('aria-disabled', String(answered || checking || removed));
+    button.setAttribute('aria-disabled', String(answered || checking || removed || isWrong));
   });
 
   const feedback = $('feedback');
-  feedback.className = 'feedback' + (answered ? (outcome.type === 'good' ? ' good' : ' bad') : '');
+  const retrying = Number.isInteger(round.firstChoice);
+  feedback.className = 'feedback' + (answered ? (outcome.type === 'good' ? ' good' : ' bad') : retrying ? ' bad' : '');
   const waiting = answered && room && room.phase === 'question' && room.rival && room.rival.hits.length <= state.current;
   feedback.textContent = answered
-    ? t(outcome.doubled && outcome.type === 'good' ? 'goodDouble' : outcome.type,
+    ? t(outcome.second && outcome.type === 'good' ? 'goodSecond' : outcome.type,
       { points: outcome.points, base: CONFIG.BASE_POINTS, bonus: outcome.points - CONFIG.BASE_POINTS })
       + (waiting ? ' · ' + t('waitAnswer', { name: room.rival.name }) : '')
-    : checking ? t('checking') : '';
+    : checking ? t('checking') : retrying ? t('chanceRetry') : round.secondChance ? t('chanceOn') : '';
 }
 
 function renderResults() {
@@ -634,6 +661,8 @@ function renderResults() {
   $('duelTitle').textContent = diff === 0 ? t('tie') : t('win', { name: diff > 0 ? state.name : rival.name });
   $('duelDetail').textContent = t(diff === 0 ? 'tieDetail' : diff > 0 ? 'winDetail' : 'loseDetail', { rival: rival.name, diff: Math.abs(diff) });
   $('duelMyName').textContent = state.name;
+  setAvatar($('duelMyAvatar'), state.name, online.avatar);
+  setAvatar($('duelRivalAvatar'), rival.name, rival.avatar);
   $('duelMyScore').textContent = state.score;
   $('duelRivalName').textContent = rival.name;
   $('duelRivalScore').textContent = rival.score;
@@ -673,6 +702,10 @@ function renderRanking() {
       cell.textContent = value;
       item.append(cell);
     });
+    const avatar = document.createElement('span');
+    avatar.className = 'avatar';
+    avatar.setAttribute('aria-hidden', 'true');
+    item.children[0].after(setAvatar(avatar, row.nickname, row.avatar));
     return item;
   }));
 
@@ -704,13 +737,14 @@ function showScreen(name) {
    El plazo lo fija un setTimeout (sigue corriendo con la pestaña oculta);
    requestAnimationFrame solo dibuja la mecha y marca el tic-tac.          */
 const clock = {
-  deadline: 0, limit: CONFIG.SECONDS, onEnd: null, timeoutId: 0, frameId: 0, nextTick: 0,
+  deadline: 0, frozenUntil: 0, limit: CONFIG.SECONDS, onEnd: null, timeoutId: 0, frameId: 0, nextTick: 0,
 
   /** left: segundos que quedan (menos del límite al volver a un duelo en vivo). */
   start(onEnd, left = CONFIG.SECONDS, limit = CONFIG.SECONDS) {
     this.stop();
     this.limit = limit;
     this.onEnd = onEnd;
+    this.frozenUntil = 0;
     this.deadline = performance.now() + left * 1000;
     this.nextTick = 5;
     $('timer').classList.remove('stopped');
@@ -721,11 +755,21 @@ const clock = {
 
   /** Suma (o devuelve, si es negativo) segundos al reloj en marcha. */
   extend(seconds) {
-    clearTimeout(this.timeoutId);
     this.limit += seconds;
-    this.deadline += seconds * 1000;
     this.nextTick = 5;
-    this.timeoutId = setTimeout(this.onEnd, this.remaining() * 1000);
+    this.postpone(seconds);
+  },
+
+  /** Detiene el reloj unos segundos (o deshace la pausa, si es negativo). */
+  freeze(seconds) {
+    this.frozenUntil = Math.max(this.frozenUntil, performance.now()) + seconds * 1000;
+    this.postpone(seconds);
+  },
+
+  postpone(seconds) {
+    clearTimeout(this.timeoutId);
+    this.deadline += seconds * 1000;
+    this.timeoutId = setTimeout(this.onEnd, Math.max(0, this.deadline - performance.now()));
   },
 
   stop() {
@@ -734,10 +778,13 @@ const clock = {
     $('timer').classList.add('stopped');
   },
 
-  remaining() { return Math.max(0, (this.deadline - performance.now()) / 1000); },
+  get frozen() { return performance.now() < this.frozenUntil; },
+
+  remaining() { return Math.max(0, (this.deadline - Math.max(performance.now(), this.frozenUntil)) / 1000); },
 
   draw() {
     const left = this.remaining();
+    $('timer').classList.toggle('frozen', this.frozen);
     $('timer').style.setProperty('--left', (left / this.limit).toFixed(4));
     $('timer').classList.toggle('hurry', left <= CONFIG.HURRY_SECONDS);
     const shown = String(Math.ceil(left));
@@ -776,6 +823,7 @@ async function startDuel() {
   if (state.challenge && game.rival_score !== null) {
     state.challenge.score = game.rival_score;
     if (game.rival_name) state.challenge.name = game.rival_name;
+    state.challenge.avatar = game.rival_avatar;
   }
 
   state.game = { id: game.id, ranked: game.ranked, saved: game.saved, live: false, shareCode: null };
@@ -804,32 +852,43 @@ function beginQuestion(left, limit) {
 }
 
 function answer(position) {
-  const { removed } = state.round[state.current] || {};
-  if (state.phase !== 'question' || (removed && removed.includes(position))) return;
+  const { removed, firstChoice } = state.round[state.current] || {};
+  if (state.phase !== 'question' || firstChoice === position || (removed && removed.includes(position))) return;
   finishQuestion(clock.remaining() > 0 ? position : null);
 }
 
 let powerRequest = Promise.resolve();
 
+function canUsePower(kind) {
+  const round = state.round[state.current];
+  if (state.phase !== 'question' || state.used[kind]) return false;
+  // Juntos en la misma pregunta asegurarían el acierto
+  return !((kind === 'half' && round.secondChance) || (kind === 'chance' && (round.removed || round.halving)));
+}
+
 /** Usa un comodín en la pregunta actual. */
 function usePower(kind) {
-  if (state.phase !== 'question' || state.used[kind]) return;
+  if (!canUsePower(kind)) return;
   const round = state.round[state.current];
   const n = state.current + 1;
   state.used[kind] = true;
   // El efecto se ve al instante; las respuestas tachadas las decide el servidor
+  clock.freeze(CONFIG.FREEZE_SECONDS);
+  if (kind === 'half') round.halving = true;
   if (kind === 'time') { round.extraTime = true; clock.extend(CONFIG.EXTRA_SECONDS); }
-  if (kind === 'double') round.doubled = true;
+  if (kind === 'chance') round.secondChance = true;
   renderGame();
   const request = online.call('use_powerup', { p_game: state.game.id, p_n: n, p_kind: kind }, 1).then((result) => {
     if (kind === 'half') round.removed = result.removed;
   }, () => {
     state.used[kind] = false;
-    if (kind === 'time') {
-      round.extraTime = false;
-      if (state.phase === 'question' && state.current + 1 === n) clock.extend(-CONFIG.EXTRA_SECONDS);
+    if (state.phase === 'question' && state.current + 1 === n) {
+      clock.freeze(-CONFIG.FREEZE_SECONDS);
+      if (kind === 'time') clock.extend(-CONFIG.EXTRA_SECONDS);
     }
-    if (kind === 'double') round.doubled = false;
+    if (kind === 'half') round.halving = false;
+    if (kind === 'time') round.extraTime = false;
+    if (kind === 'chance') round.secondChance = false;
     toast(t('powerError'));
   }).then(() => { if (state.screen === 'game') renderGame(); });
   powerRequest = Promise.all([powerRequest, request]);
@@ -859,6 +918,15 @@ async function finishQuestion(position) {
   }
   // En vivo, la sala pudo cerrar la pregunta antes de llegar esta respuesta
   if (state.game !== game || state.current !== current || state.phase !== 'checking') return;
+  if (result.retry) { // doble oportunidad: falló la primera, el reloj sigue donde estaba
+    state.round[current].firstChoice = position;
+    state.phase = 'question';
+    state.outcome = null;
+    sound.error();
+    renderGame();
+    clock.start(() => finishQuestion(null), left, clock.limit);
+    return;
+  }
   state.game.shareCode = result.share_code;
   state.score += result.points;
   state.results.push(result.points > 0);
@@ -867,9 +935,9 @@ async function finishQuestion(position) {
 }
 
 /** Muestra si la respuesta fue correcta. */
-function showOutcome({ points, correct, timed_out: timedOut, doubled }, chosen) {
+function showOutcome({ points, correct, timed_out: timedOut, second }, chosen) {
   state.round[state.current].correct = correct;
-  state.outcome = { type: points > 0 ? 'good' : timedOut ? 'timeout' : 'bad', chosen, points, doubled };
+  state.outcome = { type: points > 0 ? 'good' : timedOut ? 'timeout' : 'bad', chosen, points, second };
   state.phase = 'answered';
   if (points > 0) sound.success(); else sound.error();
   renderGame();
@@ -1001,7 +1069,7 @@ const live = {
       state.score = me.score;
       state.results = me.hits;
       state.used = me.used;
-      state.round[n - 1] = { ...room.question, removed: me.removed, extraTime: me.extra_time, doubled: me.doubled };
+      state.round[n - 1] = { ...room.question, removed: me.removed, extraTime: me.extra_time, secondChance: me.second_chance, firstChoice: me.first_choice };
       const limit = CONFIG.SECONDS + (me.extra_time ? CONFIG.EXTRA_SECONDS : 0);
       state.phase = 'checking';
       state.outcome = { chosen: me.choice };

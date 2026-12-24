@@ -57,7 +57,9 @@ create table if not exists private.rounds (
 );
 
 alter table private.rounds add column if not exists extra_time boolean not null default false; -- comodín +5 s
-alter table private.rounds add column if not exists doubled    boolean not null default false; -- comodín x2
+alter table private.rounds add column if not exists doubled    boolean not null default false; -- antiguo comodín x2, ya no se usa
+alter table private.rounds add column if not exists second_chance boolean not null default false; -- comodín doble oportunidad
+alter table private.rounds add column if not exists first_choice  smallint;                       -- primer intento fallido con ese comodín
 alter table private.rounds add column if not exists removed    smallint[];                     -- comodín 50:50: posiciones tachadas
 
 -- Sala de duelo en vivo: cada jugador tiene su propia partida con las mismas
@@ -96,6 +98,14 @@ returns text language sql immutable set search_path = '' as $$
   select btrim(left(btrim(regexp_replace(
     regexp_replace(coalesce(p_name, ''), '[\u0001-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]', '', 'g'),
     '\s+', ' ', 'g')), 40));
+$$;
+
+-- Foto de la cuenta de Google. Cada usuario puede editar sus metadatos, así
+-- que solo se aceptan imágenes alojadas por Google.
+create or replace function private.avatar(p_user uuid)
+returns text language sql stable set search_path = '' as $$
+  select substring(raw_user_meta_data ->> 'avatar_url' from '^https://lh[0-9]+\.googleusercontent\.com/[A-Za-z0-9_=/.-]{1,250}$')
+  from auth.users where id = p_user;
 $$;
 
 -- Crea una partida vacía tras comprobar la categoría y los límites contra abuso
@@ -184,7 +194,8 @@ begin
 
   return jsonb_build_object('id', v_game.id, 'ranked', v_game.ranked, 'saved', v_game.user_id is not null,
     'rival_score', v_rival.score,
-    'rival_name', (select nickname from private.profiles where user_id = v_rival.user_id and not hidden));
+    'rival_name', (select nickname from private.profiles where user_id = v_rival.user_id and not hidden),
+    'rival_avatar', (select private.avatar(user_id) from private.profiles where user_id = v_rival.user_id and not hidden));
 end $$;
 
 -- ---------- Pedir la siguiente pregunta ----------
@@ -207,26 +218,43 @@ end $$;
 -- ---------- Comodines: cada uno, una vez por partida ----------
 --   half:   tacha dos respuestas incorrectas
 --   time:   5 segundos más
---   double: duplica los puntos de la pregunta
+--   chance: si falla, puede elegir otra opción por la mitad de los puntos
+-- Al usar uno, el reloj se congela 3 segundos. half y chance no se pueden
+-- juntar en la misma pregunta, porque asegurarían el acierto.
+create or replace function private.limit_ms(p_round private.rounds)
+returns integer language sql immutable set search_path = '' as $$
+  select case when p_round.extra_time then 15000 else 10000 end;
+$$;
+
+-- Tiempo que no cuenta: 3 s por comodín y 1,5 s de red tras un primer intento fallido
+create or replace function private.free_ms(p_round private.rounds)
+returns integer language sql immutable set search_path = '' as $$
+  select 3000 * ((p_round.removed is not null)::int + p_round.extra_time::int + p_round.second_chance::int)
+       + 1500 * (p_round.first_choice is not null)::int;
+$$;
+
 create or replace function public.use_powerup(p_game uuid, p_n integer, p_kind text)
 returns jsonb language plpgsql volatile security definer set search_path = '' as $$
 declare
   v_game  private.games := private.own_game(p_game);
   v_round private.rounds;
 begin
-  if p_kind is null or p_kind not in ('half', 'time', 'double') then raise exception 'bad_powerup'; end if;
+  if p_kind is null or p_kind not in ('half', 'time', 'chance') then raise exception 'bad_powerup'; end if;
   select * into v_round from private.rounds where game_id = p_game and n = p_n;
   if not found or v_round.served_at is null or v_round.answered_at is not null then
     raise exception 'powerup_unavailable';
   end if;
+  if (p_kind = 'half' and v_round.second_chance) or (p_kind = 'chance' and v_round.removed is not null) then
+    raise exception 'powerup_unavailable';
+  end if;
   if exists (select 1 from private.rounds where game_id = p_game and n <> p_n
-             and case p_kind when 'half' then removed is not null when 'time' then extra_time else doubled end) then
+             and case p_kind when 'half' then removed is not null when 'time' then extra_time else second_chance end) then
     raise exception 'powerup_used';
   end if;
 
   update private.rounds set
     extra_time = extra_time or p_kind = 'time',
-    doubled = doubled or p_kind = 'double',
+    second_chance = second_chance or p_kind = 'chance',
     removed = case when p_kind = 'half' and removed is null then array(
       select (i - 1)::smallint from unnest(option_order) with ordinality as t(o, i)
       where o <> 0 order by random() limit 2) else removed end
@@ -252,14 +280,23 @@ begin
 
   -- Si ya estaba respondida (reintento de red) se devuelve el mismo resultado
   if v_round.answered_at is null then
-    v_limit := case when v_round.extra_time then 15000 else 10000 end;
+    v_limit := private.limit_ms(v_round);
     v_elapsed := greatest(coalesce(p_elapsed_ms, 0), 0,
-      extract(epoch from clock_timestamp() - v_round.served_at) * 1000 - 1500);
-    v_round.answered_at := clock_timestamp();
+      extract(epoch from clock_timestamp() - v_round.served_at) * 1000 - 1500 - private.free_ms(v_round));
     v_round.timed_out := p_choice is null or v_elapsed >= v_limit;
+
+    -- Doble oportunidad: el primer fallo no cierra la pregunta ni revela la correcta.
+    -- Repetir la misma opción es un reintento de red, no el segundo intento.
+    if v_round.second_chance and not v_round.timed_out and p_choice <> v_correct
+       and coalesce(v_round.first_choice, p_choice) = p_choice then
+      update private.rounds set first_choice = p_choice where game_id = p_game and n = p_n;
+      return jsonb_build_object('retry', true);
+    end if;
+
+    v_round.answered_at := clock_timestamp();
     v_round.choice := case when p_choice between 0 and 3 then p_choice end;
     v_round.points := case when not v_round.timed_out and p_choice = v_correct
-      then (100 + 10 * ceil(least(v_limit - v_elapsed, 10000) / 1000)) * case when v_round.doubled then 2 else 1 end
+      then (100 + 10 * ceil(least(v_limit - v_elapsed, 10000) / 1000)) / case when v_round.first_choice is null then 1 else 2 end
       else 0 end;
 
     update private.rounds
@@ -275,7 +312,7 @@ begin
   end if;
 
   return jsonb_build_object('correct', v_correct, 'points', v_round.points, 'timed_out', v_round.timed_out,
-    'doubled', v_round.doubled,
+    'second', v_round.first_choice is not null,
     'score', v_game.score, 'share_code', case when v_game.finished_at is not null then v_game.share_code end);
 end $$;
 
@@ -339,11 +376,11 @@ end $$;
 -- ¿Terminó este jugador la pregunta? (respondió, se le acabó el tiempo o se desconectó)
 create or replace function private.round_done(p_game uuid, p_n smallint, p_starts timestamptz, p_seen timestamptz)
 returns boolean language sql volatile set search_path = '' as $$
-  select answered_at is not null
+  select r.answered_at is not null
       or p_seen < clock_timestamp() - interval '8 seconds'
-      or clock_timestamp() > coalesce(served_at, p_starts) + interval '12.5 seconds'
-         + case when extra_time then interval '5 seconds' else interval '0' end
-  from private.rounds where game_id = p_game and n = p_n;
+      or clock_timestamp() > coalesce(r.served_at, p_starts)
+         + (private.limit_ms(r) + private.free_ms(r) + 2500) * interval '1 millisecond'
+  from private.rounds r where game_id = p_game and n = p_n;
 $$;
 
 create or replace function private.close_round(p_game uuid, p_n smallint)
@@ -435,17 +472,20 @@ begin
     'question', case when v_phase in ('question', 'reveal') then private.question_json(v_mine) end,
     'me', jsonb_build_object(
       'name', case when v_is_host then v_room.host_name else v_room.guest_name end,
+      'avatar', private.avatar(v_me.user_id),
       'score', v_me.score, 'hits', private.hits(p_game),
       'answered', v_mine.answered_at is not null, 'choice', v_mine.choice, 'points', v_mine.points,
-      'timed_out', v_mine.timed_out, 'removed', v_mine.removed, 'extra_time', v_mine.extra_time, 'doubled', v_mine.doubled,
-      'elapsed', round(extract(epoch from v_now - v_mine.served_at) * 1000),
+      'timed_out', v_mine.timed_out, 'removed', v_mine.removed, 'extra_time', v_mine.extra_time,
+      'second_chance', v_mine.second_chance, 'first_choice', v_mine.first_choice, 'second', v_mine.first_choice is not null,
+      'elapsed', greatest(0, round(extract(epoch from v_now - v_mine.served_at) * 1000) - private.free_ms(v_mine)),
       'correct', case when v_mine.answered_at is not null then array_position(v_mine.option_order, 0::smallint) - 1 end,
       'used', (select jsonb_build_object('half', coalesce(bool_or(removed is not null), false),
-                 'time', coalesce(bool_or(extra_time), false), 'double', coalesce(bool_or(doubled), false))
+                 'time', coalesce(bool_or(extra_time), false), 'chance', coalesce(bool_or(second_chance), false))
                from private.rounds where game_id = p_game),
       'rematch', case when v_is_host then v_room.host_rematch else v_room.guest_rematch end),
     'rival', case when v_rival.id is not null then jsonb_build_object(
       'name', case when v_is_host then v_room.guest_name else v_room.host_name end,
+      'avatar', private.avatar(v_rival.user_id),
       'online', v_seen > v_now - interval '8 seconds',
       'score', v_rival.score, 'hits', private.hits(v_rival.id),
       'answered', v_other.answered_at is not null, 'points', v_other.points,
@@ -557,9 +597,9 @@ returns jsonb language sql stable security definer set search_path = '' as $$
     group by b.user_id, p.nickname
   )
   select jsonb_build_object(
-    'top', coalesce((select jsonb_agg(jsonb_build_object('pos', pos, 'nickname', nickname, 'score', score,
+    'top', coalesce((select jsonb_agg(jsonb_build_object('pos', pos, 'nickname', nickname, 'score', score, 'avatar', private.avatar(user_id),
               'me', coalesce(user_id = auth.uid(), false)) order by pos) from board where pos <= 50), '[]'::jsonb),
-    'me', (select jsonb_build_object('pos', pos, 'nickname', nickname, 'score', score, 'me', true)
+    'me', (select jsonb_build_object('pos', pos, 'nickname', nickname, 'score', score, 'avatar', private.avatar(user_id), 'me', true)
            from board where user_id = auth.uid()));
 $$;
 

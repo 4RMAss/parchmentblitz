@@ -40,6 +40,9 @@ const online = {
     this.canChangeAt = profile && profile.can_change_at ? new Date(profile.can_change_at) : null;
   },
 
+  /** Foto de la cuenta de Google del jugador. */
+  get avatar() { return (this.user && this.user.user_metadata && this.user.user_metadata.avatar_url) || ''; },
+
   /** Llama a una función del servidor. "retries" solo para las que se pueden repetir sin riesgo. */
   async call(name, args = {}, retries = 0) {
     if (!this.client) throw new Error('offline');

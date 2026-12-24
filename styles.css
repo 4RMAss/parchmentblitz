@@ -267,6 +267,15 @@ main { flex: 1; display: flex; flex-direction: column; justify-content: center; 
 .or::before, .or::after { content: ""; flex: 1; border-top: 1px solid var(--edge); }
 .home-user { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 12px; margin-bottom: 14px; font-size: 1.08rem; font-weight: 600; overflow-wrap: anywhere; }
 .home-user .link-btn { margin: 0; padding: 10px 0; font-weight: 400; font-size: 1rem; }
+.who { display: flex; align-items: center; gap: 9px; min-width: 0; }
+.avatar {
+  position: relative; display: inline-grid; place-items: center; flex: none; overflow: hidden;
+  width: 34px; height: 34px; border-radius: 50%;
+  border: 2px solid var(--gold); background: linear-gradient(#785548, #35211a);
+  color: #fbeecb; font: 700 .95rem/1 var(--display);
+}
+.avatar img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.shield .avatar { width: 44px; height: 44px; margin-bottom: 3px; font-size: 1.2rem; }
 .share-help { margin: -4px 0 0; text-align: center; color: #ecd7a9; text-wrap: balance; }
 
 /* Pergamino enrollado del desafío */
@@ -349,6 +358,10 @@ main { flex: 1; display: flex; flex-direction: column; justify-content: center; 
 }
 .timer.hurry:not(.stopped) .timer-num { background: radial-gradient(circle at 40% 30%, #c22a26, #4c0b10); animation: beat .5s infinite alternate; }
 @keyframes beat { to { transform: scale(1.1); } }
+
+.timer.frozen { --fuse: #9fc4d8; }
+.timer.frozen .fuse-spark { display: none; }
+.timer.frozen .timer-num { box-shadow: 0 0 16px 3px rgba(159, 196, 216, .7); }
 
 .question-card { padding: 20px 24px 14px; text-align: center; }
 .question-cat { font-size: .92rem; font-weight: 600; color: #6d4530; }
@@ -474,7 +487,7 @@ main { flex: 1; display: flex; flex-direction: column; justify-content: center; 
 .shield {
   position: relative; isolation: isolate;
   display: flex; flex-direction: column; align-items: center; justify-content: center;
-  width: 144px; height: 164px; padding: 6px 14px 32px;
+  width: 144px; height: 184px; padding: 6px 14px 32px;
   color: #f4e4bc;
 }
 .shield::before, .shield::after {
@@ -520,7 +533,7 @@ main { flex: 1; display: flex; flex-direction: column; justify-content: center; 
 .board-message:not(:empty) { padding: 30px 0; text-align: center; font-weight: 600; }
 .board-list { margin-top: 12px; }
 .board-list li {
-  display: grid; grid-template-columns: 2.4rem minmax(0, 1fr) auto; align-items: center; gap: 10px;
+  display: grid; grid-template-columns: 2.2rem auto minmax(0, 1fr) auto; align-items: center; gap: 10px;
   min-height: 44px; padding: 5px 8px;
   border-bottom: 1px solid rgba(141, 110, 99, .5);
 }
@@ -569,7 +582,7 @@ footer a { display: inline-block; padding: 8px 14px; color: #c9ab8c; font-size: 
   .option { min-height: 66px; }
   .question-card { padding: 28px 40px 20px; }
   .parchment.home-form { padding: 30px 32px 24px; }
-  .shield { width: 172px; height: 190px; }
+  .shield { width: 172px; height: 206px; }
 }
 @media (min-width: 768px) {
   .ad-slot { min-height: 90px; }
@@ -581,8 +594,10 @@ footer a { display: inline-block; padding: 8px 14px; color: #c9ab8c; font-size: 
 }
 @media (max-width: 359px) {
   .category-plate { font-size: .86rem; gap: 6px; padding: 6px; }
-  .shield { width: 116px; height: 146px; padding-inline: 10px; }
+  .shield { width: 116px; height: 172px; padding-inline: 10px; }
   .shields { gap: 6px; }
+  .powers { gap: 8px; }
+  .power { font-size: .78rem; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }

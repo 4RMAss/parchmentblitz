@@ -136,7 +136,7 @@
             </div>
             <button type="button" class="btn btn-small" id="homeRetry" data-i18n="retry" hidden></button>
             <div class="home-user" id="homeUser" hidden>
-              <span id="homeSignedAs"></span>
+              <span class="who"><span class="avatar" id="homeAvatar" aria-hidden="true"></span><span id="homeSignedAs"></span></span>
               <button type="button" class="link-btn" id="homeAccount" data-i18n="account"></button>
             </div>
 
@@ -182,12 +182,14 @@
         <p class="lobby-cat" id="lobbyCat"></p>
         <div class="shields">
           <div class="shield" id="lobbyMe">
-            <span class="shield-name" id="lobbyMyName"></span>
+            <span class="avatar" id="lobbyMyAvatar" aria-hidden="true"></span>
+              <span class="shield-name" id="lobbyMyName"></span>
             <span class="shield-unit" data-i18n="inRoom"></span>
           </div>
           <span class="versus" id="lobbyCount" aria-hidden="true">VS</span>
           <div class="shield" id="lobbyRival">
-            <span class="shield-name" id="lobbyRivalName"></span>
+            <span class="avatar" id="lobbyRivalAvatar" aria-hidden="true"></span>
+              <span class="shield-name" id="lobbyRivalName"></span>
             <span class="shield-unit" id="lobbyRivalState"></span>
           </div>
         </div>
@@ -217,7 +219,7 @@
         </div>
 
         <div class="rival" id="rivalBar" hidden>
-          <span class="rival-name" id="rivalName"></span>
+          <span class="who"><span class="avatar" id="rivalAvatar" aria-hidden="true"></span><span class="rival-name" id="rivalName"></span></span>
           <span class="rival-state" id="rivalState" role="status"></span>
           <ol class="pips" id="rivalPips" aria-hidden="true"></ol>
           <strong class="rival-score" id="rivalScore"></strong>
@@ -240,7 +242,7 @@
         <div class="powers" role="group" data-i18n-aria="powers">
           <button type="button" class="power" data-power="half"><strong>50:50</strong><span data-i18n="powerHalf"></span></button>
           <button type="button" class="power" data-power="time"><strong>+5 s</strong><span data-i18n="powerTime"></span></button>
-          <button type="button" class="power" data-power="double"><strong>×2</strong><span data-i18n="powerDouble"></span></button>
+          <button type="button" class="power" data-power="chance"><strong data-i18n="powerChanceTitle"></strong><span data-i18n="powerChance"></span></button>
         </div>
 
         <div class="options" id="options"></div>
@@ -252,12 +254,14 @@
           <h2 class="duel-title" id="duelTitle" tabindex="-1"></h2>
           <div class="shields">
             <div class="shield" id="shieldMe">
+              <span class="avatar" id="duelMyAvatar" aria-hidden="true"></span>
               <span class="shield-name" id="duelMyName"></span>
               <strong class="shield-score" id="duelMyScore"></strong>
               <span class="shield-unit" data-i18n="points"></span>
             </div>
             <span class="versus" aria-hidden="true">VS</span>
             <div class="shield" id="shieldRival">
+              <span class="avatar" id="duelRivalAvatar" aria-hidden="true"></span>
               <span class="shield-name" id="duelRivalName"></span>
               <strong class="shield-score" id="duelRivalScore"></strong>
               <span class="shield-unit" data-i18n="points"></span>
