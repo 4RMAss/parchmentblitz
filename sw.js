@@ -1,18 +1,56 @@
-// Solo muestra un aviso cuando no hay conexión. El juego siempre se pide a la
-// red, para que las actualizaciones lleguen a todos al instante y nunca se
-// mezclen archivos nuevos con otros guardados por el navegador.
+// Guarda el juego en el dispositivo para que abra al instante, como una app.
+// Cuando hay una versión nueva, se descarga entera mientras se juega y se usa
+// la próxima vez que se abre: nunca se mezclan archivos de dos versiones.
+// version.sh actualiza estas líneas:
+const FILES = [
+  'styles.css?v=678fa197',
+  'online.js?v=603e6c9a',
+  'script.js?v=cb7d9277',
+  'vendor/supabase.js?v=af329581'
+];
+const VERSION = 'b74be7c3';
+
 const OFFLINE = `<!DOCTYPE html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>ParchmentBlitz</title>
 <body style="margin:0;min-height:100vh;display:grid;place-items:center;text-align:center;background:#2c1e16;color:#f4e4bc;font:1.15rem Georgia,serif">
 <main style="padding:24px"><h1 style="color:#d4af37">ParchmentBlitz</h1><p>Necesitas conexión a internet para jugar.</p><p lang="en">You need an internet connection to play.</p>
 <button onclick="location.reload()" style="margin-top:12px;padding:14px 28px;border:2px solid #d4af37;border-radius:8px;background:#5d4037;color:#fbeecb;font:inherit">Reintentar / Retry</button></main></body></html>`;
 
-self.addEventListener('install', () => self.skipWaiting());
-self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim()));
+async function install() {
+  const response = await fetch('./', { cache: 'reload' });
+  const page = await response.clone().text();
+  // Si la página publicada aún no es la de esta versión, se intenta en la próxima visita
+  if (!response.ok || !FILES.every((file) => page.includes(file))) throw new Error('version');
+  const cache = await caches.open(VERSION);
+  await cache.addAll(FILES.map((file) => new Request(file, { cache: 'reload' })));
+  await cache.put('./', response);
+  await self.skipWaiting();
+}
+
+async function activate() {
+  // Se conserva la versión anterior por si queda abierta en otra ventana
+  const old = (await caches.keys()).filter((key) => key !== VERSION);
+  await Promise.all(old.slice(0, -1).map((key) => caches.delete(key)));
+  await self.clients.claim();
+}
+
+const fresh = (request) => fetch(request, { cache: 'no-cache' });
+
+async function openPage(request) {
+  const { pathname } = new URL(request.url);
+  if (pathname === '/' || pathname === '/index.html') {
+    const saved = await (await caches.open(VERSION)).match('./');
+    if (saved) return saved;
+  }
+  return fresh(request).catch(() => new Response(OFFLINE, { headers: { 'Content-Type': 'text/html; charset=utf-8' } }));
+}
+
+self.addEventListener('install', (event) => event.waitUntil(install()));
+self.addEventListener('activate', (event) => event.waitUntil(activate()));
 self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.method !== 'GET' || new URL(request.url).origin !== self.location.origin) return;
-  const fresh = () => fetch(request, { cache: 'no-cache' }); // pregunta siempre si hay una versión nueva
-  if (request.mode === 'navigate') {
-    event.respondWith(fresh().catch(() => new Response(OFFLINE, { headers: { 'Content-Type': 'text/html; charset=utf-8' } })));
-  } else if (['script', 'style'].includes(request.destination)) event.respondWith(fresh());
+  if (request.mode === 'navigate') event.respondWith(openPage(request));
+  else if (['script', 'style'].includes(request.destination)) {
+    event.respondWith(caches.match(request).then((saved) => saved || fresh(request)));
+  }
 });

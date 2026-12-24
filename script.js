@@ -210,6 +210,9 @@ const TEXT = {
     inviteCopied: 'Enlace de la sala copiado',
     inviteHelp: 'Vuelve aquí después de enviarlo: el duelo empieza cuando los dos estén en la sala.',
     leave: 'Salir de la sala',
+    quitGame: '¿Abandonar la partida? Perderás los puntos de este duelo.',
+    yes: 'Sí',
+    no: 'No',
     inviteText: '⚔️ ¡{name} te espera en ParchmentBlitz para un duelo EN VIVO de {category}! Código de sala: {code}. Entra ya:',
     room_unavailable: 'Esa sala ya no está disponible. Revisa el código o crea tu propia sala.',
     thinking: 'Pensando…',
@@ -457,6 +460,9 @@ const TEXT = {
     inviteCopied: 'Room link copied',
     inviteHelp: 'Come back here after sending it: the duel starts when you are both in the room.',
     leave: 'Leave the room',
+    quitGame: 'Leave the game? You will lose the points from this duel.',
+    yes: 'Yes',
+    no: 'No',
     inviteText: '⚔️ {name} is waiting for you on ParchmentBlitz for a LIVE {category} duel! Room code: {code}. Join now:',
     room_unavailable: 'That room is no longer available. Check the code or create your own room.',
     thinking: 'Thinking…',
@@ -697,6 +703,7 @@ function render() {
   renderBadge();
   if ($('duelDialog').open) renderDuelDialog();
   if ($('intro').open) renderIntro();
+  back.sync();
 }
 
 function renderSound() {
@@ -1080,9 +1087,9 @@ function shopItem(item) {
       if (!item[currency]) continue;
       const price = moneyText(currency, item[currency]);
       const enough = !wallet || wallet[currency] >= item[currency];
-      button(money(currency, item[currency]), name + ': ' + price, () => {
+      button(money(currency, item[currency]), name + ': ' + price, async () => {
         if (!enough) toast(t('not_enough'));
-        else if (window.confirm(t('buyConfirm', { item: name, price }))) shopCall('buy_item', { p_item: item.id, p_currency: currency }, 'bought');
+        else if (await ask(t('buyConfirm', { item: name, price }))) shopCall('buy_item', { p_item: item.id, p_currency: currency }, 'bought');
       }, enough);
     }
   }
@@ -1184,8 +1191,8 @@ function friendRow(kind, person) {
     const open = state.managing === code;
     row.classList.toggle('is-open', open);
     if (open) {
-      button(t('remove'), () => { if (window.confirm(t('removeConfirm', { name }))) act('remove')(); }, true);
-      button(t('block'), () => { if (window.confirm(t('blockConfirm', { name }))) act('block')(); }, true);
+      button(t('remove'), async () => { if (await ask(t('removeConfirm', { name }))) act('remove')(); }, true);
+      button(t('block'), async () => { if (await ask(t('blockConfirm', { name }))) act('block')(); }, true);
     } else button(t('challengeBtn'), () => openDuelDialog(person));
     const more = button(open ? '×' : '⋯', () => { state.managing = open ? '' : code; renderFriends(); }, true);
     more.classList.add('more');
@@ -1405,7 +1412,7 @@ async function finishQuestion(position) {
       p_game: game.id, p_n: current + 1, p_choice: position, p_elapsed_ms: elapsed
     }, 2);
   } catch {
-    if (!game.live) abortDuel(); // en vivo, la sala se pone al día sola
+    if (!game.live && state.game === game) abortDuel(); // en vivo, la sala se pone al día sola
     return;
   }
   // En vivo, la sala pudo cerrar la pregunta antes de llegar esta respuesta
@@ -1448,13 +1455,17 @@ function abortDuel() {
 }
 
 async function nextStep() {
+  const { game } = state;
   if (state.current + 1 < CONFIG.QUESTIONS_PER_DUEL) {
+    let next;
     try {
-      state.round.push(await online.call('next_question', { p_game: state.game.id }, 2));
+      next = await online.call('next_question', { p_game: game.id }, 2);
     } catch {
-      abortDuel();
+      if (state.game === game) abortDuel();
       return;
     }
+    if (state.game !== game) return; // el jugador abandonó la partida
+    state.round.push(next);
     state.current++;
     beginQuestion();
     return;
@@ -2051,6 +2062,71 @@ async function submitNickname(event) {
   renderRanking();
 }
 
+/** Pregunta con Sí o No. Devuelve true si el jugador acepta. */
+function ask(message) {
+  const dialog = $('askDialog');
+  if (!dialog.showModal) return Promise.resolve(window.confirm(message));
+  $('askText').textContent = message;
+  dialog.returnValue = '';
+  dialog.showModal();
+  return new Promise((resolve) => {
+    dialog.addEventListener('close', () => resolve(dialog.returnValue === 'yes'), { once: true });
+  });
+}
+
+/* Botón Atrás: vuelve al inicio del juego en lugar de cerrarlo. Fuera del inicio
+   se mantiene una entrada de más en el historial, que es la que gasta ese botón. */
+const back = {
+  extra: Boolean(history.state && history.state.inner),
+  returning: false,
+
+  sync() {
+    const inner = state.screen !== 'home';
+    if (inner && !this.extra) this.hold();
+    else if (!inner && this.extra) {
+      this.extra = false;
+      this.returning = true;
+      history.back();
+    }
+  },
+
+  hold() {
+    this.extra = true;
+    history.pushState({ inner: true }, '');
+  },
+
+  async pressed() {
+    if (this.returning) { // no fue el jugador: lo pidió sync()
+      this.returning = false;
+      if (!state.challenge && !state.invite) clearChallenge(); // la entrada anterior puede guardar el enlace
+      if (this.extra) this.hold(); // ya se abrió otra pantalla
+      return;
+    }
+    this.extra = false;
+    const dialog = document.querySelector('dialog[open]');
+    if (dialog) {
+      dialog.close(dialog.id === 'callDialog' ? 'declined' : '');
+      if (state.screen !== 'home') this.hold();
+      return;
+    }
+    if (state.screen === 'home') return;
+    const { game } = state;
+    if (state.screen === 'game') {
+      this.hold();
+      if (!await ask(t('quitGame')) || state.game !== game || state.screen !== 'game') return;
+    }
+    if (game && game.live) live.leave();
+    else {
+      clearTimeout(advanceId);
+      clock.stop();
+      state.game = null;
+      state.phase = 'idle';
+    }
+    clearChallenge();
+    showScreen('home');
+  }
+};
+
 async function signOut() {
   await online.signOut();
   social.known = null;
@@ -2059,7 +2135,7 @@ async function signOut() {
 }
 
 async function deleteAccount() {
-  if (!window.confirm(t('deleteConfirm'))) return;
+  if (!await ask(t('deleteConfirm'))) return;
   try {
     await online.call('delete_account');
   } catch {
@@ -2237,6 +2313,11 @@ $('joinInput').addEventListener('keydown', (event) => {
   if (event.key !== 'Enter') return;
   event.preventDefault(); // Intro no debe iniciar una partida normal
   joinByCode();
+});
+window.addEventListener('popstate', () => back.pressed());
+// Como en una app: mantener pulsado no abre el menú del navegador
+document.addEventListener('contextmenu', (event) => {
+  if (window.matchMedia('(pointer: coarse)').matches && !event.target.closest('input')) event.preventDefault();
 });
 $('declineBtn').addEventListener('click', () => { clearChallenge(); renderHome(); });
 $('copyBtn').addEventListener('click', () => copyLink($('linkField'), 'copied'));

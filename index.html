@@ -26,7 +26,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Lora:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="styles.css?v=5940e2a9">
+  <link rel="stylesheet" href="styles.css?v=678fa197">
 </head>
 <body>
 
@@ -513,6 +513,16 @@
     </div>
   </dialog>
 
+  <dialog class="popup" id="askDialog" aria-labelledby="askText">
+    <form class="parchment" method="dialog">
+      <h2 class="popup-title" id="askText"></h2>
+      <div class="action-row">
+        <button type="submit" class="btn" value="yes" data-i18n="yes"></button>
+        <button type="submit" class="btn btn-primary" value="no" data-i18n="no" autofocus></button>
+      </div>
+    </form>
+  </dialog>
+
   <!-- Un amigo reta en vivo -->
   <dialog class="popup" id="callDialog" aria-labelledby="callText">
     <div class="parchment">
@@ -528,6 +538,6 @@
   <noscript>ParchmentBlitz necesita JavaScript para funcionar. / ParchmentBlitz needs JavaScript to run.</noscript>
   <script src="vendor/supabase.js?v=af329581"></script>
   <script src="online.js?v=603e6c9a"></script>
-  <script src="script.js?v=06b81421"></script>
+  <script src="script.js?v=cb7d9277"></script>
 </body>
 </html>
