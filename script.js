@@ -137,6 +137,9 @@ const TEXT = {
     shopError: 'No se pudo cargar la tienda.',
     shopHelp: 'Ganas 1 moneda por cada acierto en partidas de ranking y 1 diamante cada vez que entras 7 días seguidos. Llevas {n} de 7.',
     diamondsSoon: 'Próximamente podrás comprar diamantes.',
+    buyDiamonds: 'Comprar diamantes',
+    diamondsApp: 'Los diamantes se compran en la app de Android.',
+    gotDiamonds: '¡Recibiste {n} diamantes!',
     silverHelp: 'La plata se gana jugando con amigos: 1 por acierto y 3 por ganar, hasta 40 al día. Hoy llevas {n}.',
     silver: '{n} de plata',
     coins: '{n} monedas',
@@ -487,6 +490,9 @@ const TEXT = {
     shopError: 'Could not load the shop.',
     shopHelp: 'You earn 1 coin per correct answer in ranked games and 1 diamond each time you come back 7 days in a row. You are at {n} of 7.',
     diamondsSoon: 'Buying diamonds is coming soon.',
+    buyDiamonds: 'Buy diamonds',
+    diamondsApp: 'Diamonds are sold in the Android app.',
+    gotDiamonds: 'You got {n} diamonds!',
     silverHelp: 'You earn silver by playing with friends: 1 per correct answer and 3 for winning, up to 40 a day. Today: {n}.',
     silver: '{n} silver',
     coins: '{n} coins',
@@ -1496,7 +1502,13 @@ function renderShop() {
   $('shopGuest').hidden = Boolean(user) || online.status !== 'ready';
   $('shopMessage').textContent = items.length ? '' : t(loading ? 'connecting' : 'shopError');
   $('shopRetry').hidden = !failed;
-  $('shopSoon').hidden = !items.length;
+  // En Android, el botón abre la pantalla de compra de la app o, si falta o es antigua, su ficha en Google Play
+  const onAndroid = /Android/.test(navigator.userAgent);
+  const selling = Boolean(online.packs);
+  $('buyDiamonds').hidden = !selling || !onAndroid || !wallet;
+  if (wallet) $('buyDiamonds').href = `intent://comprar?usuario=${user.id}&idioma=${state.lang}#Intent;scheme=parchmentblitz;package=com.parchmentblitz.app;end`;
+  $('shopSoon').hidden = !items.length || (selling && onAndroid);
+  $('shopSoon').textContent = t(selling ? 'diamondsApp' : 'diamondsSoon');
 
   $('shopList').replaceChildren(...['power', 'extra', 'avatar', 'frame', 'theme', 'effect', 'title', 'name'].filter(() => items.length).map((kind) => {
     const section = document.createElement('section');
@@ -3201,6 +3213,13 @@ document.addEventListener('visibilitychange', () => {
   if (sound.ctx && !sound.muted) sound.unlock();
   live.poll();
   social.poll();
+  if (state.screen === 'shop' && online.packs && online.wallet) { // vuelve de comprar diamantes
+    const { diamonds } = online.wallet;
+    online.loadShop().then(() => {
+      renderShop();
+      if (online.wallet && online.wallet.diamonds > diamonds) toast(t('gotDiamonds', { n: online.wallet.diamonds - diamonds }));
+    }).catch(() => {});
+  }
 });
 $('againBtn').addEventListener('click', () => {
   if (state.challenge && !state.challenge.recorded && !state.game.friend) { startDuel(); return; } // repetir un reto por enlace

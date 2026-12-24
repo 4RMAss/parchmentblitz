@@ -319,6 +319,26 @@ create table if not exists private.records (
   at      timestamptz not null default now(),
   primary key (user_id, mode)
 );
+-- Diamantes comprados con dinero real en la app de Android
+create table if not exists private.packs (
+  id       text primary key,                -- el mismo id que el producto en Google Play
+  diamonds integer not null check (diamonds > 0),
+  active   boolean not null default false   -- la tienda solo ofrece comprar si hay alguno activo
+);
+insert into private.packs (id, diamonds) values
+  ('diamantes_100', 100), ('diamantes_300', 300), ('diamantes_700', 700), ('diamantes_1600', 1600)
+on conflict (id) do update set diamonds = excluded.diamonds;
+create table if not exists private.purchases (
+  token      text primary key,              -- identifica la compra: cada una se entrega una sola vez
+  order_id   text,
+  product    text not null,
+  diamonds   integer not null,
+  user_id    uuid references auth.users (id) on delete set null,
+  created_at timestamptz not null default now()
+);
+create index if not exists purchases_user on private.purchases (user_id);
+alter table private.packs     enable row level security;
+alter table private.purchases enable row level security;
 alter table private.runs      enable row level security;
 alter table private.records   enable row level security;
 alter table private.items     enable row level security;
@@ -765,6 +785,7 @@ begin
   end if;
   return jsonb_build_object(
     'items', (select jsonb_agg(jsonb_build_object('id', id, 'kind', kind, 'coins', coins, 'diamonds', diamonds, 'silver', silver) order by sort) from private.items),
+    'packs', (select jsonb_agg(diamonds order by diamonds) from private.packs where active),
     'wallet', private.wallet_json(v_uid), 'bonus', v_bonus, 'gifts', v_gifts, 'saved', v_saved);
 end $$;
 
@@ -1094,6 +1115,30 @@ returns void language plpgsql volatile security definer set search_path = '' as 
 begin
   if auth.uid() is null then raise exception 'not_signed_in'; end if;
   delete from auth.users where id = auth.uid(); -- borra en cascada perfil y partidas
+end $$;
+
+-- ---------- Compra de diamantes ----------
+-- Solo la llama supabase/functions/comprar, después de comprobar la firma de Google
+create or replace function public.credit_purchase(p_token text, p_order text, p_product text, p_quantity integer, p_user uuid)
+returns integer language plpgsql volatile security definer set search_path = '' as $$
+declare v_diamonds integer;
+begin
+  select diamonds * p_quantity into v_diamonds from private.packs where id = p_product;
+  if v_diamonds is null or p_quantity < 1 or coalesce(p_token, '') = '' then raise exception 'bad_pack'; end if;
+  if not exists (select 1 from auth.users where id = p_user) then raise exception 'unknown_user'; end if;
+  insert into private.purchases (token, order_id, product, diamonds, user_id)
+  values (p_token, p_order, p_product, v_diamonds, p_user) on conflict do nothing;
+  if found then
+    perform private.open_wallet(p_user);
+    update private.wallets set diamonds = diamonds + v_diamonds where user_id = p_user;
+  end if;
+  return v_diamonds;
+end $$;
+revoke execute on function public.credit_purchase(text, text, text, integer, uuid) from public, anon, authenticated;
+do $$ begin
+  if exists (select 1 from pg_roles where rolname = 'service_role') then
+    grant execute on function public.credit_purchase(text, text, text, integer, uuid) to service_role;
+  end if;
 end $$;
 
 -- ---------- Modos en solitario ----------
