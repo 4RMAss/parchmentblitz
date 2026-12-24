@@ -137,7 +137,7 @@ const TEXT = {
     shopTitle: 'Tienda del reino',
     shopInvite: 'Entra con tu cuenta para ganar monedas, comprar y guardar tus comodines. Recibirás de regalo 3 de 50:50, 3 de +5 segundos, 3 de Doble oportunidad y 1 de Respuesta correcta.',
     shopError: 'No se pudo cargar la tienda.',
-    shopHelp: 'Ganas 1 moneda por cada acierto en «Iniciar duelo», 1 por cada 3 en Supervivencia y 60 segundos, y 1 diamante cada vez que entras 7 días seguidos. Llevas {n} de 7.',
+    shopHelp: 'Ganas 1 moneda por cada acierto en «Iniciar duelo», 1 por cada 3 en Supervivencia y 60 segundos, 1 diamante al cumplir las 3 misiones del día y otro cada vez que entras 7 días seguidos. Llevas {n} de 7.',
     diamondsSoon: 'Próximamente podrás comprar diamantes.',
     silverHelp: 'En salas privadas, equipos y retos con amigos ganas 1 de plata por acierto, 3 más por ganar y 1 de oro por cada 3 aciertos. Hoy llevas {n} de plata.',
     silver: '{n} de plata',
@@ -252,13 +252,14 @@ const TEXT = {
     updating: 'Actualizando el juego…',
     missions: 'Misiones de hoy',
     missionPrize: 'Cada misión te da',
+    missionsPrize: 'Si cumples las 3, además',
     missionsLeft: 'Hay misiones nuevas en {time}.',
     missionsGuest: 'Entra con tu cuenta para cumplirlas y ganar las monedas.',
     missionsGo: 'A jugar',
     missionsCount: '{n} de 3 cumplidas',
     missionPaid: 'Cumplida',
     missionDone: '¡Misión cumplida! +{n} de oro y +{n} de plata',
-    missionsAll: '¡Cumpliste las 3 misiones de hoy! +{n} de oro y +{n} de plata',
+    missionsAll: '¡Cumpliste las 3 misiones de hoy! +{n} de oro, +{n} de plata y 1 diamante',
     missionKinds: {
       hits: 'Acierta {n} preguntas',
       duels: 'Juega {n} duelos',
@@ -335,6 +336,7 @@ const TEXT = {
       'El reloj de arena te da 5 segundos más.',
       'Con Doble oportunidad puedes fallar una vez.',
       'Entra 7 días seguidos y gana 1 diamante.',
+      'Cumple las 3 misiones del día y gana 1 diamante.',
       'Juega con amigos para ganar monedas de plata y de oro.',
       'Reúne hasta 4 jugadores por equipo y conquista la sala.',
       'En «Todos contra todos» caben hasta 8 jugadores en la misma sala.'
@@ -560,7 +562,7 @@ const TEXT = {
     shopTitle: 'Kingdom shop',
     shopInvite: 'Sign in to earn coins, buy items and keep your power-ups. You will get 3 of 50:50, 3 of +5 seconds, 3 of Double Chance and 1 Right answer as a gift.',
     shopError: 'Could not load the shop.',
-    shopHelp: 'You earn 1 coin per correct answer in “Start Duel” games, 1 for every 3 in Survival and 60 seconds, and 1 diamond each time you come back 7 days in a row. You are at {n} of 7.',
+    shopHelp: 'You earn 1 coin per correct answer in “Start Duel” games, 1 for every 3 in Survival and 60 seconds, 1 diamond for completing the 3 daily missions and another each time you come back 7 days in a row. You are at {n} of 7.',
     diamondsSoon: 'Buying diamonds is coming soon.',
     silverHelp: 'In private rooms, teams and friend challenges you earn 1 silver per correct answer, 3 more for winning, and 1 gold coin for every 3 correct answers. Silver today: {n}.',
     silver: '{n} silver',
@@ -675,13 +677,14 @@ const TEXT = {
     updating: 'Updating the game…',
     missions: 'Today’s missions',
     missionPrize: 'Each mission gives you',
+    missionsPrize: 'Complete all 3 and also get',
     missionsLeft: 'New missions in {time}.',
     missionsGuest: 'Sign in to complete them and earn the coins.',
     missionsGo: 'Play',
     missionsCount: '{n} of 3 completed',
     missionPaid: 'Completed',
     missionDone: 'Mission complete! +{n} gold and +{n} silver',
-    missionsAll: 'You completed all 3 missions today! +{n} gold and +{n} silver',
+    missionsAll: 'You completed all 3 missions today! +{n} gold, +{n} silver and 1 diamond',
     missionKinds: {
       hits: 'Answer {n} questions correctly',
       duels: 'Play {n} duels',
@@ -758,6 +761,7 @@ const TEXT = {
       'The hourglass gives you 5 more seconds.',
       'With Double chance you can miss once.',
       'Sign in 7 days in a row and earn 1 diamond.',
+      'Complete the 3 daily missions and earn 1 diamond.',
       'Play with friends to earn silver and gold coins.',
       'Gather up to 4 players per team and conquer the room.',
       'A “Free for all” room fits up to 8 players.'
@@ -3655,6 +3659,7 @@ const missions = {
   drawList() {
     const { data } = this;
     $('missionPrize').replaceChildren(money('coins', data.coins), money('silver', data.silver));
+    $('missionsPrize').replaceChildren(money('diamonds', data.diamonds));
     $('missionList').replaceChildren(...data.list.map((mission) => {
       const item = document.createElement('li');
       item.classList.toggle('is-done', Boolean(mission.paid));

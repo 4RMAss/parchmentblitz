@@ -478,7 +478,9 @@ begin
   update private.daily set counts = v_row.counts, paid = v_row.paid || v_done where user_id = p_user and day = v_day;
   if cardinality(v_done) > 0 then
     perform private.open_wallet(p_user);
-    update private.wallets set coins = coins + 10 * cardinality(v_done), silver = silver + 10 * cardinality(v_done)
+    update private.wallets set coins = coins + 10 * cardinality(v_done), silver = silver + 10 * cardinality(v_done),
+      -- al cumplir la última del día, 1 diamante
+      diamonds = diamonds + (cardinality(v_row.paid || v_done) = (select count(*) from private.missions(v_day)))::integer
     where user_id = p_user;
   end if;
 end $$;
@@ -517,7 +519,7 @@ create trigger track_run after update on private.runs for each row
 create or replace function public.get_missions()
 returns jsonb language sql stable security definer set search_path = '' as $$
   with d as (select private.mission_day() as day)
-  select jsonb_build_object('day', d.day, 'coins', 10, 'silver', 10,
+  select jsonb_build_object('day', d.day, 'coins', 10, 'silver', 10, 'diamonds', 1, -- el diamante, al cumplirlas todas
     'left', ceil(extract(epoch from (d.day + 1)::timestamp at time zone 'America/Lima' - now())),
     'list', (select jsonb_agg(jsonb_build_object('id', m.id, 'kind', m.kind, 'goal', m.goal,
         'done', least(m.goal, coalesce((mine.counts ->> m.kind)::integer, 0)), 'paid', coalesce(m.id = any (mine.paid), false)) order by m.id)
