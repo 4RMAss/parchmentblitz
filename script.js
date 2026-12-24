@@ -49,8 +49,7 @@ const TEXT = {
     rules: '7 preguntas, 10 segundos cada una. Cuanto antes aciertes, más puntos ganas. Puedes usar cada comodín una vez por partida.',
     challengeTitle: 'Te llaman a duelo',
     challenge: '¡{name} te desafía a superar sus {score} puntos en {category}!',
-    muteOn: 'Silenciar sonido',
-    muteOff: 'Activar sonido',
+    soundModes: { all: 'Música y efectos', fx: 'Solo efectos', off: 'Sin sonido' },
     progress: 'Pregunta {n} de {total}',
     score: 'Puntos',
     points: 'puntos',
@@ -301,8 +300,7 @@ const TEXT = {
     rules: '7 questions, 10 seconds each. The sooner you get it right, the more you score. You can use each power-up once per game.',
     challengeTitle: 'You have been challenged',
     challenge: '{name} challenges you to beat their {score} points in {category}!',
-    muteOn: 'Mute sound',
-    muteOff: 'Turn sound on',
+    soundModes: { all: 'Music and effects', fx: 'Effects only', off: 'Sound off' },
     progress: 'Question {n} of {total}',
     score: 'Points',
     points: 'points',
@@ -593,9 +591,101 @@ const state = {
   buying: false
 };
 
+/* Música: una pieza por zona del juego. Se genera con musica/componer.py. */
+const music = {
+  on: store.get('music') !== '0',
+  PAD: 0.1, // el archivo repite 0,1 s a cada lado para que el bucle no se note
+  TRACKS: {
+    menu: { length: 59.52, volume: 0.42 },
+    tienda: { length: 37.44, volume: 0.38 },
+    duelo: { length: 45.12, volume: 0.3 },
+    victoria: { volume: 0.5 }
+  },
+  buffers: new Map(),
+  current: '',      // pieza elegida
+  playing: null,    // { source, gain }
+  holdUntil: 0,     // la fanfarria suena sola
+
+  /** Pieza que corresponde a la pantalla actual. */
+  get wanted() {
+    if (!this.on || sound.muted) return '';
+    return { shop: 'tienda', lobby: 'duelo', game: 'duelo' }[state.screen] || 'menu';
+  },
+
+  async load(name) {
+    let buffer = this.buffers.get(name);
+    if (!buffer) {
+      const response = await fetch(`musica/${name}.mp3?v=1`);
+      if (!response.ok) throw new Error('music');
+      const data = await response.arrayBuffer();
+      buffer = await new Promise((resolve, reject) => { sound.ctx.decodeAudioData(data, resolve, reject); });
+    }
+    this.buffers.delete(name);
+    this.buffers.set(name, buffer);
+    // Solo se guardan descomprimidas las dos últimas: ocupan mucha memoria
+    while (this.buffers.size > 2) this.buffers.delete(this.buffers.keys().next().value);
+    return buffer;
+  },
+
+  start(name, buffer) {
+    const { ctx } = sound;
+    const { length, volume } = this.TRACKS[name];
+    const source = ctx.createBufferSource();
+    const gain = ctx.createGain();
+    source.buffer = buffer;
+    if (length) Object.assign(source, { loop: true, loopStart: this.PAD, loopEnd: this.PAD + length });
+    gain.gain.setValueAtTime(length ? 0 : volume, ctx.currentTime);
+    if (length) gain.gain.linearRampToValueAtTime(volume, ctx.currentTime + 1.2);
+    source.connect(gain).connect(ctx.destination);
+    source.start(0, length ? this.PAD : 0);
+    return { source, gain };
+  },
+
+  stop(seconds = 0.6) {
+    if (!this.playing) return;
+    const { source, gain } = this.playing;
+    const now = sound.ctx.currentTime;
+    gain.gain.cancelScheduledValues(now);
+    gain.gain.setValueAtTime(gain.gain.value, now);
+    gain.gain.linearRampToValueAtTime(0, now + seconds);
+    source.stop(now + seconds + 0.05);
+    this.playing = null;
+  },
+
+  /** Cambia de pieza si hace falta. Se puede llamar siempre. */
+  async update() {
+    if (!sound.ctx) return; // aún no ha habido ningún toque
+    const name = performance.now() < this.holdUntil ? this.current : this.wanted;
+    if (name === this.current) return;
+    this.current = name;
+    this.stop();
+    if (!name) return;
+    try {
+      const buffer = await this.load(name);
+      if (this.current === name && !this.playing) this.playing = this.start(name, buffer);
+    } catch { // sin conexión: se intentará al cambiar de pantalla
+      if (this.current === name) this.current = '';
+    }
+  },
+
+  /** Fanfarria al terminar bien un duelo; después vuelve la música del menú. */
+  async victory() {
+    if (!sound.ctx || !this.wanted) return;
+    this.stop(0.3);
+    this.current = 'victoria';
+    this.holdUntil = performance.now() + 5000;
+    setTimeout(() => this.update(), 5100);
+    try {
+      const buffer = await this.load('victoria');
+      if (this.current === 'victoria' && this.wanted) this.playing = this.start('victoria', buffer);
+    } catch { /* sin fanfarria */ }
+  }
+};
+
 /* ---------- 6. Sonido (Web Audio API) ---------- */
 const sound = {
   muted: store.get('muted') === '1',
+  get mode() { return this.muted ? 'off' : music.on ? 'all' : 'fx'; },
   ctx: null,
   master: null,
 
@@ -610,12 +700,19 @@ const sound = {
       this.master.gain.value = 0.5;
       this.master.connect(this.ctx.destination);
     }
-    if (this.ctx.state !== 'running') this.ctx.resume().catch(() => {});
+    if (this.ctx.state !== 'running' && !document.hidden) this.ctx.resume().catch(() => {});
+    music.update();
   },
 
+  /** Música y efectos → solo efectos → silencio. */
   toggle() {
-    this.muted = !this.muted;
+    const { mode } = this;
+    music.on = mode !== 'all';
+    this.muted = mode === 'fx';
+    if (this.muted) music.on = false;
+    store.set('music', music.on ? '1' : '0');
     store.set('muted', this.muted ? '1' : '0');
+    music.update();
     if (this.master) this.master.gain.value = this.muted ? 0 : 0.5;
     if (!this.muted) { this.unlock(); this.click(); }
   },
@@ -711,10 +808,10 @@ function render() {
 }
 
 function renderSound() {
-  const label = t(sound.muted ? 'muteOff' : 'muteOn');
+  const label = TEXT[state.lang].soundModes[sound.mode];
   $('soundBtn').setAttribute('aria-label', label);
   $('soundBtn').title = label;
-  $('soundIcon').setAttribute('href', sound.muted ? '#icon-muted' : '#icon-sound');
+  $('soundIcon').setAttribute('href', { all: '#icon-music', fx: '#icon-sound', off: '#icon-muted' }[sound.mode]);
 }
 
 /** Foto del jugador; sin foto (invitados) o si no carga, la inicial de su nombre. */
@@ -1224,9 +1321,17 @@ function renderDuelDialog() {
   $('duelSaveHelp').textContent = t(friend.waiting ? 'leaveDuelOff' : 'leaveDuelHelp', { name });
 }
 
+/** ¿Merece fanfarria? Ganar el duelo o, sin rival, acertar la mayoría. */
+function wonDuel() {
+  const rival = state.game.live ? state.room.rival : state.challenge;
+  return rival ? state.score > rival.score : state.results.filter(Boolean).length >= 5;
+}
+
 function showScreen(name) {
+  const finished = name === 'results' && state.screen === 'game';
   state.screen = name;
   render();
+  if (finished && wonDuel()) music.victory(); else music.update();
   window.scrollTo(0, 0);
 }
 
@@ -2294,7 +2399,11 @@ document.querySelectorAll('.lang-btn').forEach((button) => {
   });
 });
 
-$('soundBtn').addEventListener('click', () => { sound.toggle(); renderSound(); });
+$('soundBtn').addEventListener('click', () => {
+  sound.toggle();
+  renderSound();
+  toast(TEXT[state.lang].soundModes[sound.mode]);
+});
 
 $('playerName').addEventListener('input', () => {
   if (state.nameError) { state.nameError = ''; renderHome(); }
@@ -2350,7 +2459,15 @@ $('leaveBtn').addEventListener('click', () => { live.leave(); showScreen('home')
 $('rematchBtn').addEventListener('click', requestRematch);
 document.querySelectorAll('.power').forEach((button) => button.addEventListener('click', () => usePower(button.dataset.power)));
 // Al volver de WhatsApp, la sala se actualiza enseguida
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { live.poll(); social.poll(); } });
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { // sin esto, la música seguiría sonando con el juego cerrado
+    if (sound.ctx) sound.ctx.suspend().catch(() => {});
+    return;
+  }
+  if (sound.ctx && !sound.muted) sound.unlock();
+  live.poll();
+  social.poll();
+});
 $('againBtn').addEventListener('click', () => {
   if (state.game.friend) clearChallenge(); // el reto del amigo ya terminó
   startDuel();

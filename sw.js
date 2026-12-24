@@ -5,10 +5,11 @@
 const FILES = [
   'styles.css?v=ea9f3822',
   'online.js?v=603e6c9a',
-  'script.js?v=7f5895d7',
+  'script.js?v=b8a95445',
   'vendor/supabase.js?v=af329581'
 ];
-const VERSION = '9d2d576d';
+const VERSION = 'b71b072f';
+const MUSIC = 'musica-1'; // cambiar al publicar otra música (y ?v= en script.js)
 
 const OFFLINE = `<!DOCTYPE html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>ParchmentBlitz</title>
 <body style="margin:0;min-height:100vh;display:grid;place-items:center;text-align:center;background:#2c1e16;color:#f4e4bc;font:1.15rem Georgia,serif">
@@ -28,9 +29,18 @@ async function install() {
 
 async function activate() {
   // Se conserva la versión anterior por si queda abierta en otra ventana
-  const old = (await caches.keys()).filter((key) => key !== VERSION);
+  const old = (await caches.keys()).filter((key) => key !== VERSION && key !== MUSIC);
   await Promise.all(old.slice(0, -1).map((key) => caches.delete(key)));
   await self.clients.claim();
+}
+
+async function playSaved(request) {
+  const cache = await caches.open(MUSIC);
+  const saved = await cache.match(request);
+  if (saved) return saved;
+  const response = await fetch(request);
+  if (response.status === 200) await cache.put(request, response.clone());
+  return response;
 }
 
 const fresh = (request) => fetch(request, { cache: 'no-cache' });
@@ -50,6 +60,7 @@ self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.method !== 'GET' || new URL(request.url).origin !== self.location.origin) return;
   if (request.mode === 'navigate') event.respondWith(openPage(request));
+  else if (new URL(request.url).pathname.startsWith('/musica/')) event.respondWith(playSaved(request));
   else if (['script', 'style'].includes(request.destination)) {
     event.respondWith(caches.match(request).then((saved) => saved || fresh(request)));
   }

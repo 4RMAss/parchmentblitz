@@ -13,6 +13,7 @@ HTML, CSS y JavaScript puros, sin instalación, pero hay que servirlo como pági
 - `manifest.webmanifest`, `sw.js`, `iconos/`: instalación como app
 - `android/`: app de Android, que muestra esta web a pantalla completa (la clave de firma no está aquí)
 - `.well-known/assetlinks.json`: vincula la app con el dominio
+- `musica/`: música del juego y `componer.py`, el programa que la genera
 - `vendor/`: biblioteca oficial de Supabase (MIT)
 
 Antes de publicar cualquier cambio en `index.html`, `.css` o `.js`, ejecuta `sh version.sh`: sin eso, los dispositivos que ya tienen el juego guardado no reciben la actualización.
