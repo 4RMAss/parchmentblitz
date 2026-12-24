@@ -1,0 +1,698 @@
+'use strict';
+
+/* =========================================================
+   ParchmentBlitz · lógica del juego
+   ========================================================= */
+
+/* ---------- 1. Configuración ---------- */
+const CONFIG = {
+  // Dirección pública del juego, p. ej. 'https://midominio.com/'.
+  // Vacía: los enlaces de reto usan la dirección donde esté abierta la página.
+  SITE_URL: '',
+  QUESTIONS_PER_DUEL: 7,
+  SECONDS: 10,
+  HURRY_SECONDS: 3,
+  BASE_POINTS: 100,
+  POINTS_PER_SECOND: 10,
+  FEEDBACK_MS: 2400,
+  MAX_NAME: 18
+};
+const MAX_SCORE = CONFIG.QUESTIONS_PER_DUEL * (CONFIG.BASE_POINTS + CONFIG.SECONDS * CONFIG.POINTS_PER_SECOND);
+const CATEGORIES = ['general', 'history', 'geography', 'science'];
+const LETTERS = ['A', 'B', 'C', 'D'];
+
+/* ---------- 2. Banco de preguntas ----------
+   "answer" es la posición (0-3) de la opción correcta.
+   IMPORTANTE: cada pregunta debe ocupar la misma posición, y tener sus
+   opciones en el mismo orden, en "es" y en "en". Así se puede cambiar de
+   idioma a mitad de una partida. Las opciones se barajan al jugar.        */
+const QUESTIONS = {
+  es: {
+    general: [
+      { q: '¿Cuántas teclas tiene un piano estándar?', options: ['76', '88', '92', '96'], answer: 1 },
+      { q: '¿Quién pintó «La noche estrellada»?', options: ['Claude Monet', 'Pablo Picasso', 'Vincent van Gogh', 'Paul Cézanne'], answer: 2 },
+      { q: '¿Quién escribió «Don Quijote de la Mancha»?', options: ['Miguel de Cervantes', 'Lope de Vega', 'Francisco de Quevedo', 'Calderón de la Barca'], answer: 0 },
+      { q: '¿Cuántas casillas tiene un tablero de ajedrez?', options: ['48', '72', '81', '64'], answer: 3 },
+      { q: '¿Qué idioma tiene más hablantes nativos en el mundo?', options: ['Inglés', 'Chino mandarín', 'Español', 'Hindi'], answer: 1 },
+      { q: '¿Con qué instrumento se hizo célebre Niccolò Paganini?', options: ['El piano', 'La flauta', 'El violín', 'El arpa'], answer: 2 },
+      { q: '¿Cuántos jugadores por equipo hay en la cancha en el voleibol de sala?', options: ['6', '5', '7', '8'], answer: 0 }
+    ],
+    history: [
+      { q: '¿En qué año cayó el Imperio romano de Occidente?', options: ['410', '800', '1453', '476'], answer: 3 },
+      { q: '¿Quién fue el primer emperador de Roma?', options: ['Julio César', 'Augusto', 'Nerón', 'Trajano'], answer: 1 },
+      { q: '¿En qué año cayó el Muro de Berlín?', options: ['1989', '1979', '1985', '1991'], answer: 0 },
+      { q: '¿En qué ciudad fue ejecutada Juana de Arco?', options: ['París', 'Orleans', 'Ruan', 'Reims'], answer: 2 },
+      { q: '¿Qué civilización construyó Machu Picchu?', options: ['Maya', 'Azteca', 'Olmeca', 'Inca'], answer: 3 },
+      { q: '¿Qué rey de Inglaterra selló la Carta Magna en 1215?', options: ['Enrique VIII', 'Juan sin Tierra', 'Ricardo Corazón de León', 'Guillermo el Conquistador'], answer: 1 },
+      { q: '¿De qué faraón halló la tumba Howard Carter en 1922?', options: ['Ramsés II', 'Keops', 'Tutankamón', 'Akenatón'], answer: 2 }
+    ],
+    geography: [
+      { q: '¿Cuál es la capital de Australia?', options: ['Sídney', 'Melbourne', 'Canberra', 'Perth'], answer: 2 },
+      { q: '¿Cuál es el desierto cálido más grande del mundo?', options: ['Sahara', 'Gobi', 'Kalahari', 'Atacama'], answer: 0 },
+      { q: '¿Cuál es el lago más profundo del mundo?', options: ['Tanganica', 'Superior', 'Victoria', 'Baikal'], answer: 3 },
+      { q: '¿En qué cordillera se alza el Aconcagua?', options: ['Los Alpes', 'Los Andes', 'El Himalaya', 'Las Montañas Rocosas'], answer: 1 },
+      { q: '¿Qué estrecho separa España de Marruecos?', options: ['Gibraltar', 'Bósforo', 'Ormuz', 'Magallanes'], answer: 0 },
+      { q: '¿Qué río atraviesa la ciudad de Budapest?', options: ['Rin', 'Vístula', 'Danubio', 'Sena'], answer: 2 },
+      { q: '¿Cuál es el país más pequeño del mundo?', options: ['Mónaco', 'San Marino', 'Nauru', 'Ciudad del Vaticano'], answer: 3 }
+    ],
+    science: [
+      { q: '¿Cuál es el símbolo químico del oro?', options: ['Ag', 'Au', 'Go', 'Or'], answer: 1 },
+      { q: '¿En qué planeta se encuentra la Gran Mancha Roja?', options: ['Marte', 'Saturno', 'Venus', 'Júpiter'], answer: 3 },
+      { q: '¿Qué órgano del cuerpo produce la insulina?', options: ['Páncreas', 'Hígado', 'Riñón', 'Bazo'], answer: 0 },
+      { q: '¿Cuántos huesos suele tener un ser humano adulto?', options: ['186', '226', '206', '256'], answer: 2 },
+      { q: 'Según la leyenda, ¿en qué país habita el monstruo Nessie?', options: ['Irlanda', 'Escocia', 'Noruega', 'Islandia'], answer: 1 },
+      { q: '¿En qué país se encuentran las enigmáticas líneas de Nazca?', options: ['México', 'Chile', 'Bolivia', 'Perú'], answer: 3 },
+      { q: '¿Qué manuscrito medieval usa una escritura que nadie ha descifrado?', options: ['Manuscrito Voynich', 'Códice Gigas', 'Libro de Kells', 'Carmina Burana'], answer: 0 }
+    ]
+  },
+  en: {
+    general: [
+      { q: 'How many keys does a standard piano have?', options: ['76', '88', '92', '96'], answer: 1 },
+      { q: 'Who painted “The Starry Night”?', options: ['Claude Monet', 'Pablo Picasso', 'Vincent van Gogh', 'Paul Cézanne'], answer: 2 },
+      { q: 'Who wrote “Don Quixote”?', options: ['Miguel de Cervantes', 'Lope de Vega', 'Francisco de Quevedo', 'Calderón de la Barca'], answer: 0 },
+      { q: 'How many squares are there on a chessboard?', options: ['48', '72', '81', '64'], answer: 3 },
+      { q: 'Which language has the most native speakers in the world?', options: ['English', 'Mandarin Chinese', 'Spanish', 'Hindi'], answer: 1 },
+      { q: 'Which instrument made Niccolò Paganini famous?', options: ['Piano', 'Flute', 'Violin', 'Harp'], answer: 2 },
+      { q: 'How many players per team are on court in indoor volleyball?', options: ['6', '5', '7', '8'], answer: 0 }
+    ],
+    history: [
+      { q: 'In what year did the Western Roman Empire fall?', options: ['410', '800', '1453', '476'], answer: 3 },
+      { q: 'Who was the first emperor of Rome?', options: ['Julius Caesar', 'Augustus', 'Nero', 'Trajan'], answer: 1 },
+      { q: 'In what year did the Berlin Wall fall?', options: ['1989', '1979', '1985', '1991'], answer: 0 },
+      { q: 'In which city was Joan of Arc executed?', options: ['Paris', 'Orléans', 'Rouen', 'Reims'], answer: 2 },
+      { q: 'Which civilization built Machu Picchu?', options: ['Maya', 'Aztec', 'Olmec', 'Inca'], answer: 3 },
+      { q: 'Which English king sealed Magna Carta in 1215?', options: ['Henry VIII', 'King John', 'Richard the Lionheart', 'William the Conqueror'], answer: 1 },
+      { q: 'Which pharaoh’s tomb did Howard Carter find in 1922?', options: ['Ramesses II', 'Khufu', 'Tutankhamun', 'Akhenaten'], answer: 2 }
+    ],
+    geography: [
+      { q: 'What is the capital of Australia?', options: ['Sydney', 'Melbourne', 'Canberra', 'Perth'], answer: 2 },
+      { q: 'What is the largest hot desert in the world?', options: ['Sahara', 'Gobi', 'Kalahari', 'Atacama'], answer: 0 },
+      { q: 'What is the deepest lake in the world?', options: ['Tanganyika', 'Superior', 'Victoria', 'Baikal'], answer: 3 },
+      { q: 'In which mountain range does Aconcagua rise?', options: ['The Alps', 'The Andes', 'The Himalayas', 'The Rocky Mountains'], answer: 1 },
+      { q: 'Which strait separates Spain from Morocco?', options: ['Gibraltar', 'Bosporus', 'Hormuz', 'Magellan'], answer: 0 },
+      { q: 'Which river flows through the city of Budapest?', options: ['Rhine', 'Vistula', 'Danube', 'Seine'], answer: 2 },
+      { q: 'What is the smallest country in the world?', options: ['Monaco', 'San Marino', 'Nauru', 'Vatican City'], answer: 3 }
+    ],
+    science: [
+      { q: 'What is the chemical symbol for gold?', options: ['Ag', 'Au', 'Go', 'Or'], answer: 1 },
+      { q: 'On which planet is the Great Red Spot found?', options: ['Mars', 'Saturn', 'Venus', 'Jupiter'], answer: 3 },
+      { q: 'Which organ of the body produces insulin?', options: ['Pancreas', 'Liver', 'Kidney', 'Spleen'], answer: 0 },
+      { q: 'How many bones does an adult human usually have?', options: ['186', '226', '206', '256'], answer: 2 },
+      { q: 'According to legend, in which country does the monster Nessie live?', options: ['Ireland', 'Scotland', 'Norway', 'Iceland'], answer: 1 },
+      { q: 'In which country are the enigmatic Nazca Lines?', options: ['Mexico', 'Chile', 'Bolivia', 'Peru'], answer: 3 },
+      { q: 'Which medieval manuscript uses a script nobody has deciphered?', options: ['Voynich Manuscript', 'Codex Gigas', 'Book of Kells', 'Carmina Burana'], answer: 0 }
+    ]
+  }
+};
+
+/* ---------- 3. Textos de la interfaz ---------- */
+const TEXT = {
+  es: {
+    pageTitle: 'ParchmentBlitz · Duelo de trivia contra el reloj',
+    language: 'Idioma',
+    ad: 'Publicidad',
+    tagline: 'Un duelo de saber contra el reloj',
+    nameLabel: 'Tu apodo',
+    namePlaceholder: 'Escribe tu apodo',
+    nameError: 'Escribe un apodo para entrar al duelo.',
+    categoryLabel: 'Elige tu campo de batalla',
+    start: 'Iniciar Duelo',
+    accept: 'Aceptar el Duelo',
+    decline: 'Rechazar el reto y jugar por mi cuenta',
+    rules: '7 preguntas, 10 segundos cada una. Cuanto antes aciertes, más puntos ganas.',
+    challengeTitle: 'Te llaman a duelo',
+    challenge: '¡{name} te desafía a superar sus {score} puntos en {category}!',
+    muteOn: 'Silenciar sonido',
+    muteOff: 'Activar sonido',
+    progress: 'Pregunta {n} de {total}',
+    score: 'Puntos',
+    points: 'puntos',
+    good: '¡Correcto! +{points} ({base} + {bonus} por rapidez)',
+    bad: 'Respuesta incorrecta. 0 puntos',
+    timeout: '¡Se agotó el tiempo! 0 puntos',
+    totalScore: 'Puntaje total',
+    accuracy: 'Precisión',
+    hits: 'Aciertos',
+    share: 'Retar a un amigo',
+    copy: 'Copiar enlace del reto',
+    copied: 'Enlace del reto copiado',
+    copyFailed: 'Copia el enlace que aparece bajo el botón',
+    again: 'Jugar de nuevo',
+    home: 'Volver al inicio',
+    shareText: '⚔️ ¡{name} te desafía en ParchmentBlitz! Supera sus {score} puntos en {category}. ¿Aceptas el duelo?',
+    win: '¡{name} gana el duelo!',
+    tie: '¡Duelo empatado!',
+    winDetail: 'Has superado a {rival} por {diff} puntos.',
+    loseDetail: 'Te faltaron {diff} puntos para igualar a {rival}.',
+    tieDetail: 'Ninguno cede. Habrá que batirse de nuevo.',
+    categories: { general: 'Cultura General', history: 'Historia Mundial', geography: 'Geografía', science: 'Ciencia y Misterios' },
+    ranks: [
+      ['Aprendiz', 'Todo gran sabio empezó barriendo la biblioteca.'],
+      ['Escriba', 'Tu pluma ya conoce el camino de los libros.'],
+      ['Erudito', 'Los consejeros del reino piden tu opinión.'],
+      ['Gran Maestro', 'Hasta el reloj se inclina a tu paso.']
+    ]
+  },
+  en: {
+    pageTitle: 'ParchmentBlitz · Trivia duel against the clock',
+    language: 'Language',
+    ad: 'Advertisement',
+    tagline: 'A duel of wits against the clock',
+    nameLabel: 'Your nickname',
+    namePlaceholder: 'Enter your nickname',
+    nameError: 'Enter a nickname to join the duel.',
+    categoryLabel: 'Choose your battlefield',
+    start: 'Start Duel',
+    accept: 'Accept the Duel',
+    decline: 'Decline and play on my own',
+    rules: '7 questions, 10 seconds each. The sooner you get it right, the more you score.',
+    challengeTitle: 'You have been challenged',
+    challenge: '{name} challenges you to beat their {score} points in {category}!',
+    muteOn: 'Mute sound',
+    muteOff: 'Turn sound on',
+    progress: 'Question {n} of {total}',
+    score: 'Points',
+    points: 'points',
+    good: 'Correct! +{points} ({base} + {bonus} for speed)',
+    bad: 'Wrong answer. 0 points',
+    timeout: 'Time is up! 0 points',
+    totalScore: 'Total score',
+    accuracy: 'Accuracy',
+    hits: 'Correct',
+    share: 'Challenge a Friend',
+    copy: 'Copy challenge link',
+    copied: 'Challenge link copied',
+    copyFailed: 'Copy the link shown below the button',
+    again: 'Play again',
+    home: 'Back to start',
+    shareText: '⚔️ {name} challenges you on ParchmentBlitz! Beat their {score} points in {category}. Do you accept the duel?',
+    win: '{name} wins the duel!',
+    tie: 'The duel is a draw!',
+    winDetail: 'You beat {rival} by {diff} points.',
+    loseDetail: 'You were {diff} points short of matching {rival}.',
+    tieDetail: 'Neither yields. A rematch is in order.',
+    categories: { general: 'General Knowledge', history: 'World History', geography: 'Geography', science: 'Science & Mysteries' },
+    ranks: [
+      ['Apprentice', 'Every great sage began by sweeping the library.'],
+      ['Scribe', 'Your quill already knows its way around books.'],
+      ['Scholar', 'The royal advisers ask for your opinion.'],
+      ['Grandmaster', 'Even the clock bows as you pass.']
+    ]
+  }
+};
+const RANKS = [ // Puntaje mínimo de cada rango
+  { min: 0, numeral: 'I' },
+  { min: 350, numeral: 'II' },
+  { min: 700, numeral: 'III' },
+  { min: 1050, numeral: 'IV' }
+];
+
+/* ---------- 4. Utilidades ---------- */
+const $ = (id) => document.getElementById(id);
+
+const store = { // localStorage puede estar bloqueado (modo privado, file://)
+  get(key) { try { return localStorage.getItem('parchmentblitz.' + key); } catch { return null; } },
+  set(key, value) { try { localStorage.setItem('parchmentblitz.' + key, value); } catch { /* sin almacenamiento */ } }
+};
+
+function shuffle(list) {
+  const a = [...list];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function cleanName(raw) {
+  // Elimina caracteres de control y marcas invisibles de dirección de texto
+  const text = String(raw || '').replace(/[\u0000-\u001f\u007f-\u009f\u200b\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, ' ').replace(/\s+/g, ' ').trim();
+  return Array.from(text).slice(0, CONFIG.MAX_NAME).join('').trim();
+}
+
+/** Texto traducido con sustitución de {variables}. */
+function t(key, vars = {}) {
+  return TEXT[state.lang][key].replace(/\{(\w+)\}/g, (_, name) => vars[name]);
+}
+const categoryName = (id) => TEXT[state.lang].categories[id];
+
+/* ---------- 5. Estado ---------- */
+const state = {
+  lang: 'es',
+  screen: 'home',
+  name: '',
+  category: 'general',
+  challenge: null,     // { name, score, category }
+  round: [],           // [{ index, optionOrder }]
+  current: 0,
+  score: 0,
+  results: [],         // true / false por pregunta
+  phase: 'idle',       // idle | question | answered
+  outcome: null,       // { type: 'good'|'bad'|'timeout', chosen, bonus }
+  nameError: false,
+  copyFallback: false
+};
+
+/* ---------- 6. Sonido (Web Audio API) ---------- */
+const sound = {
+  muted: store.get('muted') === '1',
+  ctx: null,
+  master: null,
+
+  /** Los navegadores solo permiten audio tras un gesto del usuario. */
+  unlock() {
+    if (this.muted) return;
+    if (!this.ctx) {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      this.ctx = new AudioCtx();
+      this.master = this.ctx.createGain();
+      this.master.gain.value = 0.5;
+      this.master.connect(this.ctx.destination);
+    }
+    if (this.ctx.state !== 'running') this.ctx.resume().catch(() => {});
+  },
+
+  toggle() {
+    this.muted = !this.muted;
+    store.set('muted', this.muted ? '1' : '0');
+    if (this.master) this.master.gain.value = this.muted ? 0 : 0.5;
+    if (!this.muted) { this.unlock(); this.click(); }
+  },
+
+  get ready() { return !this.muted && this.ctx; },
+
+  tone(freq, { type = 'triangle', delay = 0, length = 0.2, volume = 0.3, slideTo = null } = {}) {
+    if (!this.ready) return;
+    const start = this.ctx.currentTime + delay;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, start);
+    if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, start + length);
+    gain.gain.setValueAtTime(0.0001, start);
+    gain.gain.exponentialRampToValueAtTime(volume, start + 0.008);
+    gain.gain.exponentialRampToValueAtTime(0.0001, start + length);
+    osc.connect(gain).connect(this.master);
+    osc.start(start);
+    osc.stop(start + length + 0.02);
+  },
+
+  knock(freq, volume, length = 0.05) { // ruido filtrado: golpe seco de madera
+    if (!this.ready) return;
+    const size = Math.ceil(this.ctx.sampleRate * length);
+    const buffer = this.ctx.createBuffer(1, size, this.ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < size; i++) data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / size, 3);
+    const source = this.ctx.createBufferSource();
+    const filter = this.ctx.createBiquadFilter();
+    const gain = this.ctx.createGain();
+    source.buffer = buffer;
+    filter.type = 'bandpass';
+    filter.frequency.value = freq;
+    filter.Q.value = 2.5;
+    gain.gain.value = volume;
+    source.connect(filter).connect(gain).connect(this.master);
+    source.start();
+  },
+
+  click() { this.knock(850, 0.9); this.tone(190, { length: 0.07, volume: 0.25, slideTo: 110 }); },
+  tick(high) { this.knock(high ? 2600 : 1900, 0.8, 0.03); },
+  success() {
+    [[392, 0], [523.25, 0.1], [659.25, 0.2], [783.99, 0.3]].forEach(([freq, delay], i) => {
+      const length = i === 3 ? 0.5 : 0.16;
+      this.tone(freq, { type: 'sawtooth', delay, length, volume: 0.09 });
+      this.tone(freq, { delay, length, volume: 0.22 });
+    });
+  },
+  error() {
+    this.tone(196, { type: 'sawtooth', length: 0.25, volume: 0.14, slideTo: 150 });
+    this.tone(139, { type: 'sawtooth', delay: 0.2, length: 0.45, volume: 0.16, slideTo: 82 });
+  }
+};
+
+/* ---------- 7. Pintado de la interfaz ----------
+   Todo se pinta desde "state", por lo que cambiar de idioma
+   en cualquier momento solo requiere volver a llamar a render(). */
+const optionButtons = LETTERS.map((letter, i) => {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'option';
+  const key = document.createElement('span');
+  key.className = 'option-key';
+  const label = document.createElement('span');
+  button.append(key, label);
+  button.addEventListener('click', () => answer(i));
+  $('options').append(button);
+  return { button, key, label, letter };
+});
+
+function render() {
+  document.documentElement.lang = state.lang;
+  document.title = t('pageTitle');
+  document.body.classList.toggle('at-home', state.screen === 'home');
+
+  document.querySelectorAll('[data-i18n]').forEach((el) => { el.textContent = t(el.dataset.i18n); });
+  document.querySelectorAll('[data-i18n-aria]').forEach((el) => el.setAttribute('aria-label', t(el.dataset.i18nAria)));
+  document.querySelectorAll('[data-cat]').forEach((el) => { el.textContent = categoryName(el.dataset.cat); });
+  document.querySelectorAll('.lang-btn').forEach((el) => el.setAttribute('aria-pressed', String(el.dataset.lang === state.lang)));
+  $('langGroup').setAttribute('aria-label', t('language'));
+  renderSound();
+
+  for (const name of ['home', 'game', 'results']) $('screen-' + name).hidden = state.screen !== name;
+  ({ home: renderHome, game: renderGame, results: renderResults })[state.screen]();
+}
+
+function renderSound() {
+  const label = t(sound.muted ? 'muteOff' : 'muteOn');
+  $('soundBtn').setAttribute('aria-label', label);
+  $('soundBtn').title = label;
+  $('soundIcon').setAttribute('href', sound.muted ? '#icon-muted' : '#icon-sound');
+}
+
+function renderHome() {
+  const duel = state.challenge;
+  $('playerName').placeholder = t('namePlaceholder');
+  $('playerName').setAttribute('aria-invalid', String(state.nameError));
+  $('nameError').textContent = state.nameError ? t('nameError') : '';
+  $('challengeBox').hidden = !duel;
+  $('categoryField').hidden = Boolean(duel);
+  $('declineBtn').hidden = !duel;
+  $('startBtn').textContent = t(duel ? 'accept' : 'start');
+  if (duel) {
+    $('challengeText').textContent = t('challenge', { name: duel.name, score: duel.score, category: categoryName(duel.category) });
+  }
+}
+
+function renderGame() {
+  const { index, optionOrder } = state.round[state.current];
+  const question = QUESTIONS[state.lang][state.category][index];
+  const answered = state.phase === 'answered';
+  const outcome = state.outcome;
+
+  $('progressText').textContent = t('progress', { n: state.current + 1, total: state.round.length });
+  $('scoreText').textContent = state.score;
+  $('pips').replaceChildren(...state.round.map((_, i) => {
+    const pip = document.createElement('li');
+    if (i < state.results.length) pip.className = state.results[i] ? 'hit' : 'miss';
+    else if (i === state.current) pip.className = 'now';
+    return pip;
+  }));
+
+  $('questionCat').textContent = categoryName(state.category);
+  $('questionText').textContent = question.q;
+
+  optionButtons.forEach(({ button, key, label, letter }, i) => {
+    const isCorrect = answered && optionOrder[i] === question.answer;
+    const isWrong = answered && !isCorrect && outcome.chosen === i;
+    label.textContent = question.options[optionOrder[i]];
+    key.textContent = isCorrect ? '✓' : isWrong ? '✗' : letter;
+    button.classList.toggle('is-correct', isCorrect);
+    button.classList.toggle('is-wrong', isWrong);
+    button.setAttribute('aria-disabled', String(answered));
+  });
+
+  const feedback = $('feedback');
+  feedback.className = 'feedback' + (answered ? (outcome.type === 'good' ? ' good' : ' bad') : '');
+  feedback.textContent = answered
+    ? t(outcome.type, { points: CONFIG.BASE_POINTS + outcome.bonus, base: CONFIG.BASE_POINTS, bonus: outcome.bonus })
+    : '';
+}
+
+function renderResults() {
+  const hits = state.results.filter(Boolean).length;
+  const total = state.results.length;
+  const rank = RANKS.filter((r) => state.score >= r.min).length - 1;
+  const [title, line] = TEXT[state.lang].ranks[rank];
+
+  $('rankSeal').textContent = RANKS[rank].numeral;
+  $('resultName').textContent = state.name + ' · ' + categoryName(state.category);
+  $('rankText').textContent = title;
+  $('rankLine').textContent = line;
+  $('resultScore').textContent = state.score;
+  $('resultAccuracy').textContent = Math.round((hits / total) * 100) + '%';
+  $('resultHits').textContent = hits + '/' + total;
+
+  const link = challengeLink();
+  $('shareBtn').href = 'https://wa.me/?text=' + encodeURIComponent(shareText() + '\n' + link);
+  $('linkField').value = link;
+  $('linkField').hidden = !state.copyFallback;
+
+  const rival = state.challenge;
+  $('duelBox').hidden = !rival;
+  if (!rival) return;
+  const diff = state.score - rival.score;
+  $('duelTitle').textContent = diff === 0 ? t('tie') : t('win', { name: diff > 0 ? state.name : rival.name });
+  $('duelDetail').textContent = t(diff === 0 ? 'tieDetail' : diff > 0 ? 'winDetail' : 'loseDetail', { rival: rival.name, diff: Math.abs(diff) });
+  $('duelMyName').textContent = state.name;
+  $('duelMyScore').textContent = state.score;
+  $('duelRivalName').textContent = rival.name;
+  $('duelRivalScore').textContent = rival.score;
+  $('shieldMe').classList.toggle('winner', diff > 0);
+  $('shieldRival').classList.toggle('winner', diff < 0);
+}
+
+function showScreen(name) {
+  state.screen = name;
+  render();
+  window.scrollTo(0, 0);
+}
+
+/* ---------- 8. Reloj ----------
+   El plazo lo fija un setTimeout (sigue corriendo con la pestaña oculta);
+   requestAnimationFrame solo dibuja la mecha y marca el tic-tac.          */
+const clock = {
+  deadline: 0, timeoutId: 0, frameId: 0, nextTick: 0,
+
+  start(onEnd) {
+    this.stop();
+    this.deadline = performance.now() + CONFIG.SECONDS * 1000;
+    this.nextTick = 5;
+    $('timer').classList.remove('stopped');
+    this.timeoutId = setTimeout(onEnd, CONFIG.SECONDS * 1000);
+    const loop = () => { this.draw(); this.frameId = requestAnimationFrame(loop); };
+    loop();
+  },
+
+  stop() {
+    clearTimeout(this.timeoutId);
+    cancelAnimationFrame(this.frameId);
+    $('timer').classList.add('stopped');
+  },
+
+  remaining() { return Math.max(0, (this.deadline - performance.now()) / 1000); },
+
+  draw() {
+    const left = this.remaining();
+    $('timer').style.setProperty('--left', (left / CONFIG.SECONDS).toFixed(4));
+    $('timer').classList.toggle('hurry', left <= CONFIG.HURRY_SECONDS);
+    const shown = String(Math.ceil(left));
+    if ($('timerNum').textContent !== shown) $('timerNum').textContent = shown;
+
+    if (left > 0 && left <= this.nextTick) {
+      const step = left <= 1.5 ? 0.25 : left <= CONFIG.HURRY_SECONDS ? 0.5 : 1;
+      this.nextTick = (Math.ceil(left / step) - 1) * step;
+      sound.tick(Math.round(left / step) % 2 === 0);
+    }
+  }
+};
+
+/* ---------- 9. Desarrollo del duelo ---------- */
+let advanceId = 0;
+
+function startDuel() {
+  clearTimeout(advanceId);
+  const bank = QUESTIONS[state.lang][state.category];
+  state.round = shuffle(bank.map((_, i) => i))
+    .slice(0, CONFIG.QUESTIONS_PER_DUEL)
+    .map((index) => ({ index, optionOrder: shuffle([0, 1, 2, 3]) }));
+  state.current = 0;
+  state.score = 0;
+  state.results = [];
+  state.copyFallback = false;
+  state.phase = 'question';
+  state.outcome = null;
+  showScreen('game');
+  beginQuestion();
+}
+
+function beginQuestion() {
+  state.phase = 'question';
+  state.outcome = null;
+  renderGame();
+  $('questionText').focus({ preventScroll: true });
+  clock.start(() => finishQuestion(null));
+}
+
+function answer(position) {
+  if (state.phase !== 'question') return;
+  finishQuestion(clock.remaining() > 0 ? position : null);
+}
+
+/** position: opción elegida (0-3), o null si se agotó el tiempo. */
+function finishQuestion(position) {
+  if (state.phase !== 'question') return;
+  // El bono usa el mismo número que muestra el reloj
+  const secondsLeft = Math.ceil(clock.remaining());
+  clock.draw();
+  clock.stop();
+
+  const { index, optionOrder } = state.round[state.current];
+  const isCorrect = position !== null && optionOrder[position] === QUESTIONS[state.lang][state.category][index].answer;
+  const bonus = isCorrect ? secondsLeft * CONFIG.POINTS_PER_SECOND : 0;
+
+  if (isCorrect) state.score += CONFIG.BASE_POINTS + bonus;
+  state.results.push(isCorrect);
+  state.outcome = { type: isCorrect ? 'good' : position === null ? 'timeout' : 'bad', chosen: position, bonus };
+  state.phase = 'answered';
+  if (isCorrect) sound.success(); else sound.error();
+  renderGame();
+
+  advanceId = setTimeout(nextStep, CONFIG.FEEDBACK_MS);
+}
+
+function nextStep() {
+  if (state.current + 1 < state.round.length) {
+    state.current++;
+    beginQuestion();
+    return;
+  }
+  state.phase = 'idle';
+  showScreen('results');
+  $(state.challenge ? 'duelTitle' : 'rankText').focus({ preventScroll: true });
+}
+
+/* ---------- 10. Reto por enlace ---------- */
+function pageUrl() {
+  const url = new URL(CONFIG.SITE_URL || window.location.href);
+  url.search = '';
+  url.hash = '';
+  return url;
+}
+
+function challengeLink() {
+  const url = pageUrl();
+  url.search = new URLSearchParams({
+    retador: state.name,
+    puntos: state.score,
+    categoria: state.category,
+    idioma: state.lang
+  }).toString();
+  return url.href;
+}
+
+function shareText() {
+  return t('shareText', { name: state.name, score: state.score, category: categoryName(state.category) });
+}
+
+/** Lee el reto de la URL; devuelve null si falta algo o no es válido. */
+function readChallenge(params) {
+  const name = cleanName(params.get('retador'));
+  const points = params.get('puntos') || '';
+  const category = params.get('categoria');
+  if (!name || !/^\d{1,4}$/.test(points) || Number(points) > MAX_SCORE || !CATEGORIES.includes(category)) return null;
+  return { name, score: Number(points), category };
+}
+
+async function copyLink() {
+  const link = challengeLink();
+  let copied = false;
+  try {
+    await navigator.clipboard.writeText(link);
+    copied = true;
+  } catch { // Navegadores antiguos o páginas sin HTTPS
+    const area = document.createElement('textarea');
+    area.value = link;
+    area.style.cssText = 'position:fixed;top:0;opacity:0';
+    document.body.append(area);
+    area.select();
+    try { copied = document.execCommand('copy'); } catch { /* se muestra el enlace */ }
+    area.remove();
+  }
+  if (!copied) {
+    state.copyFallback = true;
+    renderResults();
+    $('linkField').select();
+  }
+  toast(t(copied ? 'copied' : 'copyFailed'));
+}
+
+let toastId = 0;
+function toast(message) {
+  $('toast').textContent = message;
+  $('toast').classList.add('show');
+  clearTimeout(toastId);
+  toastId = setTimeout(() => $('toast').classList.remove('show'), 2600);
+}
+
+function clearChallenge() {
+  state.challenge = null;
+  // Quita el reto de la barra de direcciones para que no vuelva al recargar
+  try {
+    const url = new URL(window.location.href);
+    ['retador', 'puntos', 'categoria', 'idioma'].forEach((key) => url.searchParams.delete(key));
+    history.replaceState(null, '', url);
+  } catch { /* no permitido en algunos contextos file:// */ }
+}
+
+/* ---------- 11. Eventos ---------- */
+document.addEventListener('pointerdown', () => sound.unlock());
+document.addEventListener('click', (event) => {
+  sound.unlock();
+  const target = event.target.closest('button, a, .category input');
+  if (target && target.id !== 'soundBtn' && !target.classList.contains('option')) sound.click();
+});
+
+document.querySelectorAll('.lang-btn').forEach((button) => {
+  button.addEventListener('click', () => {
+    state.lang = button.dataset.lang;
+    store.set('lang', state.lang);
+    render();
+  });
+});
+
+$('soundBtn').addEventListener('click', () => { sound.toggle(); renderSound(); });
+
+$('playerName').addEventListener('input', () => {
+  if (state.nameError) { state.nameError = false; renderHome(); }
+});
+
+$('startForm').addEventListener('submit', (event) => {
+  event.preventDefault();
+  sound.unlock();
+  const name = cleanName($('playerName').value);
+  if (!name) {
+    state.nameError = true;
+    renderHome();
+    $('playerName').focus();
+    return;
+  }
+  state.name = name;
+  store.set('name', name);
+  state.category = state.challenge ? state.challenge.category
+    : document.querySelector('input[name="category"]:checked').value;
+  startDuel();
+});
+
+$('declineBtn').addEventListener('click', () => { clearChallenge(); renderHome(); });
+$('copyBtn').addEventListener('click', copyLink);
+$('againBtn').addEventListener('click', startDuel);
+$('homeBtn').addEventListener('click', () => { clearChallenge(); showScreen('home'); });
+
+// Teclado: 1-4 o A-D para responder
+document.addEventListener('keydown', (event) => {
+  if (state.screen !== 'game' || event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
+  const key = event.key.toUpperCase();
+  const position = LETTERS.includes(key) ? LETTERS.indexOf(key) : ['1', '2', '3', '4'].indexOf(key);
+  if (position >= 0) { sound.unlock(); answer(position); }
+});
+
+/* ---------- 12. Arranque ---------- */
+(function init() {
+  const params = new URLSearchParams(window.location.search);
+  const browserLang = (navigator.language || 'es').toLowerCase().startsWith('es') ? 'es' : 'en';
+  state.lang = [params.get('idioma'), store.get('lang'), browserLang].find((lang) => lang === 'es' || lang === 'en');
+  state.challenge = readChallenge(params);
+  $('playerName').value = cleanName(store.get('name'));
+  render();
+})();

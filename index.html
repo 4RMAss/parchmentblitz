@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ParchmentBlitz · Duelo de trivia contra el reloj</title>
+  <meta name="description" content="Siete preguntas, diez segundos cada una. Reta a tus amigos en ParchmentBlitz.">
+  <meta name="theme-color" content="#1b110c">
+
+  <!-- Vista previa al compartir en WhatsApp y redes -->
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="ParchmentBlitz · Duelo contra el reloj">
+  <meta property="og:description" content="Siete preguntas, diez segundos cada una. ¿Aceptas el duelo?">
+
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%233e2723' stroke='%23d4af37' stroke-width='2'/%3E%3Cpath d='M10 7h12v2c0 4-4 5-4 7s4 3 4 7v2H10v-2c0-4 4-5 4-7s-4-3-4-7z' fill='%23d4af37'/%3E%3C/svg%3E">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Lora:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+  <!-- Recursos SVG internos: filtro de borde rasgado e iconos -->
+  <svg class="svg-defs" width="0" height="0" aria-hidden="true" focusable="false">
+    <defs>
+      <filter id="ragged" x="-5%" y="-5%" width="110%" height="110%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="3" seed="8" result="noise"/>
+        <feDisplacementMap in="SourceGraphic" in2="noise" scale="9" xChannelSelector="R" yChannelSelector="G"/>
+      </filter>
+      <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#f6e08f"/>
+        <stop offset=".45" stop-color="#d4af37"/>
+        <stop offset="1" stop-color="#7d5a16"/>
+      </linearGradient>
+      <radialGradient id="sealWood" cx=".4" cy=".35" r=".75">
+        <stop offset="0" stop-color="#6d4c41"/>
+        <stop offset="1" stop-color="#23140d"/>
+      </radialGradient>
+    </defs>
+
+    <symbol id="icon-general" viewBox="0 0 24 24">
+      <path d="M12 6C10 4.300 7 4 3 4v14c4 0 7 .4 9 2 2-1.600 5-2 9-2V4c-4 0-7 .3-9 2zM12 6v14M6 8h3M6 11.500h3M15 8h3M15 11.500h3"/>
+    </symbol>
+    <symbol id="icon-history" viewBox="0 0 24 24">
+      <path d="M4 21V6h3v2h3V6h4v2h3V6h3v15zM4 11h16M10 21v-4a2 2 0 0 1 4 0v4M12 6V2l4 1.500L12 5"/>
+    </symbol>
+    <symbol id="icon-geography" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="9.500"/><path d="M15.500 8.500 13.500 13.500 8.500 15.500 10.500 10.500zM12 2.500v2M12 19.500v2M2.500 12h2M19.500 12h2"/>
+    </symbol>
+    <symbol id="icon-science" viewBox="0 0 24 24">
+      <path d="M9 3h6M10 3v6L4.500 18.500A1.700 1.700 0 0 0 6 21h12a1.700 1.700 0 0 0 1.500-2.500L14 9V3M7.500 14.500h9M11 17.500h.01M14 16.800h.01"/>
+    </symbol>
+    <symbol id="icon-sound" viewBox="0 0 24 24">
+      <path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/>
+    </symbol>
+    <symbol id="icon-muted" viewBox="0 0 24 24">
+      <path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM16 9.500l5 5M21 9.500l-5 5"/>
+    </symbol>
+  </svg>
+
+  <div class="app">
+
+    <header class="topbar">
+      <span class="brand" id="brand">ParchmentBlitz</span>
+      <div class="topbar-tools">
+        <button type="button" class="tool" id="soundBtn">
+          <svg class="icon" aria-hidden="true"><use id="soundIcon" href="#icon-sound"/></svg>
+        </button>
+        <div class="lang" role="group" id="langGroup" aria-label="Idioma">
+          <button type="button" class="lang-btn" data-lang="es" lang="es" aria-label="Español">ES</button>
+          <button type="button" class="lang-btn" data-lang="en" lang="en" aria-label="English">EN</button>
+        </div>
+      </div>
+    </header>
+
+    <aside class="ad ad-top" data-i18n-aria="ad">
+      <span class="ad-label" data-i18n="ad"></span>
+      <div class="ad-slot">
+        <!-- Espacio para Google AdSense -->
+      </div>
+    </aside>
+
+    <main>
+
+      <!-- ============ PANTALLA DE INICIO ============ -->
+      <section class="screen home" id="screen-home">
+        <div class="hero">
+          <svg class="emblem" viewBox="0 0 200 200" aria-hidden="true">
+            <circle cx="100" cy="100" r="94" fill="none" stroke="url(#gold)" stroke-width="9" stroke-dasharray="11.300 3.460"/>
+            <circle cx="100" cy="100" r="88" fill="url(#sealWood)" stroke="url(#gold)" stroke-width="4"/>
+            <circle cx="100" cy="100" r="75" fill="none" stroke="#d4af37" stroke-width="7" stroke-dasharray="2 37.270" stroke-dashoffset="1"/>
+            <circle cx="100" cy="100" r="67" fill="none" stroke="#d4af37" stroke-opacity=".5" stroke-width="1.500"/>
+            <g class="hourglass">
+              <path d="M74 58h52v5c0 20-19 25-19 37s19 17 19 37v5H74v-5c0-20 19-25 19-37S74 83 74 63z" fill="#f4e4bc" fill-opacity=".16" stroke="url(#gold)" stroke-width="3.500"/>
+              <path d="M81 74h38c-3 10-14 15-19 24-5-9-16-14-19-24z" fill="#d4af37"/>
+              <path d="M79 138c2-12 14-13 21-21 7 8 19 9 21 21z" fill="#d4af37"/>
+              <path class="sand" d="M100 97v24" stroke="#f6e08f" stroke-width="2.500" stroke-dasharray="4 3"/>
+              <rect x="66" y="50" width="68" height="9" rx="3" fill="url(#gold)" stroke="#3e2723"/>
+              <rect x="66" y="141" width="68" height="9" rx="3" fill="url(#gold)" stroke="#3e2723"/>
+            </g>
+          </svg>
+          <h1 class="logo"><span>Parchment</span><span>Blitz</span></h1>
+          <p class="tagline" data-i18n="tagline"></p>
+        </div>
+
+        <div class="home-panel">
+          <div class="scroll" id="challengeBox" hidden>
+            <p class="scroll-title" data-i18n="challengeTitle"></p>
+            <p class="scroll-text" id="challengeText"></p>
+          </div>
+
+          <form class="parchment home-form" id="startForm" novalidate>
+            <div class="field">
+              <label for="playerName" data-i18n="nameLabel"></label>
+              <input type="text" id="playerName" maxlength="18" autocomplete="nickname" autocapitalize="words" spellcheck="false" enterkeyhint="go" aria-describedby="nameError">
+              <p class="field-error" id="nameError" role="alert"></p>
+            </div>
+
+            <fieldset class="field" id="categoryField">
+              <legend data-i18n="categoryLabel"></legend>
+              <div class="categories">
+                <label class="category">
+                  <input type="radio" name="category" value="general" checked>
+                  <span class="category-plate"><svg class="icon" aria-hidden="true"><use href="#icon-general"/></svg><span data-cat="general"></span></span>
+                </label>
+                <label class="category">
+                  <input type="radio" name="category" value="history">
+                  <span class="category-plate"><svg class="icon" aria-hidden="true"><use href="#icon-history"/></svg><span data-cat="history"></span></span>
+                </label>
+                <label class="category">
+                  <input type="radio" name="category" value="geography">
+                  <span class="category-plate"><svg class="icon" aria-hidden="true"><use href="#icon-geography"/></svg><span data-cat="geography"></span></span>
+                </label>
+                <label class="category">
+                  <input type="radio" name="category" value="science">
+                  <span class="category-plate"><svg class="icon" aria-hidden="true"><use href="#icon-science"/></svg><span data-cat="science"></span></span>
+                </label>
+              </div>
+            </fieldset>
+
+            <button type="submit" class="btn btn-primary" id="startBtn"></button>
+            <button type="button" class="link-btn" id="declineBtn" data-i18n="decline" hidden></button>
+            <p class="rules" data-i18n="rules"></p>
+          </form>
+        </div>
+      </section>
+
+      <!-- ============ PANTALLA DE DUELO ============ -->
+      <section class="screen game" id="screen-game" hidden>
+        <div class="hud">
+          <div class="hud-progress">
+            <span class="hud-label" id="progressText"></span>
+            <ol class="pips" id="pips" aria-hidden="true"></ol>
+          </div>
+          <div class="hud-score">
+            <span class="hud-label" data-i18n="score"></span>
+            <strong id="scoreText">0</strong>
+          </div>
+        </div>
+
+        <div class="timer" id="timer">
+          <div class="fuse" aria-hidden="true">
+            <div class="fuse-rope"></div>
+            <div class="fuse-spark"></div>
+          </div>
+          <span class="timer-num" id="timerNum" role="timer">10</span>
+        </div>
+
+        <div class="parchment question-card">
+          <p class="question-cat" id="questionCat"></p>
+          <h2 class="question" id="questionText" tabindex="-1"></h2>
+          <p class="feedback" id="feedback" role="status"></p>
+        </div>
+
+        <div class="options" id="options"></div>
+      </section>
+
+      <!-- ============ PANTALLA DE RESULTADOS ============ -->
+      <section class="screen results" id="screen-results" hidden>
+        <div class="duel" id="duelBox" hidden>
+          <h2 class="duel-title" id="duelTitle" tabindex="-1"></h2>
+          <div class="shields">
+            <div class="shield" id="shieldMe">
+              <span class="shield-name" id="duelMyName"></span>
+              <strong class="shield-score" id="duelMyScore"></strong>
+              <span class="shield-unit" data-i18n="points"></span>
+            </div>
+            <span class="versus" aria-hidden="true">VS</span>
+            <div class="shield" id="shieldRival">
+              <span class="shield-name" id="duelRivalName"></span>
+              <strong class="shield-score" id="duelRivalScore"></strong>
+              <span class="shield-unit" data-i18n="points"></span>
+            </div>
+          </div>
+          <p class="duel-detail" id="duelDetail"></p>
+        </div>
+
+        <div class="parchment result-card">
+          <span class="wax" id="rankSeal" aria-hidden="true"></span>
+          <p class="result-name" id="resultName"></p>
+          <h2 class="rank" id="rankText" tabindex="-1"></h2>
+          <p class="rank-line" id="rankLine"></p>
+          <dl class="stats">
+            <div><dt data-i18n="totalScore"></dt><dd id="resultScore"></dd></div>
+            <div><dt data-i18n="accuracy"></dt><dd id="resultAccuracy"></dd></div>
+            <div><dt data-i18n="hits"></dt><dd id="resultHits"></dd></div>
+          </dl>
+        </div>
+
+        <div class="result-actions">
+          <a class="btn btn-primary" id="shareBtn" target="_blank" rel="noopener" data-i18n="share"></a>
+          <button type="button" class="btn" id="copyBtn" data-i18n="copy"></button>
+          <input class="link-field" id="linkField" type="text" readonly hidden data-i18n-aria="copy">
+          <div class="action-row">
+            <button type="button" class="btn btn-small" id="againBtn" data-i18n="again"></button>
+            <button type="button" class="btn btn-small" id="homeBtn" data-i18n="home"></button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <aside class="ad ad-bottom" data-i18n-aria="ad">
+      <span class="ad-label" data-i18n="ad"></span>
+      <div class="ad-slot">
+        <!-- Espacio para Google AdSense -->
+      </div>
+    </aside>
+  </div>
+
+  <div class="toast" id="toast" role="status"></div>
+
+  <noscript>ParchmentBlitz necesita JavaScript para funcionar. / ParchmentBlitz needs JavaScript to run.</noscript>
+  <script src="script.js"></script>
+</body>
+</html>
