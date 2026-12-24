@@ -26,7 +26,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Lora:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'"> <!-- sin retrasar la pantalla de carga -->
-  <link rel="stylesheet" href="styles.css?v=1876b952">
+  <link rel="stylesheet" href="styles.css?v=fec17b61">
 </head>
 <body>
 
@@ -595,6 +595,17 @@
   </div>
 
   <!-- Introducción: animación breve y, la primera vez, cómo se juega -->
+  <!-- Práctica guiada: un velo con un hueco sobre lo que se explica -->
+  <div class="coach" id="coach" hidden>
+    <div class="coach-veil" id="coachVeil"></div>
+    <div class="coach-ring" id="coachRing"></div>
+    <div class="parchment coach-card" id="coachCard" role="dialog" aria-labelledby="coachText">
+      <p id="coachText" tabindex="-1"></p>
+      <button type="button" class="btn btn-primary" id="coachNext"></button>
+      <button type="button" class="link-btn" id="coachSkip" data-i18n="coachSkip"></button>
+    </div>
+  </div>
+
   <dialog class="intro" id="intro" aria-labelledby="introTitle">
     <button type="button" class="intro-skip" id="introSkip" data-i18n="introSkip"></button>
     <div class="intro-scroll">
@@ -607,6 +618,7 @@
     </div>
     <ol class="pips" id="introPips" aria-hidden="true"></ol>
     <button type="button" class="btn btn-primary" id="introNext"></button>
+    <button type="button" class="btn" id="introPlay" data-i18n="introStart" hidden></button>
   </dialog>
 
   <!-- Elegir cómo retar a un amigo -->
@@ -675,6 +687,6 @@
   <script src="vendor/supabase.js?v=af329581"></script>
   <script src="arte.js?v=e914145e"></script>
   <script src="online.js?v=cd69d2dd"></script>
-  <script src="script.js?v=5d1b4411"></script>
+  <script src="script.js?v=c92d3fff"></script>
 </body>
 </html>

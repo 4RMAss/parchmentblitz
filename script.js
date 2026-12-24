@@ -207,6 +207,24 @@ const TEXT = {
     introSkip: 'Saltar',
     introNext: 'Siguiente',
     introStart: 'A jugar',
+    introPractice: 'Practicar primero',
+    practice: 'Práctica',
+    scribe: 'El Escriba',
+    coachNext: 'Entendido',
+    coachSkip: 'Salir de la práctica',
+    tutHello: '¡Hola! Soy el Escriba. Juguemos un duelo corto, de 3 preguntas, y te enseño cómo funciona.',
+    tutTimer: 'Tienes 10 segundos para cada pregunta. Cuando la mecha se consume, se acaba el tiempo.',
+    tutAnswer: 'Toca la respuesta correcta lo antes posible. Acertar vale 100 puntos, más 10 por cada segundo que te sobre.',
+    tutGo: '¡Empezar!',
+    tutGood: '¡Muy bien! Ganaste {points} puntos. Aquí ves los míos: gana el duelo quien termina con más.',
+    tutBad: 'Esa no era, pero fallar no resta puntos. Aquí ves los míos: gana el duelo quien termina con más.',
+    tutLate: 'Se acabó el tiempo. Si dudas, arriesga: fallar no resta puntos. Aquí ves los míos: gana quien termina con más.',
+    tutPower: 'Cuando no sepas una respuesta, usa un comodín. Toca 50:50.',
+    tutFrozen: 'Se tacharon dos respuestas falsas. Además, con cualquier comodín el reloj se congela 3 segundos.',
+    tutBet: 'Antes de la última pregunta apuestas parte de tus puntos. Si aciertas, los ganas; si fallas, los pierdes. Elige una cantidad.',
+    tutLoan: 'Te presto 100 puntos para probar la apuesta. Si aciertas la última pregunta, ganas lo que apuestes; si fallas, lo pierdes. Elige una cantidad.',
+    tutEnd: '¡Ya sabes jugar! Terminaste {mine} a {rival}. Los duelos de verdad tienen 7 preguntas, y si entras con tu cuenta de Google cada acierto te da 1 moneda para la tienda.',
+    tutPlay: 'Ir a jugar',
     introOpen: 'Romper el sello',
     intro: [
       ['Vence al reloj', 'Responde 7 preguntas con 10 segundos para cada una. Cuanto más rápido aciertes, más puntos ganas.'],
@@ -575,6 +593,24 @@ const TEXT = {
     introSkip: 'Skip',
     introNext: 'Next',
     introStart: 'Play',
+    introPractice: 'Practice first',
+    practice: 'Practice',
+    scribe: 'The Scribe',
+    coachNext: 'Got it',
+    coachSkip: 'Leave practice',
+    tutHello: 'Hello! I am the Scribe. Let us play a short duel, just 3 questions, and I will show you how it works.',
+    tutTimer: 'You have 10 seconds for each question. When the fuse burns out, time is up.',
+    tutAnswer: 'Tap the right answer as fast as you can. A correct answer is worth 100 points, plus 10 for every second left.',
+    tutGo: 'Start!',
+    tutGood: 'Well done! You earned {points} points. Here are mine: whoever ends with more wins the duel.',
+    tutBad: 'Not that one, but wrong answers cost nothing. Here are my points: whoever ends with more wins the duel.',
+    tutLate: 'Time is up. When in doubt, take a guess: wrong answers cost nothing. Here are my points: whoever ends with more wins.',
+    tutPower: 'When you do not know an answer, use a power-up. Tap 50:50.',
+    tutFrozen: 'Two wrong answers are crossed out. Any power-up also freezes the clock for 3 seconds.',
+    tutBet: 'Before the last question you bet some of your points. Get it right to win them; miss it and you lose them. Pick an amount.',
+    tutLoan: 'I will lend you 100 points to try the bet. Get the last question right to win your bet; miss it and you lose it. Pick an amount.',
+    tutEnd: 'Now you know how to play! You finished {mine} to {rival}. Real duels have 7 questions, and if you sign in with Google each correct answer earns you 1 coin for the shop.',
+    tutPlay: 'Go play',
     introOpen: 'Break the seal',
     intro: [
       ['Beat the clock', 'Answer 7 questions with 10 seconds for each. The faster you get them right, the more points you earn.'],
@@ -813,6 +849,8 @@ const state = {
   round: [],           // [{ es: {q, options}, en: {q, options}, correct, removed, extraTime, secondChance, revealed, firstChoice }]
   current: 0,
   score: 0,
+  stake: 0,            // puntos apostados en la última pregunta
+  betPoints: 0,        // lo que se ganó o perdió con ellos
   results: [],         // true / false por pregunta
   phase: 'idle',       // idle | loading | question | checking | answered
   outcome: null,       // { type: 'good'|'bad'|'timeout', chosen, points, second }
@@ -1047,6 +1085,7 @@ function render() {
   renderBadge();
   if ($('duelDialog').open) renderDuelDialog();
   if ($('intro').open) renderIntro();
+  if (coach.step) coach.draw();
   back.sync();
 }
 
@@ -1183,8 +1222,11 @@ function renderLobby() {
   $('roomField').hidden = !state.copyFallback;
 }
 
+/** Preguntas de la partida: la práctica es más corta. */
+function duelLength() { return state.game && state.game.tutorial ? TUTORIAL.length : CONFIG.QUESTIONS_PER_DUEL; }
+
 function renderPips(list, results, current) {
-  list.replaceChildren(...Array.from({ length: CONFIG.QUESTIONS_PER_DUEL }, (_, i) => {
+  list.replaceChildren(...Array.from({ length: duelLength() }, (_, i) => {
     const pip = document.createElement('li');
     if (i < results.length) pip.className = results[i] ? 'hit' : 'miss';
     else if (i === current) pip.className = 'now';
@@ -1271,7 +1313,7 @@ function renderTeamBar() {
 /** Rival de una partida grabada: se descubre al mismo paso que juega uno. */
 function recordedRival(challenge) {
   const points = challenge.points.slice(0, state.current + (state.phase === 'answered' ? 1 : 0));
-  const bet = points.length === CONFIG.QUESTIONS_PER_DUEL ? challenge.bet_points || 0 : 0;
+  const bet = points.length === duelLength() ? challenge.bet_points || 0 : 0;
   return { ...challenge, hits: points.map((value) => value > 0), score: points.reduce((sum, value) => sum + value, bet) };
 }
 
@@ -1286,8 +1328,8 @@ function renderRival() {
   const answered = rival.hits.length > state.current;
   const hit = rival.hits[state.current];
   $('rivalName').textContent = rival.name;
-  const lastBet = state.current + 1 === CONFIG.QUESTIONS_PER_DUEL && rival.bet;
-  $('rivalTag').hidden = !recorded;
+  const lastBet = state.current + 1 === duelLength() && rival.bet;
+  $('rivalTag').hidden = !recorded || Boolean(challenge.tutor);
   setAvatar($('rivalAvatar'), rival.name, rival.avatar, rival.frame);
   $('rivalScore').textContent = rival.score;
   $('rivalState').textContent = t(answered ? (hit ? 'rivalHit' : 'rivalMiss') : recorded && state.rivalDone ? 'rivalDone' : !recorded && !rival.online ? 'rivalGone' : lastBet ? 'betTheirs' : 'thinking', { n: lastBet });
@@ -1298,7 +1340,7 @@ function renderRival() {
 function renderGame() {
   const round = state.round[state.current];
   const question = round[state.lang];
-  const total = CONFIG.QUESTIONS_PER_DUEL;
+  const total = duelLength();
   const checking = state.phase === 'checking';
   const answered = state.phase === 'answered';
   const outcome = state.outcome;
@@ -1313,7 +1355,7 @@ function renderGame() {
   renderRival();
 
   $('questionCat').textContent = run ? t(run.mode) + (run.best ? ' · ' + t('myRecord', { n: run.best }) : '')
-    : categoryName(state.category) + (state.stake && state.current + 1 === total ? ' · ' + t('betMine', { n: state.stake }) : '');
+    : (state.game.tutorial ? t('practice') : categoryName(state.category)) + (state.stake && state.current + 1 === total ? ' · ' + t('betMine', { n: state.stake }) : '');
   $('questionText').textContent = question.q;
 
   document.querySelectorAll('.power').forEach((button) => {
@@ -1380,17 +1422,21 @@ function renderBet() {
   setAvatar($('betRivalAvatar'), rival.name, rival.avatar, rival.frame);
   $('betRivalScore').textContent = rival.score;
   $('betRivalState').textContent = closed ? stateText(rival.bet) : t(!room || room.bet.rival ? 'betReady' : rival.online ? 'betThinking' : 'rivalGone');
-  $('betCount').textContent = closed ? 'VS' : bet.left;
-  $('betCount').classList.toggle('counting', !closed);
+  const counting = !closed && Number.isFinite(bet.left); // en la práctica no hay prisa
+  $('betCount').textContent = counting ? bet.left : 'VS';
+  $('betCount').classList.toggle('counting', counting);
   $('betStatus').textContent = closed ? t('betGo') : !mine.score ? t('betZero') : !chosen ? t('betAsk') : room ? t('waitAnswer', { name: rival.name }) : '';
   $('bets').hidden = !mine.score;
   document.querySelectorAll('[data-share]').forEach((button) => {
     const share = Number(button.dataset.share);
-    button.querySelector('strong').textContent = share === 100 ? mine.score : Math.floor((mine.score * share) / 1000) * 10; // como en supabase/schema.sql
+    button.querySelector('strong').textContent = betStake(mine.score, share);
     button.setAttribute('aria-disabled', String(closed || chosen || !bet.left));
     button.classList.toggle('is-chosen', bet.chosen === share);
   });
 }
+
+/** Puntos que supone apostar una parte, como en supabase/schema.sql. */
+function betStake(score, share) { return share === 100 ? score : Math.floor((score * share) / 1000) * 10; }
 
 /** Puntaje que cuenta para el ranking y los retos: sin la apuesta. */
 function plainScore() { return state.score - state.betPoints; }
@@ -1992,7 +2038,7 @@ function beginQuestion(left, limit) {
 
 function answer(position) {
   const { removed, firstChoice } = state.round[state.current] || {};
-  if (state.phase !== 'question' || firstChoice === position || (removed && removed.includes(position))) return;
+  if (coach.step || state.phase !== 'question' || firstChoice === position || (removed && removed.includes(position))) return;
   finishQuestion(clock.remaining() > 0 ? position : null);
 }
 
@@ -2000,6 +2046,7 @@ let powerRequest = Promise.resolve();
 
 function canUsePower(kind) {
   if (state.game.run) return false;
+  if (state.game.tutorial) return kind === 'half' && state.current === 1 && state.phase === 'question' && !state.used.half;
   const round = state.round[state.current];
   if (state.phase !== 'question' || state.used[kind]) return false;
   if (online.wallet ? !online.wallet.powers[kind] : kind === 'answer') return false;
@@ -2013,9 +2060,10 @@ let armed = null; // pregunta en la que ya se tocó una vez el comodín de respu
 /** Usa un comodín en la pregunta actual. */
 function usePower(kind) {
   if (!canUsePower(kind)) {
-    if (!state.game.run && state.phase === 'question' && !state.used[kind] && online.wallet && !online.wallet.powers[kind]) toast(t('no_powerups'));
+    if (!state.game.run && !state.game.tutorial && state.phase === 'question' && !state.used[kind] && online.wallet && !online.wallet.powers[kind]) toast(t('no_powerups'));
     return;
   }
+  if (state.game.tutorial) { tutorial.half(); return; }
   const round = state.round[state.current];
   if (kind === 'answer' && armed !== round) { // es muy caro: se pide un segundo toque para no gastarlo por error
     armed = round;
@@ -2175,6 +2223,7 @@ async function finishQuestion(position) {
   state.phase = 'checking';
   state.outcome = { chosen: position };
   renderGame();
+  if (game.tutorial) { tutorial.check(position, left); return; }
   if (game.run) {
     solo.check(game, position, Math.round(game.run.left - left * 1000)); // el reloj de 60 s sigue de una pregunta a otra
     return;
@@ -2262,6 +2311,193 @@ async function nextStep() {
   $(state.challenge ? 'duelTitle' : 'rankText').focus({ preventScroll: true });
 }
 
+/* ---------- Práctica guiada ----------
+   Un duelo corto contra el Escriba para quien empieza. No pasa por el servidor
+   ni da puntos o monedas, y sus preguntas no salen en las partidas de verdad. */
+const TUTORIAL = [
+  {
+    correct: 1,
+    es: { q: '¿Cuántas horas tiene un día?', options: ['12', '24', '48', '60'] },
+    en: { q: 'How many hours are there in a day?', options: ['12', '24', '48', '60'] }
+  },
+  {
+    correct: 2, removed: [0, 3],
+    es: { q: '¿De qué material se hacía el pergamino?', options: ['Corteza de árbol', 'Seda', 'Piel de animal', 'Algodón'] },
+    en: { q: 'What was parchment made from?', options: ['Tree bark', 'Silk', 'Animal skin', 'Cotton'] }
+  },
+  {
+    correct: 2,
+    es: { q: '¿Con cuántas piezas empieza cada jugador una partida de ajedrez?', options: ['8', '12', '16', '20'] },
+    en: { q: 'How many pieces does each player start a chess game with?', options: ['8', '12', '16', '20'] }
+  }
+];
+
+/** Bocadillo que explica una parte de la pantalla y oscurece el resto. */
+const coach = {
+  step: null, // { key, vars, target, action, next, done }
+
+  /** action: se sigue tocando la parte señalada, no el botón del bocadillo. */
+  say(key, target, { vars, action = false, next = 'coachNext' } = {}) {
+    return new Promise((done) => {
+      this.step = { key, vars, target: target && document.querySelector(target), action, next, done };
+      $('coach').hidden = false;
+      document.querySelector('main').inert = !action;
+      if (this.step.target) this.step.target.scrollIntoView({ block: 'center' });
+      this.draw();
+      $(action ? 'coachText' : 'coachNext').focus({ preventScroll: true });
+    });
+  },
+
+  next() {
+    const { done } = this.step;
+    this.hide();
+    done();
+  },
+
+  hide() {
+    this.step = null;
+    $('coach').hidden = true;
+    document.querySelector('main').inert = false;
+  },
+
+  draw() {
+    const { key, vars, target, action, next } = this.step;
+    const card = $('coachCard');
+    $('coachText').textContent = t(key, vars);
+    $('coachNext').textContent = t(next);
+    $('coachNext').hidden = action;
+    $('coachSkip').hidden = key === 'tutEnd';
+    $('coachRing').hidden = !target;
+    if (!target) {
+      $('coachVeil').style.clipPath = 'none';
+      card.style.top = Math.max(10, (window.innerHeight - card.offsetHeight) / 2) + 'px';
+      return;
+    }
+    const rect = target.getBoundingClientRect();
+    const [x1, y1, x2, y2] = [rect.left - 7, rect.top - 7, rect.right + 7, rect.bottom + 7];
+    $('coachVeil').style.clipPath = `polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, ${x1}px ${y1}px, ${x2}px ${y1}px, ${x2}px ${y2}px, ${x1}px ${y2}px, ${x1}px ${y1}px)`;
+    Object.assign($('coachRing').style, { left: x1 + 'px', top: y1 + 'px', width: x2 - x1 + 'px', height: y2 - y1 + 'px' });
+    // Debajo de lo señalado si cabe; si no, encima, sin salirse de la pantalla
+    const below = y2 + 14;
+    const top = below + card.offsetHeight <= window.innerHeight - 10 ? below : y1 - 14 - card.offsetHeight;
+    card.style.top = Math.max(10, Math.min(top, window.innerHeight - card.offsetHeight - 10)) + 'px';
+  }
+};
+
+const tutorial = {
+  kept: null,     // reto que estaba esperando en el inicio
+  answered: null,
+
+  async start() {
+    if (state.phase === 'loading' || state.screen !== 'home') return;
+    clearTimeout(advanceId);
+    const game = { id: '', live: false, tutorial: true };
+    const gone = () => state.game !== game;
+    this.kept = state.challenge;
+    state.game = game;
+    state.room = null;
+    state.name = online.nickname || cleanName($('playerName').value) || t('you').replace(/^./, (c) => c.toUpperCase());
+    state.challenge = { name: t('scribe'), recorded: true, tutor: true, times: [3500, 6000, 4500], points: [150, 130, 0], bet: 70, bet_points: -70 };
+    resetDuel();
+
+    this.put(0);
+    showScreen('game');
+    await coach.say('tutHello', null);
+    if (gone()) return;
+    await coach.say('tutTimer', '#timer');
+    if (gone()) return;
+    await coach.say('tutAnswer', '#options', { next: 'tutGo' });
+    if (gone()) return;
+    await this.ask();
+    await this.pause(1600);
+    if (gone()) return;
+    const { type, points } = state.outcome;
+    await coach.say({ good: 'tutGood', bad: 'tutBad', timeout: 'tutLate' }[type], '#rivalBar', { vars: { points } });
+    if (gone()) return;
+
+    this.put(1);
+    state.phase = 'question'; // el reloj sigue parado hasta que use el comodín
+    renderGame();
+    await coach.say('tutPower', '[data-power="half"]', { action: true });
+    if (gone()) return;
+    await coach.say('tutFrozen', '#options', { next: 'tutGo' });
+    if (gone()) return;
+    const second = this.ask();
+    clock.freeze(CONFIG.FREEZE_SECONDS);
+    await second;
+    await this.pause(CONFIG.FEEDBACK_MS);
+    if (gone()) return;
+
+    const loan = !state.score;
+    if (loan) state.score = 100;
+    const betting = new Promise((resolve) => bet.show(Infinity, resolve));
+    await coach.say(loan ? 'tutLoan' : 'tutBet', '#bets', { action: true });
+    await betting;
+    if (gone()) return;
+
+    this.put(2);
+    showScreen('game');
+    await this.ask();
+    await this.pause(CONFIG.FEEDBACK_MS);
+    if (gone()) return;
+    await coach.say('tutEnd', null, { next: 'tutPlay', vars: { mine: state.score, rival: recordedRival(state.challenge).score } });
+    if (!gone()) this.stop();
+  },
+
+  /** Muestra la pregunta con el reloj parado. */
+  put(n) {
+    state.current = n;
+    state.round[n] = { ...TUTORIAL[n], correct: undefined, removed: null };
+    state.phase = 'loading';
+    state.outcome = null;
+    clock.stop();
+    clock.limit = CONFIG.SECONDS;
+    clock.frozenUntil = 0;
+    clock.deadline = performance.now() + CONFIG.SECONDS * 1000;
+    clock.draw();
+  },
+
+  /** Pone en marcha el reloj y espera la respuesta. */
+  ask() {
+    return new Promise((resolve) => {
+      this.answered = resolve;
+      beginQuestion();
+    });
+  },
+
+  pause(ms) { return new Promise((resolve) => { advanceId = setTimeout(resolve, ms); }); },
+
+  half() {
+    state.used.half = true;
+    state.round[state.current].removed = TUTORIAL[state.current].removed;
+    renderGame();
+    coach.next();
+  },
+
+  check(position, left) {
+    const { correct } = TUTORIAL[state.current];
+    const hit = position === correct;
+    const points = hit ? CONFIG.BASE_POINTS + CONFIG.POINTS_PER_SECOND * Math.ceil(left) : 0;
+    const betPoints = hit ? state.stake : -state.stake;
+    state.score += points + betPoints;
+    state.results.push(hit);
+    showOutcome({ points, correct, timed_out: position === null, bet_points: betPoints }, position);
+    this.answered();
+  },
+
+  stop() {
+    clearTimeout(advanceId);
+    clearTimeout(rivalId);
+    clock.stop();
+    if (coach.step) coach.hide();
+    state.game = null;
+    state.phase = 'idle';
+    state.challenge = this.kept;
+    showScreen('home');
+    showGift();
+  }
+};
+
 /* Antes de la última pregunta cada uno apuesta parte de sus puntos. En vivo el
    tiempo lo lleva la sala; contra una partida grabada, esta página. */
 const bet = {
@@ -2297,9 +2533,11 @@ const bet = {
     if (state.screen !== 'bet' || this.chosen !== null) return;
     const { game } = state;
     this.chosen = share;
+    if (coach.step) coach.next();
     renderBet();
     try {
-      const stake = await online.call('place_bet', { p_game: game.id, p_share: share }, 2);
+      const stake = game.tutorial ? betStake(state.score, share)
+        : await online.call('place_bet', { p_game: game.id, p_share: share }, 2);
       if (state.game === game) state.stake = stake;
     } catch (error) {
       if (state.game !== game) return;
@@ -3076,6 +3314,7 @@ const back = {
       return;
     }
     if (state.screen === 'home') return;
+    if (state.game && state.game.tutorial) { tutorial.stop(); return; }
     const { game } = state;
     if (['game', 'bet'].includes(state.screen)) {
       this.hold();
@@ -3183,7 +3422,8 @@ function renderIntro() {
   $('introArt').dataset.page = page;
   $('introArt').innerHTML = page < 0 ? '' : `<svg><use href="${INTRO_ART[page]}"/></svg>`;
   $('introSeal').setAttribute('aria-label', t('introOpen'));
-  $('introNext').textContent = t(page < 0 ? 'introOpen' : page < pages.length - 1 ? 'introNext' : 'introStart');
+  $('introNext').textContent = t(page < 0 ? 'introOpen' : page < pages.length - 1 ? 'introNext' : 'introPractice');
+  $('introPlay').hidden = page < pages.length - 1;
   $('introPips').replaceChildren(...pages.map((_, i) => {
     const pip = document.createElement('li');
     if (i === page) pip.className = 'now';
@@ -3191,9 +3431,9 @@ function renderIntro() {
   }));
 }
 
-function openIntro({ page = -1 } = {}) {
+function openIntro() {
   if (!$('intro').showModal) return; // navegadores muy antiguos
-  intro.page = page;
+  intro.page = -1;
   renderIntro();
   $('intro').showModal();
   $('introNext').focus();
@@ -3202,6 +3442,7 @@ function openIntro({ page = -1 } = {}) {
 function introNext() {
   if (intro.page === TEXT[state.lang].intro.length - 1) {
     $('intro').close();
+    tutorial.start();
     return;
   }
   intro.page++;
@@ -3360,8 +3601,12 @@ $('homeBtn').addEventListener('click', () => { if (state.game.live) live.leave()
 $('introNext').addEventListener('click', introNext);
 $('introSeal').addEventListener('click', introNext);
 $('introSkip').addEventListener('click', () => $('intro').close());
+$('introPlay').addEventListener('click', () => $('intro').close());
+$('coachNext').addEventListener('click', () => coach.next());
+$('coachSkip').addEventListener('click', () => tutorial.stop());
+for (const type of ['resize', 'scroll']) window.addEventListener(type, () => { if (coach.step) coach.draw(); }, { passive: true });
 $('intro').addEventListener('close', () => store.set('intro', '1'));
-$('howTo').addEventListener('click', () => openIntro({ page: 0 }));
+$('howTo').addEventListener('click', () => tutorial.start());
 
 ['shopNav', 'homePurse', 'resultShop'].forEach((id) => $(id).addEventListener('click', () => {
   if (state.game && state.game.live) live.leave();
