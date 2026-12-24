@@ -173,6 +173,20 @@ on conflict (id) do update set kind = excluded.kind, coins = excluded.coins, dia
 -- Da la respuesta, así que cuesta más que ninguna otra cosa: equivale a unas 700 partidas perfectas
 insert into private.items (id, kind, coins, diamonds, n_answer, sort) values ('answer', 'power', 5000, 250, 1, 7)
 on conflict (id) do update set coins = excluded.coins, diamonds = excluded.diamonds, n_answer = excluded.n_answer, sort = excluded.sort;
+
+-- El creador del juego tiene todos los adornos, también los que se agreguen después.
+-- La cuenta se marca a mano: update private.wallets set creator = true where user_id = …
+alter table private.wallets add column if not exists creator boolean not null default false;
+create or replace function private.give_creator()
+returns trigger language plpgsql volatile set search_path = '' as $$
+begin
+  update private.wallets w set owned = w.owned || array(
+    select i.id from private.items i where i.kind not in ('power', 'extra', 'name') and not (i.id = any (w.owned)) order by i.sort)
+  where w.creator;
+  return null;
+end $$;
+drop trigger if exists give_creator on private.items;
+create trigger give_creator after insert or update on private.items for each statement execute function private.give_creator();
 update private.items set silver = coins * 2 where silver is distinct from coins * 2;
 alter table private.wallets add column if not exists silver       integer not null default 0 check (silver >= 0);
 alter table private.wallets add column if not exists silver_today integer not null default 0; -- ganada en silver_day
