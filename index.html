@@ -125,13 +125,15 @@
 
         <div class="home-panel">
           <div class="scroll" id="challengeBox" hidden>
-            <p class="scroll-title" data-i18n="challengeTitle"></p>
+            <p class="scroll-title" id="challengeTitle"></p>
             <p class="scroll-text" id="challengeText"></p>
           </div>
 
           <form class="parchment home-form" id="startForm" novalidate>
             <p class="home-status" id="homeStatus" role="status"></p>
-            <div id="homeSignIn" hidden><button type="button" class="btn-google"><svg aria-hidden="true"><use href="#icon-google"/></svg><span data-i18n="google"></span></button></div>
+            <div id="homeSignIn" hidden><button type="button" class="btn-google"><svg aria-hidden="true"><use href="#icon-google"/></svg><span data-i18n="google"></span></button>
+              <p class="or"><span data-i18n="orGuest"></span></p>
+            </div>
             <button type="button" class="btn btn-small" id="homeRetry" data-i18n="retry" hidden></button>
             <div class="home-user" id="homeUser" hidden>
               <span id="homeSignedAs"></span>
@@ -139,7 +141,7 @@
             </div>
 
             <div class="field" id="nameField">
-              <label for="playerName" data-i18n="nickLabel"></label>
+              <label for="playerName" id="nameLabel"></label>
               <input type="text" id="playerName" maxlength="18" autocomplete="username" autocapitalize="none" spellcheck="false" enterkeyhint="go" aria-describedby="nameError">
               <p class="field-error" id="nameError" role="alert"></p>
             </div>
@@ -167,9 +169,37 @@
             </fieldset>
 
             <button type="submit" class="btn btn-primary" id="startBtn"></button>
+            <button type="submit" class="btn" id="liveBtn" data-i18n="live"></button>
             <button type="button" class="link-btn" id="declineBtn" data-i18n="decline" hidden></button>
             <p class="rules" id="rulesText"></p>
           </form>
+        </div>
+      </section>
+
+      <!-- ============ SALA DE DUELO EN VIVO ============ -->
+      <section class="screen lobby" id="screen-lobby" hidden>
+        <h2 class="duel-title" id="lobbyTitle" tabindex="-1" data-i18n="lobbyTitle"></h2>
+        <p class="lobby-cat" id="lobbyCat"></p>
+        <div class="shields">
+          <div class="shield" id="lobbyMe">
+            <span class="shield-name" id="lobbyMyName"></span>
+            <span class="shield-unit" data-i18n="inRoom"></span>
+          </div>
+          <span class="versus" id="lobbyCount" aria-hidden="true">VS</span>
+          <div class="shield" id="lobbyRival">
+            <span class="shield-name" id="lobbyRivalName"></span>
+            <span class="shield-unit" id="lobbyRivalState"></span>
+          </div>
+        </div>
+        <p class="lobby-status" id="lobbyStatus" role="status"></p>
+        <div class="result-actions">
+          <div class="lobby-share" id="lobbyShare">
+            <a class="btn btn-primary" id="inviteBtn" target="_blank" rel="noopener" data-i18n="invite"></a>
+            <button type="button" class="btn" id="inviteCopy" data-i18n="inviteCopy"></button>
+            <input class="link-field" id="roomField" type="text" readonly hidden data-i18n-aria="inviteCopy">
+            <p class="share-help" data-i18n="inviteHelp"></p>
+          </div>
+          <button type="button" class="btn btn-small" id="leaveBtn" data-i18n="leave"></button>
         </div>
       </section>
 
@@ -186,6 +216,13 @@
           </div>
         </div>
 
+        <div class="rival" id="rivalBar" hidden>
+          <span class="rival-name" id="rivalName"></span>
+          <span class="rival-state" id="rivalState" role="status"></span>
+          <ol class="pips" id="rivalPips" aria-hidden="true"></ol>
+          <strong class="rival-score" id="rivalScore"></strong>
+        </div>
+
         <div class="timer" id="timer">
           <div class="fuse" aria-hidden="true">
             <div class="fuse-rope"></div>
@@ -198,6 +235,12 @@
           <p class="question-cat" id="questionCat"></p>
           <h2 class="question" id="questionText" tabindex="-1"></h2>
           <p class="feedback" id="feedback" role="status"></p>
+        </div>
+
+        <div class="powers" role="group" data-i18n-aria="powers">
+          <button type="button" class="power" data-power="half"><strong>50:50</strong><span data-i18n="powerHalf"></span></button>
+          <button type="button" class="power" data-power="time"><strong>+5 s</strong><span data-i18n="powerTime"></span></button>
+          <button type="button" class="power" data-power="double"><strong>×2</strong><span data-i18n="powerDouble"></span></button>
         </div>
 
         <div class="options" id="options"></div>
@@ -237,14 +280,21 @@
 
         <div class="save-box">
           <p id="saveText"></p>
+          <div id="saveSignIn"><button type="button" class="btn-google"><svg aria-hidden="true"><use href="#icon-google"/></svg><span data-i18n="google"></span></button></div>
           <button type="button" class="btn btn-small" id="saveRanking" data-i18n="seeRanking"></button>
         </div>
 
         <div class="result-actions">
-          <a class="btn btn-primary" id="shareBtn" target="_blank" rel="noopener" data-i18n="share"></a>
-          <p class="share-help" data-i18n="shareHelp"></p>
-          <button type="button" class="btn" id="copyBtn" data-i18n="copy"></button>
-          <input class="link-field" id="linkField" type="text" readonly hidden data-i18n-aria="copy">
+          <div class="lobby-share" id="rematchBox" hidden>
+            <p class="share-help" id="rematchText" role="status"></p>
+            <button type="button" class="btn btn-primary" id="rematchBtn"></button>
+          </div>
+          <div class="lobby-share" id="shareBox">
+            <a class="btn btn-primary" id="shareBtn" target="_blank" rel="noopener" data-i18n="share"></a>
+            <p class="share-help" data-i18n="shareHelp"></p>
+            <button type="button" class="btn" id="copyBtn" data-i18n="copy"></button>
+            <input class="link-field" id="linkField" type="text" readonly hidden data-i18n-aria="copy">
+          </div>
           <div class="action-row">
             <button type="button" class="btn btn-small" id="againBtn" data-i18n="again"></button>
             <button type="button" class="btn btn-small" id="homeBtn" data-i18n="home"></button>

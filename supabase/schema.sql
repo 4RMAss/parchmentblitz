@@ -56,64 +56,133 @@ create table if not exists private.rounds (
   primary key (game_id, n)
 );
 
+alter table private.rounds add column if not exists extra_time boolean not null default false; -- comodín +5 s
+alter table private.rounds add column if not exists doubled    boolean not null default false; -- comodín x2
+alter table private.rounds add column if not exists removed    smallint[];                     -- comodín 50:50: posiciones tachadas
+
+-- Sala de duelo en vivo: cada jugador tiene su propia partida con las mismas
+-- preguntas. El avance de la sala lo decide siempre el servidor.
+create table if not exists private.rooms (
+  id            uuid primary key default gen_random_uuid(),
+  code          text not null unique default substr(replace(gen_random_uuid()::text, '-', ''), 1, 8),
+  category      text not null,
+  host          uuid not null references private.games (id) on delete cascade,
+  guest         uuid references private.games (id) on delete cascade,
+  host_name     text not null,
+  guest_name    text,
+  host_seen     timestamptz not null default now(),
+  guest_seen    timestamptz,
+  host_rematch  boolean not null default false,
+  guest_rematch boolean not null default false,
+  n             smallint not null default 0, -- pregunta actual; 0 = sala de espera
+  starts_at     timestamptz,                 -- cuándo se muestra la pregunta actual
+  closed_at     timestamptz,                 -- cuándo terminaron ambos de responderla
+  finished      boolean not null default false,
+  created_at    timestamptz not null default now()
+);
+create unique index if not exists rooms_host_key  on private.rooms (host);
+create unique index if not exists rooms_guest_key on private.rooms (guest);
+alter table private.games add column if not exists in_room boolean not null default false;
+
 alter table private.questions enable row level security;
 alter table private.profiles  enable row level security;
 alter table private.games     enable row level security;
 alter table private.rounds    enable row level security;
+alter table private.rooms     enable row level security;
 
--- Funciones de versiones anteriores que ya no se usan
-drop function if exists public.claim_game(uuid);
-drop function if exists public.get_nickname();
+-- ---------- Funciones internas ----------
+create or replace function private.clean_name(p_name text)
+returns text language sql immutable set search_path = '' as $$
+  select btrim(left(btrim(regexp_replace(
+    regexp_replace(coalesce(p_name, ''), '[\u0001-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]', '', 'g'),
+    '\s+', ' ', 'g')), 40));
+$$;
 
--- ---------- Empezar partida (solo con cuenta) ----------
+-- Crea una partida vacía tras comprobar la categoría y los límites contra abuso
+create or replace function private.new_game(p_category text, p_ranked boolean, p_in_room boolean)
+returns private.games language plpgsql volatile set search_path = '' as $$
+declare
+  v_uid  uuid := auth.uid();
+  v_game private.games;
+begin
+  if p_category is null or p_category not in ('general', 'history', 'geography', 'science') then
+    raise exception 'bad_category';
+  end if;
+  if v_uid is not null then
+    if (select count(*) from private.games where user_id = v_uid and created_at > now() - interval '1 hour') >= 60 then
+      raise exception 'rate_limit';
+    end if;
+  elsif (select count(*) from private.games where user_id is null and created_at > now() - interval '1 minute') >= 120 then
+    raise exception 'rate_limit';
+  end if;
+
+  -- Limpieza ocasional: abandonadas, salas viejas y partidas de invitados
+  if random() < 0.02 then
+    delete from private.games
+    where ((finished_at is null or in_room) and created_at < now() - interval '1 day')
+       or (user_id is null and created_at < now() - interval '30 days');
+  end if;
+
+  insert into private.games (user_id, category, ranked, in_room)
+  values (v_uid, p_category, p_ranked, p_in_room) returning * into v_game;
+  return v_game;
+end $$;
+
+-- Elige 7 preguntas al azar y baraja sus opciones
+create or replace function private.deal_questions(p_game uuid, p_category text)
+returns void language sql volatile set search_path = '' as $$
+  insert into private.rounds (game_id, n, question_id, option_order)
+  select p_game, row_number() over (), q.id,
+         array(select x from generate_series(0, 3) as x order by md5(random()::text || q.id::text || x::text))
+  from (select id from private.questions where category = p_category and active order by random() limit 7) q;
+$$;
+
+-- Pregunta en ambos idiomas, sin la respuesta
+create or replace function private.question_json(p_round private.rounds)
+returns jsonb language sql stable set search_path = '' as $$
+  select jsonb_build_object(
+    'n', p_round.n,
+    'es', jsonb_build_object('q', q.es_q, 'options',
+      (select jsonb_agg(q.es_options[o + 1] order by i) from unnest(p_round.option_order) with ordinality as t(o, i))),
+    'en', jsonb_build_object('q', q.en_q, 'options',
+      (select jsonb_agg(q.en_options[o + 1] order by i) from unnest(p_round.option_order) with ordinality as t(o, i))))
+  from private.questions q where q.id = p_round.question_id;
+$$;
+
+-- Partida propia, bloqueada para modificarla
+create or replace function private.own_game(p_game uuid)
+returns private.games language plpgsql volatile set search_path = '' as $$
+declare v_game private.games;
+begin
+  select * into v_game from private.games where id = p_game for update;
+  if not found or (v_game.user_id is not null and v_game.user_id is distinct from auth.uid()) then
+    raise exception 'game_not_found';
+  end if;
+  return v_game;
+end $$;
+
+-- ---------- Empezar partida ----------
 -- Con p_code (código de un reto) se repiten las preguntas del retador; esas
 -- partidas son amistosas y no puntúan, porque las preguntas ya son conocidas.
 create or replace function public.start_game(p_category text, p_code text default null)
 returns jsonb language plpgsql volatile security definer set search_path = '' as $$
 declare
-  v_uid   uuid := auth.uid();
   v_rival private.games;
   v_game  private.games;
 begin
-  if v_uid is null then raise exception 'not_signed_in'; end if;
-  if p_category is null or p_category not in ('general', 'history', 'geography', 'science') then
-    raise exception 'bad_category';
-  end if;
-
-  -- Límite contra abuso
-  if (select count(*) from private.games where user_id = v_uid and created_at > now() - interval '1 hour') >= 60 then
-    raise exception 'rate_limit';
-  end if;
-
-  -- Limpieza ocasional de partidas abandonadas (y de invitados, de cuando se permitían)
-  if random() < 0.02 then
-    delete from private.games
-    where (finished_at is null and created_at < now() - interval '1 day')
-       or (user_id is null and created_at < now() - interval '30 days');
-  end if;
-
   if p_code is not null then
     select * into v_rival from private.games
-    where share_code = p_code and category = p_category and finished_at is not null;
+    where share_code = p_code and category = p_category and finished_at is not null and not in_room;
+  end if;
+  v_game := private.new_game(p_category, v_rival.id is null, false);
+  if v_rival.id is null then
+    perform private.deal_questions(v_game.id, p_category);
+  else
+    insert into private.rounds (game_id, n, question_id, option_order)
+    select v_game.id, n, question_id, option_order from private.rounds where game_id = v_rival.id;
   end if;
 
-  insert into private.games (user_id, category, ranked)
-  values (v_uid, p_category, v_rival.id is null)
-  returning * into v_game;
-
-  insert into private.rounds (game_id, n, question_id, option_order)
-  select v_game.id, q.n, q.id,
-         array(select x from generate_series(0, 3) as x order by md5(random()::text || q.id::text || x::text))
-  from (
-    select r.n, r.question_id as id from private.rounds r where r.game_id = v_rival.id
-    union all
-    select row_number() over ()::smallint, p.id
-    from (select id from private.questions
-          where category = p_category and active and v_rival.id is null
-          order by random() limit 7) p
-  ) q;
-
-  return jsonb_build_object('id', v_game.id, 'ranked', v_game.ranked,
+  return jsonb_build_object('id', v_game.id, 'ranked', v_game.ranked, 'saved', v_game.user_id is not null,
     'rival_score', v_rival.score,
     'rival_name', (select nickname from private.profiles where user_id = v_rival.user_id and not hidden));
 end $$;
@@ -123,29 +192,46 @@ end $$;
 create or replace function public.next_question(p_game uuid)
 returns jsonb language plpgsql volatile security definer set search_path = '' as $$
 declare
-  v_game  private.games;
+  v_game  private.games := private.own_game(p_game);
   v_round private.rounds;
-  v_q     private.questions;
 begin
-  select * into v_game from private.games where id = p_game for update;
-  if not found or v_game.user_id is distinct from auth.uid() then
-    raise exception 'game_not_found';
-  end if;
-
+  if v_game.in_room then raise exception 'game_not_found'; end if; -- en vivo las reparte la sala
   select * into v_round from private.rounds
   where game_id = p_game and answered_at is null order by n limit 1;
   if not found then raise exception 'game_finished'; end if;
-
   update private.rounds set served_at = coalesce(served_at, clock_timestamp())
   where game_id = p_game and n = v_round.n;
-  select * into v_q from private.questions where id = v_round.question_id;
+  return private.question_json(v_round);
+end $$;
 
-  return jsonb_build_object(
-    'n', v_round.n,
-    'es', jsonb_build_object('q', v_q.es_q, 'options',
-      (select jsonb_agg(v_q.es_options[o + 1] order by i) from unnest(v_round.option_order) with ordinality as t(o, i))),
-    'en', jsonb_build_object('q', v_q.en_q, 'options',
-      (select jsonb_agg(v_q.en_options[o + 1] order by i) from unnest(v_round.option_order) with ordinality as t(o, i))));
+-- ---------- Comodines: cada uno, una vez por partida ----------
+--   half:   tacha dos respuestas incorrectas
+--   time:   5 segundos más
+--   double: duplica los puntos de la pregunta
+create or replace function public.use_powerup(p_game uuid, p_n integer, p_kind text)
+returns jsonb language plpgsql volatile security definer set search_path = '' as $$
+declare
+  v_game  private.games := private.own_game(p_game);
+  v_round private.rounds;
+begin
+  if p_kind is null or p_kind not in ('half', 'time', 'double') then raise exception 'bad_powerup'; end if;
+  select * into v_round from private.rounds where game_id = p_game and n = p_n;
+  if not found or v_round.served_at is null or v_round.answered_at is not null then
+    raise exception 'powerup_unavailable';
+  end if;
+  if exists (select 1 from private.rounds where game_id = p_game and n <> p_n
+             and case p_kind when 'half' then removed is not null when 'time' then extra_time else doubled end) then
+    raise exception 'powerup_used';
+  end if;
+
+  update private.rounds set
+    extra_time = extra_time or p_kind = 'time',
+    doubled = doubled or p_kind = 'double',
+    removed = case when p_kind = 'half' and removed is null then array(
+      select (i - 1)::smallint from unnest(option_order) with ordinality as t(o, i)
+      where o <> 0 order by random() limit 2) else removed end
+  where game_id = p_game and n = p_n returning * into v_round;
+  return jsonb_build_object('removed', v_round.removed);
 end $$;
 
 -- ---------- Responder ----------
@@ -154,28 +240,27 @@ end $$;
 create or replace function public.answer_question(p_game uuid, p_n integer, p_choice integer, p_elapsed_ms integer)
 returns jsonb language plpgsql volatile security definer set search_path = '' as $$
 declare
-  v_game    private.games;
+  v_game    private.games := private.own_game(p_game);
   v_round   private.rounds;
   v_correct integer;
   v_elapsed numeric;
+  v_limit   integer;
 begin
-  select * into v_game from private.games where id = p_game for update;
-  if not found or v_game.user_id is distinct from auth.uid() then
-    raise exception 'game_not_found';
-  end if;
   select * into v_round from private.rounds where game_id = p_game and n = p_n;
   if not found or v_round.served_at is null then raise exception 'not_served'; end if;
   v_correct := array_position(v_round.option_order, 0::smallint) - 1;
 
   -- Si ya estaba respondida (reintento de red) se devuelve el mismo resultado
   if v_round.answered_at is null then
+    v_limit := case when v_round.extra_time then 15000 else 10000 end;
     v_elapsed := greatest(coalesce(p_elapsed_ms, 0), 0,
       extract(epoch from clock_timestamp() - v_round.served_at) * 1000 - 1500);
     v_round.answered_at := clock_timestamp();
-    v_round.timed_out := p_choice is null or v_elapsed >= 10000;
+    v_round.timed_out := p_choice is null or v_elapsed >= v_limit;
     v_round.choice := case when p_choice between 0 and 3 then p_choice end;
     v_round.points := case when not v_round.timed_out and p_choice = v_correct
-      then 100 + 10 * ceil((10000 - v_elapsed) / 1000) else 0 end;
+      then (100 + 10 * ceil(least(v_limit - v_elapsed, 10000) / 1000)) * case when v_round.doubled then 2 else 1 end
+      else 0 end;
 
     update private.rounds
     set answered_at = v_round.answered_at, timed_out = v_round.timed_out,
@@ -190,7 +275,222 @@ begin
   end if;
 
   return jsonb_build_object('correct', v_correct, 'points', v_round.points, 'timed_out', v_round.timed_out,
+    'doubled', v_round.doubled,
     'score', v_game.score, 'share_code', case when v_game.finished_at is not null then v_game.share_code end);
+end $$;
+
+-- ---------- Guardar una partida jugada como invitado ----------
+create or replace function public.claim_game(p_game uuid)
+returns boolean language plpgsql volatile security definer set search_path = '' as $$
+begin
+  if auth.uid() is null then raise exception 'not_signed_in'; end if;
+  update private.games set user_id = auth.uid()
+  where id = p_game and user_id is null and ranked and finished_at > now() - interval '1 day';
+  return found;
+end $$;
+
+-- ---------- Duelo en vivo ----------
+create or replace function private.player_name(p_name text)
+returns text language plpgsql stable set search_path = '' as $$
+declare v_name text;
+begin
+  select nickname into v_name from private.profiles where user_id = auth.uid();
+  v_name := coalesce(v_name, private.clean_name(p_name));
+  if char_length(v_name) not between 1 and 18 then raise exception 'nickname_length'; end if;
+  return v_name;
+end $$;
+
+create or replace function public.create_room(p_category text, p_name text)
+returns jsonb language plpgsql volatile security definer set search_path = '' as $$
+declare
+  v_name text := private.player_name(p_name);
+  v_game private.games := private.new_game(p_category, false, true);
+  v_code text;
+begin
+  perform private.deal_questions(v_game.id, p_category);
+  insert into private.rooms (category, host, host_name) values (p_category, v_game.id, v_name) returning code into v_code;
+  return jsonb_build_object('id', v_game.id, 'code', v_code);
+end $$;
+
+-- Datos de la invitación, antes de entrar. null si la sala no existe o ya está llena.
+create or replace function public.room_info(p_code text)
+returns jsonb language sql stable security definer set search_path = '' as $$
+  select jsonb_build_object('host', host_name, 'category', category)
+  from private.rooms where code = p_code and guest is null and created_at > now() - interval '2 hours';
+$$;
+
+create or replace function public.join_room(p_code text, p_name text)
+returns jsonb language plpgsql volatile security definer set search_path = '' as $$
+declare
+  v_name text := private.player_name(p_name);
+  v_room private.rooms;
+  v_game private.games;
+begin
+  select * into v_room from private.rooms
+  where code = p_code and guest is null and created_at > now() - interval '2 hours' for update;
+  if not found then raise exception 'room_unavailable'; end if;
+  v_game := private.new_game(v_room.category, false, true);
+  insert into private.rounds (game_id, n, question_id, option_order)
+  select v_game.id, n, question_id, option_order from private.rounds where game_id = v_room.host;
+  update private.rooms set guest = v_game.id, guest_name = v_name, guest_seen = clock_timestamp() where id = v_room.id;
+  return jsonb_build_object('id', v_game.id, 'code', v_room.code);
+end $$;
+
+-- ¿Terminó este jugador la pregunta? (respondió, se le acabó el tiempo o se desconectó)
+create or replace function private.round_done(p_game uuid, p_n smallint, p_starts timestamptz, p_seen timestamptz)
+returns boolean language sql volatile set search_path = '' as $$
+  select answered_at is not null
+      or p_seen < clock_timestamp() - interval '8 seconds'
+      or clock_timestamp() > coalesce(served_at, p_starts) + interval '12.5 seconds'
+         + case when extra_time then interval '5 seconds' else interval '0' end
+  from private.rounds where game_id = p_game and n = p_n;
+$$;
+
+create or replace function private.close_round(p_game uuid, p_n smallint)
+returns void language sql volatile set search_path = '' as $$
+  update private.rounds set answered_at = clock_timestamp(), timed_out = true
+  where game_id = p_game and n = p_n and answered_at is null;
+  update private.games set finished_at = clock_timestamp() where id = p_game and p_n = 7;
+$$;
+
+-- Aciertos (true/false) de las preguntas ya respondidas
+create or replace function private.hits(p_game uuid)
+returns jsonb language sql stable set search_path = '' as $$
+  select coalesce(jsonb_agg(points > 0 order by n), '[]'::jsonb)
+  from private.rounds where game_id = p_game and answered_at is not null;
+$$;
+
+-- El juego consulta esta función cada segundo: marca presencia, hace avanzar
+-- la sala si toca y devuelve lo que ese jugador puede ver.
+create or replace function public.room_state(p_game uuid)
+returns jsonb language plpgsql volatile security definer set search_path = '' as $$
+declare
+  v_me      private.games;
+  v_rival   private.games;
+  v_room    private.rooms;
+  v_is_host boolean;
+  v_now     timestamptz;
+  v_mine    private.rounds;
+  v_other   private.rounds;
+  v_phase   text;
+  v_seen    timestamptz;
+begin
+  -- Se bloquea primero la sala para que los dos jugadores no se crucen
+  select * into v_room from private.rooms where host = p_game or guest = p_game for update;
+  if not found then raise exception 'room_not_found'; end if;
+  v_me := private.own_game(p_game);
+  v_now := clock_timestamp();
+  v_is_host := v_room.host = p_game;
+  if v_is_host then v_room.host_seen := v_now; else v_room.guest_seen := v_now; end if;
+
+  if v_room.guest is not null and not v_room.finished then
+    if v_room.n = 0 then
+      -- Empieza cuando los dos están mirando la sala
+      if least(v_room.host_seen, v_room.guest_seen) > v_now - interval '4 seconds' then
+        v_room.n := 1;
+        v_room.starts_at := v_now + interval '4 seconds';
+      end if;
+    elsif v_room.closed_at is null then
+      if v_now >= v_room.starts_at
+         and private.round_done(v_room.host, v_room.n, v_room.starts_at, v_room.host_seen)
+         and private.round_done(v_room.guest, v_room.n, v_room.starts_at, v_room.guest_seen) then
+        perform private.close_round(v_room.host, v_room.n);
+        perform private.close_round(v_room.guest, v_room.n);
+        v_room.closed_at := v_now;
+      end if;
+    elsif v_now >= v_room.closed_at + interval '3 seconds' then
+      if v_room.n = 7 then
+        v_room.finished := true;
+      else
+        v_room.n := v_room.n + 1;
+        v_room.starts_at := v_now + interval '1.2 seconds';
+        v_room.closed_at := null;
+      end if;
+    end if;
+  end if;
+
+  update private.rooms set host_seen = v_room.host_seen, guest_seen = v_room.guest_seen, n = v_room.n,
+    starts_at = v_room.starts_at, closed_at = v_room.closed_at, finished = v_room.finished
+  where id = v_room.id;
+
+  v_phase := case
+    when v_room.finished then 'finished'
+    when v_room.n = 0 then 'lobby'
+    when v_room.closed_at is not null then 'reveal'
+    when v_now < v_room.starts_at then 'countdown'
+    else 'question' end;
+
+  if v_phase = 'question' then
+    update private.rounds set served_at = coalesce(served_at, v_now) where game_id = p_game and n = v_room.n;
+  end if;
+  select * into v_me from private.games where id = p_game;
+  select * into v_mine from private.rounds where game_id = p_game and n = v_room.n;
+  select * into v_rival from private.games where id = case when v_is_host then v_room.guest else v_room.host end;
+  select * into v_other from private.rounds where game_id = v_rival.id and n = v_room.n;
+  v_seen := case when v_is_host then v_room.guest_seen else v_room.host_seen end;
+
+  return jsonb_build_object(
+    'phase', v_phase, 'code', v_room.code, 'category', v_room.category, 'n', v_room.n,
+    'starts_in', greatest(0, round(extract(epoch from v_room.starts_at - v_now) * 1000)),
+    'question', case when v_phase in ('question', 'reveal') then private.question_json(v_mine) end,
+    'me', jsonb_build_object(
+      'name', case when v_is_host then v_room.host_name else v_room.guest_name end,
+      'score', v_me.score, 'hits', private.hits(p_game),
+      'answered', v_mine.answered_at is not null, 'choice', v_mine.choice, 'points', v_mine.points,
+      'timed_out', v_mine.timed_out, 'removed', v_mine.removed, 'extra_time', v_mine.extra_time, 'doubled', v_mine.doubled,
+      'elapsed', round(extract(epoch from v_now - v_mine.served_at) * 1000),
+      'correct', case when v_mine.answered_at is not null then array_position(v_mine.option_order, 0::smallint) - 1 end,
+      'used', (select jsonb_build_object('half', coalesce(bool_or(removed is not null), false),
+                 'time', coalesce(bool_or(extra_time), false), 'double', coalesce(bool_or(doubled), false))
+               from private.rounds where game_id = p_game),
+      'rematch', case when v_is_host then v_room.host_rematch else v_room.guest_rematch end),
+    'rival', case when v_rival.id is not null then jsonb_build_object(
+      'name', case when v_is_host then v_room.guest_name else v_room.host_name end,
+      'online', v_seen > v_now - interval '8 seconds',
+      'score', v_rival.score, 'hits', private.hits(v_rival.id),
+      'answered', v_other.answered_at is not null, 'points', v_other.points,
+      -- Qué eligió el rival solo se ve después de responder
+      'choice', case when v_mine.answered_at is not null then v_other.choice end,
+      'rematch', case when v_is_host then v_room.guest_rematch else v_room.host_rematch end) end);
+end $$;
+
+create or replace function public.room_rematch(p_game uuid)
+returns void language plpgsql volatile security definer set search_path = '' as $$
+declare v_room private.rooms;
+begin
+  select * into v_room from private.rooms where (host = p_game or guest = p_game) and finished for update;
+  if not found then raise exception 'room_not_found'; end if;
+  perform private.own_game(p_game);
+  v_room.host_rematch := v_room.host_rematch or v_room.host = p_game;
+  v_room.guest_rematch := v_room.guest_rematch or v_room.guest = p_game;
+  if v_room.host_rematch and v_room.guest_rematch then
+    delete from private.rounds where game_id in (v_room.host, v_room.guest);
+    update private.games set score = 0, finished_at = null, created_at = now() where id in (v_room.host, v_room.guest);
+    perform private.deal_questions(v_room.host, v_room.category);
+    insert into private.rounds (game_id, n, question_id, option_order)
+    select v_room.guest, n, question_id, option_order from private.rounds where game_id = v_room.host;
+    update private.rooms set n = 0, starts_at = null, closed_at = null, finished = false,
+      host_rematch = false, guest_rematch = false where id = v_room.id;
+  else
+    update private.rooms set host_rematch = v_room.host_rematch, guest_rematch = v_room.guest_rematch where id = v_room.id;
+  end if;
+end $$;
+
+create or replace function public.leave_room(p_game uuid)
+returns void language plpgsql volatile security definer set search_path = '' as $$
+declare v_room private.rooms;
+begin
+  select * into v_room from private.rooms where host = p_game or guest = p_game for update;
+  if not found then return; end if;
+  perform private.own_game(p_game);
+  if v_room.guest is null then
+    delete from private.games where id = p_game; -- nadie había entrado: se borra la sala
+  else
+    update private.rooms set
+      host_seen = case when host = p_game then 'epoch'::timestamptz else host_seen end,
+      guest_seen = case when guest = p_game then 'epoch'::timestamptz else guest_seen end
+    where id = v_room.id;
+  end if;
 end $$;
 
 -- ---------- Perfil ----------
@@ -212,9 +512,7 @@ $$;
 create or replace function public.set_nickname(p_nickname text)
 returns text language plpgsql volatile security definer set search_path = '' as $$
 declare
-  v_name text := btrim(regexp_replace(
-    regexp_replace(coalesce(p_nickname, ''), '[\u0001-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]', '', 'g'),
-    '\s+', ' ', 'g'));
+  v_name text := private.clean_name(p_nickname);
   v_old  private.profiles;
 begin
   if auth.uid() is null then raise exception 'not_signed_in'; end if;
@@ -266,11 +564,17 @@ returns jsonb language sql stable security definer set search_path = '' as $$
 $$;
 
 -- ---------- Permisos: solo lo imprescindible ----------
+revoke all on all functions in schema private from public, anon, authenticated;
 revoke all on function public.start_game(text, text), public.next_question(uuid),
-  public.answer_question(uuid, integer, integer, integer), public.get_profile(),
-  public.set_nickname(text), public.delete_account(), public.leaderboard(text, boolean),
-  private.next_nickname_change(timestamptz) from public, anon, authenticated;
-grant execute on function public.leaderboard(text, boolean) to anon, authenticated;
+  public.answer_question(uuid, integer, integer, integer), public.use_powerup(uuid, integer, text),
+  public.claim_game(uuid), public.create_room(text, text), public.room_info(text), public.join_room(text, text),
+  public.room_state(uuid), public.room_rematch(uuid), public.leave_room(uuid), public.get_profile(),
+  public.set_nickname(text), public.delete_account(), public.leaderboard(text, boolean)
+  from public, anon, authenticated;
 grant execute on function public.start_game(text, text), public.next_question(uuid),
-  public.answer_question(uuid, integer, integer, integer), public.get_profile(),
+  public.answer_question(uuid, integer, integer, integer), public.use_powerup(uuid, integer, text),
+  public.create_room(text, text), public.room_info(text), public.join_room(text, text),
+  public.room_state(uuid), public.room_rematch(uuid), public.leave_room(uuid),
+  public.leaderboard(text, boolean) to anon, authenticated;
+grant execute on function public.claim_game(uuid), public.get_profile(),
   public.set_nickname(text), public.delete_account() to authenticated;

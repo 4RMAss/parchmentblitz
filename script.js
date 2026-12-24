@@ -15,9 +15,13 @@ const CONFIG = {
   BASE_POINTS: 100,      // igual que en supabase/schema.sql
   POINTS_PER_SECOND: 10,
   FEEDBACK_MS: 2400,
+  EXTRA_SECONDS: 5,      // comodín de tiempo
+  POLL_MS: 900,          // cada cuánto se consulta la sala en vivo
+  LOST_MS: 25000,        // sin conexión durante este tiempo se abandona la sala
   MAX_NAME: 18
 };
-const MAX_SCORE = CONFIG.QUESTIONS_PER_DUEL * (CONFIG.BASE_POINTS + CONFIG.SECONDS * CONFIG.POINTS_PER_SECOND);
+// La pregunta con el comodín x2 vale el doble
+const MAX_SCORE = (CONFIG.QUESTIONS_PER_DUEL + 1) * (CONFIG.BASE_POINTS + CONFIG.SECONDS * CONFIG.POINTS_PER_SECOND);
 const CATEGORIES = ['general', 'history', 'geography', 'science'];
 const LETTERS = ['A', 'B', 'C', 'D'];
 
@@ -41,7 +45,7 @@ const TEXT = {
     signedIn: 'Sesión iniciada',
     rulesChallenge: 'Este duelo no es en vivo: {name} ya jugó. Tú respondes las mismas 7 preguntas e intentas superar su puntaje.',
     shareHelp: 'Tu rival juega cuando abra el enlace, con las mismas 7 preguntas.',
-    rules: '7 preguntas, 10 segundos cada una. Cuanto antes aciertes, más puntos ganas.',
+    rules: '7 preguntas, 10 segundos cada una. Cuanto antes aciertes, más puntos ganas. Tienes 3 comodines por partida.',
     challengeTitle: 'Te llaman a duelo',
     challenge: '¡{name} te desafía a superar sus {score} puntos en {category}!',
     muteOn: 'Silenciar sonido',
@@ -75,7 +79,49 @@ const TEXT = {
     saveDone: 'Puntaje guardado en el ranking global.',
     seeRanking: 'Ver ranking',
     google: 'Continuar con Google',
-    homeInvite: 'Entra con tu cuenta para jugar y competir en el ranking.',
+    orGuest: 'o juega como invitado',
+    nameLabel: 'Tu nombre',
+    namePlaceholder: 'Escribe tu nombre',
+    nameError: 'Escribe tu nombre para jugar.',
+    live: 'Duelo en vivo con un amigo',
+    joinRoom: 'Entrar a la sala',
+    liveTitle: 'Duelo en vivo',
+    liveInvite: '¡{name} te espera para un duelo en vivo de {category}!',
+    rulesLive: 'Los dos responden las mismas 7 preguntas a la vez. Gana quien sume más puntos.',
+    lobbyTitle: 'Sala de duelo',
+    inRoom: 'En la sala',
+    notInRoom: 'Fuera de la sala',
+    emptySeat: 'Tu rival',
+    waitRival: 'Esperando a que entre tu amigo…',
+    waitReturn: 'Esperando a que {name} vuelva a la sala…',
+    getReady: '¡Prepárate! El duelo empieza ya',
+    invite: 'Invitar por WhatsApp',
+    inviteCopy: 'Copiar enlace de la sala',
+    inviteCopied: 'Enlace de la sala copiado',
+    inviteHelp: 'Vuelve aquí después de enviarlo: el duelo empieza cuando los dos estén en la sala.',
+    leave: 'Salir de la sala',
+    inviteText: '⚔️ ¡{name} te espera en ParchmentBlitz para un duelo EN VIVO de {category}! Entra ya:',
+    room_unavailable: 'Esa sala ya no está disponible. Pide otro enlace o crea tu propia sala.',
+    thinking: 'Pensando…',
+    rivalHit: '✓ Acertó',
+    rivalMiss: '✗ Falló',
+    rivalGone: 'Sin conexión',
+    waitAnswer: 'Esperando a {name}…',
+    powers: 'Comodines',
+    powerHalf: 'Quita dos',
+    powerTime: 'Más tiempo',
+    powerDouble: 'Puntos dobles',
+    powerError: 'No se pudo usar el comodín.',
+    goodDouble: '¡Correcto! +{points} (puntos dobles)',
+    rematch: 'Pedir la revancha',
+    rematchAccept: 'Aceptar la revancha',
+    rematchSent: 'Revancha pedida…',
+    rematchWait: 'Esperando la respuesta de {name}.',
+    rematchAsked: '¡{name} quiere la revancha!',
+    rematchGone: '{name} salió de la sala.',
+    saveLive: 'Los duelos en vivo son amistosos y no cuentan para el ranking.',
+    saveInvite: 'Entra con tu cuenta para guardar este puntaje en el ranking global.',
+    saveNoName: 'Puntaje guardado. Elige un nombre de usuario para aparecer en el ranking.',
     connecting: 'Conectando…',
     offline: 'No se pudo conectar. Revisa tu conexión e inténtalo de nuevo.',
     startError: 'No se pudo iniciar el duelo. Inténtalo de nuevo.',
@@ -92,7 +138,7 @@ const TEXT = {
     retry: 'Reintentar',
     boardEmpty: 'Aún no hay nadie aquí. ¡Estrena la tabla!',
     you: 'tú',
-    accountInvite: 'Entra para jugar y guardar tus puntajes. Solo se mostrará tu nombre de usuario.',
+    accountInvite: 'Entra para guardar tus puntajes en el ranking. Solo se mostrará tu nombre de usuario.',
     signedAs: 'Compites como {name}',
     nickLabel: 'Nombre de usuario',
     nickPlaceholder: 'Elige tu nombre de usuario',
@@ -134,7 +180,7 @@ const TEXT = {
     signedIn: 'Signed in',
     rulesChallenge: 'This duel is not live: {name} has already played. You answer the same 7 questions and try to beat their score.',
     shareHelp: 'Your rival plays when they open the link, with the same 7 questions.',
-    rules: '7 questions, 10 seconds each. The sooner you get it right, the more you score.',
+    rules: '7 questions, 10 seconds each. The sooner you get it right, the more you score. You have 3 power-ups per game.',
     challengeTitle: 'You have been challenged',
     challenge: '{name} challenges you to beat their {score} points in {category}!',
     muteOn: 'Mute sound',
@@ -168,7 +214,49 @@ const TEXT = {
     saveDone: 'Score saved to the global ranking.',
     seeRanking: 'See ranking',
     google: 'Continue with Google',
-    homeInvite: 'Sign in to play and compete in the ranking.',
+    orGuest: 'or play as a guest',
+    nameLabel: 'Your name',
+    namePlaceholder: 'Enter your name',
+    nameError: 'Enter your name to play.',
+    live: 'Live duel with a friend',
+    joinRoom: 'Enter the room',
+    liveTitle: 'Live duel',
+    liveInvite: '{name} is waiting for you in a live {category} duel!',
+    rulesLive: 'You both answer the same 7 questions at the same time. The highest score wins.',
+    lobbyTitle: 'Duel room',
+    inRoom: 'In the room',
+    notInRoom: 'Away',
+    emptySeat: 'Your rival',
+    waitRival: 'Waiting for your friend to join…',
+    waitReturn: 'Waiting for {name} to come back to the room…',
+    getReady: 'Get ready! The duel is about to start',
+    invite: 'Invite on WhatsApp',
+    inviteCopy: 'Copy room link',
+    inviteCopied: 'Room link copied',
+    inviteHelp: 'Come back here after sending it: the duel starts when you are both in the room.',
+    leave: 'Leave the room',
+    inviteText: '⚔️ {name} is waiting for you on ParchmentBlitz for a LIVE {category} duel! Join now:',
+    room_unavailable: 'That room is no longer available. Ask for another link or create your own room.',
+    thinking: 'Thinking…',
+    rivalHit: '✓ Correct',
+    rivalMiss: '✗ Wrong',
+    rivalGone: 'Offline',
+    waitAnswer: 'Waiting for {name}…',
+    powers: 'Power-ups',
+    powerHalf: 'Remove two',
+    powerTime: 'More time',
+    powerDouble: 'Double points',
+    powerError: 'Could not use the power-up.',
+    goodDouble: 'Correct! +{points} (double points)',
+    rematch: 'Ask for a rematch',
+    rematchAccept: 'Accept the rematch',
+    rematchSent: 'Rematch requested…',
+    rematchWait: 'Waiting for {name} to answer.',
+    rematchAsked: '{name} wants a rematch!',
+    rematchGone: '{name} left the room.',
+    saveLive: 'Live duels are friendly and do not count towards the ranking.',
+    saveInvite: 'Sign in to save this score to the global ranking.',
+    saveNoName: 'Score saved. Choose a username to appear in the ranking.',
     connecting: 'Connecting…',
     offline: 'Could not connect. Check your connection and try again.',
     startError: 'Could not start the duel. Please try again.',
@@ -185,7 +273,7 @@ const TEXT = {
     retry: 'Try again',
     boardEmpty: 'Nobody here yet. Be the first!',
     you: 'you',
-    accountInvite: 'Sign in to play and save your scores. Only your username is shown.',
+    accountInvite: 'Sign in to save your scores to the ranking. Only your username is shown.',
     signedAs: 'You compete as {name}',
     nickLabel: 'Username',
     nickPlaceholder: 'Choose your username',
@@ -247,14 +335,17 @@ const state = {
   screen: 'home',
   name: '',
   category: 'general',
-  challenge: null,     // { name, score, category, code }
-  game: null,          // partida del servidor: { id, ranked, shareCode }
-  round: [],           // [{ es: {q, options}, en: {q, options}, correct }]
+  challenge: null,     // reto por enlace: { name, score, category, code }
+  invite: null,        // invitación a una sala en vivo: { code, name, category }
+  game: null,          // partida del servidor: { id, ranked, saved, live, shareCode }
+  room: null,          // última respuesta de room_state durante un duelo en vivo
+  used: {},            // comodines gastados: { half, time, double }
+  round: [],           // [{ es: {q, options}, en: {q, options}, correct, removed, extraTime, doubled }]
   current: 0,
   score: 0,
   results: [],         // true / false por pregunta
   phase: 'idle',       // idle | loading | question | checking | answered
-  outcome: null,       // { type: 'good'|'bad'|'timeout', chosen, bonus }
+  outcome: null,       // { type: 'good'|'bad'|'timeout', chosen, points, doubled }
   nameError: '',       // clave de TEXT
   copyFallback: false,
   board: { status: 'loading', data: null, weekly: true, category: 'all' },
@@ -350,10 +441,12 @@ const optionButtons = LETTERS.map((letter, i) => {
   const key = document.createElement('span');
   key.className = 'option-key';
   const label = document.createElement('span');
-  button.append(key, label);
+  const rival = document.createElement('span'); // en vivo: quién más eligió esta opción
+  rival.className = 'rival-pick';
+  button.append(key, label, rival);
   button.addEventListener('click', () => answer(i));
   $('options').append(button);
-  return { button, key, label, letter };
+  return { button, key, label, rival, letter };
 });
 
 function render() {
@@ -368,8 +461,8 @@ function render() {
   $('langGroup').setAttribute('aria-label', t('language'));
   renderSound();
 
-  for (const name of ['home', 'game', 'results', 'ranking']) $('screen-' + name).hidden = state.screen !== name;
-  ({ home: renderHome, game: renderGame, results: renderResults, ranking: renderRanking })[state.screen]();
+  for (const name of ['home', 'lobby', 'game', 'results', 'ranking']) $('screen-' + name).hidden = state.screen !== name;
+  ({ home: renderHome, lobby: renderLobby, game: renderGame, results: renderResults, ranking: renderRanking })[state.screen]();
 }
 
 function renderSound() {
@@ -380,28 +473,80 @@ function renderSound() {
 }
 
 function renderHome() {
-  const duel = state.challenge;
-  const canPlay = Boolean(online.user) && online.status === 'ready';
-  $('homeStatus').hidden = canPlay;
-  $('homeStatus').textContent = t({ loading: 'connecting', failed: 'offline', ready: 'homeInvite' }[online.status]);
+  const { challenge, invite } = state;
+  const ready = online.status === 'ready';
+  const guest = !online.user;
+  const loading = state.phase === 'loading';
+  $('homeStatus').hidden = ready;
+  $('homeStatus').textContent = ready ? '' : t(online.status === 'failed' ? 'offline' : 'connecting');
   $('homeRetry').hidden = online.status !== 'failed';
-  $('homeSignIn').hidden = canPlay || online.status !== 'ready';
-  $('homeUser').hidden = !canPlay || !online.nickname;
+  $('homeSignIn').hidden = !ready || !guest;
+  $('homeUser').hidden = !ready || !online.nickname;
   $('homeSignedAs').textContent = online.nickname ? t('playAs', { name: online.nickname }) : '';
-  $('nameField').hidden = !canPlay || Boolean(online.nickname);
-  $('playerName').placeholder = t('nickPlaceholder');
+  $('nameField').hidden = !ready || Boolean(online.nickname);
+  $('nameLabel').textContent = t(guest ? 'nameLabel' : 'nickLabel');
+  $('playerName').placeholder = t(guest ? 'namePlaceholder' : 'nickPlaceholder');
   $('playerName').setAttribute('aria-invalid', String(Boolean(state.nameError)));
   $('nameError').textContent = state.nameError ? t(state.nameError) : '';
-  $('startBtn').hidden = !canPlay;
-  $('rulesText').textContent = duel ? t('rulesChallenge', { name: duel.name }) : t('rules');
-  $('challengeBox').hidden = !duel;
-  $('categoryField').hidden = !canPlay || Boolean(duel);
-  $('declineBtn').hidden = !duel;
-  $('startBtn').disabled = state.phase === 'loading';
-  $('startBtn').textContent = t(state.phase === 'loading' ? 'preparing' : duel ? 'accept' : 'start');
-  if (duel) {
-    $('challengeText').textContent = t('challenge', { name: duel.name, score: duel.score, category: categoryName(duel.category) });
-  }
+  $('categoryField').hidden = !ready || Boolean(challenge || invite);
+  $('startBtn').hidden = !ready;
+  $('startBtn').disabled = loading;
+  $('startBtn').textContent = t(loading ? 'preparing' : invite ? 'joinRoom' : challenge ? 'accept' : 'start');
+  $('liveBtn').hidden = !ready || Boolean(challenge || invite);
+  $('liveBtn').disabled = loading;
+  $('declineBtn').hidden = !challenge && !invite;
+  $('rulesText').textContent = invite ? t('rulesLive') : challenge ? t('rulesChallenge', { name: challenge.name }) : t('rules');
+
+  $('challengeBox').hidden = !challenge && !invite;
+  $('challengeTitle').textContent = t(invite ? 'liveTitle' : 'challengeTitle');
+  $('challengeText').textContent = invite ? t('liveInvite', { name: invite.name, category: categoryName(invite.category) })
+    : challenge ? t('challenge', { name: challenge.name, score: challenge.score, category: categoryName(challenge.category) }) : '';
+}
+
+function renderLobby() {
+  const { me, rival, phase, category, code } = state.room;
+  const counting = phase === 'countdown';
+  $('lobbyCat').textContent = categoryName(category);
+  $('lobbyMyName').textContent = me.name;
+  $('lobbyRivalName').textContent = rival ? rival.name : t('emptySeat');
+  $('lobbyRivalState').textContent = rival ? t(rival.online ? 'inRoom' : 'notInRoom') : '…';
+  $('lobbyMe').classList.add('winner');
+  $('lobbyRival').classList.toggle('winner', Boolean(rival && rival.online));
+  $('lobbyRival').classList.toggle('empty', !rival);
+  $('lobbyCount').textContent = counting ? Math.max(1, live.secondsToStart()) : 'VS';
+  $('lobbyCount').classList.toggle('counting', counting);
+  $('lobbyStatus').textContent = counting ? t('getReady') : rival ? t('waitReturn', { name: rival.name }) : t('waitRival');
+  $('lobbyShare').hidden = Boolean(rival);
+  $('leaveBtn').hidden = counting;
+  const link = roomLink(code);
+  const text = t('inviteText', { name: me.name, category: categoryName(category) });
+  $('inviteBtn').href = 'https://wa.me/?text=' + encodeURIComponent(text + '\n' + link);
+  $('roomField').value = link;
+  $('roomField').hidden = !state.copyFallback;
+}
+
+function renderPips(list, results, current) {
+  list.replaceChildren(...Array.from({ length: CONFIG.QUESTIONS_PER_DUEL }, (_, i) => {
+    const pip = document.createElement('li');
+    if (i < results.length) pip.className = results[i] ? 'hit' : 'miss';
+    else if (i === current) pip.className = 'now';
+    return pip;
+  }));
+}
+
+/** Franja con lo que va haciendo el rival en un duelo en vivo. */
+function renderRival() {
+  const rival = state.room && state.room.rival;
+  $('rivalBar').hidden = !rival;
+  if (!rival) return;
+  // La sala puede ir ya por la pregunta siguiente mientras aquí se ve la anterior
+  const answered = rival.hits.length > state.current;
+  const hit = rival.hits[state.current];
+  $('rivalName').textContent = rival.name;
+  $('rivalScore').textContent = rival.score;
+  $('rivalState').textContent = t(answered ? (hit ? 'rivalHit' : 'rivalMiss') : rival.online ? 'thinking' : 'rivalGone');
+  $('rivalState').className = 'rival-state' + (answered ? (hit ? ' good' : ' bad') : '');
+  renderPips($('rivalPips'), rival.hits, state.current);
 }
 
 function renderGame() {
@@ -414,31 +559,43 @@ function renderGame() {
 
   $('progressText').textContent = t('progress', { n: state.current + 1, total });
   $('scoreText').textContent = state.score;
-  $('pips').replaceChildren(...Array.from({ length: total }, (_, i) => {
-    const pip = document.createElement('li');
-    if (i < state.results.length) pip.className = state.results[i] ? 'hit' : 'miss';
-    else if (i === state.current) pip.className = 'now';
-    return pip;
-  }));
+  renderPips($('pips'), state.results, state.current);
+  renderRival();
 
   $('questionCat').textContent = categoryName(state.category);
   $('questionText').textContent = question.q;
 
-  optionButtons.forEach(({ button, key, label, letter }, i) => {
+  document.querySelectorAll('.power').forEach((button) => {
+    const kind = button.dataset.power;
+    const active = Boolean({ half: round.removed, time: round.extraTime, double: round.doubled }[kind]);
+    button.classList.toggle('is-on', active);
+    button.setAttribute('aria-disabled', String(Boolean(state.used[kind]) || state.phase !== 'question'));
+  });
+
+  const room = state.room;
+  const rivalChoice = answered && room && room.n === state.current + 1 && room.rival ? room.rival.choice : null;
+  optionButtons.forEach(({ button, key, label, rival, letter }, i) => {
     const isCorrect = answered && i === round.correct;
     const isWrong = answered && !isCorrect && outcome.chosen === i;
     label.textContent = question.options[i];
     key.textContent = isCorrect ? '✓' : isWrong ? '✗' : letter;
     button.classList.toggle('is-correct', isCorrect);
     button.classList.toggle('is-wrong', isWrong);
+    const removed = Boolean(round.removed && round.removed.includes(i));
+    rival.hidden = rivalChoice !== i;
+    rival.textContent = rivalChoice === i ? room.rival.name : '';
     button.classList.toggle('is-chosen', checking && outcome.chosen === i);
-    button.setAttribute('aria-disabled', String(answered || checking));
+    button.classList.toggle('is-removed', removed);
+    button.setAttribute('aria-disabled', String(answered || checking || removed));
   });
 
   const feedback = $('feedback');
   feedback.className = 'feedback' + (answered ? (outcome.type === 'good' ? ' good' : ' bad') : '');
+  const waiting = answered && room && room.phase === 'question' && room.rival && room.rival.hits.length <= state.current;
   feedback.textContent = answered
-    ? t(outcome.type, { points: CONFIG.BASE_POINTS + outcome.bonus, base: CONFIG.BASE_POINTS, bonus: outcome.bonus })
+    ? t(outcome.doubled && outcome.type === 'good' ? 'goodDouble' : outcome.type,
+      { points: outcome.points, base: CONFIG.BASE_POINTS, bonus: outcome.points - CONFIG.BASE_POINTS })
+      + (waiting ? ' · ' + t('waitAnswer', { name: room.rival.name }) : '')
     : checking ? t('checking') : '';
 }
 
@@ -461,9 +618,16 @@ function renderResults() {
   $('linkField').value = link;
   $('linkField').hidden = !state.copyFallback;
 
-  $('saveText').textContent = t(state.game.ranked ? 'saveDone' : 'saveFriendly');
+  const { live: isLive, ranked, saved } = state.game;
+  $('saveText').textContent = t(isLive ? 'saveLive' : !ranked ? 'saveFriendly' : saved ? 'saveDone' : 'saveInvite');
+  $('saveSignIn').hidden = !ranked || saved;
+  $('saveRanking').hidden = isLive || (ranked && !saved);
+  $('shareBox').hidden = isLive;
+  $('againBtn').hidden = isLive;
+  $('rematchBox').hidden = !isLive;
+  if (isLive) renderRematch();
 
-  const rival = state.challenge;
+  const rival = isLive ? state.room.rival : state.challenge;
   $('duelBox').hidden = !rival;
   if (!rival) return;
   const diff = state.score - rival.score;
@@ -475,6 +639,15 @@ function renderResults() {
   $('duelRivalScore').textContent = rival.score;
   $('shieldMe').classList.toggle('winner', diff > 0);
   $('shieldRival').classList.toggle('winner', diff < 0);
+}
+
+function renderRematch() {
+  const { me, rival } = state.room;
+  const vars = { name: rival.name };
+  $('rematchText').textContent = !rival.online ? t('rematchGone', vars)
+    : me.rematch ? t('rematchWait', vars) : rival.rematch ? t('rematchAsked', vars) : '';
+  $('rematchBtn').textContent = t(me.rematch ? 'rematchSent' : rival.rematch ? 'rematchAccept' : 'rematch');
+  $('rematchBtn').disabled = me.rematch || !rival.online;
 }
 
 function renderRanking() {
@@ -531,16 +704,28 @@ function showScreen(name) {
    El plazo lo fija un setTimeout (sigue corriendo con la pestaña oculta);
    requestAnimationFrame solo dibuja la mecha y marca el tic-tac.          */
 const clock = {
-  deadline: 0, timeoutId: 0, frameId: 0, nextTick: 0,
+  deadline: 0, limit: CONFIG.SECONDS, onEnd: null, timeoutId: 0, frameId: 0, nextTick: 0,
 
-  start(onEnd) {
+  /** left: segundos que quedan (menos del límite al volver a un duelo en vivo). */
+  start(onEnd, left = CONFIG.SECONDS, limit = CONFIG.SECONDS) {
     this.stop();
-    this.deadline = performance.now() + CONFIG.SECONDS * 1000;
+    this.limit = limit;
+    this.onEnd = onEnd;
+    this.deadline = performance.now() + left * 1000;
     this.nextTick = 5;
     $('timer').classList.remove('stopped');
-    this.timeoutId = setTimeout(onEnd, CONFIG.SECONDS * 1000);
+    this.timeoutId = setTimeout(onEnd, left * 1000);
     const loop = () => { this.draw(); this.frameId = requestAnimationFrame(loop); };
     loop();
+  },
+
+  /** Suma (o devuelve, si es negativo) segundos al reloj en marcha. */
+  extend(seconds) {
+    clearTimeout(this.timeoutId);
+    this.limit += seconds;
+    this.deadline += seconds * 1000;
+    this.nextTick = 5;
+    this.timeoutId = setTimeout(this.onEnd, this.remaining() * 1000);
   },
 
   stop() {
@@ -553,7 +738,7 @@ const clock = {
 
   draw() {
     const left = this.remaining();
-    $('timer').style.setProperty('--left', (left / CONFIG.SECONDS).toFixed(4));
+    $('timer').style.setProperty('--left', (left / this.limit).toFixed(4));
     $('timer').classList.toggle('hurry', left <= CONFIG.HURRY_SECONDS);
     const shown = String(Math.ceil(left));
     if ($('timerNum').textContent !== shown) $('timerNum').textContent = shown;
@@ -593,34 +778,69 @@ async function startDuel() {
     if (game.rival_name) state.challenge.name = game.rival_name;
   }
 
-  state.game = { id: game.id, ranked: game.ranked, shareCode: null };
+  state.game = { id: game.id, ranked: game.ranked, saved: game.saved, live: false, shareCode: null };
+  resetDuel();
   state.round = [first];
-  state.current = 0;
-  state.score = 0;
-  state.results = [];
-  state.copyFallback = false;
-  state.outcome = null;
   showScreen('game');
   beginQuestion();
 }
 
-function beginQuestion() {
+function resetDuel() {
+  state.round = [];
+  state.current = 0;
+  state.score = 0;
+  state.results = [];
+  state.used = {};
+  state.outcome = null;
+  state.copyFallback = false;
+}
+
+function beginQuestion(left, limit) {
   state.phase = 'question';
   state.outcome = null;
   renderGame();
   $('questionText').focus({ preventScroll: true });
-  clock.start(() => finishQuestion(null));
+  clock.start(() => finishQuestion(null), left, limit);
 }
 
 function answer(position) {
-  if (state.phase !== 'question') return;
+  const { removed } = state.round[state.current] || {};
+  if (state.phase !== 'question' || (removed && removed.includes(position))) return;
   finishQuestion(clock.remaining() > 0 ? position : null);
+}
+
+let powerRequest = Promise.resolve();
+
+/** Usa un comodín en la pregunta actual. */
+function usePower(kind) {
+  if (state.phase !== 'question' || state.used[kind]) return;
+  const round = state.round[state.current];
+  const n = state.current + 1;
+  state.used[kind] = true;
+  // El efecto se ve al instante; las respuestas tachadas las decide el servidor
+  if (kind === 'time') { round.extraTime = true; clock.extend(CONFIG.EXTRA_SECONDS); }
+  if (kind === 'double') round.doubled = true;
+  renderGame();
+  const request = online.call('use_powerup', { p_game: state.game.id, p_n: n, p_kind: kind }, 1).then((result) => {
+    if (kind === 'half') round.removed = result.removed;
+  }, () => {
+    state.used[kind] = false;
+    if (kind === 'time') {
+      round.extraTime = false;
+      if (state.phase === 'question' && state.current + 1 === n) clock.extend(-CONFIG.EXTRA_SECONDS);
+    }
+    if (kind === 'double') round.doubled = false;
+    toast(t('powerError'));
+  }).then(() => { if (state.screen === 'game') renderGame(); });
+  powerRequest = Promise.all([powerRequest, request]);
 }
 
 /** position: opción elegida (0-3), o null si se agotó el tiempo. */
 async function finishQuestion(position) {
   if (state.phase !== 'question') return;
   const left = clock.remaining();
+  const elapsed = Math.round((clock.limit - left) * 1000);
+  const { game, current } = state;
   clock.draw();
   clock.stop();
 
@@ -629,27 +849,30 @@ async function finishQuestion(position) {
   renderGame();
   let result;
   try {
+    await powerRequest; // el comodín debe llegar al servidor antes que la respuesta
     result = await online.call('answer_question', {
-      p_game: state.game.id, p_n: state.current + 1, p_choice: position,
-      p_elapsed_ms: Math.round((CONFIG.SECONDS - left) * 1000)
+      p_game: game.id, p_n: current + 1, p_choice: position, p_elapsed_ms: elapsed
     }, 2);
   } catch {
-    abortDuel();
+    if (!game.live) abortDuel(); // en vivo, la sala se pone al día sola
     return;
   }
-  const { points } = result;
-  state.round[state.current].correct = result.correct;
+  // En vivo, la sala pudo cerrar la pregunta antes de llegar esta respuesta
+  if (state.game !== game || state.current !== current || state.phase !== 'checking') return;
   state.game.shareCode = result.share_code;
+  state.score += result.points;
+  state.results.push(result.points > 0);
+  showOutcome(result, position);
+  if (!game.live) advanceId = setTimeout(nextStep, CONFIG.FEEDBACK_MS);
+}
 
-  const isCorrect = points > 0;
-  state.score += points;
-  state.results.push(isCorrect);
-  state.outcome = { type: isCorrect ? 'good' : result.timed_out ? 'timeout' : 'bad', chosen: position, bonus: points - CONFIG.BASE_POINTS };
+/** Muestra si la respuesta fue correcta. */
+function showOutcome({ points, correct, timed_out: timedOut, doubled }, chosen) {
+  state.round[state.current].correct = correct;
+  state.outcome = { type: points > 0 ? 'good' : timedOut ? 'timeout' : 'bad', chosen, points, doubled };
   state.phase = 'answered';
-  if (isCorrect) sound.success(); else sound.error();
+  if (points > 0) sound.success(); else sound.error();
   renderGame();
-
-  advanceId = setTimeout(nextStep, CONFIG.FEEDBACK_MS);
 }
 
 function abortDuel() {
@@ -675,7 +898,197 @@ async function nextStep() {
   $(state.challenge ? 'duelTitle' : 'rankText').focus({ preventScroll: true });
 }
 
-/* ---------- 10. Reto por enlace ---------- */
+/* ---------- 10. Duelo en vivo ----------
+   El servidor dirige la sala (ver room_state en supabase/schema.sql). Aquí se
+   consulta cada poco y se pinta lo que toque; si la página se recarga o el
+   móvil la cierra, se vuelve a la sala con el identificador guardado. */
+const live = {
+  timerId: 0,
+  countId: 0,
+  busy: false,
+  lastOk: 0,
+  startsAt: 0,
+
+  secondsToStart() { return Math.ceil((this.startsAt - performance.now()) / 1000 - 1); },
+
+  enter(id) {
+    clearTimeout(advanceId);
+    state.game = { id, ranked: false, saved: false, live: true, shareCode: null };
+    state.room = null;
+    resetDuel();
+    state.current = -1;
+    state.phase = 'loading';
+    store.set('room', id);
+    this.lastOk = performance.now();
+    return this.poll();
+  },
+
+  stop() {
+    clearTimeout(this.timerId);
+    clearInterval(this.countId);
+    clock.stop();
+    store.set('room', '');
+    state.room = null;
+    state.game = null;
+    state.phase = 'idle';
+  },
+
+  leave() {
+    if (!state.game) return;
+    online.call('leave_room', { p_game: state.game.id }).catch(() => {});
+    this.stop();
+  },
+
+  async poll() {
+    if (this.busy || !state.game || !state.game.live) return;
+    clearTimeout(this.timerId);
+    this.busy = true;
+    const { game } = state;
+    let wait = CONFIG.POLL_MS;
+    try {
+      const room = await online.call('room_state', { p_game: game.id });
+      if (state.game === game) {
+        this.lastOk = performance.now();
+        this.apply(room);
+        if (room.phase === 'countdown') wait = Math.min(wait, room.starts_in + 20);
+        if (room.phase === 'finished') wait *= 3;
+        // Con la página oculta no se empieza un duelo; se consulta de nuevo al volver
+        if (document.hidden && ['lobby', 'finished'].includes(room.phase)) wait = 0;
+      }
+    } catch (error) {
+      const gone = ['room_not_found', 'game_not_found'].includes(error.message);
+      if (state.game === game && (gone || performance.now() - this.lastOk > CONFIG.LOST_MS)) {
+        this.stop();
+        showScreen('home');
+        toast(t(gone ? 'room_unavailable' : 'connectionLost'));
+      }
+    }
+    this.busy = false;
+    if (wait && state.game && state.game.live) this.timerId = setTimeout(() => this.poll(), wait);
+  },
+
+  apply(room) {
+    const { phase, n, me } = room;
+    state.room = room;
+    state.name = me.name;
+    state.category = room.category;
+
+    if (phase === 'lobby' || (phase === 'countdown' && n === 1)) {
+      if (state.current !== -1) { resetDuel(); state.current = -1; } // revancha
+      state.phase = 'loading';
+      this.countdown(room);
+      if (state.screen === 'lobby') renderLobby(); else showScreen('lobby');
+      return;
+    }
+    clearInterval(this.countId);
+
+    if (phase === 'finished') {
+      state.score = me.score;
+      state.results = me.hits;
+      state.phase = 'idle';
+      if (state.screen === 'results') { renderResults(); return; }
+      showScreen('results');
+      $('duelTitle').focus({ preventScroll: true });
+      return;
+    }
+    if (phase === 'countdown') { // breve pausa entre preguntas
+      if (state.screen === 'game') renderRival();
+      return;
+    }
+
+    if (state.current !== n - 1) {
+      state.current = n - 1;
+      state.score = me.score;
+      state.results = me.hits;
+      state.used = me.used;
+      state.round[n - 1] = { ...room.question, removed: me.removed, extraTime: me.extra_time, doubled: me.doubled };
+      const limit = CONFIG.SECONDS + (me.extra_time ? CONFIG.EXTRA_SECONDS : 0);
+      state.phase = 'checking';
+      state.outcome = { chosen: me.choice };
+      if (state.screen !== 'game') showScreen('game');
+      if (!me.answered) beginQuestion(Math.max(0, limit - me.elapsed / 1000), limit);
+    }
+    // Ya respondida según el servidor: al volver a la sala o si se agotó el tiempo sin conexión
+    if (me.answered && state.phase !== 'answered') {
+      clock.stop();
+      state.score = me.score;
+      state.results = me.hits;
+      showOutcome(me, me.choice);
+      return;
+    }
+    renderGame();
+  },
+
+  countdown(room) {
+    clearInterval(this.countId);
+    if (room.phase !== 'countdown') return;
+    this.startsAt = performance.now() + room.starts_in;
+    let shown = 0;
+    this.countId = setInterval(() => {
+      const left = this.secondsToStart();
+      if (left === shown || left < 1 || state.screen !== 'lobby') return;
+      shown = left;
+      renderLobby();
+      sound.tick(left % 2 === 0);
+    }, 100);
+  }
+};
+
+function roomLink(code) {
+  const url = pageUrl();
+  url.search = new URLSearchParams({ sala: code, idioma: state.lang }).toString();
+  return url.href;
+}
+
+/** Crea una sala o entra en la de la invitación. */
+async function startLive() {
+  if (state.phase === 'loading') return;
+  state.phase = 'loading';
+  renderHome();
+  try {
+    const { invite } = state;
+    const room = invite
+      ? await online.call('join_room', { p_code: invite.code, p_name: state.name })
+      : await online.call('create_room', { p_category: state.category, p_name: state.name });
+    clearChallenge();
+    await live.enter(room.id);
+  } catch (error) {
+    state.phase = 'idle';
+    if (error.message === 'room_unavailable') clearChallenge();
+    showScreen('home');
+    toast(t(['rate_limit', 'room_unavailable'].includes(error.message) ? error.message : 'startError'));
+  }
+}
+
+async function requestRematch() {
+  $('rematchBtn').disabled = true;
+  try {
+    await online.call('room_rematch', { p_game: state.game.id }, 1);
+  } catch { /* la siguiente consulta deja el botón como corresponda */ }
+  live.poll();
+}
+
+/** Comprueba la invitación de la URL y averigua quién invita. */
+async function loadInvite(code) {
+  try {
+    const info = await online.call('room_info', { p_code: code }, 2);
+    if (info) state.invite = { code, name: info.host, category: info.category };
+    else {
+      clearChallenge();
+      toast(t('room_unavailable'));
+    }
+  } catch {
+    toast(t('offline'));
+  }
+  if (state.screen === 'home') renderHome();
+}
+
+function readInvite(params) {
+  const code = params.get('sala') || '';
+  return /^[0-9a-f]{8}$/.test(code) ? code : '';
+}
+
+/* ---------- 11. Reto por enlace ---------- */
 function pageUrl() {
   const url = new URL(CONFIG.SITE_URL || window.location.href);
   url.search = '';
@@ -711,8 +1124,8 @@ function readChallenge(params) {
   return { name, score: Number(points), category, code: /^[0-9a-f]{12}$/.test(code) ? code : null };
 }
 
-async function copyLink() {
-  const link = challengeLink();
+async function copyLink(field, done) {
+  const link = field.value;
   let copied = false;
   try {
     await navigator.clipboard.writeText(link);
@@ -728,10 +1141,10 @@ async function copyLink() {
   }
   if (!copied) {
     state.copyFallback = true;
-    renderResults();
-    $('linkField').select();
+    render();
+    field.select();
   }
-  toast(t(copied ? 'copied' : 'copyFailed'));
+  toast(t(copied ? done : 'copyFailed'));
 }
 
 let toastId = 0;
@@ -744,15 +1157,16 @@ function toast(message) {
 
 function clearChallenge() {
   state.challenge = null;
-  // Quita el reto de la barra de direcciones para que no vuelva al recargar
+  state.invite = null;
+  // Quita el reto o la invitación de la barra de direcciones para que no vuelva al recargar
   try {
     const url = new URL(window.location.href);
-    ['retador', 'puntos', 'categoria', 'idioma', 'duelo'].forEach((key) => url.searchParams.delete(key));
+    ['retador', 'puntos', 'categoria', 'idioma', 'duelo', 'sala'].forEach((key) => url.searchParams.delete(key));
     history.replaceState(null, '', url);
   } catch { /* no permitido en algunos contextos file:// */ }
 }
 
-/* ---------- 11. Cuenta y ranking ---------- */
+/* ---------- 12. Cuenta y ranking ---------- */
 let boardRequest = 0;
 
 async function loadBoard() {
@@ -775,7 +1189,7 @@ async function loadBoard() {
 function openRanking() {
   state.editingNick = false;
   state.nickError = '';
-  $('nickInput').value = online.nickname || '';
+  $('nickInput').value = online.nickname || cleanName(store.get('name'));
   showScreen('ranking');
   $('boardTitle').focus({ preventScroll: true });
   loadBoard();
@@ -784,7 +1198,9 @@ function openRanking() {
 async function signIn() {
   // La página se recarga al volver de Google: se recuerda dónde estaba el jugador
   store.set('returnTo', state.screen);
-  store.set('challenge', state.screen === 'home' && state.challenge ? window.location.search : '');
+  store.set('challenge', state.screen === 'home' && (state.challenge || state.invite) ? window.location.search : '');
+  // La partida del invitado se guardará en su cuenta al volver
+  if (state.screen === 'results' && state.game.ranked && !state.game.saved) store.set('pending', state.game.id);
   try {
     await online.signIn(pageUrl().href);
   } catch {
@@ -833,27 +1249,47 @@ async function deleteAccount() {
   toast(t('deleted'));
 }
 
-/** Conecta con el servidor y, al volver de Google, sigue donde estaba el jugador. */
-async function connect(returning, failed) {
-  if (returning || failed) {
-    // Recupera el reto que se estaba aceptando al ir a Google
-    state.challenge = readChallenge(new URLSearchParams(store.get('challenge') || ''));
-    store.set('challenge', '');
-    renderHome();
-  }
+/** Conecta con el servidor y sigue donde estaba el jugador. */
+async function connect(params) {
+  const returning = params.has('code') || params.has('error'); // vuelve de Google
+  const link = returning ? new URLSearchParams(store.get('challenge') || '') : params;
+  if (returning) store.set('challenge', '');
+  state.challenge = readChallenge(link);
+  const inviteCode = readInvite(link);
+  renderHome();
+
   await online.init();
+  if (!$('playerName').value) $('playerName').value = cleanName(store.get('name'));
   render();
-  if (!returning && !failed) return;
+  if (online.status !== 'ready') return;
+
+  // Duelo en vivo a medias: la página se recargó o el móvil la cerró
+  const roomId = store.get('room');
+  if (roomId) {
+    const room = await online.call('room_state', { p_game: roomId }, 2).catch(() => null);
+    if (room && room.phase !== 'finished' && (!inviteCode || inviteCode === room.code)) {
+      clearChallenge();
+      live.enter(roomId);
+      return;
+    }
+    store.set('room', '');
+  }
+  if (inviteCode) await loadInvite(inviteCode);
+  if (!returning) return;
+
   if (!online.user) {
     toast(t('signInError'));
     return;
   }
-  if (store.get('returnTo') === 'ranking') openRanking();
+  const pending = store.get('pending');
+  store.set('pending', '');
+  const saved = pending ? await online.call('claim_game', { p_game: pending }, 1).catch(() => false) : false;
+  if (saved || store.get('returnTo') === 'ranking') openRanking();
   else if (!online.nickname) $('playerName').focus();
-  toast(t('signedIn'));
+  toast(t(!saved ? 'signedIn' : online.nickname ? 'saveDone' : 'saveNoName'));
 }
 
-/* ---------- 12. Eventos ---------- */
+/* ---------- 13. Eventos ---------- */
 document.addEventListener('pointerdown', () => sound.unlock());
 document.addEventListener('click', (event) => {
   sound.unlock();
@@ -883,26 +1319,40 @@ function showNameError(key) {
 
 $('startForm').addEventListener('submit', async (event) => {
   event.preventDefault();
-  if ($('startBtn').disabled || !online.user) return;
+  if ($('startBtn').disabled || online.status !== 'ready') return;
   sound.unlock();
-  if (!online.nickname) { // primera partida: reserva el nombre de usuario
+  const isLive = Boolean(state.invite) || event.submitter === $('liveBtn');
+  const typed = cleanName($('playerName').value);
+  if (!online.user) {
+    if (!typed) {
+      showNameError('nameError');
+      return;
+    }
+    store.set('name', typed);
+  } else if (!online.nickname) { // primera partida con cuenta: reserva el nombre de usuario
     $('startBtn').disabled = true;
-    const error = await saveUsername($('playerName').value);
+    const error = await saveUsername(typed);
     if (error) {
       showNameError(error);
       return;
     }
   }
-  state.name = online.nickname;
+  state.name = online.nickname || typed;
   state.category = state.challenge ? state.challenge.category
     : document.querySelector('input[name="category"]:checked').value;
-  startDuel();
+  if (isLive) startLive(); else startDuel();
 });
 
 $('declineBtn').addEventListener('click', () => { clearChallenge(); renderHome(); });
-$('copyBtn').addEventListener('click', copyLink);
+$('copyBtn').addEventListener('click', () => copyLink($('linkField'), 'copied'));
+$('inviteCopy').addEventListener('click', () => copyLink($('roomField'), 'inviteCopied'));
+$('leaveBtn').addEventListener('click', () => { live.leave(); showScreen('home'); });
+$('rematchBtn').addEventListener('click', requestRematch);
+document.querySelectorAll('.power').forEach((button) => button.addEventListener('click', () => usePower(button.dataset.power)));
+// Al volver de WhatsApp, la sala se actualiza enseguida
+document.addEventListener('visibilitychange', () => { if (!document.hidden) live.poll(); });
 $('againBtn').addEventListener('click', startDuel);
-$('homeBtn').addEventListener('click', () => { clearChallenge(); showScreen('home'); });
+$('homeBtn').addEventListener('click', () => { if (state.game.live) live.leave(); clearChallenge(); showScreen('home'); });
 
 $('rankNav').addEventListener('click', openRanking);
 $('homeAccount').addEventListener('click', openRanking);
@@ -928,12 +1378,11 @@ document.addEventListener('keydown', (event) => {
   if (position >= 0) { sound.unlock(); answer(position); }
 });
 
-/* ---------- 13. Arranque ---------- */
+/* ---------- 14. Arranque ---------- */
 (function init() {
   const params = new URLSearchParams(window.location.search);
   const browserLang = (navigator.language || 'es').toLowerCase().startsWith('es') ? 'es' : 'en';
   state.lang = [params.get('idioma'), store.get('lang'), browserLang].find((lang) => lang === 'es' || lang === 'en');
-  state.challenge = readChallenge(params);
   render();
-  connect(params.has('code'), params.has('error'));
+  connect(params);
 })();
