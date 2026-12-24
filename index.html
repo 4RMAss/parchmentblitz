@@ -25,8 +25,8 @@
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Lora:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="styles.css?v=a1265900">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Lora:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'"> <!-- sin retrasar la pantalla de carga -->
+  <link rel="stylesheet" href="styles.css?v=63b0941f">
 </head>
 <body>
 
@@ -48,6 +48,20 @@
       </radialGradient>
     </defs>
 
+    <symbol id="icon-emblem" viewBox="0 0 200 200">
+      <circle cx="100" cy="100" r="94" fill="none" stroke="url(#gold)" stroke-width="9" stroke-dasharray="11.300 3.460"/>
+      <circle cx="100" cy="100" r="88" fill="url(#sealWood)" stroke="url(#gold)" stroke-width="4"/>
+      <circle cx="100" cy="100" r="75" fill="none" stroke="#d4af37" stroke-width="7" stroke-dasharray="2 37.270" stroke-dashoffset="1"/>
+      <circle cx="100" cy="100" r="67" fill="none" stroke="#d4af37" stroke-opacity=".5" stroke-width="1.500"/>
+      <g class="hourglass">
+        <path d="M74 58h52v5c0 20-19 25-19 37s19 17 19 37v5H74v-5c0-20 19-25 19-37S74 83 74 63z" fill="#f4e4bc" fill-opacity=".16" stroke="url(#gold)" stroke-width="3.500"/>
+        <path d="M81 74h38c-3 10-14 15-19 24-5-9-16-14-19-24z" fill="#d4af37"/>
+        <path d="M79 138c2-12 14-13 21-21 7 8 19 9 21 21z" fill="#d4af37"/>
+        <path class="sand" d="M100 97v24" stroke="#f6e08f" stroke-width="2.500" stroke-dasharray="4 3"/>
+        <rect x="66" y="50" width="68" height="9" rx="3" fill="url(#gold)" stroke="#3e2723"/>
+        <rect x="66" y="141" width="68" height="9" rx="3" fill="url(#gold)" stroke="#3e2723"/>
+      </g>
+    </symbol>
     <symbol id="icon-general" viewBox="0 0 24 24">
       <path d="M12 6C10 4.300 7 4 3 4v14c4 0 7 .4 9 2 2-1.600 5-2 9-2V4c-4 0-7 .3-9 2zM12 6v14M6 8h3M6 11.500h3M15 8h3M15 11.500h3"/>
     </symbol>
@@ -117,6 +131,14 @@
     </symbol>
   </svg>
 
+  <!-- Pantalla de carga: se ve antes que nada y se retira en script.js -->
+  <div class="loading" id="loading" role="status">
+    <svg class="emblem" viewBox="0 0 200 200" aria-hidden="true"><use href="#icon-emblem"/></svg>
+    <p class="logo"><span>Parchment</span><span>Blitz</span></p>
+    <div class="loading-bar" aria-hidden="true"><span id="loadingFill"></span></div>
+    <p class="loading-tip" id="loadingTip"></p>
+  </div>
+
   <div class="app">
 
     <header class="topbar">
@@ -158,20 +180,7 @@
 
       <section class="screen home" id="screen-home">
         <div class="hero">
-          <svg class="emblem" viewBox="0 0 200 200" aria-hidden="true">
-            <circle cx="100" cy="100" r="94" fill="none" stroke="url(#gold)" stroke-width="9" stroke-dasharray="11.300 3.460"/>
-            <circle cx="100" cy="100" r="88" fill="url(#sealWood)" stroke="url(#gold)" stroke-width="4"/>
-            <circle cx="100" cy="100" r="75" fill="none" stroke="#d4af37" stroke-width="7" stroke-dasharray="2 37.270" stroke-dashoffset="1"/>
-            <circle cx="100" cy="100" r="67" fill="none" stroke="#d4af37" stroke-opacity=".5" stroke-width="1.500"/>
-            <g class="hourglass">
-              <path d="M74 58h52v5c0 20-19 25-19 37s19 17 19 37v5H74v-5c0-20 19-25 19-37S74 83 74 63z" fill="#f4e4bc" fill-opacity=".16" stroke="url(#gold)" stroke-width="3.500"/>
-              <path d="M81 74h38c-3 10-14 15-19 24-5-9-16-14-19-24z" fill="#d4af37"/>
-              <path d="M79 138c2-12 14-13 21-21 7 8 19 9 21 21z" fill="#d4af37"/>
-              <path class="sand" d="M100 97v24" stroke="#f6e08f" stroke-width="2.500" stroke-dasharray="4 3"/>
-              <rect x="66" y="50" width="68" height="9" rx="3" fill="url(#gold)" stroke="#3e2723"/>
-              <rect x="66" y="141" width="68" height="9" rx="3" fill="url(#gold)" stroke="#3e2723"/>
-            </g>
-          </svg>
+          <svg class="emblem" viewBox="0 0 200 200" aria-hidden="true"><use href="#icon-emblem"/></svg>
           <h1 class="logo"><span>Parchment</span><span>Blitz</span></h1>
           <p class="tagline" data-i18n="tagline"></p>
         </div>
@@ -322,7 +331,7 @@
         </div>
 
         <div class="rival" id="rivalBar" hidden>
-          <span class="who"><span class="avatar" id="rivalAvatar" aria-hidden="true"></span><span class="rival-name" id="rivalName"></span></span>
+          <span class="who"><span class="avatar" id="rivalAvatar" aria-hidden="true"></span><span class="rival-name"><span id="rivalName"></span> <small id="rivalTag" data-i18n="recorded" hidden></small></span></span>
           <span class="rival-state" id="rivalState" role="status"></span>
           <ol class="pips" id="rivalPips" aria-hidden="true"></ol>
           <strong class="rival-score" id="rivalScore"></strong>
@@ -601,6 +610,6 @@
   <script src="vendor/supabase.js?v=af329581"></script>
   <script src="arte.js?v=e914145e"></script>
   <script src="online.js?v=926c2790"></script>
-  <script src="script.js?v=b0d726d3"></script>
+  <script src="script.js?v=de134d3d"></script>
 </body>
 </html>

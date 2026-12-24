@@ -209,6 +209,21 @@ main { flex: 1; display: flex; flex-direction: column; justify-content: center; 
   text-decoration: underline; text-underline-offset: 3px;
 }
 
+/* ---------- Pantalla de carga ---------- */
+.loading {
+  position: fixed; inset: 0; z-index: 100; padding: 24px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center;
+  background: radial-gradient(circle at 50% 40%, #5d4037, #1b110c 72%);
+  transition: opacity .35s;
+}
+.loading.is-done { opacity: 0; pointer-events: none; }
+.loading .emblem { width: 150px; height: 150px; animation: turn 2.6s ease-in-out infinite; }
+@keyframes turn { 0%, 55% { transform: none; } 85%, 100% { transform: rotate(180deg); } }
+.loading-bar { width: min(78%, 300px); height: 16px; margin-top: 14px; padding: 3px; border: 2px solid var(--gold); border-radius: 9px; background: #160c07; box-shadow: 0 4px 8px rgba(0, 0, 0, .5); }
+.loading-bar span { position: relative; display: block; width: 8%; height: 100%; border-radius: 4px; background: linear-gradient(90deg, #8a5a12, #f0cb58); transition: width .5s ease-out; }
+.loading-bar span::after { content: ""; position: absolute; right: -9px; top: 50%; width: 20px; height: 20px; margin-top: -10px; border-radius: 50%; background: radial-gradient(circle, #fff6c8 15%, #ff9d2e 45%, transparent 70%); }
+.loading-tip { min-height: 3em; max-width: 320px; font-size: 1.05rem; text-wrap: balance; }
+
 /* ---------- Inicio ---------- */
 .home { display: grid; gap: 16px; }
 .hero { display: flex; flex-direction: column; align-items: center; text-align: center; }
@@ -435,6 +450,8 @@ main { flex: 1; display: flex; flex-direction: column; justify-content: center; 
 .rival .pips { grid-row: 2; margin: 2px 0; gap: 5px; }
 .rival .pips li { width: 13px; height: 13px; }
 .rival-score { grid-area: 2 / 2; text-align: right; font: 900 1.15rem/1 var(--display); color: var(--gold-light); }
+.rival-name small { display: inline-block; padding: 1px 6px; border: 1px solid currentColor; border-radius: 8px; font-size: .72rem; font-weight: 400; opacity: .8; }
+.rival-name small[hidden] { display: none; }
 .rival-state { grid-area: 1 / 2; text-align: right; font-size: .95rem; font-weight: 600; color: #e0c897; }
 .rival-state.good { color: var(--emerald-glow); }
 .rival-state.bad { color: #ff96a4; }
@@ -735,15 +752,7 @@ footer a { display: inline-block; padding: 8px 14px; color: #c9ab8c; font-size: 
 .is-open .intro-seal { transform: scale(1.7) rotate(14deg); opacity: 0; pointer-events: none; }
 .intro .btn { width: min(100%, 440px); }
 .intro .pips { margin: 0; }
-.intro.splash { animation: splash-out .4s 1.5s forwards; cursor: pointer; }
-.splash .intro-page { animation: splash-open .7s .5s cubic-bezier(.3, .8, .3, 1) forwards; }
-.splash .intro-page .rank { animation: fade-in .4s .7s forwards; font-size: clamp(1.7rem, 8.4vw, 2.6rem); }
-.splash .intro-seal { animation: seal-in .4s cubic-bezier(.2, 1.5, .5, 1) both, seal-break .4s .5s forwards; pointer-events: none; }
 @keyframes seal-in { from { transform: scale(2.2); opacity: 0; } }
-@keyframes seal-break { to { transform: scale(1.7) rotate(14deg); opacity: 0; } }
-@keyframes splash-open { to { clip-path: inset(-12px); } }
-@keyframes splash-out { to { opacity: 0; } }
-@keyframes fade-in { to { opacity: 1; } }
 
 /* ---------- Aviso flotante ---------- */
 .toast {

@@ -1062,6 +1062,7 @@ declare
   v_game  private.games;
   v_rival private.games;
   v_level integer := private.level(v_uid);
+  v_other boolean := false; -- partida con otras preguntas: solo se comparan los puntos
 begin
   select * into v_room from private.rooms where host = p_game or guest = p_game for update;
   v_game := private.own_game(p_game);
@@ -1088,7 +1089,22 @@ begin
 
   delete from private.rooms where id = v_room.id;
   update private.games set in_room = false, rival_game = v_rival.id where id = p_game;
-  if v_rival.id is not null then
+  if v_rival.id is null then
+    -- Cualquier otra partida terminada de un jugador real; las preguntas siguen siendo nuevas
+    v_other := true;
+    select g.* into v_rival from (
+      select p.user_id from private.profiles p
+      where not p.hidden and p.user_id is distinct from v_uid
+        and not exists (select 1 from private.blocks b
+          where (b.user_id = v_uid and b.blocked = p.user_id) or (b.user_id = p.user_id and b.blocked = v_uid))
+        and exists (select 1 from private.games x where x.user_id = p.user_id and x.score > 0 and x.finished_at is not null
+          and (select count(*) from private.rounds where game_id = x.id) = 7)
+      order by abs(private.level(p.user_id) - v_level), random() limit 5) near
+    join private.games g on g.user_id = near.user_id
+    where g.score > 0 and g.finished_at is not null
+      and (select count(*) from private.rounds where game_id = g.id) = 7
+    order by g.category = v_game.category desc, random() limit 1;
+  else
     delete from private.rounds where game_id = p_game;
     insert into private.rounds (game_id, n, question_id, option_order)
     select p_game, n, question_id, option_order from private.rounds where game_id = v_rival.id;
@@ -1096,7 +1112,10 @@ begin
   return jsonb_build_object('id', p_game, 'ranked', true, 'saved', v_uid is not null,
     'rival', case when v_rival.id is not null then jsonb_build_object(
       'name', (select nickname from private.profiles where user_id = v_rival.user_id),
-      'avatar', private.avatar(v_rival.user_id), 'frame', private.frame(v_rival.user_id), 'score', v_rival.score, 'recorded', true,
+      'avatar', private.avatar(v_rival.user_id), 'frame', private.frame(v_rival.user_id), 'score', v_rival.score, 'recorded', true, 'other', v_other,
+      -- Cuánto tardó en cada respuesta, para mostrarlo a su ritmo
+      'times', (select jsonb_agg(coalesce(least(10000, greatest(800, round(extract(epoch from answered_at - served_at) * 1000))), 10000) order by n)
+        from private.rounds where game_id = v_rival.id),
       'points', (select jsonb_agg(coalesce(points, 0) order by n) from private.rounds where game_id = v_rival.id)) end);
 end $$;
 

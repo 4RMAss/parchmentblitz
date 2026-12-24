@@ -17,8 +17,9 @@ const CONFIG = {
   FEEDBACK_MS: 2400,
   EXTRA_SECONDS: 5,      // comodín de tiempo
   FREEZE_SECONDS: 3,     // el reloj se detiene al usar cualquier comodín
+  LOADING_MS: 6000,     // la pantalla de carga nunca dura más que esto
   POLL_MS: 900,          // cada cuánto se consulta la sala en vivo
-  MATCH_MS: 12000,      // cuánto se espera a un rival conectado
+  MATCH_MS: 5000,       // espera mínima a un rival conectado; la máxima es 1,8 veces mayor
   FRIENDS_MS: 10000,     // cada cuánto se consultan amigos y retos
   LOST_MS: 25000,        // sin conexión durante este tiempo se abandona la sala
   MAX_NAME: 18
@@ -241,12 +242,23 @@ const TEXT = {
     liveInvite: '¡{name} te espera para un duelo en vivo de {category}!',
     rulesLive: 'Los dos responden las mismas 7 preguntas a la vez. Gana quien sume más puntos.',
     lobbyTitle: 'Sala de duelo',
+    tips: [
+      'Responder rápido suma hasta 100 puntos extra por pregunta.',
+      'El reloj de arena te da 5 segundos más.',
+      'Con Doble oportunidad puedes fallar una vez.',
+      'Entra 7 días seguidos y gana 1 diamante.',
+      'Juega con amigos para ganar monedas de plata.',
+      'Reúne hasta 4 jugadores por equipo y conquista la sala.'
+    ],
     matchTitle: 'Buscando rival',
     matchFound: '¡Rival encontrado!',
     searching: 'Buscando a alguien de tu nivel…',
     matchHelp: 'Si nadie está conectado ahora, jugarás contra una partida real que otro jugador ya terminó.',
-    recorded: 'Partida grabada',
+    recorded: 'Grabada',
     recordedDetail: 'Es una partida real que {name} jugó antes.',
+    recordedOther: 'Es una partida real que {name} jugó antes, con otras preguntas.',
+    recordedIntro: '{name} no está en línea: jugarás contra una partida real que ya terminó.',
+    rivalDone: 'Ya respondió',
     nextRival: 'Buscar otro rival',
     noRival: 'Todavía no hay rivales en esta categoría. ¡Marca el primer puntaje!',
     inRoom: 'En la sala',
@@ -541,12 +553,23 @@ const TEXT = {
     liveInvite: '{name} is waiting for you in a live {category} duel!',
     rulesLive: 'You both answer the same 7 questions at the same time. The highest score wins.',
     lobbyTitle: 'Duel room',
+    tips: [
+      'Quick answers earn up to 100 extra points per question.',
+      'The hourglass gives you 5 more seconds.',
+      'With Double chance you can miss once.',
+      'Sign in 7 days in a row and earn 1 diamond.',
+      'Play with friends to earn silver coins.',
+      'Gather up to 4 players per team and conquer the room.'
+    ],
     matchTitle: 'Finding a rival',
     matchFound: 'Rival found!',
     searching: 'Looking for someone of your level…',
     matchHelp: 'If nobody is online right now, you will play against a real game another player already finished.',
-    recorded: 'Recorded game',
+    recorded: 'Recorded',
     recordedDetail: 'This is a real game {name} played earlier.',
+    recordedOther: 'This is a real game {name} played earlier, with other questions.',
+    recordedIntro: '{name} is offline: you will play against a real game they already finished.',
+    rivalDone: 'Answered',
     nextRival: 'Find another rival',
     noRival: 'There are no rivals in this category yet. Set the first score!',
     inRoom: 'In the room',
@@ -1019,13 +1042,13 @@ function renderLobby() {
   setAvatar($('lobbyRivalAvatar'), rival ? rival.name : '?', rival && rival.avatar, rival && rival.frame);
   if (!rival && invited) setAvatar($('lobbyRivalAvatar'), invited.name, invited.avatar, invited.frame);
   $('lobbyRivalName').textContent = rival ? rival.name : invited ? invited.name : open ? '…' : t('emptySeat');
-  $('lobbyRivalState').textContent = rival ? t(rival.online ? 'inRoom' : 'notInRoom') : open ? '' : '…';
+  $('lobbyRivalState').textContent = rival ? t(rival.recorded ? 'recorded' : rival.online ? 'inRoom' : 'notInRoom') : open ? '' : '…';
   $('lobbyMe').classList.add('winner');
   $('lobbyRival').classList.toggle('winner', Boolean(rival && rival.online));
   $('lobbyRival').classList.toggle('empty', !rival);
   $('lobbyCount').textContent = counting ? Math.max(1, live.secondsToStart()) : 'VS';
   $('lobbyCount').classList.toggle('counting', counting);
-  $('lobbyStatus').textContent = counting ? t('getReady') : rival ? t('waitReturn', { name: rival.name }) : invited ? t(invited.declined ? 'friendDeclined' : 'waitFriend', { name: invited.name }) : t(open ? 'searching' : 'waitRival');
+  $('lobbyStatus').textContent = rival && rival.recorded ? t('recordedIntro', { name: rival.name }) : counting ? t('getReady') : rival ? t('waitReturn', { name: rival.name }) : invited ? t(invited.declined ? 'friendDeclined' : 'waitFriend', { name: invited.name }) : t(open ? 'searching' : 'waitRival');
   $('lobbyShare').hidden = Boolean(rival || invited || open);
   $('lobbySave').hidden = Boolean(rival) || !invited;
   $('leaveBtn').hidden = counting;
@@ -1139,9 +1162,10 @@ function renderRival() {
   const answered = rival.hits.length > state.current;
   const hit = rival.hits[state.current];
   $('rivalName').textContent = rival.name;
+  $('rivalTag').hidden = !recorded;
   setAvatar($('rivalAvatar'), rival.name, rival.avatar, rival.frame);
   $('rivalScore').textContent = rival.score;
-  $('rivalState').textContent = recorded && !answered ? t('recorded') : t(answered ? (hit ? 'rivalHit' : 'rivalMiss') : rival.online ? 'thinking' : 'rivalGone');
+  $('rivalState').textContent = t(answered ? (hit ? 'rivalHit' : 'rivalMiss') : recorded && state.rivalDone ? 'rivalDone' : recorded || rival.online ? 'thinking' : 'rivalGone');
   $('rivalState').className = 'rival-state' + (answered ? (hit ? ' good' : ' bad') : '');
   renderPips($('rivalPips'), rival.hits, state.current);
 }
@@ -1250,7 +1274,7 @@ function renderResults() {
   $('duelTitle').textContent = diff === 0 ? t('tie') : t(players ? 'teamWin' : 'win', { name: diff > 0 ? mine.name : rival.name });
   if (players) renderTeamTable(players);
   $('duelDetail').textContent = players ? t('teamDetail') : t(diff === 0 ? 'tieDetail' : diff > 0 ? 'winDetail' : 'loseDetail', { rival: rival.name, diff: Math.abs(diff) })
-    + (rival.recorded ? ' ' + t('recordedDetail', { name: rival.name }) : '');
+    + (rival.recorded ? ' ' + t(rival.other ? 'recordedOther' : 'recordedDetail', { name: rival.name }) : '');
   $('duelMyName').textContent = mine.name;
   setAvatar($('duelMyAvatar'), mine.name, mine.avatar, mine.frame);
   setAvatar($('duelRivalAvatar'), rival.name, rival.avatar, rival.frame);
@@ -1657,6 +1681,7 @@ const clock = {
 
 /* ---------- 9. Desarrollo del duelo ---------- */
 let advanceId = 0;
+let rivalId = 0; // cuándo respondió el rival de una partida grabada
 
 /** request: cómo obtener la partida si es un reto entre amigos; si no, se pide una normal. */
 /** Busca un rival de nivel parecido. Si no aparece, live.apply llama a playRecorded. */
@@ -1664,6 +1689,7 @@ async function startMatch() {
   if (state.phase === 'loading') return;
   clearTimeout(advanceId);
   clearChallenge();
+  state.matchWait = CONFIG.MATCH_MS * (1 + 0.8 * Math.random());
   state.phase = 'loading';
   render();
   try {
@@ -1686,7 +1712,19 @@ async function playRecorded() {
     return; // se vuelve a intentar en la siguiente consulta
   }
   if (state.game !== game || recorded.live) return; // canceló o entró un rival
+  const { room } = state;
   live.stop();
+  if (recorded.rival) { // se presenta al rival antes de empezar
+    const intro = { ...room, phase: 'countdown', n: 1, starts_in: 3000, rival: { ...recorded.rival, online: true } };
+    state.room = intro;
+    live.countdown(intro);
+    renderLobby();
+    await new Promise((resolve) => setTimeout(resolve, 3000));
+    clearInterval(live.countId);
+    if (state.room !== intro) return;
+    state.room = null;
+    if (state.screen !== 'lobby') return;
+  }
   startDuel(async () => {
     state.challenge = recorded.rival && { ...recorded.rival, category: state.category, code: null };
     if (!recorded.rival) toast(t('noRival'));
@@ -1744,6 +1782,11 @@ function resetDuel() {
 function beginQuestion(left, limit) {
   state.phase = 'question';
   state.outcome = null;
+  clearTimeout(rivalId);
+  state.rivalDone = false;
+  if (state.challenge && state.challenge.recorded) {
+    rivalId = setTimeout(() => { state.rivalDone = true; if (state.phase === 'question') renderRival(); }, state.challenge.times[state.current]);
+  }
   renderGame();
   $('questionText').focus({ preventScroll: true });
   clock.start(() => finishQuestion(null), left, limit);
@@ -1946,7 +1989,7 @@ const live = {
         if (room.phase === 'finished') wait *= 3;
         // Con la página oculta no se empieza un duelo; se consulta de nuevo al volver
         if (document.hidden && ['lobby', 'finished'].includes(room.phase)) wait = 0;
-        if (room.open && !room.rival && !document.hidden && room.waited > CONFIG.MATCH_MS) await playRecorded();
+        if (room.open && !room.rival && !document.hidden && room.waited > state.matchWait) await playRecorded();
       }
     } catch (error) {
       const gone = ['room_not_found', 'game_not_found'].includes(error.message);
@@ -2024,7 +2067,7 @@ const live = {
       const left = this.secondsToStart();
       if (left === shown || left < 1 || !['lobby', 'team'].includes(state.screen)) return;
       shown = left;
-      if (state.game.team) renderTeam(); else renderLobby();
+      if (state.game && state.game.team) renderTeam(); else renderLobby();
       sound.tick(left % 2 === 0);
     }, 100);
   }
@@ -2261,7 +2304,7 @@ async function shopCall(name, args, done) {
 function showGift() {
   const dialog = $('giftDialog');
   const gift = online.gifts[0];
-  if (!gift || state.screen !== 'home' || state.phase === 'loading' || store.get('room') || !dialog.showModal || dialog.open || document.querySelector('dialog[open]')) return;
+  if (!gift || !loading.done || state.screen !== 'home' || state.phase === 'loading' || store.get('room') || !dialog.showModal || dialog.open || document.querySelector('dialog[open]')) return;
   const [title, text] = TEXT[state.lang].gifts[gift.id] || ['', ''];
   const [one, many] = TEXT[state.lang].yearCount;
   $('giftTitle').textContent = title;
@@ -2628,8 +2671,10 @@ async function connect(params) {
   renderHome();
 
   await online.init();
+  loading.step();
   if (!$('playerName').value) $('playerName').value = cleanName(store.get('name'));
   render();
+  await loading.finished;
   if (online.status !== 'ready') return;
   if (!returning) announceGift();
   social.poll();
@@ -2672,16 +2717,14 @@ async function connect(params) {
 }
 
 /* ---------- 13. Introducción ----------
-   La primera vez se rompe el sello y se explican las reglas. Después, solo
-   una animación breve al abrir el juego. No aparece si se llega por un reto,
-   una invitación o al volver de Google. */
+    La primera vez se rompe el sello y se explican las reglas. No aparece si se
+   llega por un reto, una invitación o al volver de Google. */
 const INTRO_ART = ['#icon-intro-clock', '#icon-intro-powers', '#icon-intro-duel'];
-const intro = { page: -1, timerId: 0 }; // -1: pergamino cerrado
+const intro = { page: -1 }; // -1: pergamino cerrado
 
 function renderIntro() {
   const { page } = intro;
   const pages = TEXT[state.lang].intro;
-  const splash = $('intro').classList.contains('splash');
   $('intro').classList.toggle('is-open', page >= 0);
   $('introTitle').textContent = page < 0 ? 'ParchmentBlitz' : pages[page][0];
   $('introText').textContent = page < 0 ? '' : pages[page][1];
@@ -2689,7 +2732,6 @@ function renderIntro() {
   $('introArt').innerHTML = page < 0 ? '' : `<svg><use href="${INTRO_ART[page]}"/></svg>`;
   $('introSeal').setAttribute('aria-label', t('introOpen'));
   $('introNext').textContent = t(page < 0 ? 'introOpen' : page < pages.length - 1 ? 'introNext' : 'introStart');
-  $('introNext').hidden = $('introPips').hidden = $('introSkip').hidden = splash;
   $('introPips').replaceChildren(...pages.map((_, i) => {
     const pip = document.createElement('li');
     if (i === page) pip.className = 'now';
@@ -2697,18 +2739,16 @@ function renderIntro() {
   }));
 }
 
-function openIntro({ splash = false, page = -1 } = {}) {
+function openIntro({ page = -1 } = {}) {
   if (!$('intro').showModal) return; // navegadores muy antiguos
   intro.page = page;
-  $('intro').classList.toggle('splash', splash);
   renderIntro();
   $('intro').showModal();
-  if (splash) intro.timerId = setTimeout(() => $('intro').close(), 1900);
-  else $('introNext').focus();
+  $('introNext').focus();
 }
 
 function introNext() {
-  if ($('intro').classList.contains('splash') || intro.page === TEXT[state.lang].intro.length - 1) {
+  if (intro.page === TEXT[state.lang].intro.length - 1) {
     $('intro').close();
     return;
   }
@@ -2719,13 +2759,42 @@ function introNext() {
 
 function startIntro(params) {
   if (['code', 'error', 'sala', 'retador', 'amigo'].some((key) => params.has(key)) || store.get('room')) return;
-  if (store.get('intro') !== '1') { openIntro(); return; }
-  try { // una vez por visita, no en cada recarga
-    if (sessionStorage.getItem('parchmentblitz.splash')) return;
-    sessionStorage.setItem('parchmentblitz.splash', '1');
-  } catch { return; }
-  if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) openIntro({ splash: true });
+  if (store.get('intro') !== '1') openIntro();
 }
+
+/* Pantalla de carga: avanza al llegar las letras y al conectar la cuenta. La
+   primera vez de cada visita dura lo justo para verse; sin conexión se retira igual. */
+const loading = {
+  steps: 1,
+  finished: null,
+
+  step() {
+    this.steps++;
+    $('loadingFill').style.width = Math.round(this.steps / 3 * 100) + '%';
+    if (this.steps === 3) setTimeout(() => this.ready(), 350); // deja ver la barra llena
+  },
+
+  start() {
+    let seen = false;
+    try {
+      seen = Boolean(sessionStorage.getItem('parchmentblitz.splash'));
+      sessionStorage.setItem('parchmentblitz.splash', '1');
+    } catch { /* sin almacenamiento */ }
+    const tips = TEXT[state.lang].tips;
+    $('loadingTip').textContent = tips[Math.floor(Math.random() * tips.length)];
+    $('loadingFill').style.width = '33%';
+    document.querySelector('.app').inert = true;
+    const loaded = new Promise((resolve) => { this.ready = resolve; });
+    const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+    document.fonts.ready.then(() => this.step());
+    this.finished = Promise.race([Promise.all([loaded, wait(seen ? 0 : 1800)]), wait(CONFIG.LOADING_MS)]).then(() => {
+      document.querySelector('.app').inert = false;
+      $('loading').classList.add('is-done');
+      setTimeout(() => $('loading').remove(), 400);
+      loading.done = true;
+    });
+  }
+};
 
 /* ---------- 14. Eventos ---------- */
 document.addEventListener('pointerdown', () => sound.unlock());
@@ -2836,8 +2905,7 @@ $('homeBtn').addEventListener('click', () => { if (state.game.live) live.leave()
 $('introNext').addEventListener('click', introNext);
 $('introSeal').addEventListener('click', introNext);
 $('introSkip').addEventListener('click', () => $('intro').close());
-$('intro').addEventListener('click', () => { if ($('intro').classList.contains('splash')) $('intro').close(); });
-$('intro').addEventListener('close', () => { clearTimeout(intro.timerId); store.set('intro', '1'); try { sessionStorage.setItem('parchmentblitz.splash', '1'); } catch { /* sin almacenamiento */ } });
+$('intro').addEventListener('close', () => store.set('intro', '1'));
 $('howTo').addEventListener('click', () => openIntro({ page: 0 }));
 
 ['shopNav', 'homePurse', 'resultShop'].forEach((id) => $(id).addEventListener('click', () => {
@@ -2904,7 +2972,8 @@ document.addEventListener('keydown', (event) => {
   const browserLang = (navigator.language || 'es').toLowerCase().startsWith('es') ? 'es' : 'en';
   state.lang = [params.get('idioma'), store.get('lang'), browserLang].find((lang) => lang === 'es' || lang === 'en');
   render();
-  startIntro(params);
+  loading.start();
+  loading.finished.then(() => { startIntro(params); showGift(); });
   offerApp(params);
   connect(params);
   if ('serviceWorker' in navigator && window.location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
