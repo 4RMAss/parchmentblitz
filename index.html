@@ -26,7 +26,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Lora:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="styles.css?v=ea9f3822">
+  <link rel="stylesheet" href="styles.css?v=3132ade4">
 </head>
 <body>
 
@@ -227,7 +227,10 @@
             </fieldset>
 
             <button type="submit" class="btn btn-primary" id="startBtn"></button>
-            <button type="submit" class="btn" id="liveBtn" data-i18n="live"></button>
+            <div class="action-row" id="roomBtns">
+              <button type="submit" class="btn btn-small" id="liveBtn" data-i18n="live"></button>
+              <button type="submit" class="btn btn-small" id="teamBtn" data-i18n="teams"></button>
+            </div>
             <div class="join" id="joinField">
               <label for="joinInput" data-i18n="joinLabel"></label>
               <div class="add-row">
@@ -244,7 +247,7 @@
 
       <!-- ============ SALA DE DUELO EN VIVO ============ -->
       <section class="screen lobby" id="screen-lobby" hidden>
-        <h2 class="duel-title" id="lobbyTitle" tabindex="-1" data-i18n="lobbyTitle"></h2>
+        <h2 class="duel-title" id="lobbyTitle" tabindex="-1"></h2>
         <p class="lobby-cat" id="lobbyCat"></p>
         <div class="shields">
           <div class="shield" id="lobbyMe">
@@ -260,6 +263,7 @@
           </div>
         </div>
         <p class="lobby-status" id="lobbyStatus" role="status"></p>
+        <p class="share-help" id="matchHelp" data-i18n="matchHelp" hidden></p>
         <div class="result-actions">
           <div class="lobby-share" id="lobbyShare">
             <p class="room-code"><span data-i18n="roomCode"></span> <strong id="roomCode"></strong></p>
@@ -269,11 +273,42 @@
             <p class="share-help" data-i18n="inviteHelp"></p>
           </div>
           <button type="button" class="btn" id="lobbySave" data-i18n="leaveDuel" hidden></button>
-          <button type="button" class="btn btn-small" id="leaveBtn" data-i18n="leave"></button>
+          <button type="button" class="btn btn-small" id="leaveBtn"></button>
         </div>
       </section>
 
       <!-- ============ PANTALLA DE DUELO ============ -->
+      <section class="screen lobby" id="screen-team" hidden>
+        <h2 class="duel-title" id="teamTitle" tabindex="-1" data-i18n="teamTitle"></h2>
+        <p class="lobby-cat" id="teamCat"></p>
+        <div class="team-cards">
+          <div class="team-card team-0">
+            <h3 id="teamName0"></h3>
+            <ul id="teamList0"></ul>
+          </div>
+          <span class="versus" id="teamCount" aria-hidden="true">VS</span>
+          <div class="team-card team-1">
+            <h3 id="teamName1"></h3>
+            <ul id="teamList1"></ul>
+          </div>
+        </div>
+        <p class="lobby-status" id="teamStatus" role="status"></p>
+        <div class="result-actions">
+          <button type="button" class="btn btn-primary" id="teamStart" data-i18n="startTeams"></button>
+          <button type="button" class="btn btn-small" id="teamSwitch" data-i18n="switchTeam"></button>
+          <div class="lobby-share" id="teamShare">
+            <p class="room-code"><span data-i18n="roomCode"></span> <strong id="teamCode"></strong></p>
+            <div class="action-row">
+              <a class="btn btn-small" id="teamInvite" target="_blank" rel="noopener">WhatsApp</a>
+              <button type="button" class="btn btn-small" id="teamCopy" data-i18n="copyCode"></button>
+            </div>
+            <input class="link-field" id="teamField" type="text" readonly hidden data-i18n-aria="copyCode">
+            <p class="share-help" data-i18n="teamHelp"></p>
+          </div>
+          <button type="button" class="btn btn-small" id="teamLeave" data-i18n="leave"></button>
+        </div>
+      </section>
+
       <section class="screen game" id="screen-game" hidden>
         <div class="hud">
           <div class="hud-progress">
@@ -291,6 +326,12 @@
           <span class="rival-state" id="rivalState" role="status"></span>
           <ol class="pips" id="rivalPips" aria-hidden="true"></ol>
           <strong class="rival-score" id="rivalScore"></strong>
+        </div>
+
+        <div class="team-bar" id="teamBar" hidden>
+          <span class="bar-side team-0"><span id="barName0"></span><strong id="barScore0"></strong></span>
+          <span class="bar-state" id="barState" role="status"></span>
+          <span class="bar-side team-1"><strong id="barScore1"></strong><span id="barName1"></span></span>
         </div>
 
         <div class="timer" id="timer">
@@ -336,6 +377,7 @@
             </div>
           </div>
           <p class="duel-detail" id="duelDetail"></p>
+          <ol class="team-table" id="teamTable" hidden></ol>
         </div>
 
         <div class="parchment result-card">
@@ -369,7 +411,7 @@
             <input class="link-field" id="linkField" type="text" readonly hidden data-i18n-aria="copy">
           </div>
           <div class="action-row">
-            <button type="button" class="btn btn-small" id="againBtn" data-i18n="again"></button>
+            <button type="button" class="btn btn-small" id="againBtn"></button>
             <button type="button" class="btn btn-small" id="homeBtn" data-i18n="home"></button>
           </div>
           <button type="button" class="btn btn-small" id="resultFriends" data-i18n="goFriends" hidden></button>
@@ -388,13 +430,13 @@
             <label for="nickInput" data-i18n="nickLabel"></label>
             <input type="text" id="nickInput" maxlength="18" autocomplete="username" spellcheck="false" aria-describedby="nickError">
             <p class="nick-error" id="nickError" role="alert"></p>
-            <p class="nick-hint" id="nickHint" data-i18n="nickHint"></p>
+            <p class="nick-hint" id="nickHint"></p>
+            <div class="shop-actions nick-prices" id="nickPrices" hidden></div>
             <button type="submit" class="btn btn-small" id="nickSave" data-i18n="nickSave"></button>
             <button type="button" class="btn btn-small" id="nickCancel" data-i18n="cancel"></button>
           </form>
           <div id="accountUser" hidden>
             <p id="signedAs"></p>
-            <p id="nickWait" hidden></p>
             <div class="account-links">
               <button type="button" id="nickChange" data-i18n="nickChange"></button>
               <button type="button" id="signOut" data-i18n="signOut"></button>
@@ -532,6 +574,16 @@
     </form>
   </dialog>
 
+  <!-- Regalo por fecha -->
+  <dialog class="popup" id="giftDialog" aria-labelledby="giftTitle">
+    <form class="parchment gift" method="dialog">
+      <h2 class="popup-title" id="giftTitle"></h2>
+      <p id="giftText"></p>
+      <ul id="giftList"></ul>
+      <button type="submit" class="btn btn-primary" data-i18n="giftTake" autofocus></button>
+    </form>
+  </dialog>
+
   <!-- Un amigo reta en vivo -->
   <dialog class="popup" id="callDialog" aria-labelledby="callText">
     <div class="parchment">
@@ -546,7 +598,7 @@
 
   <noscript>ParchmentBlitz necesita JavaScript para funcionar. / ParchmentBlitz needs JavaScript to run.</noscript>
   <script src="vendor/supabase.js?v=af329581"></script>
-  <script src="online.js?v=603e6c9a"></script>
-  <script src="script.js?v=b8a95445"></script>
+  <script src="online.js?v=f83443aa"></script>
+  <script src="script.js?v=bf29fb70"></script>
 </body>
 </html>

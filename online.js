@@ -18,9 +18,9 @@ const online = {
   nickname: null,
   wallet: null,      // monedas, diamantes, comodines y artículos; null sin cuenta
   items: [],         // lo que se vende en la tienda
-  gift: null,        // comodín regalado por la racha, pendiente de anunciar
+  bonus: 0,          // diamantes de la racha de 7 días, pendientes de anunciar
+  gifts: [],         // regalos por fecha, pendientes de anunciar
   friends: null,     // respuesta de get_friends: amigos, solicitudes, retos y resultados
-  canChangeAt: null, // fecha desde la que puede cambiar su nombre; null si ya puede
 
   /** Recupera la sesión guardada o termina el regreso desde Google. */
   async init() {
@@ -41,12 +41,11 @@ const online = {
   async loadProfile() {
     const profile = await this.call('get_profile', {}, 2);
     this.nickname = profile ? profile.nickname : null;
-    this.canChangeAt = profile && profile.can_change_at ? new Date(profile.can_change_at) : null;
   },
 
   async loadShop() {
-    const { items, wallet, gift } = await this.call('get_shop', {}, 1);
-    Object.assign(this, { items, wallet, gift: gift || this.gift });
+    const { items, wallet, bonus, gifts } = await this.call('get_shop', {}, 1);
+    Object.assign(this, { items, wallet, bonus: bonus || this.bonus, gifts: this.gifts.concat(gifts || []) });
   },
 
   /** Foto de la cuenta de Google del jugador. */
@@ -78,6 +77,5 @@ const online = {
     this.nickname = null;
     this.wallet = null;
     this.friends = null;
-    this.canChangeAt = null;
   }
 };
