@@ -1453,4 +1453,5 @@ document.addEventListener('keydown', (event) => {
   state.lang = [params.get('idioma'), store.get('lang'), browserLang].find((lang) => lang === 'es' || lang === 'en');
   render();
   connect(params);
+  if ('serviceWorker' in navigator && window.location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 })();

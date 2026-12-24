@@ -10,6 +10,9 @@ HTML, CSS y JavaScript puros, sin instalación, pero hay que servirlo como pági
 - `online.js`: conexión con Supabase (cuentas, ranking y salas)
 - `supabase/schema.sql`: tablas, funciones y permisos de la base de datos
 - `privacidad.html`: política de privacidad
+- `manifest.webmanifest`, `sw.js`, `iconos/`: instalación como app
+- `android/`: app de Android, que muestra esta web a pantalla completa (la clave de firma no está aquí)
+- `.well-known/assetlinks.json`: vincula la app con el dominio
 - `vendor/`: biblioteca oficial de Supabase (MIT)
 
 Las preguntas no están aquí porque incluyen las respuestas.

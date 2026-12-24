@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">ParchmentBlitz</string>
+    <string name="asset_statements" translatable="false">[{\"relation\": [\"delegate_permission/common.handle_all_urls\"], \"target\": {\"namespace\": \"web\", \"site\": \"https://parchmentblitz.com\"}}]</string>
+    <color name="wood">#2c1e16</color>
+    <color name="wood_dark">#1b110c</color>
+    <style name="Splash" parent="@android:style/Theme.DeviceDefault.NoActionBar">
+        <item name="android:windowBackground">@color/wood</item>
+    </style>
+</resources>

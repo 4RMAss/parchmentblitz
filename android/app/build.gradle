@@ -1,0 +1,37 @@
+plugins { id 'com.android.application' }
+
+// La clave de firma no está en el repositorio: se indica con -Pclaves=<archivo .properties>
+def claves = new Properties()
+if (project.hasProperty('claves')) file(project.property('claves')).withInputStream { claves.load(it) }
+
+android {
+    namespace 'com.parchmentblitz.app'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'com.parchmentblitz.app' // no se puede cambiar después de publicar
+        minSdk 24
+        targetSdk 36
+        versionCode 1   // sube de uno en uno con cada versión enviada a Google Play
+        versionName '1.0'
+    }
+    signingConfigs {
+        release {
+            if (claves) {
+                storeFile file(claves.storeFile)
+                storePassword claves.storePassword
+                keyAlias claves.keyAlias
+                keyPassword claves.keyPassword
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt')
+            if (claves) signingConfig signingConfigs.release
+        }
+    }
+}
+
+dependencies { implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.8.0' }
