@@ -136,7 +136,7 @@ const TEXT = {
     shopTitle: 'Tienda del reino',
     shopInvite: 'Entra con tu cuenta para ganar monedas, comprar y guardar tus comodines. Recibirás de regalo 3 de 50:50, 3 de +5 segundos y 3 de Doble oportunidad.',
     shopError: 'No se pudo cargar la tienda.',
-    shopHelp: 'Ganas 1 moneda por cada acierto en partidas de ranking y 1 diamante cada vez que entras 7 días seguidos. Llevas {n} de 7.',
+    shopHelp: 'Ganas 1 moneda por cada acierto en «Iniciar duelo» y 1 diamante cada vez que entras 7 días seguidos. Llevas {n} de 7.',
     diamondsSoon: 'Próximamente podrás comprar diamantes.',
     silverHelp: 'La plata se gana jugando con amigos: 1 por acierto y 3 por ganar, hasta 40 al día. Hoy llevas {n}.',
     silver: '{n} de plata',
@@ -151,7 +151,7 @@ const TEXT = {
       chance: ['Doble oportunidad', 'Si fallas, eliges otra vez'],
       answer: ['Respuesta correcta', 'Te señala la correcta. Uno por partida'],
       pack: ['Cofre de comodines', '5 de 50:50, 5 de +5 segundos y 5 de Doble oportunidad'],
-      double: ['Doble de monedas', 'Monedas de oro ×2 en 5 partidas de ranking'],
+      double: ['Doble de monedas', 'Monedas de oro ×2 en 5 partidas de «Iniciar duelo»'],
       saver: ['Salvador de racha', 'Si faltas un día, tu racha sigue'],
       theme_papyrus: ['Papiro egipcio'],
       theme_wood: ['Madera oscura'],
@@ -373,7 +373,7 @@ const TEXT = {
     rematchWait: 'Esperando la respuesta de {name}.',
     rematchAsked: '¡{name} quiere la revancha!',
     rematchGone: '{name} salió de la sala.',
-    saveLive: 'Los duelos en salas privadas son amistosos y no cuentan para el ranking.',
+    saveLive: 'Los duelos por equipos son amistosos y no cuentan para el ranking.',
     saveInvite: 'Entra con tu cuenta para guardar este puntaje en el ranking global.',
     saveNoName: 'Puntaje guardado. Elige un nombre de usuario para aparecer en el ranking.',
     connecting: 'Conectando…',
@@ -522,7 +522,7 @@ const TEXT = {
     shopTitle: 'Kingdom shop',
     shopInvite: 'Sign in to earn coins, buy items and keep your power-ups. You will get 3 of 50:50, 3 of +5 seconds and 3 of Double Chance as a gift.',
     shopError: 'Could not load the shop.',
-    shopHelp: 'You earn 1 coin per correct answer in ranked games and 1 diamond each time you come back 7 days in a row. You are at {n} of 7.',
+    shopHelp: 'You earn 1 coin per correct answer in “Start Duel” games and 1 diamond each time you come back 7 days in a row. You are at {n} of 7.',
     diamondsSoon: 'Buying diamonds is coming soon.',
     silverHelp: 'You earn silver by playing with friends: 1 per correct answer and 3 for winning, up to 40 a day. Today: {n}.',
     silver: '{n} silver',
@@ -537,7 +537,7 @@ const TEXT = {
       chance: ['Double Chance', 'If you miss, choose again'],
       answer: ['Right answer', 'Points at the right one. One per game'],
       pack: ['Power-up chest', '5 of 50:50, 5 of +5 seconds and 5 of Double Chance'],
-      double: ['Double coins', 'Gold coins ×2 in 5 ranked games'],
+      double: ['Double coins', 'Gold coins ×2 in 5 “Start Duel” games'],
       saver: ['Streak saver', 'If you miss a day, your streak goes on'],
       theme_papyrus: ['Egyptian papyrus'],
       theme_wood: ['Dark wood'],
@@ -759,7 +759,7 @@ const TEXT = {
     rematchWait: 'Waiting for {name} to answer.',
     rematchAsked: '{name} wants a rematch!',
     rematchGone: '{name} left the room.',
-    saveLive: 'Private room duels are friendly and do not count towards the ranking.',
+    saveLive: 'Team duels are friendly and do not count towards the ranking.',
     saveInvite: 'Sign in to save this score to the global ranking.',
     saveNoName: 'Score saved. Choose a username to appear in the ranking.',
     connecting: 'Connecting…',
@@ -1465,7 +1465,8 @@ function renderResults() {
   $('linkField').value = link;
   $('linkField').hidden = !state.copyFallback;
 
-  const { live: isLive, ranked, saved, friend } = state.game;
+  const { live: isLive, ranked, saved, friend, open } = state.game;
+  const isRoom = isLive && !open; // sala privada: se puede pedir la revancha
   const { earned } = state;
   $('earned').hidden = !earned || !(earned.coins || earned.silver);
   if (earned && earned.silver) {
@@ -1478,12 +1479,12 @@ function renderResults() {
   $('saveText').textContent = friend && !state.challenge ? t('saveSent', { name: friend }) : t(isLive && !ranked ? 'saveLive' : !ranked ? 'saveFriendly' : saved ? 'saveDone' : 'saveInvite');
   $('saveSignIn').hidden = !ranked || saved;
   $('saveRanking').hidden = (isLive && !ranked) || Boolean(friend) || (ranked && !saved);
-  $('shareBox').hidden = (isLive && !ranked) || Boolean(friend);
+  $('shareBox').hidden = isRoom || Boolean(friend);
   $('resultFriends').hidden = !friend;
-  $('againBtn').hidden = isLive && !ranked;
+  $('againBtn').hidden = isRoom;
   $('againBtn').textContent = t(ranked ? 'nextRival' : 'again');
-  $('rematchBox').hidden = !isLive || ranked;
-  if (isLive && !ranked) renderRematch();
+  $('rematchBox').hidden = !isRoom;
+  if (isRoom) renderRematch();
 
   const { mine, rival } = duelSides();
   const players = isLive ? state.room.players : null;
@@ -2631,7 +2632,7 @@ const live = {
     state.room = room;
     state.name = me.name;
     state.category = room.category;
-    if (room.open) Object.assign(state.game, { ranked: true, saved: Boolean(online.user) });
+    if (!state.game.team) Object.assign(state.game, { ranked: true, saved: Boolean(online.user), open: room.open });
 
     if (phase === 'lobby' || (phase === 'countdown' && n === 1)) {
       if (state.current !== -1) { resetDuel(); state.current = -1; } // revancha

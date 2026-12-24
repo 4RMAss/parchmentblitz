@@ -678,9 +678,9 @@ begin
                       then null else clock_timestamp() end
     where id = p_game returning * into v_game;
 
-    -- Solo premian las partidas de ranking con cuenta: en los retos ya se conocen
+    -- Monedas de oro solo en «Iniciar duelo» y con cuenta: en los retos ya se conocen
     -- las preguntas y en las salas privadas se podría jugar contra uno mismo
-    if v_round.points > 0 and v_game.ranked and v_game.user_id is not null then
+    if v_round.points > 0 and v_game.ranked and v_game.user_id is not null and not private.in_private_room(p_game) then
       v_coins := 1;
       perform private.reward(v_game.user_id, 1);
       if not v_game.boosted then -- el doble se gasta con el primer acierto de la partida
@@ -719,7 +719,7 @@ begin
          count(*) filter (where second_chance)::int as chance, count(*) filter (where points > 0)::int as hits
   into v_used from private.rounds where game_id = p_game;
   perform private.spend_powers(auth.uid(), v_used.half, v_used.extra, v_used.chance);
-  perform private.reward(auth.uid(), v_used.hits);
+  if not private.in_private_room(p_game) then perform private.reward(auth.uid(), v_used.hits); end if;
   return true;
 end $$;
 
@@ -850,7 +850,7 @@ create or replace function public.create_room(p_category text, p_name text)
 returns jsonb language plpgsql volatile security definer set search_path = '' as $$
 declare
   v_name text := private.player_name(p_name);
-  v_game private.games := private.new_game(p_category, false, true);
+  v_game private.games := private.new_game(p_category, true, true);
   v_code text;
 begin
   perform private.deal_questions(v_game.id, p_category);
@@ -875,7 +875,7 @@ begin
   select * into v_room from private.rooms
   where code = p_code and guest is null and not open and created_at > now() - interval '2 hours' for update;
   if not found then raise exception 'room_unavailable'; end if;
-  v_game := private.new_game(v_room.category, false, true);
+  v_game := private.new_game(v_room.category, true, true);
   insert into private.rounds (game_id, n, question_id, option_order)
   select v_game.id, n, question_id, option_order from private.rounds where game_id = v_room.host;
   update private.rooms set guest = v_game.id, guest_name = v_name, guest_seen = clock_timestamp() where id = v_room.id;
@@ -903,6 +903,11 @@ returns void language sql volatile set search_path = '' as $$
 $$;
 
 -- Aciertos (true/false) de las preguntas ya respondidas
+create or replace function private.in_private_room(p_game uuid)
+returns boolean language sql stable set search_path = '' as $$
+  select exists (select 1 from private.rooms where (host = p_game or guest = p_game) and not open);
+$$;
+
 create or replace function private.hits(p_game uuid)
 returns jsonb language sql stable set search_path = '' as $$
   select coalesce(jsonb_agg(points > 0 order by n), '[]'::jsonb)
@@ -1070,7 +1075,10 @@ end $$;
 
 create or replace function public.room_rematch(p_game uuid)
 returns void language plpgsql volatile security definer set search_path = '' as $$
-declare v_room private.rooms;
+declare
+  v_room private.rooms;
+  v_id   uuid;
+  v_old  uuid;
 begin
   select * into v_room from private.rooms where (host = p_game or guest = p_game) and finished and not open for update;
   if not found then raise exception 'room_not_found'; end if;
@@ -1078,6 +1086,13 @@ begin
   v_room.host_rematch := v_room.host_rematch or v_room.host = p_game;
   v_room.guest_rematch := v_room.guest_rematch or v_room.guest = p_game;
   if v_room.host_rematch and v_room.guest_rematch then
+    -- La partida que termina se guarda aparte: cuenta para el ranking
+    foreach v_id in array array[v_room.host, v_room.guest] loop
+      insert into private.games (user_id, category, ranked, score, bet, bet_points, created_at, finished_at, rival_game)
+      select user_id, category, ranked, score, bet, bet_points, created_at, finished_at, v_old
+      from private.games where id = v_id and user_id is not null and score > 0 returning id into v_old;
+      if found then update private.rounds set game_id = v_old where game_id = v_id; end if;
+    end loop;
     delete from private.rounds where game_id in (v_room.host, v_room.guest);
     update private.games set score = 0, bet = null, bet_points = 0, finished_at = null, created_at = now()
     where id in (v_room.host, v_room.guest);
