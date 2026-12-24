@@ -2096,7 +2096,7 @@ async function finishQuestion(position) {
   state.outcome = { chosen: position };
   renderGame();
   if (game.run) {
-    solo.check(game, position, elapsed);
+    solo.check(game, position, Math.round(game.run.left - left * 1000)); // el reloj de 60 s sigue de una pregunta a otra
     return;
   }
   let result;
