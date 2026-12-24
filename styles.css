@@ -498,6 +498,12 @@ main { flex: 1; display: flex; flex-direction: column; justify-content: center; 
 .versus.counting { font-size: 3rem; color: var(--gold-light); }
 .lobby-status { min-height: 1.5em; margin-top: 10px; font-size: 1.15rem; font-weight: 600; text-wrap: balance; overflow-wrap: anywhere; }
 .lobby-share { display: grid; gap: 15px; }
+.bets { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 14px 0 18px; }
+#screen-bet .shield-name { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.bets .btn { flex-direction: column; gap: 3px; min-height: 68px; font-size: .95rem; }
+.bets strong { font: 900 1.5rem/1 var(--display); }
+.bets .btn[aria-disabled="true"] { cursor: default; opacity: .4; }
+.bets .btn.is-chosen { opacity: 1; box-shadow: 0 5px 0 var(--lip), 0 0 18px 4px rgba(243, 220, 140, .55); }
 
 /* ---------- Resultados ---------- */
 .results { width: 100%; max-width: 560px; margin: 0 auto; }
@@ -515,6 +521,7 @@ main { flex: 1; display: flex; flex-direction: column; justify-content: center; 
 .rank { font: 900 clamp(1.8rem, 8vw, 2.6rem)/1.15 var(--display); }
 .rank-line { margin-top: 2px; font-size: 1.05rem; text-wrap: balance; }
 .stats { display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 16px; padding-top: 14px; border-top: 2px solid rgba(141, 110, 99, .55); }
+.stats.with-bet { grid-template-columns: repeat(2, 1fr); row-gap: 12px; }
 .stats dt { font-size: .9rem; color: var(--ink-soft); }
 .stats dd { font: 900 1.6rem/1.2 var(--display); }
 .result-actions { display: grid; gap: 15px; margin-top: 22px; }

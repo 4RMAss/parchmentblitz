@@ -15,6 +15,7 @@ const CONFIG = {
   BASE_POINTS: 100,      // igual que en supabase/schema.sql
   POINTS_PER_SECOND: 10,
   FEEDBACK_MS: 2400,
+  BET_MS: 9000,          // para apostar contra una partida grabada; en vivo lo marca la sala
   EXTRA_SECONDS: 5,      // comodín de tiempo
   FREEZE_SECONDS: 3,     // el reloj se detiene al usar cualquier comodín
   LOADING_MS: 6000,     // la pantalla de carga nunca dura más que esto
@@ -292,6 +293,24 @@ const TEXT = {
     recorded: 'Grabada',
     recordedDetail: 'Es una partida real que {name} jugó antes.',
     recordedOther: 'Es una partida real que {name} jugó antes, con otras preguntas.',
+    bet: 'Apuesta',
+    betTitle: 'Todo o nada',
+    betHelp: 'Falta la última pregunta, y es difícil. Si aciertas, ganas lo que apuestes; si fallas, lo pierdes.',
+    betNote: 'La apuesta decide el duelo. En el ranking cuenta tu puntaje sin ella.',
+    betNone: 'No apuesto',
+    betQuarter: 'Un cuarto',
+    betHalf: 'La mitad',
+    betAll: '¡Todo!',
+    betAsk: '¿Cuántos puntos apuestas?',
+    betZero: 'No tienes puntos para apostar.',
+    betGo: '¡Va la última pregunta!',
+    betThinking: 'Eligiendo…',
+    betReady: 'Ya eligió',
+    betMine: 'Apuestas {n}',
+    betTheirs: 'Apuesta {n}',
+    betNothing: 'No apuesta',
+    betWon: 'apuesta ganada: +{n}',
+    betLost: 'apuesta perdida: −{n}',
     recordedIntro: '{name} no está en línea: jugarás contra una partida real que ya terminó.',
     rivalDone: 'Ya respondió',
     nextRival: 'Buscar otro rival',
@@ -642,6 +661,24 @@ const TEXT = {
     recorded: 'Recorded',
     recordedDetail: 'This is a real game {name} played earlier.',
     recordedOther: 'This is a real game {name} played earlier, with other questions.',
+    bet: 'Bet',
+    betTitle: 'All or nothing',
+    betHelp: 'One question left, and it is a hard one. Get it right to win your bet; miss it and you lose it.',
+    betNote: 'The bet decides the duel. The ranking counts your score without it.',
+    betNone: 'No bet',
+    betQuarter: 'A quarter',
+    betHalf: 'Half',
+    betAll: 'All in!',
+    betAsk: 'How many points do you bet?',
+    betZero: 'You have no points to bet.',
+    betGo: 'Here comes the last question!',
+    betThinking: 'Choosing…',
+    betReady: 'Bet placed',
+    betMine: 'You bet {n}',
+    betTheirs: 'Bets {n}',
+    betNothing: 'No bet',
+    betWon: 'bet won: +{n}',
+    betLost: 'bet lost: −{n}',
     recordedIntro: '{name} is offline: you will play against a real game they already finished.',
     rivalDone: 'Answered',
     nextRival: 'Find another rival',
@@ -809,7 +846,7 @@ const music = {
   /** Pieza que corresponde a la pantalla actual. */
   get wanted() {
     if (!this.on || sound.muted) return '';
-    return { shop: 'tienda', lobby: 'duelo', team: 'duelo', game: 'duelo' }[state.screen] || 'menu';
+    return { shop: 'tienda', lobby: 'duelo', team: 'duelo', game: 'duelo', bet: 'duelo' }[state.screen] || 'menu';
   },
 
   async load(name) {
@@ -1005,8 +1042,8 @@ function render() {
   if (!['home', 'friends'].includes(state.screen)) $('openApp').hidden = true; // ya está jugando aquí
   renderSound();
 
-  for (const name of ['home', 'lobby', 'game', 'results', 'ranking', 'shop', 'friends', 'team', 'run']) $('screen-' + name).hidden = state.screen !== name;
-  ({ home: renderHome, lobby: renderLobby, game: renderGame, results: renderResults, ranking: renderRanking, shop: renderShop, friends: renderFriends, team: renderTeam, run: renderRun })[state.screen]();
+  for (const name of ['home', 'lobby', 'game', 'bet', 'results', 'ranking', 'shop', 'friends', 'team', 'run']) $('screen-' + name).hidden = state.screen !== name;
+  ({ home: renderHome, lobby: renderLobby, game: renderGame, bet: renderBet, results: renderResults, ranking: renderRanking, shop: renderShop, friends: renderFriends, team: renderTeam, run: renderRun })[state.screen]();
   renderBadge();
   if ($('duelDialog').open) renderDuelDialog();
   if ($('intro').open) renderIntro();
@@ -1234,7 +1271,8 @@ function renderTeamBar() {
 /** Rival de una partida grabada: se descubre al mismo paso que juega uno. */
 function recordedRival(challenge) {
   const points = challenge.points.slice(0, state.current + (state.phase === 'answered' ? 1 : 0));
-  return { ...challenge, hits: points.map((value) => value > 0), score: points.reduce((sum, value) => sum + value, 0) };
+  const bet = points.length === CONFIG.QUESTIONS_PER_DUEL ? challenge.bet_points || 0 : 0;
+  return { ...challenge, hits: points.map((value) => value > 0), score: points.reduce((sum, value) => sum + value, bet) };
 }
 
 function renderRival() {
@@ -1248,10 +1286,11 @@ function renderRival() {
   const answered = rival.hits.length > state.current;
   const hit = rival.hits[state.current];
   $('rivalName').textContent = rival.name;
+  const lastBet = state.current + 1 === CONFIG.QUESTIONS_PER_DUEL && rival.bet;
   $('rivalTag').hidden = !recorded;
   setAvatar($('rivalAvatar'), rival.name, rival.avatar, rival.frame);
   $('rivalScore').textContent = rival.score;
-  $('rivalState').textContent = t(answered ? (hit ? 'rivalHit' : 'rivalMiss') : recorded && state.rivalDone ? 'rivalDone' : recorded || rival.online ? 'thinking' : 'rivalGone');
+  $('rivalState').textContent = t(answered ? (hit ? 'rivalHit' : 'rivalMiss') : recorded && state.rivalDone ? 'rivalDone' : !recorded && !rival.online ? 'rivalGone' : lastBet ? 'betTheirs' : 'thinking', { n: lastBet });
   $('rivalState').className = 'rival-state' + (answered ? (hit ? ' good' : ' bad') : '');
   renderPips($('rivalPips'), rival.hits, state.current);
 }
@@ -1273,7 +1312,8 @@ function renderGame() {
   renderPips($('pips'), state.results, state.current);
   renderRival();
 
-  $('questionCat').textContent = run ? t(run.mode) + (run.best ? ' · ' + t('myRecord', { n: run.best }) : '') : categoryName(state.category);
+  $('questionCat').textContent = run ? t(run.mode) + (run.best ? ' · ' + t('myRecord', { n: run.best }) : '')
+    : categoryName(state.category) + (state.stake && state.current + 1 === total ? ' · ' + t('betMine', { n: state.stake }) : '');
   $('questionText').textContent = question.q;
 
   document.querySelectorAll('.power').forEach((button) => {
@@ -1317,22 +1357,60 @@ function renderGame() {
   feedback.textContent = answered && run ? t({ good: 'runGood', bad: 'runBad', timeout: 'runTimeout' }[outcome.type]) : answered
     ? t(outcome.second && outcome.type === 'good' ? 'goodSecond' : outcome.type,
       { points: outcome.points, base: CONFIG.BASE_POINTS, bonus: outcome.points - CONFIG.BASE_POINTS })
+      + (outcome.bet ? ' · ' + t(outcome.bet > 0 ? 'betWon' : 'betLost', { n: Math.abs(outcome.bet) }) : '')
       + (waiting ? ' · ' + t('waitAnswer', { name: room.rival.name }) : waitingTeams ? ' · ' + t('waitTeams') : '')
     : checking ? t('checking') : Number.isInteger(round.revealed) ? t('answerOn', { letter: LETTERS[round.revealed] }) : retrying ? t('chanceRetry') : round.secondChance ? t('chanceOn') : '';
 }
+
+/** Apuesta antes de la última pregunta. */
+function renderBet() {
+  if (!state.game) return;
+  const { room } = state;
+  const { mine } = duelSides();
+  const rival = room ? room.rival : recordedRival(state.challenge);
+  const closed = room ? !room.bet : !bet.finish; // ya no se cambia: se ven las dos apuestas
+  const chosen = bet.chosen !== null || (room && room.me.bet !== null);
+  const stateText = (n, own) => (n ? t(own ? 'betMine' : 'betTheirs', { n }) : t('betNothing'));
+
+  $('betMyName').textContent = mine.name;
+  setAvatar($('betMyAvatar'), mine.name, mine.avatar, mine.frame);
+  $('betMyScore').textContent = mine.score;
+  $('betMyState').textContent = closed || (room && room.me.bet !== null) ? stateText(room ? room.me.bet : state.stake, true) : '…';
+  $('betRivalName').textContent = rival.name;
+  setAvatar($('betRivalAvatar'), rival.name, rival.avatar, rival.frame);
+  $('betRivalScore').textContent = rival.score;
+  $('betRivalState').textContent = closed ? stateText(rival.bet) : t(!room || room.bet.rival ? 'betReady' : rival.online ? 'betThinking' : 'rivalGone');
+  $('betCount').textContent = closed ? 'VS' : bet.left;
+  $('betCount').classList.toggle('counting', !closed);
+  $('betStatus').textContent = closed ? t('betGo') : !mine.score ? t('betZero') : !chosen ? t('betAsk') : room ? t('waitAnswer', { name: rival.name }) : '';
+  $('bets').hidden = !mine.score;
+  document.querySelectorAll('[data-share]').forEach((button) => {
+    const share = Number(button.dataset.share);
+    button.querySelector('strong').textContent = share === 100 ? mine.score : Math.floor((mine.score * share) / 1000) * 10; // como en supabase/schema.sql
+    button.setAttribute('aria-disabled', String(closed || chosen || !bet.left));
+    button.classList.toggle('is-chosen', bet.chosen === share);
+  });
+}
+
+/** Puntaje que cuenta para el ranking y los retos: sin la apuesta. */
+function plainScore() { return state.score - state.betPoints; }
 
 function renderResults() {
   if (!state.game) return; // ya se está buscando otro rival
   const hits = state.results.filter(Boolean).length;
   const total = state.results.length;
-  const rank = RANKS.filter((r) => state.score >= r.min).length - 1;
+  const score = plainScore();
+  const rank = RANKS.filter((r) => score >= r.min).length - 1;
   const [title, line] = TEXT[state.lang].ranks[rank];
 
   $('rankSeal').textContent = RANKS[rank].numeral;
   $('resultName').textContent = state.name + ' · ' + categoryName(state.category);
   $('rankText').textContent = title;
   $('rankLine').textContent = line;
-  $('resultScore').textContent = state.score;
+  $('resultScore').textContent = score;
+  $('resultBetBox').hidden = !state.stake;
+  $('resultBetBox').parentElement.classList.toggle('with-bet', Boolean(state.stake));
+  $('resultBet').textContent = (state.betPoints < 0 ? '−' : '+') + Math.abs(state.betPoints);
   $('resultAccuracy').textContent = Math.round((hits / total) * 100) + '%';
   $('resultHits').textContent = hits + '/' + total;
 
@@ -1890,6 +1968,8 @@ function resetDuel() {
   state.round = [];
   state.current = 0;
   state.score = 0;
+  state.stake = 0;     // puntos apostados en la última pregunta
+  state.betPoints = 0; // lo que se ganó o perdió con ellos
   state.results = [];
   state.used = {};
   state.earned = { coins: 0, silver: 0 };
@@ -2121,7 +2201,7 @@ async function finishQuestion(position) {
     return;
   }
   state.game.shareCode = result.share_code;
-  state.score += result.points;
+  state.score += result.points + (result.bet_points || 0);
   state.results.push(result.points > 0);
   if (online.wallet && result.coins) {
     online.wallet.coins += result.coins;
@@ -2141,9 +2221,10 @@ function earnSilver(silver) {
 }
 
 /** Muestra si la respuesta fue correcta. */
-function showOutcome({ points, correct, timed_out: timedOut, second }, chosen) {
+function showOutcome({ points, correct, timed_out: timedOut, second, bet_points: betPoints = 0 }, chosen) {
   state.round[state.current].correct = correct;
-  state.outcome = { type: points > 0 ? 'good' : timedOut ? 'timeout' : 'bad', chosen, points, second };
+  state.betPoints = betPoints;
+  state.outcome = { type: points > 0 ? 'good' : timedOut ? 'timeout' : 'bad', chosen, points, second, bet: betPoints };
   state.phase = 'answered';
   if (points > 0) sound.success(); else sound.error();
   renderGame();
@@ -2158,6 +2239,10 @@ function abortDuel() {
 async function nextStep() {
   const { game } = state;
   if (state.current + 1 < CONFIG.QUESTIONS_PER_DUEL) {
+    if (state.current + 2 === CONFIG.QUESTIONS_PER_DUEL && state.challenge && state.challenge.recorded && state.score) {
+      await new Promise((resolve) => bet.show(CONFIG.BET_MS, resolve));
+      if (state.game !== game) return;
+    }
     let next;
     try {
       next = await online.call('next_question', { p_game: game.id }, 2);
@@ -2168,6 +2253,7 @@ async function nextStep() {
     if (state.game !== game) return; // el jugador abandonó la partida
     state.round.push(next);
     state.current++;
+    if (state.screen === 'bet') { state.phase = 'loading'; showScreen('game'); }
     beginQuestion();
     return;
   }
@@ -2175,6 +2261,61 @@ async function nextStep() {
   showScreen('results');
   $(state.challenge ? 'duelTitle' : 'rankText').focus({ preventScroll: true });
 }
+
+/* Antes de la última pregunta cada uno apuesta parte de sus puntos. En vivo el
+   tiempo lo lleva la sala; contra una partida grabada, esta página. */
+const bet = {
+  endsAt: 0,
+  timerId: 0,
+  chosen: null, // parte elegida: 0, 25, 50 o 100 %
+  finish: null, // contra una partida grabada: sigue el duelo
+
+  get left() { return Math.max(0, Math.ceil((this.endsAt - performance.now()) / 1000)); },
+
+  /** En vivo se llama en cada consulta, para ajustar el reloj. */
+  show(ms, finish = null) {
+    this.endsAt = performance.now() + ms;
+    this.finish = finish;
+    if (state.screen === 'bet') { renderBet(); return; }
+    this.chosen = null;
+    showScreen('bet');
+    $('betTitle').focus({ preventScroll: true });
+    clearInterval(this.timerId);
+    let shown = this.left;
+    this.timerId = setInterval(() => {
+      if (state.screen !== 'bet') { clearInterval(this.timerId); return; }
+      const { left } = this;
+      if (left === shown) return;
+      shown = left;
+      renderBet();
+      if (left && left <= CONFIG.HURRY_SECONDS && this.chosen === null) sound.tick(left % 2 === 0);
+      if (!left && this.finish && this.chosen === null) this.choose(0);
+    }, 100);
+  },
+
+  async choose(share) {
+    if (state.screen !== 'bet' || this.chosen !== null) return;
+    const { game } = state;
+    this.chosen = share;
+    renderBet();
+    try {
+      const stake = await online.call('place_bet', { p_game: game.id, p_share: share }, 2);
+      if (state.game === game) state.stake = stake;
+    } catch (error) {
+      if (state.game !== game) return;
+      if (error.message !== 'bet_closed' && !this.finish) { // en vivo aún puede quedar tiempo
+        this.chosen = null;
+        renderBet();
+        return;
+      }
+    }
+    const { finish } = this;
+    if (state.game !== game || !finish) return;
+    this.finish = null;
+    renderBet();
+    setTimeout(finish, 1800); // para ver las dos apuestas
+  }
+};
 
 /* ---------- 10. Duelo en vivo ----------
    El servidor dirige la sala (ver room_state en supabase/schema.sql). Aquí se
@@ -2266,6 +2407,8 @@ const live = {
 
     if (phase === 'finished') {
       state.score = me.score;
+      state.stake = me.bet || 0;
+      state.betPoints = me.bet_points || 0;
       state.results = me.hits;
       state.phase = 'idle';
       if (state.screen === 'results') { renderResults(); return; }
@@ -2275,13 +2418,18 @@ const live = {
       return;
     }
     if (phase === 'countdown') { // breve pausa entre preguntas
-      if (state.screen === 'game') renderRival();
+      if (room.bet) {
+        state.score = me.score;
+        bet.show(room.bet.left);
+      } else if (state.screen === 'bet') renderBet();
+      else if (state.screen === 'game') renderRival();
       return;
     }
 
     if (state.current !== n - 1) {
       state.current = n - 1;
       state.score = me.score;
+      state.stake = me.bet || 0;
       state.results = me.hits;
       state.used = me.used;
       state.round[n - 1] = { ...room.question, removed: me.removed, extraTime: me.extra_time, secondChance: me.second_chance, revealed: me.revealed, firstChoice: me.first_choice };
@@ -2420,7 +2568,7 @@ function challengeLink() {
   const url = pageUrl();
   const params = new URLSearchParams({
     retador: state.name,
-    puntos: state.score,
+    puntos: plainScore(),
     categoria: state.category,
     idioma: state.lang
   });
@@ -2431,7 +2579,7 @@ function challengeLink() {
 }
 
 function shareText() {
-  return t('shareText', { name: state.name, score: state.score, category: categoryName(state.category) });
+  return t('shareText', { name: state.name, score: plainScore(), category: categoryName(state.category) });
 }
 
 /** Lee el reto de la URL; devuelve null si falta algo o no es válido. */
@@ -2642,7 +2790,7 @@ const social = {
   known: null,    // avisos ya mostrados
   declined: '',   // último duelo en vivo rechazado o atendido
 
-  get playing() { return ['game', 'lobby', 'team'].includes(state.screen) || state.phase === 'loading'; },
+  get playing() { return ['game', 'bet', 'lobby', 'team'].includes(state.screen) || state.phase === 'loading'; },
 
   async poll() {
     clearTimeout(this.timerId);
@@ -2929,9 +3077,9 @@ const back = {
     }
     if (state.screen === 'home') return;
     const { game } = state;
-    if (state.screen === 'game') {
+    if (['game', 'bet'].includes(state.screen)) {
       this.hold();
-      if (!await ask(t(game.run ? 'quitRun' : 'quitGame')) || state.game !== game || state.screen !== 'game') return;
+      if (!await ask(t(game.run ? 'quitRun' : 'quitGame')) || state.game !== game || !['game', 'bet'].includes(state.screen)) return;
     }
     if (game && game.live) live.leave();
     else {
@@ -3261,6 +3409,10 @@ $('photoChange').addEventListener('click', () => {
   const section = document.querySelector('[data-kind=avatar]');
   if (section) section.scrollIntoView();
 });
+document.querySelectorAll('[data-share]').forEach((button) => button.addEventListener('click', () => {
+  if (button.getAttribute('aria-disabled') === 'true') return;
+  bet.choose(Number(button.dataset.share));
+}));
 $('nickChange').addEventListener('click', () => { state.editingNick = true; $('nickInput').value = online.nickname; renderRanking(); $('nickInput').focus(); });
 $('signOut').addEventListener('click', signOut);
 $('deleteAccount').addEventListener('click', deleteAccount);

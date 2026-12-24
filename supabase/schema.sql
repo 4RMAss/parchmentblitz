@@ -90,6 +90,10 @@ alter table private.games add column if not exists in_room boolean not null defa
 alter table private.rooms add column if not exists open  boolean not null default false;
 alter table private.rooms add column if not exists level integer not null default 0; -- puntos de ranking de quien espera
 alter table private.games add column if not exists rival_game uuid references private.games (id) on delete set null; -- partida grabada a la que se enfrentó
+-- Apuesta de la última pregunta: suma o resta en el duelo, pero no cuenta para el ranking
+alter table private.games add column if not exists bet        integer;                    -- null: aún no eligió
+alter table private.games add column if not exists bet_points integer not null default 0; -- lo ganado o perdido
+alter table private.games add column if not exists total      integer generated always as (score + bet_points) stored;
 create index if not exists games_rival_idx on private.games (rival_game);
 
 -- Tienda: lo que se vende y lo que tiene cada jugador
@@ -423,7 +427,7 @@ begin
   select * into v_game from private.games where id = p_game;
   select * into v_rival from private.games where id = p_rival;
   if v_game.finished_at is not null and private.are_friends(v_game.user_id, v_rival.user_id) then
-    perform private.give_silver(p_game, v_game.score > v_rival.score);
+    perform private.give_silver(p_game, v_game.total > v_rival.total);
   else
     update private.games set silver = 0 where id = p_game;
   end if;
@@ -477,10 +481,19 @@ end $$;
 -- Elige 7 preguntas al azar y baraja sus opciones
 create or replace function private.deal_questions(p_game uuid, p_category text)
 returns void language sql volatile set search_path = '' as $$
+  -- La última, la de la apuesta, sale de entre las más difíciles
+  with hard as (
+    select id from (select id from private.questions where category = p_category and active
+                    order by level desc, random() limit 8) h
+    order by random() limit 1
+  ), easy as (
+    select id from private.questions where category = p_category and active and id not in (select id from hard)
+    order by random() limit 6
+  )
   insert into private.rounds (game_id, n, question_id, option_order)
-  select p_game, row_number() over (), q.id,
+  select p_game, row_number() over (order by q.last), q.id,
          array(select x from generate_series(0, 3) as x order by md5(random()::text || q.id::text || x::text))
-  from (select id from private.questions where category = p_category and active order by random() limit 7) q;
+  from (select id, false as last from easy union all select id, true from hard) q;
 $$;
 
 -- Pregunta en ambos idiomas, sin la respuesta
@@ -660,6 +673,7 @@ begin
 
     update private.games
     set score = score + v_round.points,
+        bet_points = case when p_n < 7 then 0 when v_round.points > 0 then coalesce(bet, 0) else -coalesce(bet, 0) end,
         finished_at = case when exists (select 1 from private.rounds where game_id = p_game and answered_at is null)
                       then null else clock_timestamp() end
     where id = p_game returning * into v_game;
@@ -687,7 +701,7 @@ begin
   return jsonb_build_object('correct', v_correct, 'points', v_round.points, 'timed_out', v_round.timed_out,
     'second', v_round.first_choice is not null, 'coins', v_coins,
     'silver', (select silver from private.games where id = p_game),
-    'score', v_game.score, 'share_code', case when v_game.finished_at is not null then v_game.share_code end);
+    'score', v_game.total, 'bet_points', v_game.bet_points, 'share_code', case when v_game.finished_at is not null then v_game.share_code end);
 end $$;
 
 -- ---------- Guardar una partida jugada como invitado ----------
@@ -882,7 +896,10 @@ create or replace function private.close_round(p_game uuid, p_n smallint)
 returns void language sql volatile set search_path = '' as $$
   update private.rounds set answered_at = clock_timestamp(), timed_out = true
   where game_id = p_game and n = p_n and answered_at is null;
-  update private.games set finished_at = clock_timestamp() where id = p_game and p_n = 7;
+  update private.games set finished_at = clock_timestamp(),
+    bet_points = coalesce(bet, 0) * case when exists (
+      select 1 from private.rounds where game_id = p_game and n = 7 and points > 0) then 1 else -1 end
+  where id = p_game and p_n = 7;
 $$;
 
 -- Aciertos (true/false) de las preguntas ya respondidas
@@ -896,7 +913,8 @@ $$;
 create or replace function private.me_json(p_game private.games, p_round private.rounds, p_now timestamptz)
 returns jsonb language sql stable set search_path = '' as $$
   select jsonb_build_object(
-    'score', p_game.score, 'hits', private.hits(p_game.id), 'silver', p_game.silver,
+    'score', p_game.total, 'bet', p_game.bet, 'bet_points', p_game.bet_points,
+    'hits', private.hits(p_game.id), 'silver', p_game.silver,
     'answered', p_round.answered_at is not null, 'choice', p_round.choice, 'points', p_round.points,
     'timed_out', p_round.timed_out, 'removed', p_round.removed, 'extra_time', p_round.extra_time,
     'second_chance', p_round.second_chance, 'first_choice', p_round.first_choice, 'second', p_round.first_choice is not null,
@@ -923,6 +941,7 @@ declare
   v_other   private.rounds;
   v_phase   text;
   v_seen    timestamptz;
+  v_reveal  constant interval := '2.5 seconds'; -- lo que se ven las apuestas antes de la última pregunta
 begin
   -- Se bloquea primero la sala para que los dos jugadores no se crucen
   select * into v_room from private.rooms where host = p_game or guest = p_game for update;
@@ -940,7 +959,12 @@ begin
         v_room.starts_at := v_now + interval '4 seconds';
       end if;
     elsif v_room.closed_at is null then
-      if v_now >= v_room.starts_at
+      if v_room.n = 7 and v_now < v_room.starts_at - v_reveal then
+        -- Si ya apostaron los dos, no se espera más
+        if not exists (select 1 from private.games where id in (v_room.host, v_room.guest) and bet is null) then
+          v_room.starts_at := v_now + v_reveal;
+        end if;
+      elsif v_now >= v_room.starts_at
          and private.round_done(v_room.host, v_room.n, v_room.starts_at, v_room.host_seen)
          and private.round_done(v_room.guest, v_room.n, v_room.starts_at, v_room.guest_seen) then
         perform private.close_round(v_room.host, v_room.n);
@@ -951,7 +975,7 @@ begin
       if v_room.n = 7 then
         v_room.finished := true;
         if not v_room.open then -- con rival al azar ya se ganan monedas de oro
-          perform private.tally(h.user_id, h.score, g.user_id, g.score)
+          perform private.tally(h.user_id, h.total, g.user_id, g.total)
           from private.games h, private.games g where h.id = v_room.host and g.id = v_room.guest;
           perform private.pay_silver(v_room.host, v_room.guest);
           perform private.pay_silver(v_room.guest, v_room.host);
@@ -960,6 +984,12 @@ begin
         v_room.n := v_room.n + 1;
         v_room.starts_at := v_now + interval '1.2 seconds';
         v_room.closed_at := null;
+        if v_room.n = 7 then -- hora de apostar; sin puntos no hay nada que elegir
+          update private.games set bet = 0 where id in (v_room.host, v_room.guest) and score = 0;
+          if exists (select 1 from private.games where id in (v_room.host, v_room.guest) and bet is null) then
+            v_room.starts_at := v_now + interval '9 seconds' + v_reveal;
+          end if;
+        end if;
       end if;
     end if;
   end if;
@@ -992,6 +1022,9 @@ begin
                'frame', private.frame(p.user_id), 'declined', d.declined)
       from private.duels d join private.profiles p on p.user_id = d.receiver where d.room_id = v_room.id limit 1) end,
     'starts_in', greatest(0, round(extract(epoch from v_room.starts_at - v_now) * 1000)),
+    -- Para una página abierta con la versión anterior es solo una cuenta atrás más larga
+    'bet', case when v_room.n = 7 and v_now < v_room.starts_at - v_reveal then jsonb_build_object(
+      'left', round(extract(epoch from v_room.starts_at - v_reveal - v_now) * 1000), 'rival', v_rival.bet is not null) end,
     'question', case when v_phase in ('question', 'reveal') then private.question_json(v_mine) end,
     'me', jsonb_build_object(
       'name', case when v_is_host then v_room.host_name else v_room.guest_name end,
@@ -1001,11 +1034,38 @@ begin
       'name', case when v_is_host then v_room.guest_name else v_room.host_name end,
       'avatar', private.avatar(v_rival.user_id), 'frame', private.frame(v_rival.user_id),
       'online', v_seen > v_now - interval '8 seconds',
-      'score', v_rival.score, 'hits', private.hits(v_rival.id),
+      'score', v_rival.total, 'hits', private.hits(v_rival.id),
+      -- Su apuesta se ve cuando ya nadie puede cambiar la suya
+      'bet', case when v_room.n = 7 and v_now >= v_room.starts_at - v_reveal then coalesce(v_rival.bet, 0) end,
       'answered', v_other.answered_at is not null, 'points', v_other.points,
       -- Qué eligió el rival solo se ve después de responder
       'choice', case when v_mine.answered_at is not null then v_other.choice end,
       'rematch', case when v_is_host then v_room.guest_rematch else v_room.host_rematch end) end);
+end $$;
+
+-- Apuesta una parte de los puntos (0, 25, 50 o 100 %) en la última pregunta
+create or replace function public.place_bet(p_game uuid, p_share integer)
+returns integer language plpgsql volatile security definer set search_path = '' as $$
+declare
+  v_room private.rooms;
+  v_game private.games;
+begin
+  if p_share is null or p_share not in (0, 25, 50, 100) then raise exception 'bad_bet'; end if;
+  select * into v_room from private.rooms where host = p_game or guest = p_game for update;
+  v_game := private.own_game(p_game);
+  if v_game.bet is not null then return v_game.bet; end if; -- ya no se cambia; también cubre un reintento de red
+  if v_game.in_room then
+    if v_room.id is null or v_room.n <> 7 or clock_timestamp() >= v_room.starts_at - interval '2.5 seconds' then
+      raise exception 'bet_closed';
+    end if;
+  elsif not v_game.ranked
+     or (select count(*) from private.rounds where game_id = p_game and answered_at is not null) <> 6
+     or exists (select 1 from private.rounds where game_id = p_game and n = 7 and served_at is not null) then
+    raise exception 'bet_closed'; -- la última pregunta ya se vio
+  end if;
+  update private.games set bet = case p_share when 100 then score else score * p_share / 1000 * 10 end
+  where id = p_game returning * into v_game;
+  return v_game.bet;
 end $$;
 
 create or replace function public.room_rematch(p_game uuid)
@@ -1019,7 +1079,8 @@ begin
   v_room.guest_rematch := v_room.guest_rematch or v_room.guest = p_game;
   if v_room.host_rematch and v_room.guest_rematch then
     delete from private.rounds where game_id in (v_room.host, v_room.guest);
-    update private.games set score = 0, finished_at = null, created_at = now() where id in (v_room.host, v_room.guest);
+    update private.games set score = 0, bet = null, bet_points = 0, finished_at = null, created_at = now()
+    where id in (v_room.host, v_room.guest);
     perform private.deal_questions(v_room.host, v_room.category);
     insert into private.rounds (game_id, n, question_id, option_order)
     select v_room.guest, n, question_id, option_order from private.rounds where game_id = v_room.host;
@@ -1296,7 +1357,8 @@ begin
   return jsonb_build_object('id', p_game, 'ranked', true, 'saved', v_uid is not null,
     'rival', case when v_rival.id is not null then jsonb_build_object(
       'name', (select nickname from private.profiles where user_id = v_rival.user_id),
-      'avatar', private.avatar(v_rival.user_id), 'frame', private.frame(v_rival.user_id), 'score', v_rival.score, 'recorded', true, 'other', v_other,
+      'avatar', private.avatar(v_rival.user_id), 'frame', private.frame(v_rival.user_id),
+      'score', v_rival.total, 'bet', coalesce(v_rival.bet, 0), 'bet_points', v_rival.bet_points, 'recorded', true, 'other', v_other,
       -- Cuánto tardó en cada respuesta, para mostrarlo a su ritmo
       'times', (select jsonb_agg(coalesce(least(10000, greatest(800, round(extract(epoch from answered_at - served_at) * 1000))), 10000) order by n)
         from private.rounds where game_id = v_rival.id),
@@ -1756,7 +1818,7 @@ revoke all on function public.start_game(text, text), public.next_question(uuid)
   public.get_friends(boolean, boolean), public.add_friend(text), public.friend_action(text, text),
   public.challenge_friend(text, text, boolean), public.accept_challenge(uuid), public.decline_challenge(uuid),
   public.get_records(), public.start_run(text), public.answer_run(uuid, integer, integer, integer),
-  public.find_rival(text, text), public.play_recorded(uuid), public.create_team(text, text), public.team_info(text), public.join_team(text, text), public.switch_team(uuid),
+  public.find_rival(text, text), public.play_recorded(uuid), public.place_bet(uuid, integer), public.create_team(text, text), public.team_info(text), public.join_team(text, text), public.switch_team(uuid),
   public.start_team(uuid), public.team_again(uuid), public.leave_team(uuid), public.team_state(uuid)
   from public, anon, authenticated;
 grant execute on function public.start_game(text, text), public.next_question(uuid),
@@ -1765,7 +1827,7 @@ grant execute on function public.start_game(text, text), public.next_question(uu
   public.room_state(uuid), public.room_rematch(uuid), public.leave_room(uuid),
   public.leaderboard(text, boolean), public.get_shop(),
   public.get_records(), public.start_run(text), public.answer_run(uuid, integer, integer, integer),
-  public.find_rival(text, text), public.play_recorded(uuid), public.create_team(text, text), public.team_info(text), public.join_team(text, text), public.switch_team(uuid),
+  public.find_rival(text, text), public.play_recorded(uuid), public.place_bet(uuid, integer), public.create_team(text, text), public.team_info(text), public.join_team(text, text), public.switch_team(uuid),
   public.start_team(uuid), public.team_again(uuid), public.leave_team(uuid), public.team_state(uuid) to anon, authenticated;
 grant execute on function public.claim_game(uuid), public.get_profile(),
   public.set_nickname(text, text), public.delete_account(),
