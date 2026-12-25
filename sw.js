@@ -6,10 +6,10 @@ const FILES = [
   'styles.css?v=5932703a',
   'arte.js?v=481b73af',
   'online.js?v=e11c8fcd',
-  'script.js?v=9c8a53ef',
+  'script.js?v=448a91cc',
   'vendor/supabase.js?v=af329581'
 ];
-const VERSION = 'f5f0a86b';
+const VERSION = 'c754b1d0';
 const MUSIC = 'musica-1'; // cambiar al publicar otra música (y ?v= en script.js)
 
 const OFFLINE = `<!DOCTYPE html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>ParchmentBlitz</title>

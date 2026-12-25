@@ -231,7 +231,7 @@ create unique index if not exists profiles_code_key on private.profiles (code);
 
 alter table private.questions drop constraint if exists questions_category_check;
 alter table private.questions add constraint questions_category_check
-  check (category in ('general', 'history', 'geography', 'science', 'football', 'movies', 'music', 'sports', 'myths', 'games', 'words'));
+  check (category in ('general', 'history', 'geography', 'science', 'football', 'movies', 'music', 'sports', 'myths', 'games', 'pokemon', 'words'));
 -- En 'words' («Pergamino Roto») no hay opciones: es_options y en_options solo tienen la palabra que hay que completar
 alter table private.questions add column if not exists es_hint text;
 alter table private.questions add column if not exists en_hint text;
@@ -519,7 +519,7 @@ returns table (id integer, kind text, goal integer) language sql immutable set s
   with d as (select p_day - date '2026-12-24' as n)
   select 1, (array['hits', 'duels', 'sprint', 'hits'])[n % 4 + 1], (array[15, 3, 8, 20])[n % 4 + 1] from d
   union all
-  select 2, (array['movies', 'myths', 'general', 'games', 'history', 'music', 'geography', 'sports', 'science', 'football', 'words'])[n % 11 + 1], 5 from d
+  select 2, (array['movies', 'myths', 'general', 'games', 'history', 'music', 'geography', 'sports', 'science', 'football', 'words', 'pokemon'])[n % 12 + 1], 5 from d
   union all
   select 3, (array['friend', 'survival', 'wins', 'wins'])[n % 4 + 1], (array[1, 6, 2, 1])[n % 4 + 1] from d;
 $$;
