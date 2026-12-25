@@ -787,11 +787,16 @@ footer a { display: inline-block; padding: 8px 14px; color: #c9ab8c; font-size: 
 .earn-list li { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 12px; padding: 9px 10px; line-height: 1.3; }
 .earn-list li + li { border-top: 1px solid rgba(141, 110, 99, .4); }
 /* Metas de Supervivencia */
+.mode-body { display: grid; gap: 12px; width: 100%; max-height: calc(100vh - 290px); overflow-y: auto; }
 .goals { width: 100%; }
+@media (max-height: 700px) { #modeRules { order: -2; } .goals { order: -1; } } /* que los premios no queden abajo, sin verse */
 .goals[hidden], .goal[hidden] { display: none; }
 .goals p { font-weight: 600; }
-.goals ul { display: flex; justify-content: center; gap: 6px; margin: 8px 0 0; padding: 0; list-style: none; }
+.goals ul { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 8px 0 0; padding: 0; list-style: none; }
 .goals li { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 7px 2px; border: 1px solid #8d6e63; border-radius: 6px; background: var(--paper-input); }
+.goals .grand { flex: 1 0 100%; flex-direction: row; flex-wrap: wrap; justify-content: center; gap: 2px 12px; padding: 8px; border: 2px solid var(--gold); color: #fff3cf; background: linear-gradient(#5b1230, #2f0819); }
+.goals .grand .price { font-size: 1.2rem; }
+.goals .grand small { flex-basis: 100%; font-size: .9rem; }
 .goals strong { font: 900 1.2rem/1 var(--display); }
 .goals .price { gap: 3px; font-size: .95rem; }
 .goal { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; margin-top: 5px; font-size: .95rem; line-height: 1.2; color: #f7e7b8; }
@@ -1114,7 +1119,7 @@ body[data-theme="theme_night"]::before {
   .nav { gap: 0; }
   .home-user .purse .price { gap: 4px; font-size: .92rem; }
   .goals ul { gap: 3px; }
-  .goals .price { gap: 2px; font-size: .8rem; }
+  .goals li:not(.grand) .price { gap: 2px; font-size: .8rem; }
   #shopPurse .price { font-size: 1.15rem; }
   .shop > .purse-row { gap: 10px; }
   .nav .tool { padding: 0 2px; font-size: .7rem; }

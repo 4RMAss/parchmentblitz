@@ -192,7 +192,7 @@ const TEXT = {
     earnStreak: 'Llevas {n} de 7 días',
     earnToday: 'Hoy llevas {n}',
     earnWays: {
-      diamonds: [['Cumplir las 3 misiones del día', 1], ['Entrar 7 días seguidos', 1]],
+      diamonds: [['Cumplir las 3 misiones del día', 1], ['Entrar 7 días seguidos', 1], ['Llegar a 100 aciertos en Supervivencia (una sola vez)', 500]],
       coins: [['Cada acierto en «Iniciar duelo»', 1], ['Cada 3 aciertos en partidas con amigos', 1], ['Cada 3 aciertos en Supervivencia o 60 segundos', 1], ['Llegar a 5, 10, 15, 20 y 30 aciertos en Supervivencia', '5–50'], ['Cada 3 palabras de Pergamino Roto', 1], ['Cada palabra de Pergamino Roto que completes sin letras regaladas', 1], ['Cada misión del día', 10]],
       silver: [['Cada acierto en salas privadas, equipos y retos con amigos', 1], ['Ganar una de esas partidas', 3], ['Cada letra que completes en Pergamino Roto', 1], ['Cada misión del día', 10]]
     },
@@ -371,6 +371,9 @@ const TEXT = {
     goalNext: 'Premio a los {n} aciertos:',
     goalLeft: 'Te quedaste a {n} del premio de los {goal} aciertos:',
     goalWon: '¡Meta de {n}! +{coins} de oro',
+    grandWon: '¡Llegaste a 100! Ganaste {n} diamantes',
+    grandNote: 'Una sola vez por jugador',
+    grandDone: '✓ Ya ganaste este premio',
     survivalRules: 'Las preguntas son cada vez más difíciles, con 10 segundos para cada una. Al primer error se acaba.',
     sprintRules: 'Tienes 60 segundos para acertar todas las que puedas. Cada acierto suma 2 segundos y cada fallo resta 3.',
     modeGo: 'Empezar',
@@ -488,6 +491,7 @@ const TEXT = {
       'Con Doble oportunidad puedes fallar una vez.',
       'Entra 7 días seguidos y gana 1 diamante.',
       'Cumple las 3 misiones del día y gana 1 diamante.',
+      'Llega a 100 aciertos en Supervivencia y gana 500 diamantes.',
       'Juega con amigos para ganar monedas de plata y de oro.',
       'Reúne hasta 4 jugadores por equipo y conquista la sala.',
       'En «Todos contra todos» caben hasta 8 jugadores en la misma sala.',
@@ -769,7 +773,7 @@ const TEXT = {
     earnStreak: 'Day {n} of 7',
     earnToday: 'Today: {n}',
     earnWays: {
-      diamonds: [['Complete the 3 daily missions', 1], ['Come back 7 days in a row', 1]],
+      diamonds: [['Complete the 3 daily missions', 1], ['Come back 7 days in a row', 1], ['Reach 100 right answers in Survival (only once)', 500]],
       coins: [['Each correct answer in “Start Duel”', 1], ['Every 3 correct answers in games with friends', 1], ['Every 3 correct answers in Survival or 60 seconds', 1], ['Reaching 5, 10, 15, 20 and 30 right answers in Survival', '5–50'], ['Every 3 words in Torn Scroll', 1], ['Each Torn Scroll word you complete without free letters', 1], ['Each daily mission', 10]],
       silver: [['Each correct answer in private rooms, teams and friend challenges', 1], ['Winning one of those games', 3], ['Each letter you fill in in Torn Scroll', 1], ['Each daily mission', 10]]
     },
@@ -948,6 +952,9 @@ const TEXT = {
     goalNext: 'Prize at {n} right answers:',
     goalLeft: 'You were {n} short of the prize for {goal} right answers:',
     goalWon: 'Goal of {n} reached! +{coins} gold',
+    grandWon: 'You reached 100! You earned {n} diamonds',
+    grandNote: 'Only once per player',
+    grandDone: '✓ You already won this prize',
     survivalRules: 'Questions get harder and harder, with 10 seconds for each. One mistake and it is over.',
     sprintRules: 'You have 60 seconds to get as many right as you can. Each right answer adds 2 seconds and each miss takes away 3.',
     modeGo: 'Start',
@@ -1065,6 +1072,7 @@ const TEXT = {
       'With Double chance you can miss once.',
       'Sign in 7 days in a row and earn 1 diamond.',
       'Complete the 3 daily missions and earn 1 diamond.',
+      'Reach 100 right answers in Survival and earn 500 diamonds.',
       'Play with friends to earn silver and gold coins.',
       'Gather up to 4 players per team and conquer the room.',
       'A “Free for all” room fits up to 8 players.',
@@ -1266,7 +1274,7 @@ const state = {
   board: { status: 'loading', data: null, weekly: true, category: 'all' },
   editingNick: false,
   nickError: '',       // clave de TEXT
-  earned: null,        // { coins, silver } ganados en la partida
+  earned: null,        // { coins, silver, diamonds } ganados en la partida
   duelFriend: null,    // amigo al que se va a retar en el cuadro de diálogo
   managing: '',        // código del amigo con las opciones abiertas
   shop: 'idle',        // idle | loading | error
@@ -2067,7 +2075,7 @@ function renderGame() {
   const paid = answered && outcome.letters && online.wallet;
   const whole = paid && outcome.whole ? t('wordWhole', { n: outcome.letters, gold: outcome.gold }) : '';
   const silver = paid && !whole ? ' · ' + t('wordSilver', { n: outcome.letters }) : '';
-  feedback.textContent = answered && run ? (whole || t({ good: 'runGood', bad: 'runBad', timeout: 'runTimeout' }[outcome.type]) + silver) + (outcome.prize ? ' · ' + t('goalWon', { n: state.score, coins: outcome.prize }) : '') : answered
+  feedback.textContent = answered && run ? (whole || t({ good: 'runGood', bad: 'runBad', timeout: 'runTimeout' }[outcome.type]) + silver) + (outcome.prize ? ' · ' + t('goalWon', { n: state.score, coins: outcome.prize }) : '') + (outcome.gems ? ' · ' + t('grandWon', { n: outcome.gems }) : '') : answered
     ? (whole ? '+' + outcome.points + ' · ' + whole : t(outcome.second && outcome.type === 'good' ? 'goodSecond' : isWord && outcome.type === 'bad' ? 'wordPassed' : outcome.type,
       { points: outcome.points, base: CONFIG.BASE_POINTS, bonus: outcome.points - CONFIG.BASE_POINTS - outcome.flame }))
       + (outcome.flame ? ' · ' + t('flame', { n: outcome.flame }) : '')
@@ -2122,12 +2130,12 @@ function renderBet() {
 
 /** Lo que se ganó en la partida. */
 function renderEarned(el) {
-  const { coins, silver } = state.earned || {};
-  el.hidden = !coins && !silver;
-  if (coins && silver) el.replaceChildren(t('earned', { coins: '' }).trim(), money('silver', silver), money('coins', coins));
-  else if (coins || silver) {
-    el.textContent = t('earned', { coins: silver ? moneyText('silver', silver) : moneyText('coins', coins) });
-    el.prepend(symbol(silver ? 'silver' : 'coin'));
+  const won = ['silver', 'coins', 'diamonds'].filter((currency) => state.earned && state.earned[currency]).map((currency) => [currency, state.earned[currency]]);
+  el.hidden = !won.length;
+  if (won.length > 1) el.replaceChildren(t('earned', { coins: '' }).trim(), ...won.map((prize) => money(...prize)));
+  else if (won.length) {
+    el.textContent = t('earned', { coins: moneyText(...won[0]) });
+    el.prepend(symbol({ coins: 'coin', silver: 'silver', diamonds: 'diamond' }[won[0][0]]));
   }
 }
 
@@ -3133,13 +3141,14 @@ const words = {
 // ---------- Modos en solitario ----------
 
 const GOALS = [[5, 5], [10, 10], [15, 15], [20, 25], [30, 50]]; // aciertos y oro; las mismas metas que private.goal_prize
+const GRAND = [100, 500, 'diamonds']; // el premio mayor, una sola vez: private.grand_prize
 
 /** Próximo premio de Supervivencia, solo para quien tiene cuenta. */
 function renderGoal(el, text) {
   const { run } = state.game;
-  const next = run && run.mode === 'survival' && online.wallet && GOALS.find(([hits]) => hits > state.score);
+  const next = run && run.mode === 'survival' && online.wallet && [...GOALS, ...(run.grand ? [GRAND] : [])].find(([hits]) => hits > state.score);
   el.hidden = !next;
-  if (next) el.replaceChildren(t(text, { n: text === 'goalLeft' ? next[0] - state.score : next[0], goal: next[0] }), money('coins', next[1]));
+  if (next) el.replaceChildren(t(text, { n: text === 'goalLeft' ? next[0] - state.score : next[0], goal: next[0] }), money(next[2] || 'coins', next[1]));
 }
 
 const solo = {
@@ -3160,16 +3169,25 @@ const solo = {
     $('modeRules').textContent = t(mode + (isWords ? 'Words' : 'Rules'));
     $('modeCoins').textContent = t(isWords ? 'wordsCoins' : 'modeCoins');
     $('modeGoals').hidden = mode !== 'survival';
-    $('goalList').replaceChildren(...GOALS.map(([hits, coins]) => {
+    $('goalList').replaceChildren(...[...GOALS, GRAND].map(([hits, n, currency]) => {
       const item = document.createElement('li');
       const goal = document.createElement('strong');
       goal.textContent = hits;
-      item.append(goal, money('coins', coins));
+      item.append(goal, money(currency || 'coins', n));
+      if (currency) {
+        const note = document.createElement('small');
+        note.textContent = t('grandNote');
+        item.className = 'grand';
+        item.append(note);
+      }
       return item;
     }));
     if (online.user) {
       $('modeBest').textContent = '…';
-      online.call('get_records', {}, 1).then((records) => show(records[key]), () => { $('modeBest').textContent = ''; });
+      online.call('get_records', {}, 1).then((records) => {
+        show(records[key]);
+        if (Math.max(records.survival, records.survival_words) >= GRAND[0]) $('goalList').querySelector('small').textContent = t('grandDone');
+      }, () => { $('modeBest').textContent = ''; });
     } else show(this.best(key));
     dialog.returnValue = '';
     dialog.showModal();
@@ -3192,7 +3210,7 @@ const solo = {
     }
     clearChallenge();
     state.room = null;
-    state.game = { id: data.id, live: false, run: { mode, words: isWords, best: this.best(this.key(mode, isWords), data.best), left: data.left } };
+    state.game = { id: data.id, live: false, run: { mode, words: isWords, best: this.best(this.key(mode, isWords), data.best), left: data.left, grand: data.grand } };
     resetDuel();
     state.round = [data.question];
     showScreen('game');
@@ -3230,6 +3248,11 @@ const solo = {
       state.earned.coins = result.coins;
     }
     if (result.silver) earnSilver(result.silver - state.earned.silver);
+    if (online.wallet && result.gems) {
+      online.wallet.diamonds += result.gems;
+      state.earned.diamonds = result.gems;
+      run.grand = 0;
+    }
     run.left = result.left;
     showOutcome({ ...result, points: hit ? 1 : 0 }, position);
     const sprint = run.mode === 'sprint';
@@ -3341,10 +3364,10 @@ function earnSilver(silver) {
 }
 
 /** Muestra si la respuesta fue correcta. */
-function showOutcome({ points, correct, timed_out: timedOut, second, flame = 0, bet_points: betPoints = 0, word, letters, gold = 1, whole, prize }, chosen) {
+function showOutcome({ points, correct, timed_out: timedOut, second, flame = 0, bet_points: betPoints = 0, word, letters, gold = 1, whole, prize, gems }, chosen) {
   Object.assign(state.round[state.current], { correct, word });
   state.betPoints = betPoints;
-  state.outcome = { type: points > 0 ? 'good' : timedOut ? 'timeout' : 'bad', chosen, points, second, flame, bet: betPoints, letters, gold, whole, prize };
+  state.outcome = { type: points > 0 ? 'good' : timedOut ? 'timeout' : 'bad', chosen, points, second, flame, bet: betPoints, letters, gold, whole, prize, gems };
   state.phase = 'answered';
   if (points > 0) sound.success(); else sound.error();
   renderGame();

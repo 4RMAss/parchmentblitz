@@ -26,7 +26,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Lora:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'"> <!-- sin retrasar la pantalla de carga -->
-  <link rel="stylesheet" href="styles.css?v=381b83ec">
+  <link rel="stylesheet" href="styles.css?v=e07cc7d6">
 </head>
 <body>
 
@@ -897,11 +897,13 @@
   <dialog class="popup" id="modeDialog" aria-labelledby="modeTitle">
     <form class="parchment" method="dialog">
       <h2 class="popup-title" id="modeTitle"></h2>
-      <p id="modeRules"></p>
-      <p id="modeCoins"></p>
-      <div class="goals" id="modeGoals" hidden>
-        <p data-i18n="goalsTitle"></p>
-        <ul id="goalList"></ul>
+      <div class="mode-body" tabindex="0" role="group" aria-labelledby="modeTitle">
+        <p id="modeRules"></p>
+        <p id="modeCoins"></p>
+        <div class="goals" id="modeGoals" hidden>
+          <p data-i18n="goalsTitle"></p>
+          <ul id="goalList"></ul>
+        </div>
       </div>
       <p class="mode-best" id="modeBest"></p>
       <button type="submit" class="btn btn-primary" value="go" data-i18n="modeGo" autofocus></button>
@@ -979,6 +981,6 @@
   <script src="vendor/supabase.js?v=af329581"></script>
   <script src="arte.js?v=949e8a30"></script>
   <script src="online.js?v=e11c8fcd"></script>
-  <script src="script.js?v=d16d7bfa"></script>
+  <script src="script.js?v=bd74b73d"></script>
 </body>
 </html>

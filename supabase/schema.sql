@@ -1890,6 +1890,7 @@ begin
   values (v_uid, p_mode, coalesce(p_words, false), case when p_mode = 'sprint' then 60000 when p_words then 25000 else 10000 end)
   returning * into v_run;
   return jsonb_build_object('id', v_run.id, 'left', v_run.left_ms, 'best', private.record(p_mode || case when v_run.words then '_words' else '' end),
+    'grand', case when p_mode = 'survival' then private.grand_prize(v_uid) else 0 end,
     'question', private.next_run_question(v_run.id, 0));
 end $$;
 
@@ -1929,6 +1930,14 @@ returns integer language sql immutable set search_path = '' as $$
   from (values (5, 5), (10, 10), (15, 15), (20, 25), (30, 50)) as goal (hits, coins) where hits <= p_score;
 $$;
 
+-- Diamantes que ganaría al llegar a 100 aciertos en Supervivencia: una sola vez por jugador, en cualquiera
+-- de sus dos versiones. El récord dice si ya los ganó
+create or replace function private.grand_prize(p_user uuid)
+returns integer language sql stable set search_path = '' as $$
+  select case when p_user is null or exists (select 1 from private.records
+    where user_id = p_user and mode in ('survival', 'survival_words') and score >= 100) then 0 else 500 end;
+$$;
+
 create or replace function public.answer_run(p_run uuid, p_n integer, p_choice integer, p_elapsed_ms integer, p_text text default null)
 returns jsonb language plpgsql volatile security definer set search_path = '' as $$
 declare
@@ -1943,6 +1952,7 @@ declare
   v_letters integer := 0;
   v_whole   boolean := false;
   v_prize   integer := 0;
+  v_gems    integer := 0;
 begin
   select * into v_run from private.runs where id = p_run for update;
   if not found or (v_run.user_id is not null and v_run.user_id is distinct from auth.uid()) then
@@ -1977,6 +1987,12 @@ begin
   update private.runs set score = v_run.score, letters = v_run.letters, wholes = v_run.wholes, left_ms = v_run.left_ms where id = p_run;
   if v_hit and v_run.mode = 'survival' then
     v_prize := private.goal_prize(v_run.score) - private.goal_prize(v_run.score - 1);
+    if v_run.score = 100 and v_run.user_id is not null then
+      perform private.open_wallet(v_run.user_id);
+      perform 1 from private.wallets where user_id = v_run.user_id for update; -- dos partidas a la vez no lo cobran dos veces
+      v_gems := private.grand_prize(v_run.user_id);
+      update private.wallets set diamonds = diamonds + v_gems where user_id = v_run.user_id;
+    end if;
   end if;
   if v_hit and v_run.user_id is not null then -- se guarda en cada acierto: salir o perder la conexión no lo borra
     insert into private.records as r (user_id, mode, score) values (v_run.user_id, v_run.mode || case when v_run.words then '_words' else '' end, v_run.score)
@@ -1998,7 +2014,7 @@ begin
     'score', v_run.score, 'left', v_run.left_ms, 'question', v_next,
     'word', case when v_run.words then private.word_answer(v_round.question_id) end, 'letters', v_letters, 'whole', v_whole,
     'silver', case when v_run.user_id is not null then v_run.letters else 0 end,
-    'prize', case when v_run.user_id is not null then v_prize else 0 end,
+    'prize', case when v_run.user_id is not null then v_prize else 0 end, 'gems', v_gems,
     'coins', case when v_run.user_id is not null then v_run.score / 3 + v_run.wholes
       + case when v_run.mode = 'survival' then private.goal_prize(v_run.score) else 0 end else 0 end); -- las de toda la partida
   update private.runs set last = v_run.last, finished_at = case when v_next is null then clock_timestamp() end
