@@ -201,8 +201,8 @@ const TEXT = {
     earnToday: 'Hoy llevas {n}',
     earnWays: {
       diamonds: [['Cumplir las 3 misiones del día', 1], ['Entrar 7 días seguidos', 1], ['Llegar a 100 aciertos en Supervivencia (una sola vez)', 500]],
-      coins: [['Cada acierto en «Iniciar duelo»', 1], ['Cada 3 aciertos en partidas con amigos', 1], ['Cada 3 aciertos en Supervivencia o 60 segundos', 1], ['Llegar a 5, 10, 15, 20 y 30 aciertos en Supervivencia', '5–50'], ['Cada 3 palabras de Pergamino Roto', 1], ['Cada palabra de Pergamino Roto que completes sin letras regaladas', 1], ['Cada misión del día', 10]],
-      silver: [['Cada acierto en salas privadas, equipos y retos con amigos', 1], ['Ganar una de esas partidas', 3], ['Cada letra que completes en Pergamino Roto', 1], ['Cada misión del día', 10]]
+      coins: [['Subir de nivel', '20–100'], ['Cada acierto en «Iniciar duelo»', 1], ['Cada 3 aciertos en partidas con amigos', 1], ['Cada 3 aciertos en Supervivencia o 60 segundos', 1], ['Llegar a 5, 10, 15, 20 y 30 aciertos en Supervivencia', '5–50'], ['Cada 3 palabras de Pergamino Roto', 1], ['Cada palabra de Pergamino Roto que completes sin letras regaladas', 1], ['Cada misión del día', 10]],
+      silver: [['Subir de nivel', '40–200'], ['Cada acierto en salas privadas, equipos y retos con amigos', 1], ['Ganar una de esas partidas', 3], ['Cada letra que completes en Pergamino Roto', 1], ['Cada misión del día', 10]]
     },
     earnMore: 'En los torneos, los primeros puestos se reparten el pozo. En la tienda, el «Doble de monedas» y los pergaminos de la Plata y del Oro duplican lo que ganas.',
     diamondsSoon: 'Próximamente podrás comprar diamantes.',
@@ -642,8 +642,19 @@ const TEXT = {
     categories: { general: 'Cultura General', history: 'Historia Mundial', geography: 'Geografía', science: 'Ciencia y Misterios', football: 'Fútbol', movies: 'Cine y Series', music: 'Música', sports: 'Deportes', myths: 'Mitología', games: 'Videojuegos', pokemon: 'Pokémon', america: 'América', europe: 'Europa', asia: 'Asia y Oceanía', africa: 'África', argentina: 'Argentina', brazil: 'Brasil', chile: 'Chile', colombia: 'Colombia', cuba: 'Cuba', ecuador: 'Ecuador', spain: 'España', usa: 'Estados Unidos', morocco: 'Marruecos', mexico: 'México', peru: 'Perú', venezuela: 'Venezuela', words: 'Pergamino Roto' },
     ladder: ['Aprendiz', 'Escudero', 'Escriba', 'Cronista', 'Erudito', 'Sabio', 'Maestro', 'Gran Maestro', 'Oráculo', 'Leyenda'],
     ranksTitle: 'Rangos',
+    levels: 'Niveles',
+    levelsTitle: 'Niveles y rangos',
+    level: 'Nivel {n}',
+    levelShort: 'Nv. {n}',
+    levelNext: 'Te faltan {n} puntos para el nivel {level}',
+    levelNew: '¡Subiste al nivel {n}!',
+    levelsHelp: 'Cada punto del ranking te acerca al siguiente nivel, y cada nivel trae premios.',
+    levelTaken: 'Recibido',
+    levelFirst: 'Aquí empiezas',
+    levelUpText: 'Sumaste puntos en el ranking y subiste de nivel. Estos son tus premios:',
+    levelsUpText: 'Pasaste del nivel {from} al {to} con tus puntos del ranking. Estos son tus premios:',
     ranksHelp: 'Subes con los puntos que sumas en el ranking. Lo que ganas no se pierde.',
-    ranksGuest: 'Inicia sesión y sube de rango con tus puntos.',
+    ranksGuest: 'Inicia sesión y sube de nivel con tus puntos.',
     rankNext: 'Te faltan {n} puntos para {rank}',
     rankTop: 'Tienes el rango más alto: {n} puntos',
     rankPoints: '{n} pts',
@@ -801,8 +812,8 @@ const TEXT = {
     earnToday: 'Today: {n}',
     earnWays: {
       diamonds: [['Complete the 3 daily missions', 1], ['Come back 7 days in a row', 1], ['Reach 100 right answers in Survival (only once)', 500]],
-      coins: [['Each correct answer in “Start Duel”', 1], ['Every 3 correct answers in games with friends', 1], ['Every 3 correct answers in Survival or 60 seconds', 1], ['Reaching 5, 10, 15, 20 and 30 right answers in Survival', '5–50'], ['Every 3 words in Torn Scroll', 1], ['Each Torn Scroll word you complete without free letters', 1], ['Each daily mission', 10]],
-      silver: [['Each correct answer in private rooms, teams and friend challenges', 1], ['Winning one of those games', 3], ['Each letter you fill in in Torn Scroll', 1], ['Each daily mission', 10]]
+      coins: [['Leveling up', '20–100'], ['Each correct answer in “Start Duel”', 1], ['Every 3 correct answers in games with friends', 1], ['Every 3 correct answers in Survival or 60 seconds', 1], ['Reaching 5, 10, 15, 20 and 30 right answers in Survival', '5–50'], ['Every 3 words in Torn Scroll', 1], ['Each Torn Scroll word you complete without free letters', 1], ['Each daily mission', 10]],
+      silver: [['Leveling up', '40–200'], ['Each correct answer in private rooms, teams and friend challenges', 1], ['Winning one of those games', 3], ['Each letter you fill in in Torn Scroll', 1], ['Each daily mission', 10]]
     },
     earnMore: 'In tournaments, the top places share the pot. In the shop, “Double coins” and the Scrolls of Silver and Gold double what you earn.',
     diamondsSoon: 'Buying diamonds is coming soon.',
@@ -1242,8 +1253,19 @@ const TEXT = {
     categories: { general: 'General Knowledge', history: 'World History', geography: 'Geography', science: 'Science & Mysteries', football: 'Football', movies: 'Movies & TV', music: 'Music', sports: 'Sports', myths: 'Mythology', games: 'Video Games', pokemon: 'Pokémon', america: 'The Americas', europe: 'Europe', asia: 'Asia & Oceania', africa: 'Africa', argentina: 'Argentina', brazil: 'Brazil', chile: 'Chile', colombia: 'Colombia', cuba: 'Cuba', ecuador: 'Ecuador', spain: 'Spain', usa: 'United States', morocco: 'Morocco', mexico: 'Mexico', peru: 'Peru', venezuela: 'Venezuela', words: 'Torn Scroll' },
     ladder: ['Apprentice', 'Squire', 'Scribe', 'Chronicler', 'Scholar', 'Sage', 'Master', 'Grandmaster', 'Oracle', 'Legend'],
     ranksTitle: 'Ranks',
+    levels: 'Levels',
+    levelsTitle: 'Levels and ranks',
+    level: 'Level {n}',
+    levelShort: 'Lv. {n}',
+    levelNext: '{n} points to go until level {level}',
+    levelNew: 'You reached level {n}!',
+    levelsHelp: 'Every ranking point brings you closer to the next level, and every level brings rewards.',
+    levelTaken: 'Received',
+    levelFirst: 'You start here',
+    levelUpText: 'You added points to the ranking and leveled up. These are your rewards:',
+    levelsUpText: 'You went from level {from} to {to} with your ranking points. These are your rewards:',
     ranksHelp: 'You climb with the points you add to the ranking. What you earn is never lost.',
-    ranksGuest: 'Sign in and climb the ranks with your points.',
+    ranksGuest: 'Sign in and level up with your points.',
     rankNext: '{n} points to go until {rank}',
     rankTop: 'You hold the highest rank: {n} points',
     rankPoints: '{n} pts',
@@ -1615,9 +1637,21 @@ function setAvatar(el, name, url, frame) {
 const myFrame = () => (online.wallet ? online.wallet.frame : null);
 const myShield = () => (online.wallet ? online.wallet.shield : null);
 
-/* Rangos: salen de los puntos acumulados en el ranking y no bajan */
+/* Niveles: pasar del nivel n al siguiente cuesta 500 · n puntos. Los premios los da private.level_up, en el servidor */
+const levelStart = (level) => 250 * level * (level - 1); // puntos con los que empieza
+const levelOf = (points) => Math.floor((1 + Math.sqrt(1 + points * 4 / 250)) / 2);
+function levelPrize(level) {
+  const coins = level % 10 === 0 ? 100 : level % 5 === 0 ? 50 : 20;
+  const basic = level % 10 === 0 ? 2 : level % 5 === 0 ? 1 : 0;
+  return { coins, silver: coins * 2, powers: { half: basic, time: basic, chance: basic, rush: Number(level % 10 === 0), answer: Number(level % 25 === 0) } };
+}
+
+/* Niveles y rangos: salen de los puntos acumulados en el ranking y no bajan */
 const ranks = {
-  isNew: false, // subió con la última partida
+  isNew: false,    // subió de rango con la última partida
+  newLevel: false, // y de nivel
+  tab: 'levels',   // lista abierta: levels | ranks
+  seen: '',        // jugador y nivel ya mostrados
 
   of: (points) => LADDER.filter((min) => points >= min).length - 1,
   name: (rank) => TEXT[state.lang].ladder[rank],
@@ -1632,11 +1666,13 @@ const ranks = {
     return image;
   },
 
-  /** Medalla y nombre del rango; si el jugador no tiene (invitados), el otro texto. */
+  title: (points, key = 'levelShort') => t(key, { n: levelOf(points) }) + ' · ' + ranks.name(ranks.of(points)),
+
+  /** Medalla, nivel y rango; si el jugador no tiene (invitados), el otro texto. */
   mark(el, points, other) {
     const has = Number.isFinite(points);
     el.classList.toggle('with-rank', has);
-    if (has) el.replaceChildren(this.badge(this.of(points)), this.name(this.of(points)));
+    if (has) el.replaceChildren(this.badge(this.of(points)), this.title(points));
     else el.textContent = other;
   },
 
@@ -1644,6 +1680,13 @@ const ranks = {
   check() {
     const { points } = this;
     if (points === null || !online.nickname) return;
+    const [player, before] = this.seen.split(' ');
+    const level = levelOf(points);
+    if (player === online.user.id && level > Number(before)) {
+      this.newLevel = true;
+      if (state.screen === 'results') sound.success();
+    }
+    this.seen = online.user.id + ' ' + level;
     const rank = this.of(points);
     const [id, last] = (store.get('rank') || '').split(' ');
     const first = id !== online.user.id;
@@ -1653,7 +1696,7 @@ const ranks = {
     online.gifts = online.gifts.filter((gift) => gift.rank === undefined).concat({ rank, first });
     if (first) return;
     this.isNew = true;
-    if (state.screen === 'results') sound.success();
+    if (state.screen === 'results' && !this.newLevel) sound.success();
   },
 
   draw() {
@@ -1666,50 +1709,97 @@ const ranks = {
       card.hidden = results && (points === null || !state.game || !state.game.ranked);
       if (card.hidden || !card.offsetParent) return;
       const rank = this.of(points || 0);
-      const next = LADDER[rank + 1];
-      const fresh = results && this.isNew;
-      const key = [state.lang, points, fresh].join(' ');
+      const level = levelOf(points || 0);
+      const start = levelStart(level);
+      const end = levelStart(level + 1);
+      const newRank = results && this.isNew;
+      const newLevel = results && this.newLevel;
+      const key = [state.lang, points, newRank, newLevel].join(' ');
       if (card.dataset.key === key) return;
       card.dataset.key = key;
       const name = document.createElement('strong');
-      name.textContent = points === null ? t('ranksTitle') : fresh ? t('rankNew', { rank: this.name(rank) }) : this.name(rank);
+      name.textContent = points === null ? t('levelsTitle') : newRank ? t('rankNew', { rank: this.name(rank) }) : newLevel ? t('levelNew', { n: level }) : this.title(points, 'level');
       const line = document.createElement('small');
-      line.textContent = points === null ? t('ranksGuest') : next ? t('rankNext', { n: this.number(next - points), rank: this.name(rank + 1) }) : t('rankTop', { n: this.number(points) });
+      line.textContent = points === null ? t('ranksGuest') : t('levelNext', { n: this.number(end - points), level: level + 1 });
       const old = card.querySelector('.rank-bar');
       const bar = old || document.createElement('span');
       bar.className = 'rank-bar';
       bar.hidden = points === null;
-      bar.style.setProperty('--done', points === null ? 0 : next ? (points - LADDER[rank]) / (next - LADDER[rank]) : 1);
+      bar.style.setProperty('--done', points === null ? 0 : (points - start) / (end - start));
       card.replaceChildren(this.badge(rank), name, bar, line);
-      card.classList.toggle('is-new', fresh);
+      card.classList.toggle('is-new', newRank || newLevel);
     });
     if ($('rankDialog').open) this.drawList();
   },
 
   drawList() {
-    const { points } = this;
-    const mine = points === null ? -1 : this.of(points);
-    $('rankHelp').textContent = t(points === null ? 'ranksGuest' : 'ranksHelp');
-    $('rankList').replaceChildren(...LADDER.map((min, rank) => {
-      const row = document.createElement('li');
-      row.className = rank === mine ? 'is-mine' : rank > mine && mine >= 0 ? 'is-locked' : '';
-      if (rank === mine) row.setAttribute('aria-current', 'true');
+    const { points, tab } = this;
+    document.querySelectorAll('[data-ladder]').forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.ladder === tab)));
+    const next = points !== null && LADDER[this.of(points) + 1];
+    $('rankHelp').textContent = points === null ? t('ranksGuest') : tab === 'levels' ? t('levelsHelp')
+      : next ? t('rankNext', { n: this.number(next - points), rank: this.name(this.of(points) + 1) }) : t('rankTop', { n: this.number(points) });
+    $('rankList').replaceChildren(...(tab === 'levels' ? this.levelRows() : this.rankRows()));
+  },
+
+  row(badge, content, detail, isMine, isLocked) {
+    const row = document.createElement('li');
+    row.className = isMine ? 'is-mine' : isLocked ? 'is-locked' : '';
+    if (isMine) row.setAttribute('aria-current', 'true');
+    const small = document.createElement('span');
+    small.textContent = detail;
+    row.append(badge, content, small);
+    return row;
+  },
+
+  rankRows() {
+    const mine = this.points === null ? -1 : this.of(this.points);
+    return LADDER.map((min, rank) => {
       const name = document.createElement('strong');
       name.textContent = this.name(rank);
-      const count = document.createElement('span');
-      count.textContent = t('rankPoints', { n: this.number(rank === mine ? points : min) });
-      row.append(this.badge(rank), name, count);
+      return this.row(this.badge(rank), name, t('rankPoints', { n: this.number(rank === mine ? this.points : min) }), rank === mine, rank > mine && mine >= 0);
+    });
+  },
+
+  /** Premios de cada nivel: los que ya tiene y, al menos, los diez siguientes. */
+  levelRows() {
+    const mine = this.points === null ? 1 : levelOf(this.points);
+    return Array.from({ length: Math.ceil((mine + 10) / 5) * 5 }, (_, i) => {
+      const level = i + 1;
+      const medal = document.createElement('span');
+      medal.className = 'level-medal';
+      medal.append(document.createElement('span'));
+      medal.firstChild.className = 'sr-only';
+      medal.firstChild.textContent = t('level', { n: '' });
+      medal.append(level);
+      const prize = document.createElement('div');
+      prize.className = 'level-prize';
+      const row = this.row(medal, prize, level > mine ? t('rankPoints', { n: this.number(levelStart(level)) }) : level > 1 && this.points !== null ? '✓ ' + t('levelTaken') : '', level === mine && this.points !== null, level > mine);
+      if (level > 1) {
+        const { coins, silver, powers } = levelPrize(level);
+        prize.append(money('coins', coins), money('silver', silver));
+        const more = document.createElement('small');
+        more.textContent = powerNames(powers).map((name) => name.replace(' × ', '\u00a0×\u00a0')).join(' · ');
+        if (more.textContent) row.append(more);
+      } else prize.textContent = t('levelFirst');
       return row;
-    }));
+    });
+  },
+
+  show(tab) {
+    this.tab = tab;
+    this.drawList();
+    const row = $('rankList').querySelector('.is-mine');
+    $('rankList').scrollTop = row ? row.offsetTop - $('rankList').offsetTop - 60 : 0;
   },
 
   open() {
     $('rankDialog').showModal();
-    this.drawList();
-    const row = $('rankList').querySelector('.is-mine');
-    if (row) $('rankList').scrollTop = row.offsetTop - $('rankList').offsetTop - 60;
+    this.show('levels');
   }
 };
+
+/** «2 × 50:50» de cada comodín que haya en un premio. */
+const powerNames = (powers) => Object.entries(powers || {}).filter(([, n]) => n).map(([id, n]) => n + ' × ' + TEXT[state.lang].items[id][0]);
 
 /** Escudo comprado en la tienda; sin él se ve el de siempre. */
 function setShield(el, id) {
@@ -2355,7 +2445,7 @@ function renderRanking() {
     avatar.className = 'avatar';
     avatar.setAttribute('aria-hidden', 'true');
     item.children[0].after(setAvatar(avatar, row.nickname, row.avatar, row.frame));
-    const names = [Number.isFinite(row.total) && ranks.name(ranks.of(row.total)), row.title && TEXT[state.lang].items[row.title] && TEXT[state.lang].items[row.title][0]].filter(Boolean);
+    const names = [Number.isFinite(row.total) && ranks.title(row.total), row.title && TEXT[state.lang].items[row.title] && TEXT[state.lang].items[row.title][0]].filter(Boolean);
     if (names.length) {
       const title = document.createElement('small');
       title.append(...(Number.isFinite(row.total) ? [ranks.badge(ranks.of(row.total)), ' '] : []), names.join(' · '));
@@ -2584,7 +2674,9 @@ function friendRow(kind, person) {
     const badge = ranks.badge(ranks.of(person.total));
     badge.alt = ranks.name(ranks.of(person.total));
     badge.title = badge.alt;
-    title.append(' ', badge);
+    const level = document.createElement('small');
+    level.textContent = t('levelShort', { n: levelOf(person.total) });
+    title.append(' ', badge, ' ', level);
   }
   const small = document.createElement('small');
   const category = person.category ? categoryName(person.category) : '';
@@ -2850,7 +2942,7 @@ function resetDuel() {
   state.results = [];
   state.used = {};
   state.earned = { coins: 0, silver: 0 };
-  ranks.isNew = false;
+  ranks.isNew = ranks.newLevel = false;
   state.outcome = null;
   state.copyFallback = false;
 }
@@ -4438,7 +4530,8 @@ function showGift() {
   const gift = online.gifts[0];
   if (!gift || !loading.done || state.screen !== 'home' || state.phase === 'loading' || store.get('room') || !dialog.showModal || dialog.open || document.querySelector('dialog[open]')) return;
   const vars = gift.rank !== undefined && { rank: ranks.name(gift.rank), n: ranks.number(ranks.points || LADDER[gift.rank]) };
-  const [title, text] = vars ? [t(gift.first ? 'rankFirstTitle' : 'rankUpTitle', vars), t(gift.first ? 'rankFirstText' : 'rankUpText', vars)] : gift.notice ? gift[state.lang] : TEXT[state.lang].gifts[gift.id] || ['', '']; // también, mensajes del juego
+  const { level } = gift;
+  const [title, text] = level ? [t('levelNew', { n: level.to }), t(level.to - level.from > 1 ? 'levelsUpText' : 'levelUpText', level)] : vars ? [t(gift.first ? 'rankFirstTitle' : 'rankUpTitle', vars), t(gift.first ? 'rankFirstText' : 'rankUpText', vars)] : gift.notice ? gift[state.lang] : TEXT[state.lang].gifts[gift.id] || ['', '']; // también, mensajes del juego
   const [one, many] = TEXT[state.lang].yearCount;
   $('giftTitle').textContent = title;
   $('giftText').textContent = text.replace('{years}', gift.years === 1 ? one : many.replace('{n}', gift.years));
@@ -4447,15 +4540,18 @@ function showGift() {
     item.append(content);
     return item;
   };
+  const prize = level || gift;
   $('giftList').replaceChildren(
-    ...['coins', 'silver'].filter((key) => gift[key]).map((key) => row(money(key, gift[key]))),
-    ...Object.entries(gift.powers || {}).filter(([, n]) => n).map(([id, n]) => row(n + ' × ' + TEXT[state.lang].items[id][0]))
+    ...['coins', 'silver'].filter((key) => prize[key]).map((key) => row(money(key, prize[key]))),
+    ...powerNames(prize.powers).map(row)
   );
   $('giftBadge').hidden = !vars;
   if (vars) $('giftBadge').src = artUrl('rank_' + (gift.rank + 1));
-  $('giftTake').textContent = t(gift.notice || vars ? 'coachNext' : 'giftTake');
+  $('giftLevel').hidden = !level;
+  $('giftLevel').textContent = level ? level.to : '';
+  $('giftTake').textContent = t(!level && (gift.notice || vars) ? 'coachNext' : 'giftTake');
   dialog.showModal();
-  if (!gift.notice) sound.success();
+  if (!gift.notice || level) sound.success();
 }
 
 function announceGift() {
@@ -5341,6 +5437,7 @@ const missions = {
       this.data = data;
       this.until = Date.now() + data.left * 1000;
       if (online.wallet && data.wallet && state.screen !== 'game') online.wallet = data.wallet;
+      if (online.wallet && levelOf(online.wallet.points) > online.wallet.level) await online.loadShop(); // hay premios de nivel por recibir
       const paid = (list) => list.filter((mission) => mission.paid).length;
       const fresh = old && old.day === data.day ? paid(data.list) - paid(old.list) : 0;
       if (fresh > 0) {
@@ -5514,6 +5611,7 @@ document.querySelectorAll('.lang-btn').forEach((button) => {
 
 document.querySelectorAll('[data-missions]').forEach((button) => button.addEventListener('click', () => missions.open()));
 document.querySelectorAll('[data-ranks]').forEach((button) => button.addEventListener('click', () => ranks.open()));
+document.querySelectorAll('[data-ladder]').forEach((button) => button.addEventListener('click', () => ranks.show(button.dataset.ladder)));
 $('giftDialog').addEventListener('close', () => {
   const { notice } = online.gifts.shift() || {};
   if (notice) online.call('read_notice', { p_id: notice }, 1).catch(() => {}); // si falla, volverá a salir

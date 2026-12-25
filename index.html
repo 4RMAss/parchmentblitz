@@ -26,7 +26,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Lora:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'"> <!-- sin retrasar la pantalla de carga -->
-  <link rel="stylesheet" href="styles.css?v=435bdf97">
+  <link rel="stylesheet" href="styles.css?v=48448f99">
 </head>
 <body>
 
@@ -941,10 +941,14 @@
     </form>
   </dialog>
 
-  <!-- Escalera de rangos -->
+  <!-- Niveles y rangos -->
   <dialog class="popup" id="rankDialog" aria-labelledby="rankTitle">
     <form class="parchment" method="dialog">
-      <h2 class="popup-title" id="rankTitle" data-i18n="ranksTitle"></h2>
+      <h2 class="popup-title" id="rankTitle" data-i18n="levelsTitle"></h2>
+      <div class="board-tabs">
+        <button type="button" data-ladder="levels" data-i18n="levels"></button>
+        <button type="button" data-ladder="ranks" data-i18n="ranksTitle"></button>
+      </div>
       <p class="popup-help" id="rankHelp"></p>
       <ol class="rank-list" id="rankList" tabindex="0" aria-labelledby="rankTitle"></ol>
       <button type="submit" class="btn btn-primary" data-i18n="coachNext" autofocus></button>
@@ -955,6 +959,7 @@
   <dialog class="popup" id="giftDialog" aria-labelledby="giftTitle">
     <form class="parchment gift" method="dialog">
       <img class="gift-badge" id="giftBadge" alt="" hidden>
+      <span class="level-medal" id="giftLevel" aria-hidden="true" hidden></span>
       <h2 class="popup-title" id="giftTitle"></h2>
       <p id="giftText"></p>
       <ul id="giftList"></ul>
@@ -988,6 +993,6 @@
   <script src="vendor/supabase.js?v=af329581"></script>
   <script src="arte.js?v=949e8a30"></script>
   <script src="online.js?v=fb203441"></script>
-  <script src="script.js?v=8ce663bf"></script>
+  <script src="script.js?v=7d88e30f"></script>
 </body>
 </html>

@@ -204,6 +204,7 @@ alter table private.items   add column if not exists n_rush integer not null def
 alter table private.wallets add column if not exists n_rush integer not null default 0 check (n_rush >= 0);
 alter table private.wallets add column if not exists scroll text;
 alter table private.wallets add column if not exists shield text; -- escudo de duelo
+alter table private.wallets add column if not exists level integer not null default 1; -- último nivel premiado
 insert into private.items (id, kind, coins, diamonds, silver, n_rush, sort) values ('rush', 'power', 300, 15, 900, 1, 10)
 on conflict (id) do update set coins = excluded.coins, diamonds = excluded.diamonds, silver = excluded.silver, n_rush = excluded.n_rush, sort = excluded.sort;
 -- Pergaminos: se lleva uno puesto y da una habilidad en cada partida
@@ -370,6 +371,7 @@ create table if not exists private.notices (
   read_at    timestamptz
 );
 create index if not exists notices_unread on private.notices (user_id) where read_at is null;
+alter table private.notices add column if not exists level jsonb; -- subida de nivel: { from, to, coins, silver, powers }
 alter table private.notices enable row level security;
 
 -- Salas de grupo: por equipos, hasta 4 contra 4, o todos contra todos, hasta 8 (melee: todos en el equipo 0)
@@ -563,6 +565,38 @@ returns bigint language sql stable set search_path = '' as $$
   select coalesce(sum(score), 0) from private.games where user_id = p_user and ranked and finished_at is not null;
 $$;
 
+-- Nivel: sale de los mismos puntos. Pasar del nivel n al siguiente cuesta 500 · n puntos
+create or replace function private.level_of(p_points bigint)
+returns integer language sql immutable set search_path = '' as $$
+  select floor((1 + sqrt(1 + p_points * 4 / 250::float8)) / 2)::integer;
+$$;
+
+-- Da los premios de los niveles alcanzados desde la última vez y deja el aviso. Los premios son los de levelPrize, en script.js
+create or replace function private.level_up(p_user uuid)
+returns void language plpgsql volatile set search_path = '' as $$
+declare
+  v_from integer;
+  v_to   integer := private.level_of(private.points(p_user));
+  v_prize record;
+begin
+  select level into v_from from private.wallets where user_id = p_user for update;
+  if v_to <= v_from then return; end if;
+  select sum(case when n % 10 = 0 then 100 when n % 5 = 0 then 50 else 20 end)::integer as coins,
+         sum(case when n % 10 = 0 then 2 when n % 5 = 0 then 1 else 0 end)::integer as basic, -- de 50:50, +5 segundos y Doble oportunidad
+         count(*) filter (where n % 10 = 0)::integer as rush,
+         count(*) filter (where n % 25 = 0)::integer as answer
+    into v_prize from generate_series(v_from + 1, v_to) n;
+  update private.wallets set level = v_to, coins = coins + v_prize.coins, silver = silver + v_prize.coins * 2,
+    n_half = n_half + v_prize.basic, n_time = n_time + v_prize.basic, n_chance = n_chance + v_prize.basic,
+    n_rush = n_rush + v_prize.rush, n_answer = n_answer + v_prize.answer
+  where user_id = p_user;
+  insert into private.notices (user_id, es, en, level) values (p_user,
+    array['¡Nivel ' || v_to || '!', 'Subiste de nivel. Tus premios ya están en tu cuenta.'],
+    array['Level ' || v_to || '!', 'You leveled up. Your rewards are already in your account.'],
+    jsonb_build_object('from', v_from, 'to', v_to, 'coins', v_prize.coins, 'silver', v_prize.coins * 2,
+      'powers', jsonb_build_object('half', v_prize.basic, 'time', v_prize.basic, 'chance', v_prize.basic, 'rush', v_prize.rush, 'answer', v_prize.answer)));
+end $$;
+
 create or replace function private.wallet_json(p_user uuid)
 returns jsonb language sql stable set search_path = '' as $$
   select jsonb_build_object('coins', coins, 'diamonds', diamonds, 'silver', silver,
@@ -570,7 +604,7 @@ returns jsonb language sql stable set search_path = '' as $$
     'powers', jsonb_build_object('half', n_half, 'time', n_time, 'chance', n_chance, 'answer', n_answer,
       'hint', n_hint, 'letter', n_letter, 'rush', n_rush),
     'unlimited', creator, 'streak', streak, 'owned', to_jsonb(owned), 'frame', frame, 'title', title, 'avatar', avatar,
-    'theme', theme, 'effect', effect, 'scroll', scroll, 'shield', shield, 'points', private.points(user_id), 'extras', jsonb_build_object('double', boost, 'saver', saver))
+    'theme', theme, 'effect', effect, 'scroll', scroll, 'shield', shield, 'points', private.points(user_id), 'level', level, 'extras', jsonb_build_object('double', boost, 'saver', saver))
   from private.wallets where user_id = p_user;
 $$;
 
@@ -1397,11 +1431,12 @@ begin
       update private.wallets set diamonds = diamonds + v_bonus where user_id = v_uid;
     end if;
     v_gifts := private.give_gifts(v_uid);
+    perform private.level_up(v_uid);
   end if;
   return jsonb_build_object(
     'items', (select jsonb_agg(jsonb_build_object('id', id, 'kind', kind, 'coins', coins, 'diamonds', diamonds, 'silver', silver) order by sort) from private.items),
     'wallet', private.wallet_json(v_uid), 'bonus', v_bonus, 'gifts', v_gifts, 'saved', v_saved,
-    'notices', coalesce((select jsonb_agg(jsonb_build_object('notice', id, 'es', es, 'en', en) order by id)
+    'notices', coalesce((select jsonb_agg(jsonb_build_object('notice', id, 'es', es, 'en', en, 'level', level) order by id)
       from private.notices where user_id = v_uid and read_at is null), '[]'::jsonb));
 end $$;
 
