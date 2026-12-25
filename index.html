@@ -26,7 +26,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Lora:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'"> <!-- sin retrasar la pantalla de carga -->
-  <link rel="stylesheet" href="styles.css?v=c00c6c33">
+  <link rel="stylesheet" href="styles.css?v=71ce0ec5">
 </head>
 <body>
 
@@ -237,7 +237,7 @@
             </div>
             <button type="button" class="btn btn-small" id="homeRetry" data-i18n="retry" hidden></button>
             <div class="home-user" id="homeUser" hidden>
-              <span class="who"><span class="avatar" id="homeAvatar" aria-hidden="true"></span><span id="homeSignedAs"></span></span>
+              <span class="who"><span class="avatar" id="homeAvatar" aria-hidden="true"></span><span class="who-name"><span id="homeSignedAs"></span><button type="button" class="home-rank" id="homeRank" data-ranks hidden></button></span></span>
               <button type="button" class="link-btn" id="homeAccount" data-i18n="account"></button>
               <button type="button" class="purse" id="homePurse"></button>
             </div>
@@ -376,7 +376,7 @@
             <span class="avatar" id="lobbyMyAvatar" aria-hidden="true"></span>
               <span class="shield-name" id="lobbyMyName"></span>
             <span class="shield-scroll" id="lobbyMyScroll" hidden></span>
-            <span class="shield-unit" data-i18n="inRoom"></span>
+            <span class="shield-unit" id="lobbyMyState"></span>
           </div>
           <span class="versus" id="lobbyCount" aria-hidden="true">VS</span>
           <div class="shield" id="lobbyRival">
@@ -502,14 +502,14 @@
         <h2 class="duel-title" id="betTitle" tabindex="-1" data-i18n="betTitle"></h2>
         <p class="lobby-cat" data-i18n="betHelp"></p>
         <div class="shields">
-          <div class="shield winner">
+          <div class="shield winner" id="betMe">
             <span class="avatar" id="betMyAvatar" aria-hidden="true"></span>
             <span class="shield-name" id="betMyName"></span>
             <strong class="shield-score" id="betMyScore"></strong>
             <span class="shield-unit" id="betMyState"></span>
           </div>
           <span class="versus counting" id="betCount" aria-hidden="true"></span>
-          <div class="shield">
+          <div class="shield" id="betRival">
             <span class="avatar" id="betRivalAvatar" aria-hidden="true"></span>
             <span class="shield-name" id="betRivalName"></span>
             <strong class="shield-score" id="betRivalScore"></strong>
@@ -582,6 +582,7 @@
           </dl>
         </div>
 
+        <button type="button" class="rank-card" id="resultRank" data-ranks hidden></button>
         <p class="earned" id="earned" hidden></p>
         <button type="button" class="missions-btn" data-missions hidden><svg class="icon" aria-hidden="true"><use href="#icon-mission"/></svg><span data-i18n="missions"></span><span class="pips"></span></button>
         <div class="save-box">
@@ -636,6 +637,8 @@
             </div>
           </div>
         </div>
+
+        <button type="button" class="rank-card" id="boardRank" data-ranks></button>
 
         <div class="parchment board">
           <h2 class="board-title" id="boardTitle" tabindex="-1" data-i18n="boardTitle"></h2>
@@ -909,9 +912,20 @@
     </form>
   </dialog>
 
+  <!-- Escalera de rangos -->
+  <dialog class="popup" id="rankDialog" aria-labelledby="rankTitle">
+    <form class="parchment" method="dialog">
+      <h2 class="popup-title" id="rankTitle" data-i18n="ranksTitle"></h2>
+      <p class="popup-help" id="rankHelp"></p>
+      <ol class="rank-list" id="rankList" tabindex="0" aria-labelledby="rankTitle"></ol>
+      <button type="submit" class="btn btn-primary" data-i18n="coachNext" autofocus></button>
+    </form>
+  </dialog>
+
   <!-- Regalo por fecha -->
   <dialog class="popup" id="giftDialog" aria-labelledby="giftTitle">
     <form class="parchment gift" method="dialog">
+      <img class="gift-badge" id="giftBadge" alt="" hidden>
       <h2 class="popup-title" id="giftTitle"></h2>
       <p id="giftText"></p>
       <ul id="giftList"></ul>
@@ -943,8 +957,8 @@
 
   <noscript>ParchmentBlitz necesita JavaScript para funcionar. / ParchmentBlitz needs JavaScript to run.</noscript>
   <script src="vendor/supabase.js?v=af329581"></script>
-  <script src="arte.js?v=675762bb"></script>
+  <script src="arte.js?v=949e8a30"></script>
   <script src="online.js?v=e11c8fcd"></script>
-  <script src="script.js?v=79cca6a0"></script>
+  <script src="script.js?v=1af7c537"></script>
 </body>
 </html>

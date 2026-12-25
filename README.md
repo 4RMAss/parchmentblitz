@@ -10,6 +10,8 @@ Al repartir (`private.question_pool`) salen primero las preguntas que ningún ju
 
 Los pergaminos de la tienda (`scroll_*`) dan una habilidad en cada duelo: se guarda en la partida al crearla (`games.scroll`) y un disparador la aplica a sus preguntas (`private.apply_scroll`). El comodín «Prisa» (`private.rush`) quita tiempo a la pregunta siguiente del rival. Las carpas (`theme_*`) solo cambian el aspecto. En los torneos no valen ni los pergaminos ni «Prisa».
 
+El rango (de Aprendiz a Leyenda) sale de todos los puntos que el jugador ha sumado en el ranking: el servidor los envía (`private.points`) y la escalera está en `LADDER`, en `script.js`. Los escudos (`shield_*`) son adornos que se ven en la sala, en la apuesta y en el resultado de los duelos.
+
 En los torneos, cada inscrito paga una entrada en plata, oro o diamantes del juego y juega 3 partidas antes de que acabe el plazo. El servidor reparte el pozo entre los mejores cuando alguien entra al juego o mira los torneos después de terminar (`private.settle_tournaments`).
 
 HTML, CSS y JavaScript puros, sin instalación, pero hay que servirlo como página web (no como archivo) para entrar con Google.
@@ -23,7 +25,7 @@ HTML, CSS y JavaScript puros, sin instalación, pero hay que servirlo como pági
 - `manifest.webmanifest`, `sw.js`, `iconos/`: instalación como app
 - `android/`: app de Android, que muestra esta web a pantalla completa (la clave de firma no está aquí)
 - `.well-known/assetlinks.json`: vincula la app con el dominio
-- `arte.js`: dibujos de los marcos y retratos de la tienda
+- `arte.js`: dibujos de los marcos, retratos y escudos de la tienda, y medallas de los rangos
 - `musica/`: música y voces de las reacciones, con los programas que las generan (`componer.py` y `reacciones.py`)
 - `vendor/`: biblioteca oficial de Supabase (MIT)
 

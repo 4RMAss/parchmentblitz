@@ -1,4 +1,4 @@
-/* Dibujos de la tienda: marcos, retratos, carpas y pergaminos medievales, en SVG.
+/* Dibujos de la tienda: marcos, retratos, escudos, carpas y pergaminos medievales, en SVG.
    Marcos: lienzo de 200×200; la foto se ve por el hueco central (radio 53).
    Retratos: lienzo de 100×100 que se recorta en círculo.
    Reacciones: lienzo de 100×100 sin fondo, con borde de pegatina. */
@@ -86,6 +86,31 @@ const ART = (() => {
   const grin = (x, y, w, h) => `<path d="M${x - w} ${y}Q${x} ${y + 4} ${x + w} ${y} ${x + w - 1} ${y + h} ${x} ${y + h} ${x - w + 1} ${y + h} ${x - w} ${y}Z" fill="#5b0f16"/><path d="M${x - w * 0.55} ${y + h * 0.82}Q${x} ${y + h * 0.35} ${x + w * 0.55} ${y + h * 0.82} ${x} ${y + h * 1.12} ${x - w * 0.55} ${y + h * 0.82}Z" fill="#e8606b" stroke="none"/>`;
   const heart = (x, y, size) => `<path transform="translate(${x} ${y}) scale(${size})" d="M0 9Q-14 0-9-7-4-12 0-5 4-12 9-7 14 0 0 9Z" fill="url(#red)" stroke-width="2"/>`;
 
+  /* Escudos de duelo: lienzo de 200×240. El campo ocupa 160×200 y el resto es para lo que sobresale
+     (armas, llamas, alas). El centro va liso y oscuro porque encima van la foto y el nombre. */
+  const HEATER = 'M14 16Q54 34 94 20 134 34 174 16V126Q174 184 94 212 14 184 14 126Z';
+  const field = (d, fill, inside, rim, width = 9) => `<clipPath id="f"><path d="${d}"/></clipPath><path d="${d}" fill="${fill}"/><g clip-path="url(#f)">${inside}<ellipse cx="94" cy="112" rx="74" ry="86" fill="url(#calm)"/></g>
+    <path d="${d}" fill="none" stroke="${INK}" stroke-width="${width + 6}"/><path d="${d}" fill="none" stroke="url(#${rim})" stroke-width="${width}"/><path d="${d}" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="1.5"/>`;
+  const duelShield = (behind, middle, front = '') => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-6 -6 200 240" width="400" height="480" preserveAspectRatio="none" stroke-linejoin="round" stroke-linecap="round">${DEFS}
+    <defs><radialGradient id="calm"><stop offset="0" stop-color="${INK}" stop-opacity=".62"/><stop offset=".62" stop-color="${INK}" stop-opacity=".42"/><stop offset="1" stop-color="${INK}" stop-opacity="0"/></radialGradient>
+    ${grad('ice', ['#f2fcff', '#9fdcf5', '#3f8fc4', '#c9f0ff'], 1)}${grad('lava', ['#fff3a0', '#ff9a1f', '#e0320c'])}${grad('rock', ['#4a3f42', '#2a2326', '#120d10'])}${grad('purple', ['#9a5bd6', '#5b2596', '#2a0d4d'])}</defs>${behind}${middle}${front}</svg>`;
+  const flip = (draw) => draw + `<g transform="matrix(-1 0 0 1 188 0)">${draw}</g>`; // a los dos lados
+  const stud = (x, y, r = 3.6, fill = 'gold') => `<circle cx="${x}" cy="${y}" r="${r}" fill="url(#${fill})" stroke="${INK}" stroke-width="1.8"/>`;
+  const jewel = (x, y, r, color) => `<path d="M${x} ${y - r * 1.25}L${x + r} ${y} ${x} ${y + r * 1.25} ${x - r} ${y}Z" fill="${color}" stroke="${INK}" stroke-width="2.2"/><path d="M${x} ${y - r * 0.85}L${x - r * 0.6} ${y}H${x}Z" fill="#fff" opacity=".65"/>`;
+  const lionHead = `<g stroke="${INK}" stroke-width="2.600"><path d="M94 150l9 5 11-1 3 10 9 6-4 10 3 10-10 5-4 10-11 0-6 5-6-5-11 0-4-10-10-5 3-10-4-10 9-6 3-10 11 1z" fill="url(#fire)"/>
+    <path d="M78 164q-5-7 3-8 5 1 5 5h16q0-4 5-5 8 1 3 8 3 12-3 20l-7 9q-6 4-12 0l-7-9q-6-8-3-20z" fill="url(#gold)"/><path d="M84 172l7 3M104 172l-7 3" stroke-width="3"/><path d="M89 182h10l-5 6zM94 188v3M87 192q7 4 14 0" fill="${INK}" stroke-width="2"/></g>`;
+
+  /* Rangos del ranking: una medalla que se va adornando. Lienzo de 100×100 */
+  const medal = (metal, inside, emblem, behind = '', front = '') => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="200" height="200" stroke-linejoin="round" stroke-linecap="round">${DEFS}
+    <defs>${grad('bronze', ['#f3c08a', '#b06a2c', '#6d3a12', '#d99755'], 1)}${grad('violet', ['#9a5bd6', '#5b2596', '#2a0d4d'])}${grad('night', ['#3d5c9e', '#16224a', '#0a1026'])}</defs><g stroke="${INK}" stroke-width="2.400">${behind}
+    <circle cx="50" cy="50" r="33" fill="url(#${metal})"/><circle cx="50" cy="50" r="25.500" fill="url(#${inside})"/><path d="M27 38a26 26 0 0 1 15-14" fill="none" stroke="#fff" stroke-width="2.500" opacity=".7"/>${emblem}${front}</g></svg>`;
+  const both = (draw) => draw + `<g transform="matrix(-1 0 0 1 100 0)">${draw}</g>`;
+  const leaves = both(Array.from({ length: 6 }, (_, i) => `<path transform="rotate(${-28 - i * 23} 50 50)" d="M50 98q-9-8 0-17 9 9 0 17z" fill="url(#green)" stroke="#0b2c16" stroke-width="2"/>`).join('').replace(/rotate\(-/g, 'rotate('));
+  const feathers = (fill) => both(`<path d="M24 58Q8 60 1 46 6 47 9 44 0 38 0 24 6 28 11 27 6 18 10 6 18 22 34 28Z" fill="url(#${fill})"/><path d="M9 44Q18 46 25 42M11 27Q19 34 28 34" fill="none" stroke-width="1.800"/>`);
+  const smallCrown = '<path d="M33 22L29 3 40 11 50-1 60 11 71 3 67 22Q50 16 33 22Z" fill="url(#gold)"/><circle cx="50" cy="12.500" r="3" fill="#d3202f" stroke-width="1.500"/><circle cx="39" cy="15.500" r="2" fill="#2f7de0" stroke-width="1.200"/><circle cx="61" cy="15.500" r="2" fill="#2f7de0" stroke-width="1.200"/>';
+  const ribbon = (fill) => `<path d="M22 78L6 76 11 86 5 95 25 92ZM78 78L94 76 89 86 95 95 75 92Z" fill="url(#${fill})"/><path d="M18 76Q50 90 82 76L79 91Q50 103 21 91Z" fill="url(#${fill})"/>`;
+  const starlet = (x, y, r) => `<path transform="translate(${x} ${y}) scale(${r})" d="M0-5l1.500 3.200 3.500.400-2.600 2.400.700 3.500L0 2.800-3.100 4.500l.700-3.500L-5-1.400l3.500-.400z" fill="#ffe27a" stroke-width="${1.6 / r}"/>`;
+
   return {
     emote_laugh: emote(scroll(line('M33 45q6-9 12 0M55 45q6-9 12 0', 4) + grin(50, 52, 15, 19), 'paper', -7) + drop(20, 50, 0.9, 35) + drop(83, 44, 0.9, -35)),
     emote_cry: emote(scroll(`${line('M32 37l11-5M68 37l-11-5')}<path d="M32 47q6 6 12 0v27q-6 5-12 0zM56 47q6 6 12 0v27q-6 5-12 0z" fill="url(#tear)" stroke-width="2"/>${line('M31 46q7 6 14 0M55 46q7 6 14 0', 4)}<path d="M43 66q7-10 14 0-7 5-14 0z" fill="#5b0f16"/>`) + drop(17, 64, 0.8, 20) + drop(84, 64, 0.8, -20)),
@@ -164,6 +189,61 @@ const ART = (() => {
       <circle cx="100" cy="37" r="7" fill="#d3202f"/><circle cx="74" cy="39" r="4.500" fill="#2fa56c"/><circle cx="126" cy="39" r="4.500" fill="#2fa56c"/></g></g>
       <path d="M52 168L30 164 38 178 28 190 58 188ZM148 168L170 164 162 178 172 190 142 188Z" fill="url(#red)"/><path d="M48 166Q100 184 152 166L148 186Q100 204 52 186Z" fill="url(#red)"/>
       <path d="M100 176l3.500 6.500 7 1-5 5 1 7-6.500-3-6.500 3 1-7-5-5 7-1z" fill="url(#gold)" stroke-width="1.800"/></g>`),
+
+    shield_viking: duelShield(
+      flip(`<g transform="rotate(38 94 114)" stroke="${INK}" stroke-width="3"><path d="M89 -14h10V240H89z" fill="url(#wood)"/><path d="M89 4Q66 -4 60 12 58 28 68 42 76 32 89 32Z" fill="url(#steel)"/><path d="M65 10q-3 12 4 24" fill="none" stroke="#fff" stroke-width="2"/></g>`),
+      field('M94 14C146 14 174 56 174 114S146 214 94 214 14 172 14 114 42 14 94 14Z', 'url(#wood)',
+        `<path d="M94 114V-10Q190 0 190 114ZM94 114V240Q-10 230 -10 114Z" fill="url(#red)"/><g stroke="${INK}" stroke-width="2" opacity=".55"><path d="M40 0v228M67 0v228M121 0v228M148 0v228"/></g><path d="M94 114V-10M94 114H190M94 114V240M94 114H-10" stroke="#f0dcae" stroke-width="4"/>`, 'iron', 11),
+      [[94, 14], [150, 40], [174, 114], [150, 188], [94, 214], [38, 188], [14, 114], [38, 40]].map(([x, y]) => stud(x, y, 4)).join('')),
+    shield_templar: duelShield(
+      flip(`<g transform="translate(94 114) rotate(40) scale(.92 .98) translate(-100 -96)">${sword.replace('rotate(45 100 100)', '')}</g>`),
+      field(HEATER, '#efe4cb', '<path d="M80 0h28l-5 86h90v30l-90-4 6 130H79l6-130-90 4V86h90z" fill="url(#red)" stroke="#560a14" stroke-width="2"/>', 'steel'),
+      stud(14, 16, 5, 'steel') + stud(174, 16, 5, 'steel') + stud(94, 212, 5, 'steel')),
+    shield_oak: duelShield(
+      flip(`<g stroke="#0b2c16" stroke-width="2.500" fill="url(#green)"><path d="M20 40Q-4 36 2 14 14 12 20 22 22 4 38 4 40 20 30 32Z"/><path d="M10 96Q-6 88 2 70 16 74 16 90Z"/><path d="M16 150Q-4 150 2 130 18 130 22 146Z"/><path d="M44 196Q26 206 22 190 34 180 48 188Z"/></g>`),
+      field(HEATER, 'url(#wood)', `<g fill="none" stroke="#472811" stroke-width="2.500"><path d="M36 0Q28 80 40 228M62 0Q70 90 60 228M128 0Q120 80 130 228M154 0Q162 90 150 228"/><path d="M44 60q8 12 0 26-8-12 0-26zM142 120q8 12 0 26-8-12 0-26z"/></g>
+        <g transform="translate(94 190) scale(.850) translate(-94 -184)" stroke="${INK}" stroke-width="2.400"><path d="M94 206V176" stroke-width="7"/><path d="M94 206V176" stroke="#a9713c" stroke-width="3.500"/><circle cx="94" cy="170" r="14" fill="url(#green)"/><circle cx="80" cy="178" r="9" fill="url(#green)"/><circle cx="108" cy="178" r="9" fill="url(#green)"/></g>`, 'wood', 11),
+      flip(`<path d="M16 20Q6 60 18 92 8 130 28 162 50 190 90 208" fill="none" stroke="#0b2c16" stroke-width="7"/><path d="M16 20Q6 60 18 92 8 130 28 162 50 190 90 208" fill="none" stroke="#5fb84e" stroke-width="3.500"/>
+        <g stroke="#0b2c16" stroke-width="2" fill="url(#green)"><path d="M14 62q16-10 22 4-12 10-22-4zM18 118q16-8 20 6-12 9-20-6zM52 186q0-16 15-14 4 14-15 14z"/></g>`) + `<g stroke="${INK}" stroke-width="2"><circle cx="86" cy="24" r="5.500" fill="url(#red)"/><circle cx="102" cy="24" r="5.500" fill="url(#red)"/><circle cx="94" cy="32" r="5.500" fill="url(#red)"/></g>`),
+    shield_frost: duelShield(
+      flip(`<g fill="url(#ice)" stroke="#0e2849" stroke-width="2.800"><path d="M20 40L0 4 40 22ZM14 78L-1 58 22 52ZM14 130L0 112 20 104ZM52 20L58 0 74 24ZM30 170L8 178 22 148ZM58 196L44 218 70 206Z"/></g>`),
+      field('M14 22L52 12 94 24 136 12 174 22 168 74 176 128 146 180 94 214 42 180 12 128 20 74Z', 'url(#blue)',
+        `<g fill="none" stroke="#bfeaff" stroke-width="2" opacity=".75"><path d="M14 22L62 70 20 74M62 70L52 12M12 128L58 140 42 180M58 140L94 214M174 22L126 70 168 74M126 70L136 12M176 128L130 140 146 180M130 140L94 214"/></g><g fill="#dff6ff" opacity=".35"><path d="M14 22L62 70 52 12zM176 128L130 140 146 180z"/></g>`, 'ice', 8),
+      `<g transform="translate(94 189) scale(.900)" stroke="#0e2849" stroke-width="7"><path d="M0-17V17M-15-8.500L15 8.500M-15 8.500L15-8.500"/></g><g transform="translate(94 189) scale(.900)" fill="none" stroke="#f2fcff" stroke-width="3"><path d="M0-17V17M-15-8.500L15 8.500M-15 8.500L15-8.500M-5-14l5 5 5-5M-5 14l5-5 5 5"/></g>`
+        + flip('<g fill="url(#ice)" stroke="#0e2849" stroke-width="2.200"><path d="M42 182l6 20 8-12zM22 134l0 20 11-6z"/></g>')),
+    shield_lava: duelShield(
+      `<g stroke="${INK}" stroke-width="3">` + flip('<path d="M18 70Q-10 44 0 12 10 20 16 16 18 2 34-5 33 10 44 14 50 0 68-4 62 10 74 22L60 50Z" fill="url(#fire)"/><path d="M18 134Q-8 116-1 88 10 96 18 92ZM40 190Q6 186 3 154 18 160 28 156Z" fill="url(#fire)"/>') + '<path d="M76 30Q78 8 94-5 110 8 112 30Z" fill="url(#fire)"/></g>',
+      field(HEATER, 'url(#rock)', `<g fill="none" stroke="#e0320c" stroke-width="8" opacity=".9"><path d="M10 40L44 58 34 92 56 116 30 150 58 176 50 210M178 40L146 62 158 96 134 118 160 146 132 176 140 212M94 228L88 196 100 176"/></g>
+        <g fill="none" stroke="#ffd24a" stroke-width="3"><path d="M10 40L44 58 34 92 56 116 30 150 58 176 50 210M178 40L146 62 158 96 134 118 160 146 132 176 140 212M94 228L88 196 100 176M44 58L66 48M146 62L124 44M34 92L14 100M158 96L176 104"/></g>`, 'iron', 10),
+      flip(`<path d="M8 66l14-6 2 16-14 2zM10 124l13-3 3 15-12 3z" fill="url(#lava)" stroke="${INK}" stroke-width="2.200"/>`) + `<path d="M94 172q3 7 8 12 5 6 2 12-4 6-10 6t-10-6q-3-7 3-12 1 4 4 4-1-9 3-16z" fill="url(#lava)" stroke="${INK}" stroke-width="2.600"/>`),
+    shield_lion: duelShield(
+      flip(`<g stroke="${INK}" stroke-width="3"><path d="M30 14Q20 0 2 4 10 14 4 26 18 22 24 34Z" fill="url(#gold)"/><path d="M4 178L-1 210 24 204 40 216 46 186Z" fill="url(#red)"/></g>`),
+      field(HEATER, 'url(#red)', [[36, 52], [152, 52], [30, 96], [158, 96], [36, 140], [152, 140], [56, 172], [132, 172]].map(([x, y]) => `<g transform="translate(${x} ${y}) scale(.72)">${lily}</g>`).join('')
+        + '<path d="M94 0V40" stroke="#e3b233" stroke-width="3"/>', 'gold', 10),
+      `<g transform="translate(94 191) scale(.720) translate(-94 -180)">${lionHead}</g>` + flip(jewel(14, 66, 6, '#2f7de0') + jewel(15, 124, 6, '#2fa56c')) + jewel(94, 20, 7, '#d3202f')),
+    shield_dragon: duelShield(
+      flip(`<path d="M30 74Q6 80-3 104-2 84-5 72 2 64-1 50-5 40-3 26 8 6 40-4 36 6 44 12 56 6 66 10 62 20 72 32Z" fill="url(#red)" stroke="${INK}" stroke-width="3"/><path d="M40-3Q22 18 24 66M40-3Q8 14 0 48M40-3Q56 10 60 26" fill="none" stroke="${INK}" stroke-width="2.200"/><path d="M58 192Q40 234 2 214-6 206 2 196 8 206 20 200 28 184 48 180Z" fill="url(#green)" stroke="${INK}" stroke-width="3"/>`),
+      field(HEATER, '#14522b', Array.from({ length: 12 }, (_, y) => Array.from({ length: 9 }, (_, x) =>
+        `<path d="M${x * 22 + (y % 2) * 11 - 4} ${y * 18 + 4}q0 20 11 24 11-4 11-24z" fill="url(#green)" stroke="#0b2c16" stroke-width="1.800"/>`).join('')).reverse().join(''), 'gold', 9),
+      flip([[2, 96, -6], [0, 107, 2], [2, 118, 10]].map(([x, y, turn]) => `<path transform="translate(${x} ${y}) rotate(${turn})" d="M0-5Q18-8 30 3 16 6 0 5-6 0 0-5Z" fill="#fff3cf" stroke="${INK}" stroke-width="2.200"/>`).join(''))
+        + `<g transform="translate(94 190) scale(.780) translate(-94 -180)" stroke="${INK}" stroke-width="3"><path d="M80 168Q66 158 68 142 78 152 86 156ZM108 168Q122 158 120 142 110 152 102 156Z" fill="url(#gold)"/><path d="M94 154Q112 156 112 172 111 182 106 186 104 204 94 208 84 204 82 186 77 182 76 172 76 156 94 154Z" fill="url(#green)"/><path d="M80 172l11 5q-3 6-9 3zM108 172l-11 5q3 6 9 3z" fill="#ffe14a" stroke-width="2"/><path d="M89 198q5 4 10 0" fill="none" stroke-width="2"/></g>`),
+    shield_royal: duelShield(
+      flip(`<g stroke="${INK}" stroke-width="3"><path d="M18 150Q-2 160 2 186 14 182 20 194 28 206 52 206L60 180Z" fill="url(#gold)"/><path d="M20 30Q-2 26 1 52 10 48 12 60L24 70Z" fill="url(#gold)"/><path d="M12 84q-14 12 0 28zM12 116q-12 10 2 26z" fill="url(#gold)"/></g>`)
+        + `<g stroke="${INK}" stroke-width="3"><path d="M56 34L48 2 72 14 94 -2 116 14 140 2 132 34Z" fill="url(#gold)"/></g>`,
+      field(HEATER, 'url(#purple)', `<g fill="none" stroke="#e3b233" stroke-width="2" opacity=".6">${[-160, -120, -80, -40, 0, 40, 80, 120, 160, 200].map((x) => `<path d="M${x} 0l228 228M${x + 188} 0l-228 228"/>`).join('')}</g>`, 'gold', 13),
+      flip(jewel(14, 48, 7, '#d3202f') + stud(14, 78, 4, 'steel') + jewel(14, 108, 7, '#2fa56c') + stud(18, 140, 4, 'steel') + jewel(38, 176, 7, '#2f7de0') + stud(48, 26, 4, 'steel'))
+        + jewel(94, 20, 10, '#d3202f') + `<g transform="translate(94 186) scale(1.150)">${lily}</g>`),
+
+    rank_1: medal('wood', 'stone', '<path d="M42 72h16l3 5H39z" fill="url(#iron)"/><path d="M44 48h12v24H44z" fill="#fff3cf"/><path d="M44 53q4 5 6 0t6 3" fill="none" stroke-width="1.800"/><path d="M50 26q8 9 5 15-2 4-5 4t-5-4q-3-6 5-15z" fill="url(#fire)"/>'),
+    rank_2: medal('iron', 'wood', '<path d="M50 31q9 4 17 2 2 26-17 38-19-12-17-38 8 2 17-2z" fill="url(#steel)"/><path d="M50 33v36M35 46h30" stroke="#9c1626" stroke-width="5"/><path d="M50 31q9 4 17 2 2 26-17 38-19-12-17-38 8 2 17-2z" fill="none"/>'),
+    rank_3: medal('bronze', 'red', '<path d="M34 72Q38 46 68 27 72 44 58 56 50 62 41 62Z" fill="#fff"/><path d="M33 74Q44 52 64 33M44 58l10-1M50 49l11-2" fill="none" stroke-width="2"/>'),
+    rank_4: medal('bronze', 'blue', '<path d="M50 40q-9-7-21-5v29q12-2 21 5 9-7 21-5V35q-12-2-21 5z" fill="#fff3cf"/><path d="M50 40v29M34 43q6-1 11 2M34 50q6-1 11 2M34 57q6-1 11 2M66 43q-6-1-11 2M66 50q-6-1-11 2M66 57q-6-1-11 2" fill="none" stroke-width="2"/>', '', ribbon('blue').replace('M18 76Q50 90 82 76L79 91Q50 103 21 91Z', 'M18 78Q50 90 82 78L79 91Q50 102 21 91Z')),
+    rank_5: medal('steel', 'green', '<path d="M50 32q-15 0-15 17 0 20 15 22 15-2 15-22 0-17-15-17z" fill="url(#wood)"/><path d="M35 44l-2-15 11 6h12l11-6-2 15z" fill="url(#wood)"/><circle cx="43" cy="45" r="7" fill="#fff3cf"/><circle cx="57" cy="45" r="7" fill="#fff3cf"/><circle cx="43.500" cy="45.500" r="2.800" fill="#1c0f08" stroke="none"/><circle cx="56.500" cy="45.500" r="2.800" fill="#1c0f08" stroke="none"/><path d="M47 50h6l-3 6z" fill="url(#gold)" stroke-width="1.800"/><path d="M42 61l3 3 3-3M52 61l3 3 3-3" fill="none" stroke-width="1.800"/>', leaves),
+    rank_6: medal('gold', 'violet', '<path d="M34 30q-6 5 0 10h27v22q0 8 8 8 6-1 5-9h-6V36q0-6-7-6z" fill="#fff3cf"/><path d="M41 47h14M41 54h14M41 61h14" stroke-width="2.400" fill="none"/><path d="M61 40H36v24q0 6 6 6h27q-8 0-8-8z" fill="#fff3cf"/><path d="M42 48h13M42 55h13M42 62h13" fill="none" stroke-width="2.200"/>', leaves, ribbon('red')),
+    rank_7: medal('gold', 'red', '<path d="M36 30h28M36 71h28" stroke-width="6"/><path d="M36 30h28M36 71h28" stroke="#f0cb58" stroke-width="2.500"/><path d="M39 33h22q0 11-8 17.500 8 7 8 17.500H39q0-10.500 8-17.500-8-6.500-8-17.500z" fill="#e8f3fa"/><path d="M42 40h16q-2 5-8 9-6-4-8-9zM41.500 66q1-6 8.500-9 7.500 3 8.500 9z" fill="#e0a52c" stroke="none"/>', leaves, both(starlet(9, 30, 1.7)) + ribbon('violet')),
+    rank_8: medal('gold', 'blue', '<path d="M50 32l5.200 11.500 12.600 1.300-9.400 8.500 2.700 12.400L50 59.400l-11.100 6.300 2.700-12.400-9.400-8.500 12.600-1.300z" fill="url(#gold)"/><path d="M50 32v27.400M55.200 43.500L50 52M67.800 44.800L50 52M44.800 43.500L50 52M32.200 44.800L50 52" fill="none" stroke-width="1.400" opacity=".6"/>', leaves, smallCrown + ribbon('red')),
+    rank_9: medal('gold', 'night', '<path d="M28 51q22-25 44 0-22 25-44 0z" fill="#fff"/><circle cx="50" cy="50.500" r="10.500" fill="url(#violet)"/><circle cx="50" cy="50.500" r="4.500" fill="#1c0f08"/><circle cx="53.500" cy="47" r="2.400" fill="#fff" stroke="none"/>' + starlet(50, 32, 1) + starlet(36, 68, .8) + starlet(64, 68, .8), feathers('blue'), smallCrown + ribbon('violet')),
+    rank_10: medal('gold', 'fire', '<path d="M34 42Q24 34 27 25 34 33 41 36ZM66 42Q76 34 73 25 66 33 59 36Z" fill="url(#gold)"/><path d="M50 30Q68 31 67 47 66 54 62 58 61 71 50 72 39 71 38 58 34 54 33 47 32 31 50 30Z" fill="url(#red)"/><path d="M37 45l10 5q-3 6-8 3zM63 45l-10 5q3 6 8 3z" fill="#ffe14a" stroke-width="1.800"/><path d="M42 65q8 4 16 0" fill="none" stroke-width="2"/><circle cx="46" cy="60" r="1.500" fill="#1c0f08" stroke="none"/><circle cx="54" cy="60" r="1.500" fill="#1c0f08" stroke="none"/><path d="M50 33v10M45.500 36v4M54.500 36v4" fill="none" stroke-width="1.800"/>', Array.from({ length: 12 }, (_, i) => `<path transform="rotate(${i * 30} 50 50)" d="M44 18L50 3l6 15z" fill="url(#gold)" stroke-width="2"/>`).join('') + feathers('fire'), smallCrown + ribbon('red')),
 
     avatar_knight: portrait('blue', `${body('url(#steel)')}<path d="M50 20Q46 4 66 4 86 8 84 30 74 16 54 20Z" fill="url(#red)"/>
       <path d="M26 52Q24 18 50 16 76 18 74 52L70 74Q60 82 50 84 40 82 30 74Z" fill="url(#steel)"/><path d="M27 42L50 50 73 42V52L50 60 27 52Z" fill="${INK}"/>

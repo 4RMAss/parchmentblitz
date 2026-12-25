@@ -194,8 +194,8 @@ const TEXT = {
     coins: '{n} monedas',
     coin: '1 moneda',
     diamonds: '{n} diamantes',
-    kinds: { power: 'Comodines', title: 'Títulos', frame: 'Marcos para tu foto', avatar: 'Foto de perfil', extra: 'Ayudas de progreso', theme: 'Carpas', scroll: 'Pergaminos con habilidad', effect: 'Efectos de victoria', emote: 'Reacciones', name: 'Cambio de nombre' },
-    kindHelp: { power: 'Puedes usar uno de cada tipo por partida.', emote: 'Para las partidas en vivo. Cada una se compra una vez y se usa siempre. Tócalas para verlas.', title: 'Se ven junto a tu nombre en el ranking.', frame: 'Se ven en el ranking y en los duelos.', avatar: 'Reemplaza tu foto de Google ante todos. Lo que compras es tuyo: puedes quitarlo y volver a usarlo gratis.', extra: 'Se usan solos cuando hacen falta.', theme: 'El lugar donde juegas: cambia los colores y el fondo de todo el juego, solo en tu pantalla.', scroll: 'Solo puedes llevar uno por partida, pero no se gasta: su habilidad funciona en todos tus duelos, menos en torneos y en solitario. Se compran una vez y se cambian gratis.', effect: 'Se ven en tu pantalla al ganar un duelo. Toca «Ver» para probarlos.', name: 'Tu primer nombre fue gratis; cambiarlo es un lujo.' },
+    kinds: { power: 'Comodines', title: 'Títulos', frame: 'Marcos para tu foto', shield: 'Escudos de duelo', avatar: 'Foto de perfil', extra: 'Ayudas de progreso', theme: 'Carpas', scroll: 'Pergaminos con habilidad', effect: 'Efectos de victoria', emote: 'Reacciones', name: 'Cambio de nombre' },
+    kindHelp: { power: 'Puedes usar uno de cada tipo por partida.', emote: 'Para las partidas en vivo. Cada una se compra una vez y se usa siempre. Tócalas para verlas.', title: 'Se ven junto a tu nombre en el ranking.', frame: 'Se ven en el ranking y en los duelos.', shield: 'Tu escudo en la sala, en la apuesta final y en el resultado de cada duelo. Tu rival también lo ve.', avatar: 'Reemplaza tu foto de Google ante todos. Lo que compras es tuyo: puedes quitarlo y volver a usarlo gratis.', extra: 'Se usan solos cuando hacen falta.', theme: 'El lugar donde juegas: cambia los colores y el fondo de todo el juego, solo en tu pantalla.', scroll: 'Solo puedes llevar uno por partida, pero no se gasta: su habilidad funciona en todos tus duelos, menos en torneos y en solitario. Se compran una vez y se cambian gratis.', effect: 'Se ven en tu pantalla al ganar un duelo. Toca «Ver» para probarlos.', name: 'Tu primer nombre fue gratis; cambiarlo es un lujo.' },
     items: {
       time: ['+5 segundos', 'Más tiempo para responder'],
       half: ['50:50', 'Quita dos respuestas incorrectas'],
@@ -244,6 +244,14 @@ const TEXT = {
       frame_cannons: ['Cañones de asedio'],
       frame_dragon: ['Dragón guardián'],
       frame_crown: ['Corona del reino'],
+      shield_viking: ['Escudo vikingo'],
+      shield_templar: ['Escudo templario'],
+      shield_oak: ['Escudo del bosque'],
+      shield_frost: ['Escudo de escarcha'],
+      shield_lava: ['Escudo del volcán'],
+      shield_lion: ['Escudo del león'],
+      shield_dragon: ['Escudo del dragón'],
+      shield_royal: ['Escudo imperial'],
       avatar_knight: ['Caballero'],
       avatar_king: ['Rey'],
       avatar_queen: ['Reina'],
@@ -595,11 +603,23 @@ const TEXT = {
     deleteError: 'No se pudo eliminar la cuenta. Inténtalo de nuevo.',
     privacy: 'Privacidad',
     categories: { general: 'Cultura General', history: 'Historia Mundial', geography: 'Geografía', science: 'Ciencia y Misterios', football: 'Fútbol', movies: 'Cine y Series', music: 'Música', sports: 'Deportes', myths: 'Mitología', games: 'Videojuegos', pokemon: 'Pokémon', america: 'América', europe: 'Europa', asia: 'Asia y Oceanía', africa: 'África', argentina: 'Argentina', brazil: 'Brasil', chile: 'Chile', colombia: 'Colombia', cuba: 'Cuba', ecuador: 'Ecuador', spain: 'España', usa: 'Estados Unidos', morocco: 'Marruecos', mexico: 'México', peru: 'Perú', venezuela: 'Venezuela', words: 'Pergamino Roto' },
-    ranks: [
-      ['Aprendiz', 'Todo gran sabio empezó barriendo la biblioteca.'],
-      ['Escriba', 'Tu pluma ya conoce el camino de los libros.'],
-      ['Erudito', 'Los consejeros del reino piden tu opinión.'],
-      ['Gran Maestro', 'Hasta el reloj se inclina a tu paso.']
+    ladder: ['Aprendiz', 'Escudero', 'Escriba', 'Cronista', 'Erudito', 'Sabio', 'Maestro', 'Gran Maestro', 'Oráculo', 'Leyenda'],
+    ranksTitle: 'Rangos',
+    ranksHelp: 'Subes con los puntos que sumas en el ranking. Lo que ganas no se pierde.',
+    ranksGuest: 'Inicia sesión y sube de rango con tus puntos.',
+    rankNext: 'Te faltan {n} puntos para {rank}',
+    rankTop: 'Tienes el rango más alto: {n} puntos',
+    rankPoints: '{n} pts',
+    rankNew: '¡Nuevo rango! {rank}',
+    rankUpTitle: '¡Ahora eres {rank}!',
+    rankUpText: 'Llegaste a {n} puntos en el ranking. Tu rango se ve junto a tu nombre y en tus duelos.',
+    rankFirstTitle: 'Tu rango: {rank}',
+    rankFirstText: 'Llevas {n} puntos en el ranking. Sigue sumando para subir: hay diez rangos.',
+    verdicts: [
+      ['Buen comienzo', 'Todo gran sabio empezó barriendo la biblioteca.'],
+      ['Bien jugado', 'Tu pluma ya conoce el camino de los libros.'],
+      ['Gran partida', 'Los consejeros del reino piden tu opinión.'],
+      ['Partida magistral', 'Hasta el reloj se inclina a tu paso.']
     ]
   },
   en: {
@@ -739,8 +759,8 @@ const TEXT = {
     coins: '{n} coins',
     coin: '1 coin',
     diamonds: '{n} diamonds',
-    kinds: { power: 'Power-ups', title: 'Titles', frame: 'Frames for your photo', avatar: 'Profile picture', extra: 'Progress boosts', theme: 'Tents', scroll: 'Scrolls with abilities', effect: 'Victory effects', emote: 'Reactions', name: 'Name change' },
-    kindHelp: { power: 'You can use one of each per game.', emote: 'For live games. Buy each one once and use it forever. Tap them to see them.', title: 'Shown next to your name in the ranking.', frame: 'Shown in the ranking and in duels.', avatar: 'Replaces your Google picture for everyone. What you buy is yours: take it off and use it again for free.', extra: 'They are used automatically when needed.', theme: 'The place where you play: it changes the colors and background of the whole game, only on your screen.', scroll: 'You can carry only one per game, but it never runs out: its ability works in all your duels, except in tournaments and solo games. Buy each one once and switch for free.', effect: 'Shown on your screen when you win a duel. Tap “View” to try them.', name: 'Your first name was free; changing it is a luxury.' },
+    kinds: { power: 'Power-ups', title: 'Titles', frame: 'Frames for your photo', shield: 'Duel shields', avatar: 'Profile picture', extra: 'Progress boosts', theme: 'Tents', scroll: 'Scrolls with abilities', effect: 'Victory effects', emote: 'Reactions', name: 'Name change' },
+    kindHelp: { power: 'You can use one of each per game.', emote: 'For live games. Buy each one once and use it forever. Tap them to see them.', title: 'Shown next to your name in the ranking.', frame: 'Shown in the ranking and in duels.', shield: 'Your shield in the room, in the final bet and in the result of every duel. Your rival sees it too.', avatar: 'Replaces your Google picture for everyone. What you buy is yours: take it off and use it again for free.', extra: 'They are used automatically when needed.', theme: 'The place where you play: it changes the colors and background of the whole game, only on your screen.', scroll: 'You can carry only one per game, but it never runs out: its ability works in all your duels, except in tournaments and solo games. Buy each one once and switch for free.', effect: 'Shown on your screen when you win a duel. Tap “View” to try them.', name: 'Your first name was free; changing it is a luxury.' },
     items: {
       time: ['+5 seconds', 'More time to answer'],
       half: ['50:50', 'Removes two wrong answers'],
@@ -789,6 +809,14 @@ const TEXT = {
       frame_cannons: ['Siege cannons'],
       frame_dragon: ['Guardian dragon'],
       frame_crown: ['Crown of the realm'],
+      shield_viking: ['Viking shield'],
+      shield_templar: ['Templar shield'],
+      shield_oak: ['Forest shield'],
+      shield_frost: ['Frost shield'],
+      shield_lava: ['Volcano shield'],
+      shield_lion: ['Lion shield'],
+      shield_dragon: ['Dragon shield'],
+      shield_royal: ['Imperial shield'],
       avatar_knight: ['Knight'],
       avatar_king: ['King'],
       avatar_queen: ['Queen'],
@@ -1140,15 +1168,28 @@ const TEXT = {
     deleteError: 'Could not delete the account. Please try again.',
     privacy: 'Privacy',
     categories: { general: 'General Knowledge', history: 'World History', geography: 'Geography', science: 'Science & Mysteries', football: 'Football', movies: 'Movies & TV', music: 'Music', sports: 'Sports', myths: 'Mythology', games: 'Video Games', pokemon: 'Pokémon', america: 'The Americas', europe: 'Europe', asia: 'Asia & Oceania', africa: 'Africa', argentina: 'Argentina', brazil: 'Brazil', chile: 'Chile', colombia: 'Colombia', cuba: 'Cuba', ecuador: 'Ecuador', spain: 'Spain', usa: 'United States', morocco: 'Morocco', mexico: 'Mexico', peru: 'Peru', venezuela: 'Venezuela', words: 'Torn Scroll' },
-    ranks: [
-      ['Apprentice', 'Every great sage began by sweeping the library.'],
-      ['Scribe', 'Your quill already knows its way around books.'],
-      ['Scholar', 'The royal advisers ask for your opinion.'],
-      ['Grandmaster', 'Even the clock bows as you pass.']
+    ladder: ['Apprentice', 'Squire', 'Scribe', 'Chronicler', 'Scholar', 'Sage', 'Master', 'Grandmaster', 'Oracle', 'Legend'],
+    ranksTitle: 'Ranks',
+    ranksHelp: 'You climb with the points you add to the ranking. What you earn is never lost.',
+    ranksGuest: 'Sign in and climb the ranks with your points.',
+    rankNext: '{n} points to go until {rank}',
+    rankTop: 'You hold the highest rank: {n} points',
+    rankPoints: '{n} pts',
+    rankNew: 'New rank! {rank}',
+    rankUpTitle: 'You are now {rank}!',
+    rankUpText: 'You reached {n} points in the ranking. Your rank shows next to your name and in your duels.',
+    rankFirstTitle: 'Your rank: {rank}',
+    rankFirstText: 'You have {n} points in the ranking. Keep adding to climb: there are ten ranks.',
+    verdicts: [
+      ['Good start', 'Every great sage began by sweeping the library.'],
+      ['Well played', 'Your quill already knows its way around books.'],
+      ['Great game', 'The royal advisers ask for your opinion.'],
+      ['Masterful game', 'Even the clock bows as you pass.']
     ]
   }
 };
-const RANKS = [ // Puntaje mínimo de cada rango
+const LADDER = [0, 2000, 6000, 15000, 30000, 60000, 120000, 250000, 500000, 1000000]; // puntos del ranking para cada rango
+const VERDICTS = [ // Puntaje mínimo de cada valoración de una partida
   { min: 0, numeral: 'I' },
   { min: 350, numeral: 'II' },
   { min: 700, numeral: 'III' },
@@ -1443,6 +1484,7 @@ function render() {
   document.documentElement.lang = state.lang;
   document.title = t('pageTitle');
   renderTheme();
+  ranks.check();
   document.body.classList.toggle('at-home', state.screen === 'home');
 
   document.querySelectorAll('[data-i18n]').forEach((el) => { el.textContent = t(el.dataset.i18n); });
@@ -1457,6 +1499,7 @@ function render() {
   ({ home: renderHome, lobby: renderLobby, game: renderGame, bet: renderBet, results: renderResults, ranking: renderRanking, shop: renderShop, friends: renderFriends, team: renderTeam, run: renderRun,
     tourneys: () => tourney.drawList(), tourney: () => tourney.draw() })[state.screen]();
   renderBadge();
+  ranks.draw();
   missions.draw();
   if ($('duelDialog').open) renderDuelDialog();
   if ($('intro').open) renderIntro();
@@ -1494,6 +1537,118 @@ function setAvatar(el, name, url, frame) {
 }
 
 const myFrame = () => (online.wallet ? online.wallet.frame : null);
+const myShield = () => (online.wallet ? online.wallet.shield : null);
+
+/* Rangos: salen de los puntos acumulados en el ranking y no bajan */
+const ranks = {
+  isNew: false, // subió con la última partida
+
+  of: (points) => LADDER.filter((min) => points >= min).length - 1,
+  name: (rank) => TEXT[state.lang].ladder[rank],
+  number: (n) => String(n).replace(/\B(?=(\d{3})+$)/g, '\u00a0'),
+  get points() { return online.user && online.wallet && Number.isFinite(online.wallet.points) ? online.wallet.points : null; },
+
+  badge(rank) {
+    const image = new Image();
+    image.alt = '';
+    image.className = 'rank-badge';
+    image.src = artUrl('rank_' + (rank + 1));
+    return image;
+  },
+
+  /** Medalla y nombre del rango; si el jugador no tiene (invitados), el otro texto. */
+  mark(el, points, other) {
+    const has = Number.isFinite(points);
+    el.classList.toggle('with-rank', has);
+    if (has) el.replaceChildren(this.badge(this.of(points)), this.name(this.of(points)));
+    else el.textContent = other;
+  },
+
+  /** Compara con el último rango anunciado en este dispositivo. */
+  check() {
+    const { points } = this;
+    if (points === null || !online.nickname) return;
+    const rank = this.of(points);
+    const [id, last] = (store.get('rank') || '').split(' ');
+    const first = id !== online.user.id;
+    if (!first && Number(last) === rank) return;
+    store.set('rank', online.user.id + ' ' + rank);
+    if (!rank || (!first && Number(last) > rank)) return;
+    online.gifts = online.gifts.filter((gift) => gift.rank === undefined).concat({ rank, first });
+    if (first) return;
+    this.isNew = true;
+    if (state.screen === 'results') sound.success();
+  },
+
+  draw() {
+    const { points } = this;
+    $('homeRank').hidden = points === null;
+    if (points !== null) this.mark($('homeRank'), points);
+    ['boardRank', 'resultRank'].forEach((id) => {
+      const card = $(id);
+      const results = id === 'resultRank';
+      card.hidden = results && (points === null || !state.game || !state.game.ranked);
+      if (card.hidden || !card.offsetParent) return;
+      const rank = this.of(points || 0);
+      const next = LADDER[rank + 1];
+      const fresh = results && this.isNew;
+      const key = [state.lang, points, fresh].join(' ');
+      if (card.dataset.key === key) return;
+      card.dataset.key = key;
+      const name = document.createElement('strong');
+      name.textContent = points === null ? t('ranksTitle') : fresh ? t('rankNew', { rank: this.name(rank) }) : this.name(rank);
+      const line = document.createElement('small');
+      line.textContent = points === null ? t('ranksGuest') : next ? t('rankNext', { n: this.number(next - points), rank: this.name(rank + 1) }) : t('rankTop', { n: this.number(points) });
+      const old = card.querySelector('.rank-bar');
+      const bar = old || document.createElement('span');
+      bar.className = 'rank-bar';
+      bar.hidden = points === null;
+      bar.style.setProperty('--done', points === null ? 0 : next ? (points - LADDER[rank]) / (next - LADDER[rank]) : 1);
+      card.replaceChildren(this.badge(rank), name, bar, line);
+      card.classList.toggle('is-new', fresh);
+    });
+    if ($('rankDialog').open) this.drawList();
+  },
+
+  drawList() {
+    const { points } = this;
+    const mine = points === null ? -1 : this.of(points);
+    $('rankHelp').textContent = t(points === null ? 'ranksGuest' : 'ranksHelp');
+    $('rankList').replaceChildren(...LADDER.map((min, rank) => {
+      const row = document.createElement('li');
+      row.className = rank === mine ? 'is-mine' : rank > mine && mine >= 0 ? 'is-locked' : '';
+      if (rank === mine) row.setAttribute('aria-current', 'true');
+      const name = document.createElement('strong');
+      name.textContent = this.name(rank);
+      const count = document.createElement('span');
+      count.textContent = t('rankPoints', { n: this.number(rank === mine ? points : min) });
+      row.append(this.badge(rank), name, count);
+      return row;
+    }));
+  },
+
+  open() {
+    $('rankDialog').showModal();
+    this.drawList();
+    const row = $('rankList').querySelector('.is-mine');
+    if (row) $('rankList').scrollTop = row.offsetTop - $('rankList').offsetTop - 60;
+  }
+};
+
+/** Escudo comprado en la tienda; sin él se ve el de siempre. */
+function setShield(el, id) {
+  const src = id ? artUrl(id) : '';
+  if ((el.dataset.art || '') === (src && id)) return;
+  el.dataset.art = src && id;
+  el.classList.toggle('has-art', Boolean(src));
+  el.querySelectorAll('.shield-art').forEach((old) => old.remove());
+  if (!src) return;
+  const image = new Image();
+  image.alt = '';
+  image.className = 'shield-art';
+  image.src = src;
+  el.prepend(image);
+}
 
 function symbol(id) {
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -1626,10 +1781,14 @@ function renderLobby() {
   setAvatar($('lobbyMyAvatar'), me.name, me.avatar, me.frame);
   setAvatar($('lobbyRivalAvatar'), rival ? rival.name : '?', rival && rival.avatar, rival && rival.frame);
   if (!rival && invited) setAvatar($('lobbyRivalAvatar'), invited.name, invited.avatar, invited.frame);
+  setShield($('lobbyMe'), me.shield);
+  setShield($('lobbyRival'), rival ? rival.shield : invited && invited.shield);
   drawScroll($('lobbyMyScroll'), me.scroll);
   drawScroll($('lobbyRivalScroll'), rival && rival.scroll);
   $('lobbyRivalName').textContent = rival ? rival.name : invited ? invited.name : open ? '…' : t('emptySeat');
-  $('lobbyRivalState').textContent = rival ? t(rival.recorded ? 'recorded' : rival.online ? 'inRoom' : 'notInRoom') : open ? '' : '…';
+  ranks.mark($('lobbyRivalState'), rival && !rival.recorded && rival.online && rival.total !== null ? rival.total : undefined,
+    rival ? t(rival.recorded ? 'recorded' : rival.online ? 'inRoom' : 'notInRoom') : open ? '' : '…');
+  ranks.mark($('lobbyMyState'), ranks.points === null ? undefined : ranks.points, t('inRoom'));
   $('lobbyMe').classList.add('winner');
   $('lobbyRival').classList.toggle('winner', Boolean(rival && rival.online));
   $('lobbyRival').classList.toggle('empty', !rival);
@@ -1883,6 +2042,8 @@ function renderBet() {
 
   $('betMyName').textContent = mine.name;
   setAvatar($('betMyAvatar'), mine.name, mine.avatar, mine.frame);
+  setShield($('betMe'), mine.shield);
+  setShield($('betRival'), rival.shield);
   $('betMyScore').textContent = mine.score;
   $('betMyState').textContent = closed || (room && room.me.bet !== null) ? stateText(room ? room.me.bet : state.stake, true) : '…';
   $('betRivalName').textContent = rival.name;
@@ -1925,10 +2086,10 @@ function renderResults() {
   const hits = state.results.filter(Boolean).length;
   const total = state.results.length;
   const score = plainScore();
-  const rank = RANKS.filter((r) => score >= r.min).length - 1;
-  const [title, line] = TEXT[state.lang].ranks[rank];
+  const rank = VERDICTS.filter((r) => score >= r.min).length - 1;
+  const [title, line] = TEXT[state.lang].verdicts[rank];
 
-  $('rankSeal').textContent = RANKS[rank].numeral;
+  $('rankSeal').textContent = VERDICTS[rank].numeral;
   $('resultName').textContent = state.name + ' · ' + categoryName(state.category);
   $('rankText').textContent = title;
   $('rankLine').textContent = line;
@@ -1975,6 +2136,8 @@ function renderResults() {
   $('duelMyScore').textContent = mine.score;
   $('duelRivalName').textContent = rival.name;
   $('duelRivalScore').textContent = rival.score;
+  setShield($('shieldMe'), mine.shield);
+  setShield($('shieldRival'), rival.shield);
   $('shieldMe').classList.toggle('winner', diff > 0);
   $('shieldRival').classList.toggle('winner', diff < 0);
 }
@@ -1988,7 +2151,7 @@ function duelSides() {
   }
   if (game.live && room.players) return { mine: teamSide(room.me.team), rival: teamSide(1 - room.me.team) };
   return {
-    mine: { name: state.name, score: state.score, avatar: online.avatar, frame: myFrame() },
+    mine: { name: state.name, score: state.score, avatar: online.avatar, frame: myFrame(), shield: myShield() },
     rival: game.live ? room.rival : challenge
   };
 }
@@ -2064,9 +2227,10 @@ function renderRanking() {
     avatar.className = 'avatar';
     avatar.setAttribute('aria-hidden', 'true');
     item.children[0].after(setAvatar(avatar, row.nickname, row.avatar, row.frame));
-    if (row.title && TEXT[state.lang].items[row.title]) {
+    const names = [Number.isFinite(row.total) && ranks.name(ranks.of(row.total)), row.title && TEXT[state.lang].items[row.title] && TEXT[state.lang].items[row.title][0]].filter(Boolean);
+    if (names.length) {
       const title = document.createElement('small');
-      title.textContent = TEXT[state.lang].items[row.title][0];
+      title.append(...(Number.isFinite(row.total) ? [ranks.badge(ranks.of(row.total)), ' '] : []), names.join(' · '));
       item.querySelector('.nick').append(title);
     }
     return item;
@@ -2107,7 +2271,7 @@ function renderShop() {
   $('shopRetry').hidden = !failed;
   $('shopSoon').hidden = !items.length;
 
-  $('shopList').replaceChildren(...['power', 'scroll', 'extra', 'emote', 'avatar', 'frame', 'theme', 'effect', 'title', 'name'].filter(() => items.length).map((kind) => {
+  $('shopList').replaceChildren(...['power', 'scroll', 'extra', 'emote', 'avatar', 'frame', 'shield', 'theme', 'effect', 'title', 'name'].filter(() => items.length).map((kind) => {
     const section = document.createElement('section');
     section.className = 'parchment shop-group';
     const heading = document.createElement('h3');
@@ -2145,6 +2309,19 @@ function shopItem(item) {
     avatar.className = 'avatar';
     avatar.setAttribute('aria-hidden', 'true');
     row.append(setAvatar(avatar, online.nickname || 'P', isFrame ? online.avatar : item.id, isFrame ? item.id : ''));
+  }
+  if (item.kind === 'shield') { // con la foto del jugador, como se verá en el duelo
+    const chip = document.createElement('span');
+    chip.className = 'chip-shield';
+    chip.setAttribute('aria-hidden', 'true');
+    const image = new Image();
+    image.alt = '';
+    image.className = 'shield-img';
+    image.src = artUrl(item.id);
+    const avatar = document.createElement('span');
+    avatar.className = 'avatar';
+    chip.append(image, setAvatar(avatar, online.nickname || 'P', online.avatar, ''));
+    row.append(chip);
   }
   if (['theme', 'scroll'].includes(item.kind)) {
     const chip = document.createElement('span');
@@ -2277,6 +2454,12 @@ function friendRow(kind, person) {
   info.className = 'shop-info';
   const title = document.createElement('strong');
   title.textContent = name;
+  if (kind === 'friends' && Number.isFinite(person.total)) { // su rango
+    const badge = ranks.badge(ranks.of(person.total));
+    badge.alt = ranks.name(ranks.of(person.total));
+    badge.title = badge.alt;
+    title.append(' ', badge);
+  }
   const small = document.createElement('small');
   const category = person.category ? categoryName(person.category) : '';
   if (kind === 'friends') small.textContent = TEXT[state.lang].status[person.status] + ' · ' + t('record', person);
@@ -2513,6 +2696,7 @@ async function startDuel(request, origin = 'friends') {
     if (game.rival_name) state.challenge.name = game.rival_name;
     state.challenge.avatar = game.rival_avatar;
     state.challenge.frame = game.rival_frame;
+    state.challenge.shield = game.rival_shield;
   }
 
   state.game = { id: game.id, ranked: game.ranked, saved: game.saved, live: false, shareCode: null, friend: game.friend || '', tournament: game.tournament || '' };
@@ -2534,6 +2718,7 @@ function resetDuel() {
   state.results = [];
   state.used = {};
   state.earned = { coins: 0, silver: 0 };
+  ranks.isNew = false;
   state.outcome = null;
   state.copyFallback = false;
 }
@@ -3986,7 +4171,8 @@ function showGift() {
   const dialog = $('giftDialog');
   const gift = online.gifts[0];
   if (!gift || !loading.done || state.screen !== 'home' || state.phase === 'loading' || store.get('room') || !dialog.showModal || dialog.open || document.querySelector('dialog[open]')) return;
-  const [title, text] = gift.notice ? gift[state.lang] : TEXT[state.lang].gifts[gift.id] || ['', '']; // también, mensajes del juego
+  const vars = gift.rank !== undefined && { rank: ranks.name(gift.rank), n: ranks.number(ranks.points || LADDER[gift.rank]) };
+  const [title, text] = vars ? [t(gift.first ? 'rankFirstTitle' : 'rankUpTitle', vars), t(gift.first ? 'rankFirstText' : 'rankUpText', vars)] : gift.notice ? gift[state.lang] : TEXT[state.lang].gifts[gift.id] || ['', '']; // también, mensajes del juego
   const [one, many] = TEXT[state.lang].yearCount;
   $('giftTitle').textContent = title;
   $('giftText').textContent = text.replace('{years}', gift.years === 1 ? one : many.replace('{n}', gift.years));
@@ -3999,7 +4185,9 @@ function showGift() {
     ...['coins', 'silver'].filter((key) => gift[key]).map((key) => row(money(key, gift[key]))),
     ...Object.entries(gift.powers || {}).filter(([, n]) => n).map(([id, n]) => row(n + ' × ' + TEXT[state.lang].items[id][0]))
   );
-  $('giftTake').textContent = t(gift.notice ? 'coachNext' : 'giftTake');
+  $('giftBadge').hidden = !vars;
+  if (vars) $('giftBadge').src = artUrl('rank_' + (gift.rank + 1));
+  $('giftTake').textContent = t(gift.notice || vars ? 'coachNext' : 'giftTake');
   dialog.showModal();
   if (!gift.notice) sound.success();
 }
@@ -5006,6 +5194,7 @@ document.querySelectorAll('.lang-btn').forEach((button) => {
 });
 
 document.querySelectorAll('[data-missions]').forEach((button) => button.addEventListener('click', () => missions.open()));
+document.querySelectorAll('[data-ranks]').forEach((button) => button.addEventListener('click', () => ranks.open()));
 $('giftDialog').addEventListener('close', () => {
   const { notice } = online.gifts.shift() || {};
   if (notice) online.call('read_notice', { p_id: notice }, 1).catch(() => {}); // si falla, volverá a salir

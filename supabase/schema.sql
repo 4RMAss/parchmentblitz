@@ -117,7 +117,7 @@ alter table private.games add column if not exists emote_at timestamptz;
 -- Tienda: lo que se vende y lo que tiene cada jugador
 create table if not exists private.items (
   id        text primary key,
-  kind      text not null check (kind in ('power', 'title', 'frame', 'name', 'avatar', 'extra', 'theme', 'effect', 'emote', 'scroll')),
+  kind      text not null check (kind in ('power', 'title', 'frame', 'name', 'avatar', 'extra', 'theme', 'effect', 'emote', 'scroll', 'shield')),
   coins     integer check (coins > 0),    -- null: no se vende por monedas
   diamonds  integer check (diamonds > 0),
   n_half    integer not null default 0,   -- comodines que entrega
@@ -126,7 +126,7 @@ create table if not exists private.items (
   sort      integer not null
 );
 alter table private.items drop constraint if exists items_kind_check;
-alter table private.items add constraint items_kind_check check (kind in ('power', 'title', 'frame', 'name', 'avatar', 'extra', 'theme', 'effect', 'emote', 'scroll'));
+alter table private.items add constraint items_kind_check check (kind in ('power', 'title', 'frame', 'name', 'avatar', 'extra', 'theme', 'effect', 'emote', 'scroll', 'shield'));
 -- Los primeros marcos, de un solo color, se retiraron antes de venderse
 delete from private.items where id in ('frame_bronze', 'frame_emerald', 'frame_gold', 'frame_fire');
 insert into private.items (id, kind, coins, diamonds, n_half, n_time, n_chance, sort) values
@@ -203,6 +203,7 @@ on conflict (id) do update set coins = excluded.coins, diamonds = excluded.diamo
 alter table private.items   add column if not exists n_rush integer not null default 0;
 alter table private.wallets add column if not exists n_rush integer not null default 0 check (n_rush >= 0);
 alter table private.wallets add column if not exists scroll text;
+alter table private.wallets add column if not exists shield text; -- escudo de duelo
 insert into private.items (id, kind, coins, diamonds, silver, n_rush, sort) values ('rush', 'power', 300, 15, 900, 1, 10)
 on conflict (id) do update set coins = excluded.coins, diamonds = excluded.diamonds, silver = excluded.silver, n_rush = excluded.n_rush, sort = excluded.sort;
 -- Pergaminos: se lleva uno puesto y da una habilidad en cada partida
@@ -239,7 +240,16 @@ insert into private.items (id, kind, coins, diamonds, sort) values
   ('emote_knight', 'emote', 300, 15, 74),
   ('emote_snail',  'emote', 300, 15, 75),
   ('emote_viking', 'emote', 300, 15, 76),
-  ('emote_dragon', 'emote', 500, 25, 77)
+  ('emote_dragon', 'emote', 500, 25, 77),
+  -- Escudos de duelo: los más vistosos solo se venden con diamantes
+  ('shield_viking',  'shield', 1500, 75, 26),
+  ('shield_templar', 'shield', 1500, 75, 27),
+  ('shield_oak',     'shield', 2000, 100, 28),
+  ('shield_frost',   'shield', null, 120, 29),
+  ('shield_lava',    'shield', null, 120, 30),
+  ('shield_lion',    'shield', null, 150, 31),
+  ('shield_dragon',  'shield', null, 200, 32),
+  ('shield_royal',   'shield', null, 250, 33)
 on conflict (id) do update set kind = excluded.kind, coins = excluded.coins, diamonds = excluded.diamonds, sort = excluded.sort;
 -- En plata, los comodines de cada día cuestan el doble que en oro y lo demás, el triple
 update private.items set silver = coins * case when id in ('time', 'half', 'chance', 'hint', 'letter', 'saver') then 2 else 3 end
@@ -541,6 +551,12 @@ begin
   if not found then raise exception 'no_powerups'; end if;
 end $$;
 
+-- Puntos acumulados en el ranking: de ellos sale el rango (la escalera está en script.js)
+create or replace function private.points(p_user uuid)
+returns bigint language sql stable set search_path = '' as $$
+  select coalesce(sum(score), 0) from private.games where user_id = p_user and ranked and finished_at is not null;
+$$;
+
 create or replace function private.wallet_json(p_user uuid)
 returns jsonb language sql stable set search_path = '' as $$
   select jsonb_build_object('coins', coins, 'diamonds', diamonds, 'silver', silver,
@@ -548,13 +564,18 @@ returns jsonb language sql stable set search_path = '' as $$
     'powers', jsonb_build_object('half', n_half, 'time', n_time, 'chance', n_chance, 'answer', n_answer,
       'hint', n_hint, 'letter', n_letter, 'rush', n_rush),
     'unlimited', creator, 'streak', streak, 'owned', to_jsonb(owned), 'frame', frame, 'title', title, 'avatar', avatar,
-    'theme', theme, 'effect', effect, 'scroll', scroll, 'extras', jsonb_build_object('double', boost, 'saver', saver))
+    'theme', theme, 'effect', effect, 'scroll', scroll, 'shield', shield, 'points', private.points(user_id), 'extras', jsonb_build_object('double', boost, 'saver', saver))
   from private.wallets where user_id = p_user;
 $$;
 
 create or replace function private.frame(p_user uuid)
 returns text language sql stable set search_path = '' as $$
   select frame from private.wallets where user_id = p_user;
+$$;
+
+create or replace function private.shield(p_user uuid)
+returns text language sql stable set search_path = '' as $$
+  select shield from private.wallets where user_id = p_user;
 $$;
 
 -- ---------- Marcador entre amigos ----------
@@ -990,6 +1011,7 @@ begin
     'rival_score', v_rival.score,
     'rival_name', (select nickname from private.profiles where user_id = v_rival.user_id and not hidden),
     'rival_frame', (select private.frame(user_id) from private.profiles where user_id = v_rival.user_id and not hidden),
+    'rival_shield', (select private.shield(user_id) from private.profiles where user_id = v_rival.user_id and not hidden),
     'rival_avatar', (select private.avatar(user_id) from private.profiles where user_id = v_rival.user_id and not hidden));
 end $$;
 
@@ -1404,7 +1426,8 @@ begin
     avatar = case when v_item.kind = 'avatar' then p_item else avatar end,
     theme = case when v_item.kind = 'theme' then p_item else theme end,
     effect = case when v_item.kind = 'effect' then p_item else effect end,
-    scroll = case when v_item.kind = 'scroll' then p_item else scroll end
+    scroll = case when v_item.kind = 'scroll' then p_item else scroll end,
+    shield = case when v_item.kind = 'shield' then p_item else shield end
   where user_id = v_uid and not (p_item = any (owned))
     and case p_currency when 'coins' then coins when 'silver' then silver else diamonds end >= v_price;
   if not found then raise exception 'not_enough'; end if;
@@ -1424,7 +1447,8 @@ begin
     avatar = case when v_kind = 'avatar' then nullif(p_item, avatar) else avatar end,
     theme = case when v_kind = 'theme' then nullif(p_item, theme) else theme end,
     effect = case when v_kind = 'effect' then nullif(p_item, effect) else effect end,
-    scroll = case when v_kind = 'scroll' then nullif(p_item, scroll) else scroll end
+    scroll = case when v_kind = 'scroll' then nullif(p_item, scroll) else scroll end,
+    shield = case when v_kind = 'shield' then nullif(p_item, shield) else shield end
   where user_id = auth.uid() and p_item = any (owned);
   if not found then raise exception 'not_owned'; end if;
   return private.wallet_json(auth.uid());
@@ -1650,7 +1674,7 @@ begin
     'open', v_room.open, 'waited', round(extract(epoch from v_now - v_room.created_at) * 1000),
     'invited', case when v_room.guest is null then (
       select jsonb_build_object('name', p.nickname, 'code', p.code, 'avatar', private.avatar(p.user_id),
-               'frame', private.frame(p.user_id), 'declined', d.declined)
+               'frame', private.frame(p.user_id), 'shield', private.shield(p.user_id), 'total', private.points(p.user_id), 'declined', d.declined)
       from private.duels d join private.profiles p on p.user_id = d.receiver where d.room_id = v_room.id limit 1) end,
     'starts_in', greatest(0, round(extract(epoch from v_room.starts_at - v_now) * 1000)),
     -- Para una página abierta con la versión anterior es solo una cuenta atrás más larga
@@ -1659,12 +1683,13 @@ begin
     'question', case when v_phase in ('question', 'reveal') then private.question_json(v_mine) end,
     'me', jsonb_build_object(
       'name', case when v_is_host then v_room.host_name else v_room.guest_name end,
-      'avatar', private.avatar(v_me.user_id), 'frame', private.frame(v_me.user_id),
+      'avatar', private.avatar(v_me.user_id), 'frame', private.frame(v_me.user_id), 'shield', private.shield(v_me.user_id),
       'rematch', case when v_is_host then v_room.host_rematch else v_room.guest_rematch end) || private.me_json(v_me, v_mine, v_now),
     'rival', case when v_rival.id is not null then jsonb_build_object(
       'name', case when v_is_host then v_room.guest_name else v_room.host_name end,
-      'avatar', private.avatar(v_rival.user_id), 'frame', private.frame(v_rival.user_id),
+      'avatar', private.avatar(v_rival.user_id), 'frame', private.frame(v_rival.user_id), 'shield', private.shield(v_rival.user_id),
       'online', v_seen > v_now - interval '8 seconds', 'emote', private.emote_json(v_rival),
+      'total', case when v_room.n < 2 and v_phase in ('lobby', 'countdown') and v_rival.user_id is not null then private.points(v_rival.user_id) end, -- solo se ve en la sala
       'score', v_rival.total, 'scroll', v_rival.scroll, 'hits', private.hits(v_rival.id),
       -- Su apuesta se ve cuando ya nadie puede cambiar la suya
       'bet', case when v_room.n = 7 and v_now >= v_room.starts_at - v_reveal then coalesce(v_rival.bet, 0) end,
@@ -2070,7 +2095,7 @@ begin
   return jsonb_build_object('id', p_game, 'ranked', true, 'saved', v_uid is not null,
     'rival', case when v_rival.id is not null then jsonb_build_object(
       'name', (select nickname from private.profiles where user_id = v_rival.user_id),
-      'avatar', private.avatar(v_rival.user_id), 'frame', private.frame(v_rival.user_id),
+      'avatar', private.avatar(v_rival.user_id), 'frame', private.frame(v_rival.user_id), 'shield', private.shield(v_rival.user_id),
       'score', v_rival.total, 'bet', coalesce(v_rival.bet, 0), 'bet_points', v_rival.bet_points, 'recorded', true, 'other', v_other,
       -- Cuánto tardó en cada respuesta, para mostrarlo a su ritmo
       'times', (select jsonb_agg(coalesce(least(private.limit_ms(r), greatest(800, round(extract(epoch from answered_at - served_at) * 1000))), 10000) order by n)
@@ -2300,7 +2325,7 @@ begin
       || private.me_json(v_me, v_round, v_now),
     'scores', jsonb_build_array(private.team_score(v_room.id, 0), private.team_score(v_room.id, 1)),
     'players', (select jsonb_agg(jsonb_build_object('name', p.name, 'team', p.team, 'me', p.game_id = p_game,
-        'host', p.game_id = v_host, 'avatar', private.avatar(g.user_id), 'frame', private.frame(g.user_id), 'score', g.score,
+        'host', p.game_id = v_host, 'avatar', private.avatar(g.user_id), 'frame', private.frame(g.user_id), 'shield', private.shield(g.user_id), 'score', g.score,
         'answered', r.answered_at is not null, 'online', p.seen > v_now - interval '8 seconds',
         'emote', private.emote_json(g)) order by p.joined_at)
       from private.team_players p join private.games g on g.id = p.game_id
@@ -2322,7 +2347,7 @@ $$;
 -- Lo que un jugador ve de otro
 create or replace function private.player_json(p_user uuid)
 returns jsonb language sql stable set search_path = '' as $$
-  select jsonb_build_object('code', p.code, 'name', p.nickname, 'avatar', private.avatar(p.user_id), 'frame', w.frame, 'title', w.title)
+  select jsonb_build_object('code', p.code, 'name', p.nickname, 'avatar', private.avatar(p.user_id), 'frame', w.frame, 'title', w.title, 'total', private.points(p.user_id))
   from private.profiles p left join private.wallets w on w.user_id = p.user_id where p.user_id = p_user;
 $$;
 
@@ -2526,7 +2551,7 @@ returns jsonb language sql stable security definer set search_path = '' as $$
     group by g.user_id, p.nickname
   ), shown as (
     select b.pos, b.user_id = auth.uid() as mine, jsonb_build_object('pos', b.pos, 'nickname', b.nickname, 'score', b.score,
-             'avatar', private.avatar(b.user_id), 'frame', w.frame, 'title', w.title, 'me', coalesce(b.user_id = auth.uid(), false)) as entry
+             'avatar', private.avatar(b.user_id), 'frame', w.frame, 'title', w.title, 'total', private.points(b.user_id), 'me', coalesce(b.user_id = auth.uid(), false)) as entry
     from board b left join private.wallets w on w.user_id = b.user_id
     where b.pos <= 50 or b.user_id = auth.uid()
   )
