@@ -14,7 +14,7 @@ HTML, CSS y JavaScript puros, sin instalación, pero hay que servirlo como pági
 - `android/`: app de Android, que muestra esta web a pantalla completa (la clave de firma no está aquí)
 - `.well-known/assetlinks.json`: vincula la app con el dominio
 - `arte.js`: dibujos de los marcos y retratos de la tienda
-- `musica/`: música del juego y `componer.py`, el programa que la genera
+- `musica/`: música y voces de las reacciones, con los programas que las generan (`componer.py` y `reacciones.py`)
 - `vendor/`: biblioteca oficial de Supabase (MIT)
 
 Antes de publicar cualquier cambio en `index.html`, `.css` o `.js`, ejecuta `sh version.sh`: sin eso, los dispositivos que ya tienen el juego guardado no reciben la actualización.

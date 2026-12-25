@@ -1013,10 +1013,7 @@ const music = {
   async load(name) {
     let buffer = this.buffers.get(name);
     if (!buffer) {
-      const response = await fetch(`musica/${name}.mp3?v=1`);
-      if (!response.ok) throw new Error('music');
-      const data = await response.arrayBuffer();
-      buffer = await new Promise((resolve, reject) => { sound.ctx.decodeAudioData(data, resolve, reject); });
+      buffer = await sound.load(`musica/${name}.mp3?v=1`);
     }
     this.buffers.delete(name);
     this.buffers.set(name, buffer);
@@ -1117,6 +1114,23 @@ const sound = {
   },
 
   get ready() { return !this.muted && this.ctx; },
+
+  async load(url) {
+    const response = await fetch(url);
+    if (!response.ok) throw new Error('audio');
+    const data = await response.arrayBuffer();
+    return new Promise((resolve, reject) => { this.ctx.decodeAudioData(data, resolve, reject); });
+  },
+
+  sample(buffer, volume = 1) {
+    if (!this.ready) return;
+    const source = this.ctx.createBufferSource();
+    const gain = this.ctx.createGain();
+    source.buffer = buffer;
+    gain.gain.value = volume;
+    source.connect(gain).connect(this.master);
+    source.start();
+  },
 
   tone(freq, { type = 'triangle', delay = 0, length = 0.2, volume = 0.3, slideTo = null } = {}) {
     if (!this.ready) return;
@@ -2924,7 +2938,7 @@ const live = {
 /* ---------- Reacciones ----------
    Solo en salas en vivo: contra una partida grabada nadie las vería. */
 const ha = (freq) => [1, 0.9, 1, 0.9, 0.78].map((k, i) => [freq * k, i * 0.13, 0.09, freq * k * 0.85]);
-const EMOTES = { // notas: [frecuencia, inicio, duración, hasta, timbre]
+const EMOTES = { // La voz está en musica/reacciones/. Si aún no se ha descargado, notas: [frecuencia, inicio, duración, hasta, timbre]
   emote_laugh: { free: true, move: 'bounce', notes: ha(620) },
   emote_cry: { free: true, move: 'sway', notes: [[620, 0, 0.4, 360, 'sine'], [560, 0.45, 0.55, 300, 'sine']] },
   emote_angry: { free: true, move: 'shake', notes: [[130, 0, 0.28, 95], [120, 0.3, 0.45, 80]] },
@@ -2972,6 +2986,7 @@ const emotes = {
       button.hidden = !available;
       button.setAttribute('aria-expanded', String(this.open));
     });
+    if (available && sound.ready) Object.keys(EMOTES).forEach((id) => this.voice(id).catch(() => {})); // listas para cuando lleguen
     if (this.open) { if (available) this.renderMute(); else this.toggle(false); }
   },
 
@@ -3063,10 +3078,26 @@ const emotes = {
     setTimeout(() => el.remove(), 2600);
   },
 
-  play(id) {
-    if (!EMOTES[id]) return;
-    if (EMOTES[id].roar) sound.knock(420, 1.2, 0.9);
-    EMOTES[id].notes.forEach((note) => sound.note(note));
+  voices: new Map(), // id → promesa del audio
+
+  voice(id) {
+    if (!this.voices.has(id)) {
+      const loading = sound.load(`musica/reacciones/${id.slice(6)}.mp3?v=1`);
+      loading.catch(() => this.voices.delete(id)); // se reintentará la próxima vez
+      this.voices.set(id, loading);
+    }
+    return this.voices.get(id);
+  },
+
+  async play(id) {
+    if (!EMOTES[id] || !sound.ready) return;
+    const late = new Promise((resolve, reject) => { setTimeout(reject, 1200); }); // con mala conexión llegaría a destiempo
+    try {
+      sound.sample(await Promise.race([this.voice(id), late]), 1.3);
+    } catch {
+      if (EMOTES[id].roar) sound.knock(420, 1.2, 0.9);
+      EMOTES[id].notes.forEach((note) => sound.note(note));
+    }
   }
 };
 
