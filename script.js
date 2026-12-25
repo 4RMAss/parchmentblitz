@@ -11,6 +11,7 @@ const CONFIG = {
   SITE_URL: '',
   QUESTIONS_PER_DUEL: 7,
   SECONDS: 10,
+  WORD_SECONDS: 25,      // en «Pergamino Roto»
   HURRY_SECONDS: 3,
   BASE_POINTS: 100,      // igual que en supabase/schema.sql
   POINTS_PER_SECOND: 10,
@@ -27,7 +28,7 @@ const CONFIG = {
   MAX_NAME: 18
 };
 const MAX_SCORE = CONFIG.QUESTIONS_PER_DUEL * (CONFIG.BASE_POINTS + CONFIG.SECONDS * CONFIG.POINTS_PER_SECOND);
-const CATEGORIES = ['general', 'history', 'geography', 'science', 'football', 'movies', 'music', 'sports', 'myths', 'games'];
+const CATEGORIES = ['general', 'history', 'geography', 'science', 'football', 'movies', 'music', 'sports', 'myths', 'games', 'words'];
 const LETTERS = ['A', 'B', 'C', 'D'];
 
 /* ---------- 2. Preguntas ----------
@@ -48,6 +49,31 @@ const TEXT = {
     account: 'Mi cuenta',
     playAs: 'Juegas como {name}',
     signedIn: 'Sesión iniciada',
+    wordsCard: 'Escribe la respuesta letra a letra',
+    wordsHelp: 'Aquí no hay opciones: la respuesta es una palabra con todas las casillas vacías. Toca las fichas para escribirla; si te equivocas, cambia las letras mientras quede tiempo. A los 10 segundos empiezan a aparecer letras solas.',
+    wordsPrize: 'Con tu cuenta ganas 1 de plata por cada letra que completes y 1 de oro por cada 3 palabras. Si completas tú toda la palabra, antes de que aparezca una letra, la plata vale el doble y ganas 1 de oro más. Los duelos también cuentan para el ranking.',
+    wordsBack: 'Volver a las preguntas de siempre',
+    wordsRules: 'Buscamos un rival de tu nivel: 7 palabras, 25 segundos cada una. Cuanto antes las completes, más puntos ganas. Puedes usar cada comodín una vez por partida.',
+    wordsCoins: 'Con tu cuenta ganas 1 de plata por cada letra que completes y 1 de oro por cada 3 palabras. Si completas tú toda la palabra: plata doble y 1 de oro más.',
+    survivalWords: 'Las palabras son cada vez más difíciles, con 25 segundos para cada una. Si no completas una a tiempo, se acaba.',
+    sprintWords: 'Tienes 60 segundos para completar todas las que puedas. Cada palabra suma 8 segundos y pasar una resta 3.',
+    wordLabel: 'Palabra: {word}',
+    wordGap: 'falta',
+    tiles: 'Letras',
+    wordUndo: 'Borrar',
+    wordPass: 'Pasar',
+    wordPassSure: '¿Pasar? Toca otra vez',
+    wordRetry: 'No es esa palabra. Toca una letra para cambiarla.',
+    wordPassed: 'Sin completar. 0 puntos',
+    wordOn: '¡Esta es la palabra!',
+    wordSilver: '+{n} de plata',
+    wordWhole: '¡Palabra entera! +{n} de plata y 1 de oro',
+    wordLast: 'Solo falta una letra: esa es tuya.',
+    hintText: 'Pista: {hint}',
+    powerHintTitle: 'Pista',
+    powerHint: 'Un dato más',
+    powerLetterTitle: 'Letra',
+    powerLetter: 'Completa una',
     rulesChallenge: 'Este duelo no es en vivo: {name} ya jugó. Tú respondes las mismas 7 preguntas e intentas superar su puntaje.',
     shareHelp: 'Tu rival juega cuando abra el enlace, con las mismas 7 preguntas.',
     rules: 'Buscamos un rival de tu nivel: 7 preguntas, 10 segundos cada una. Cuanto antes aciertes, más puntos ganas. Puedes usar cada comodín una vez por partida.',
@@ -150,6 +176,8 @@ const TEXT = {
       time: ['+5 segundos', 'Más tiempo para responder'],
       half: ['50:50', 'Quita dos respuestas incorrectas'],
       chance: ['Doble oportunidad', 'Si fallas, eliges otra vez'],
+      hint: ['Pista', 'Un dato más en Pergamino Roto'],
+      letter: ['Letra', 'Completa una letra en Pergamino Roto'],
       answer: ['Respuesta correcta', 'Marca la correcta por ti. Uno por partida; no vale en todo o nada'],
       pack: ['Cofre de comodines', '5 de 50:50, 5 de +5 segundos y 5 de Doble oportunidad'],
       double: ['Doble de monedas', 'Monedas de oro ×2 en 5 partidas de «Iniciar duelo»'],
@@ -474,7 +502,7 @@ const TEXT = {
     deleted: 'Cuenta eliminada',
     deleteError: 'No se pudo eliminar la cuenta. Inténtalo de nuevo.',
     privacy: 'Privacidad',
-    categories: { general: 'Cultura General', history: 'Historia Mundial', geography: 'Geografía', science: 'Ciencia y Misterios', football: 'Fútbol', movies: 'Cine y Series', music: 'Música', sports: 'Deportes', myths: 'Mitología', games: 'Videojuegos' },
+    categories: { general: 'Cultura General', history: 'Historia Mundial', geography: 'Geografía', science: 'Ciencia y Misterios', football: 'Fútbol', movies: 'Cine y Series', music: 'Música', sports: 'Deportes', myths: 'Mitología', games: 'Videojuegos', words: 'Pergamino Roto' },
     ranks: [
       ['Aprendiz', 'Todo gran sabio empezó barriendo la biblioteca.'],
       ['Escriba', 'Tu pluma ya conoce el camino de los libros.'],
@@ -494,6 +522,31 @@ const TEXT = {
     account: 'My account',
     playAs: 'You play as {name}',
     signedIn: 'Signed in',
+    wordsCard: 'Spell the answer letter by letter',
+    wordsHelp: 'There are no options here: the answer is a word with every space empty. Tap the tiles to spell it; if you get it wrong, change the letters while there is time left. After 10 seconds, letters start to appear on their own.',
+    wordsPrize: 'With your account you earn 1 silver for each letter you fill in and 1 gold for every 3 words. If you fill in the whole word yourself, before any letter appears, you get double silver and 1 extra gold. Duels also count for the ranking.',
+    wordsBack: 'Back to the usual questions',
+    wordsRules: 'We find you a rival of your level: 7 words, 25 seconds each. The sooner you complete them, the more you score. You can use each power-up once per game.',
+    wordsCoins: 'With your account you earn 1 silver for each letter you fill in and 1 gold for every 3 words. Fill in the whole word yourself: double silver and 1 extra gold.',
+    survivalWords: 'Words get harder and harder, with 25 seconds for each. If you do not complete one in time, it is over.',
+    sprintWords: 'You have 60 seconds to complete as many as you can. Each word adds 8 seconds and passing takes away 3.',
+    wordLabel: 'Word: {word}',
+    wordGap: 'missing',
+    tiles: 'Letters',
+    wordUndo: 'Delete',
+    wordPass: 'Pass',
+    wordPassSure: 'Pass? Tap again',
+    wordRetry: 'That is not the word. Tap a letter to change it.',
+    wordPassed: 'Not completed. 0 points',
+    wordOn: 'This is the word!',
+    wordSilver: '+{n} silver',
+    wordWhole: 'Whole word! +{n} silver and 1 gold',
+    wordLast: 'Only one letter left: that one is yours.',
+    hintText: 'Hint: {hint}',
+    powerHintTitle: 'Hint',
+    powerHint: 'Extra clue',
+    powerLetterTitle: 'Letter',
+    powerLetter: 'Fills one in',
     rulesChallenge: 'This duel is not live: {name} has already played. You answer the same 7 questions and try to beat their score.',
     shareHelp: 'Your rival plays when they open the link, with the same 7 questions.',
     rules: 'We find you a rival of your level: 7 questions, 10 seconds each. The sooner you get it right, the more you score. You can use each power-up once per game.',
@@ -596,6 +649,8 @@ const TEXT = {
       time: ['+5 seconds', 'More time to answer'],
       half: ['50:50', 'Removes two wrong answers'],
       chance: ['Double Chance', 'If you miss, choose again'],
+      hint: ['Hint', 'One more clue in Torn Scroll'],
+      letter: ['Letter', 'Fills in one letter in Torn Scroll'],
       answer: ['Right answer', 'Picks the right one for you. One per game; not in all or nothing'],
       pack: ['Power-up chest', '5 of 50:50, 5 of +5 seconds and 5 of Double Chance'],
       double: ['Double coins', 'Gold coins ×2 in 5 “Start Duel” games'],
@@ -920,7 +975,7 @@ const TEXT = {
     deleted: 'Account deleted',
     deleteError: 'Could not delete the account. Please try again.',
     privacy: 'Privacy',
-    categories: { general: 'General Knowledge', history: 'World History', geography: 'Geography', science: 'Science & Mysteries', football: 'Football', movies: 'Movies & TV', music: 'Music', sports: 'Sports', myths: 'Mythology', games: 'Video Games' },
+    categories: { general: 'General Knowledge', history: 'World History', geography: 'Geography', science: 'Science & Mysteries', football: 'Football', movies: 'Movies & TV', music: 'Music', sports: 'Sports', myths: 'Mythology', games: 'Video Games', words: 'Torn Scroll' },
     ranks: [
       ['Apprentice', 'Every great sage began by sweeping the library.'],
       ['Scribe', 'Your quill already knows its way around books.'],
@@ -962,12 +1017,13 @@ const state = {
   screen: 'home',
   name: '',
   category: 'general',
+  words: false,        // está abierto el apartado «Pergamino Roto» del inicio
   challenge: null,     // reto por enlace: { name, score, category, code }
   invite: null,        // invitación a una sala en vivo: { code, name, category }
   game: null,          // partida del servidor: { id, ranked, saved, live, shareCode }
   room: null,          // última respuesta de room_state durante un duelo en vivo
-  used: {},            // comodines gastados: { half, time, chance, answer }
-  round: [],           // [{ es: {q, options}, en: {q, options}, correct, removed, extraTime, secondChance, revealed, firstChoice }]
+  used: {},            // comodines gastados: { half, time, chance, answer, hint, letter }
+  round: [],           // [{ es: {q, options}, en: {q, options}, correct, removed, extraTime, secondChance, revealed, firstChoice }]; ver también words
   current: 0,
   score: 0,
   stake: 0,            // puntos apostados en la última pregunta
@@ -1205,6 +1261,15 @@ const optionButtons = LETTERS.map((letter, i) => {
   return { button, key, label, rival, letter };
 });
 
+document.querySelectorAll('[data-sample]').forEach((el) => {
+  el.append(...[...'PER_AMI_O'].map((letter) => {
+    const cell = document.createElement('span');
+    cell.className = 'cell' + (letter === '_' ? ' is-gap' : '');
+    cell.textContent = letter === '_' ? '' : letter;
+    return cell;
+  }));
+});
+
 /** Pergamino comprado en la tienda. */
 function renderTheme() {
   document.body.dataset.theme = (online.wallet && online.wallet.theme) || '';
@@ -1316,19 +1381,24 @@ function renderHome() {
   $('playerName').placeholder = t(guest ? 'namePlaceholder' : 'nickPlaceholder');
   $('playerName').setAttribute('aria-invalid', String(Boolean(state.nameError)));
   $('nameError').textContent = state.nameError ? t(state.nameError) : '';
-  $('categoryField').hidden = !ready || Boolean(challenge || invite);
+  const free = ready && !challenge && !invite;
+  const inWords = free && state.words;
+  $('categoryField').hidden = !free || inWords;
+  $('wordsOpen').hidden = !free || inWords;
+  $('wordsHead').hidden = !inWords;
+  $('howTo').hidden = inWords; // la práctica es con preguntas de siempre
   $('startBtn').hidden = !ready;
   $('startBtn').disabled = loading;
   $('startBtn').textContent = t(loading ? 'preparing' : invite ? 'joinRoom' : challenge ? 'accept' : 'start');
-  $('roomBtns').hidden = !ready || Boolean(challenge || invite);
-  $('soloModes').hidden = !ready || Boolean(challenge || invite);
+  $('roomBtns').hidden = !free;
+  $('soloModes').hidden = !free;
   document.querySelectorAll('[data-mode]').forEach((button) => { button.disabled = loading; });
   $('liveBtn').disabled = loading;
   $('teamBtn').disabled = loading;
   $('meleeBtn').disabled = loading;
-  $('joinField').hidden = !ready || Boolean(challenge || invite);
+  $('joinField').hidden = !free;
   $('declineBtn').hidden = !challenge && !invite;
-  $('rulesText').textContent = invite && invite.team ? t(invite.melee ? 'meleeHelp' : 'teamHelp') : invite ? t('rulesLive') : challenge ? t('rulesChallenge', { name: challenge.name }) : t('rules');
+  $('rulesText').textContent = invite && invite.team ? t(invite.melee ? 'meleeHelp' : 'teamHelp') : invite ? t('rulesLive') : challenge ? t('rulesChallenge', { name: challenge.name }) : t(inWords ? 'wordsRules' : 'rules');
 
   $('challengeBox').hidden = !challenge && !invite;
   $('challengeTitle').textContent = t(invite ? 'liveTitle' : 'challengeTitle');
@@ -1507,40 +1577,51 @@ function renderGame() {
   const answered = state.phase === 'answered';
   const outcome = state.outcome;
 
+  const isWord = Boolean(question.bank);
+
   const { run } = state.game;
   $('progressText').textContent = t(run ? 'runProgress' : 'progress', { n: state.current + 1, total });
   $('scoreLabel').textContent = t(run ? 'hitsLabel' : 'score');
   $('pips').hidden = Boolean(run);
-  $('powers').hidden = Boolean(run);
+  $('powers').hidden = Boolean(run) && !isWord;
+  $('powers').classList.toggle('two', Boolean(run));
   $('scoreText').textContent = state.score;
   renderPips($('pips'), state.results, state.current);
   renderRival();
 
-  $('questionCat').textContent = run ? t(run.mode) + (run.best ? ' · ' + t('myRecord', { n: run.best }) : '')
+  $('questionCat').textContent = run ? runName(run) + (run.best ? ' · ' + t('myRecord', { n: run.best }) : '')
     : (state.game.tutorial ? t('practice') : categoryName(state.category)) + (state.stake && state.current + 1 === total ? ' · ' + t('betMine', { n: state.stake }) : '');
   $('questionText').textContent = question.q;
 
   document.querySelectorAll('.power').forEach((button) => {
     const kind = button.dataset.power;
-    const active = Boolean({ half: round.removed, time: round.extraTime, chance: round.secondChance, answer: Number.isInteger(round.revealed) }[kind]);
+    const active = Boolean({ half: round.removed, time: round.extraTime, chance: round.secondChance, answer: Number.isInteger(round.revealed) || (isWord && round.revealing),
+      hint: question.hint, letter: round.lettered }[kind]);
+    button.hidden = kind === 'time' ? Boolean(run) : isWord !== ['hint', 'letter'].includes(kind);
     button.classList.toggle('is-on', active);
     button.setAttribute('aria-disabled', String(!canUsePower(kind)));
     const stock = button.querySelector('.stock');
     stock.hidden = !online.wallet;
     stock.textContent = online.wallet ? t('stock', { n: online.wallet.unlimited ? '∞' : online.wallet.powers[kind] }) : '';
     if (kind === 'answer') { // solo lo ve quien lo tiene
-      button.hidden = !state.used.answer && !(online.wallet && online.wallet.powers.answer);
+      button.hidden = Boolean(run) || (!state.used.answer && !(online.wallet && online.wallet.powers.answer));
       button.classList.toggle('is-armed', armed === round);
       $('answerHint').textContent = t(armed === round ? 'answerArmed' : inBetRound() && !state.used.answer ? 'answerNoBet' : 'powerAnswer');
     }
   });
+
+  $('options').hidden = isWord;
+  $('cells').hidden = !isWord;
+  $('wordBoard').hidden = !isWord;
+  $('screen-game').classList.toggle('is-word', isWord);
+  if (isWord) words.draw(round);
 
   const room = state.room;
   const rivalChoice = answered && room && room.n === state.current + 1 && room.rival ? room.rival.choice : null;
   optionButtons.forEach(({ button, key, label, rival, letter }, i) => {
     const isCorrect = answered && i === round.correct;
     const isWrong = round.firstChoice === i || (answered && !isCorrect && outcome.chosen === i);
-    label.textContent = question.options[i];
+    label.textContent = question.options[i] || '';
     key.textContent = isCorrect ? '✓' : isWrong ? '✗' : letter;
     button.classList.toggle('is-correct', isCorrect);
     button.classList.toggle('is-wrong', isWrong);
@@ -1555,15 +1636,20 @@ function renderGame() {
 
   const feedback = $('feedback');
   const retrying = Number.isInteger(round.firstChoice);
-  feedback.className = 'feedback' + (answered ? (outcome.type === 'good' ? ' good' : ' bad') : Number.isInteger(round.revealed) ? ' good' : retrying ? ' bad' : '');
+  feedback.className = 'feedback' + (answered ? (outcome.type === 'good' ? ' good' : ' bad') : Number.isInteger(round.revealed) || round.word ? ' good' : retrying || round.missed ? ' bad' : '');
   const waiting = answered && room && room.phase === 'question' && room.rival && room.rival.hits.length <= state.current;
   const waitingTeams = answered && room && room.players && room.phase === 'question' && room.n === state.current + 1;
-  feedback.textContent = answered && run ? t({ good: 'runGood', bad: 'runBad', timeout: 'runTimeout' }[outcome.type]) : answered
-    ? t(outcome.second && outcome.type === 'good' ? 'goodSecond' : outcome.type,
-      { points: outcome.points, base: CONFIG.BASE_POINTS, bonus: outcome.points - CONFIG.BASE_POINTS })
+  const paid = answered && outcome.letters && online.wallet;
+  const whole = paid && outcome.whole ? t('wordWhole', { n: outcome.letters }) : '';
+  const silver = paid && !whole ? ' · ' + t('wordSilver', { n: outcome.letters }) : '';
+  feedback.textContent = answered && run ? whole || t({ good: 'runGood', bad: 'runBad', timeout: 'runTimeout' }[outcome.type]) + silver : answered
+    ? (whole ? '+' + outcome.points + ' · ' + whole : t(outcome.second && outcome.type === 'good' ? 'goodSecond' : isWord && outcome.type === 'bad' ? 'wordPassed' : outcome.type,
+      { points: outcome.points, base: CONFIG.BASE_POINTS, bonus: outcome.points - CONFIG.BASE_POINTS }))
+      + silver
       + (outcome.bet ? ' · ' + t(outcome.bet > 0 ? 'betWon' : 'betLost', { n: Math.abs(outcome.bet) }) : '')
       + (waiting ? ' · ' + t('waitAnswer', { name: room.rival.name }) : waitingTeams ? ' · ' + t('waitTeams') : '')
-    : checking ? t('checking') : Number.isInteger(round.revealed) ? t('answerOn', { letter: LETTERS[round.revealed] }) : round.revealing ? t('answerWait') : retrying ? t('chanceRetry') : round.secondChance ? t('chanceOn') : '';
+    : checking ? t('checking') : round.word ? t('wordOn') : round.missed ? t('wordRetry') : Number.isInteger(round.revealed) ? t('answerOn', { letter: LETTERS[round.revealed] }) : round.revealing ? t('answerWait') : retrying ? t('chanceRetry') : round.secondChance ? t('chanceOn') : question.hint ? t('hintText', { hint: question.hint }) : '';
+  feedback.classList.toggle('hint', Boolean(question.hint) && feedback.className === 'feedback');
 }
 
 /** Apuesta antes de la última pregunta. */
@@ -1598,6 +1684,17 @@ function renderBet() {
   });
 }
 
+/** Lo que se ganó en la partida. */
+function renderEarned(el) {
+  const { coins, silver } = state.earned || {};
+  el.hidden = !coins && !silver;
+  if (coins && silver) el.replaceChildren(t('earned', { coins: '' }).trim(), money('silver', silver), money('coins', coins));
+  else if (coins || silver) {
+    el.textContent = t('earned', { coins: silver ? moneyText('silver', silver) : moneyText('coins', coins) });
+    el.prepend(symbol(silver ? 'silver' : 'coin'));
+  }
+}
+
 /** Puntos que supone apostar una parte, como en supabase/schema.sql. */
 function betStake(score, share) { return share === 100 ? score : Math.floor((score * share) / 1000) * 10; }
 
@@ -1630,17 +1727,7 @@ function renderResults() {
 
   const { live: isLive, ranked, saved, friend, open } = state.game;
   const isRoom = isLive && !open; // sala privada: se puede pedir la revancha
-  const { earned } = state;
-  $('earned').hidden = !earned || !(earned.coins || earned.silver);
-  if (earned && earned.silver && earned.coins) {
-    $('earned').replaceChildren(t('earned', { coins: '' }).trim(), money('silver', earned.silver), money('coins', earned.coins));
-  } else if (earned && earned.silver) {
-    $('earned').textContent = t('earned', { coins: moneyText('silver', earned.silver) });
-    $('earned').prepend(symbol('silver'));
-  } else if (earned && earned.coins) {
-    $('earned').textContent = t('earned', { coins: moneyText('coins', earned.coins) });
-    $('earned').prepend(symbol('coin'));
-  }
+  renderEarned($('earned'));
   $('saveText').textContent = friend && !state.challenge ? t('saveSent', { name: friend }) : t(isLive && !ranked ? 'saveLive' : !ranked ? 'saveFriendly' : saved ? 'saveDone' : 'saveInvite', { n: score });
   $('saveSignIn').hidden = !ranked || saved;
   $('saveRanking').hidden = (isLive && !ranked) || Boolean(friend) || (ranked && !saved);
@@ -2044,6 +2131,7 @@ function lostDuel() {
 function showScreen(name) {
   const finished = name === 'results' && state.screen === 'game';
   state.screen = name;
+  $('toast').classList.toggle('on-top', name === 'game'); // que no tape las respuestas
   render();
   if (finished && wonDuel()) {
     music.ending('victoria');
@@ -2058,12 +2146,13 @@ function showScreen(name) {
    El plazo lo fija un setTimeout (sigue corriendo con la pestaña oculta);
    requestAnimationFrame solo dibuja la mecha y marca el tic-tac.          */
 const clock = {
-  deadline: 0, frozenUntil: 0, limit: CONFIG.SECONDS, onEnd: null, timeoutId: 0, frameId: 0, nextTick: 0,
+  deadline: 0, frozenUntil: 0, limit: CONFIG.SECONDS, from: 0, onEnd: null, timeoutId: 0, frameId: 0, nextTick: 0,
 
   /** left: segundos que quedan (menos del límite al volver a un duelo en vivo). */
   start(onEnd, left = CONFIG.SECONDS, limit = CONFIG.SECONDS) {
     this.stop();
     this.limit = limit;
+    this.from = left;
     this.onEnd = onEnd;
     this.frozenUntil = 0;
     this.deadline = performance.now() + left * 1000;
@@ -2077,6 +2166,7 @@ const clock = {
   /** Suma (o devuelve, si es negativo) segundos al reloj en marcha. */
   extend(seconds) {
     this.limit += seconds;
+    this.from += seconds;
     this.nextTick = 5;
     this.postpone(seconds);
   },
@@ -2102,6 +2192,9 @@ const clock = {
   get frozen() { return performance.now() < this.frozenUntil; },
 
   remaining() { return Math.max(0, (this.deadline - Math.max(performance.now(), this.frozenUntil)) / 1000); },
+
+  /** Segundos que lleva la pregunta. */
+  elapsed() { return this.from - this.remaining(); },
 
   draw() {
     const left = this.remaining();
@@ -2223,7 +2316,9 @@ function resetDuel() {
   state.copyFallback = false;
 }
 
-function beginQuestion(left, limit) {
+function questionSeconds() { return state.round[state.current].es.bank ? CONFIG.WORD_SECONDS : CONFIG.SECONDS; }
+
+function beginQuestion(left = questionSeconds(), limit = questionSeconds()) {
   state.phase = 'question';
   state.outcome = null;
   clearTimeout(rivalId);
@@ -2234,6 +2329,7 @@ function beginQuestion(left, limit) {
   renderGame();
   $('questionText').focus({ preventScroll: true });
   clock.start(() => finishQuestion(null), left, limit);
+  words.watch(state.round[state.current]);
 }
 
 function answer(position) {
@@ -2252,13 +2348,16 @@ function inBetRound() {
 }
 
 function canUsePower(kind) {
-  if (state.game.run) return false;
   if (state.game.tutorial) return kind === 'half' && state.current === 1 && state.phase === 'question' && !state.used.half;
   const round = state.round[state.current];
+  const isWord = Boolean(round.es.bank);
+  if (state.game.run && !(isWord && ['hint', 'letter'].includes(kind))) return false;
+  if ((isWord ? ['half', 'chance'] : ['hint', 'letter']).includes(kind)) return false;
   if (state.phase !== 'question' || state.used[kind]) return false;
+  if (kind === 'letter' && words.gaps(round[state.lang].shown) < 2) return false; // la última la pone el jugador
   if (online.wallet ? !online.wallet.powers[kind] : kind === 'answer') return false;
   if (kind === 'answer' && inBetRound()) return false;
-  if (round.revealing || Number.isInteger(round.revealed)) return false; // con la respuesta a la vista, otro comodín se desperdiciaría
+  if (round.revealing || round.word || Number.isInteger(round.revealed)) return false; // con la respuesta a la vista, otro comodín se desperdiciaría
   // Juntos en la misma pregunta asegurarían el acierto
   return !((kind === 'half' && round.secondChance) || (kind === 'chance' && (round.removed || round.halving)));
 }
@@ -2268,11 +2367,13 @@ let armed = null; // pregunta en la que ya se tocó una vez el comodín de respu
 /** Usa un comodín en la pregunta actual. */
 function usePower(kind) {
   if (!canUsePower(kind)) {
-    const { removed, extraTime, secondChance, revealing } = state.round[state.current] || {};
-    const isOn = { half: removed, time: extraTime, chance: secondChance, answer: revealing }[kind];
+    const round = state.round[state.current];
+    const isOn = { half: round.removed, time: round.extraTime, chance: round.secondChance, answer: round.revealing,
+      hint: round[state.lang].hint, letter: round.lettered }[kind];
     if (state.phase === 'question' && !state.game.tutorial && state.used[kind] && !isOn) toast(t('powerupUsed'));
     else if (state.phase === 'question' && kind === 'answer' && !state.used.answer && inBetRound()) toast(t('betNoAnswer'));
-    if (!state.game.run && !state.game.tutorial && state.phase === 'question' && !state.used[kind] && online.wallet && !online.wallet.powers[kind]) toast(t('no_powerups'));
+    else if (state.phase === 'question' && kind === 'letter' && !state.used.letter && words.gaps(round[state.lang].shown) < 2) toast(t('wordLast'));
+    if (!state.game.tutorial && state.phase === 'question' && !state.used[kind] && online.wallet && !online.wallet.powers[kind]) toast(t('no_powerups'));
     return;
   }
   if (state.game.tutorial) { tutorial.half(); return; }
@@ -2294,14 +2395,23 @@ function usePower(kind) {
   if (kind === 'time') { round.extraTime = true; clock.extend(CONFIG.EXTRA_SECONDS); }
   if (kind === 'chance') round.secondChance = true;
   if (kind === 'answer') round.revealing = true;
+  const { shown } = round[state.lang];
+  const place = kind === 'letter' && { p_at: (words.next(round) < 0 ? shown.indexOf('_') : words.next(round)) + 1 };
+  if (kind === 'letter') round.lettered = true;
   renderGame();
-  const request = online.call('use_powerup', { p_game: state.game.id, p_n: n, p_kind: kind }, 1).then((result) => {
+  const request = (state.game.run ? online.call('use_run_power', { p_run: state.game.id, p_n: n, p_kind: kind, ...place }, 1)
+    : online.call('use_powerup', { p_game: state.game.id, p_n: n, p_kind: kind, ...place }, 1)).then((result) => {
+    if (result.question) words.receive(round, result.question);
     if (kind === 'half') round.removed = result.removed;
     if (kind === 'answer') {
+      round.word = result.word;
       round.revealed = result.revealed;
-      optionButtons[round.revealed].button.scrollIntoView({ block: 'nearest' });
+      if (!round.word) optionButtons[round.revealed].button.scrollIntoView({ block: 'nearest' });
       // Se ve cuál es y se marca sola; con el tiempo casi agotado, al momento
-      setTimeout(() => { if (state.round[state.current] === round) answer(round.revealed); }, clock.remaining() > 1.5 ? CONFIG.REVEAL_MS : 0);
+      setTimeout(() => {
+        if (state.round[state.current] !== round) return;
+        if (round.word) finishQuestion(null, round.word[state.lang]); else answer(round.revealed);
+      }, clock.remaining() > 1.5 ? CONFIG.REVEAL_MS : 0);
     }
   }, (error) => {
     state.used[kind] = false;
@@ -2315,42 +2425,246 @@ function usePower(kind) {
     if (kind === 'time') round.extraTime = false;
     if (kind === 'chance') round.secondChance = false;
     if (kind === 'answer') round.revealing = false;
+    if (kind === 'letter') round.lettered = false;
     toast(t(error.message === 'no_powerups' ? 'no_powerups' : 'powerError'));
   }).then(() => { if (state.screen === 'game') renderGame(); });
   powerRequest = Promise.all([powerRequest, request]);
 }
 
+/* ---------- Pergamino Roto ----------
+   La respuesta se escribe con fichas de letras. En cada idioma, la pregunta trae la palabra
+   (shown), con «_» en lo que falta, y las fichas (bank).
+   round.put: letras puestas, [{ cell, tile }] por idioma. round.word: la solución, al terminar. */
+const words = {
+  passing: null, // pregunta en la que ya se tocó una vez «Pasar»
+
+  open(isOpen) {
+    state.words = isOpen;
+    render();
+    if (isOpen) $('wordsTitle').focus({ preventScroll: true });
+    (isOpen ? $('wordsHead') : $('wordsOpen')).scrollIntoView({ block: 'center' });
+  },
+
+  gaps(text) { return text.split('_').length - 1; },
+
+  /** Pregunta en la que se pueden mover letras ahora mismo. */
+  playing() {
+    const round = state.round[state.current];
+    return state.screen === 'game' && state.phase === 'question' && round && round.es.bank && !round.word && !round.revealing ? round : null;
+  },
+
+  /** Letras puestas y fichas que ya no sirven porque su letra apareció sola. */
+  layout(round) {
+    const { shown, bank } = round[state.lang];
+    round.put = round.put || {};
+    const put = (round.put[state.lang] || []).filter(({ cell }) => shown[cell] === '_');
+    const spent = [];
+    [...shown].forEach((letter, cell) => {
+      if (letter === '_') return;
+      const same = [...bank].map((_, tile) => tile).filter((tile) => bank[tile] === letter && !spent.includes(tile));
+      const idle = same.filter((tile) => !put.some((move) => move.tile === tile));
+      const tile = idle.length ? idle[0] : same[same.length - 1]; // si estaba en otra casilla, sobra
+      spent.push(tile);
+      if (!idle.length) put.splice(put.findIndex((move) => move.tile === tile), 1);
+    });
+    round.put[state.lang] = put;
+    return { put, spent };
+  },
+
+  /** Casillas como las ve el jugador; '' en las vacías. */
+  letters(round) {
+    const { shown, bank } = round[state.lang];
+    const { put } = this.layout(round);
+    return [...shown].map((letter, cell) => {
+      const move = put.find((item) => item.cell === cell);
+      return letter !== '_' ? letter : move ? bank[move.tile] : '';
+    });
+  },
+
+  /** Primera casilla vacía. */
+  next(round) { return this.letters(round).indexOf(''); },
+
+  place(tile) {
+    const round = this.playing();
+    if (!round || tile < 0) return;
+    const { put, spent } = this.layout(round);
+    const cell = this.next(round);
+    if (cell < 0 || spent.includes(tile) || put.some((move) => move.tile === tile)) return;
+    round.put[state.lang] = [...put, { cell, tile }];
+    round.missed = false;
+    this.changed(round);
+  },
+
+  /** Letra escrita con el teclado. */
+  type(key) {
+    const round = this.playing();
+    if (!round) return;
+    const letter = key === 'Ñ' ? key : key.normalize('NFD')[0];
+    const { put, spent } = this.layout(round);
+    const tile = [...round[state.lang].bank].findIndex((item, i) => item === letter && !spent.includes(i) && !put.some((move) => move.tile === i));
+    if (tile < 0) return;
+    sound.unlock();
+    sound.click();
+    this.place(tile);
+  },
+
+  /** Quita la letra de una casilla o, sin decir cuál, la última que se puso. */
+  remove(cell) {
+    const round = this.playing();
+    if (!round) return;
+    const { put } = this.layout(round);
+    const i = cell === undefined ? put.length - 1 : put.findIndex((move) => move.cell === cell);
+    if (i < 0) return;
+    round.put[state.lang] = put.filter((_, k) => k !== i);
+    round.missed = false;
+    renderGame();
+  },
+
+  /** La palabra se envía sola en cuanto está completa. */
+  changed(round) {
+    renderGame();
+    const text = this.letters(round).join('');
+    if (this.playing() !== round || text.length < round[state.lang].shown.length || text === round.tried) return;
+    round.tried = text;
+    finishQuestion(null, text);
+  },
+
+  /** Vuelve a dejar escribir después de un envío. wrong: no era esa palabra; si no, falló la conexión. */
+  again(wrong) {
+    const round = state.round[state.current];
+    round.missed = wrong;
+    state.phase = 'question';
+    state.outcome = null;
+    if (wrong) sound.error();
+    else { // al volver a poner la última letra se envía otra vez
+      round.tried = '';
+      this.remove();
+    }
+    if (clock.remaining() > 0) this.changed(round); else finishQuestion(null); // pudo aparecer una letra mientras tanto
+  },
+
+  /** Deja la palabra sin completar. Se pide un segundo toque para no hacerlo por error. */
+  pass() {
+    const round = this.playing();
+    if (!round) return;
+    if (this.passing === round) {
+      this.passing = null;
+      finishQuestion(null, '');
+      return;
+    }
+    this.passing = round;
+    setTimeout(() => { if (this.passing === round) { this.passing = null; if (state.screen === 'game') renderGame(); } }, 3000);
+    renderGame();
+  },
+
+  /** Letras y pistas nuevas que manda el servidor. */
+  receive(round, question) {
+    let fresh = false;
+    for (const lang of ['es', 'en']) {
+      if (question[lang].hint) round[lang].hint = question[lang].hint;
+      if (this.gaps(question[lang].shown) >= this.gaps(round[lang].shown)) continue; // una respuesta atrasada no las borra
+      round[lang].shown = question[lang].shown;
+      fresh = fresh || lang === state.lang;
+    }
+    if (!fresh || state.screen !== 'game' || state.round[state.current] !== round || !['question', 'checking'].includes(state.phase)) return;
+    sound.tone(1175, { length: 0.3, volume: 0.16 });
+    this.changed(round);
+  },
+
+  /** Pide las letras que aparecen con el tiempo. En las salas en vivo llegan solas. */
+  watch(round) {
+    const { game } = state;
+    if (!round.es.bank || game.live) return;
+    const n = state.current + 1;
+    let next = 10.3; // las fija private.blanks en supabase/schema.sql: a los 10 segundos y cada 4
+    let busy = false;
+    const id = setInterval(async () => {
+      if (state.game !== game || state.round[state.current] !== round || !['question', 'checking'].includes(state.phase)) { clearInterval(id); return; }
+      if (busy || clock.elapsed() < next) return;
+      busy = true;
+      try {
+        this.receive(round, await online.call('word_letters', { p_id: game.id, p_n: n }));
+        next += 4;
+      } catch { next += 1; }
+      busy = false;
+    }, 250);
+  },
+
+  draw(round) {
+    const { shown, bank } = round[state.lang];
+    const { put, spent } = this.layout(round);
+    const letters = round.word ? [...round.word[state.lang].toUpperCase()] : this.letters(round);
+    const next = round.word ? -1 : letters.indexOf('');
+    const fill = (list, count, className) => { // sin rehacer los botones: la sala en vivo pinta cada segundo
+      while (list.children.length > count) list.lastChild.remove();
+      while (list.children.length < count) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = className;
+        list.append(button);
+      }
+      return [...list.children];
+    };
+    fill($('cells'), shown.length, 'cell').forEach((cell, i) => {
+      cell.textContent = letters[i];
+      cell.tabIndex = -1;
+      cell.className = 'cell' + (shown[i] !== '_' ? ' is-back' : letters[i] ? ' is-mine' : ' is-gap') + (i === next ? ' is-next' : '');
+    });
+    const { type } = (state.phase === 'answered' && state.outcome) || {};
+    $('cells').className = 'cells' + (type ? (type === 'good' ? ' good' : ' bad') : round.word ? ' good' : round.missed ? ' missed' : '');
+    $('cells').setAttribute('aria-label', t('wordLabel', { word: letters.map((letter) => letter || t('wordGap')).join(', ') }));
+
+    const active = Boolean(this.playing());
+    $('tiles').classList.toggle('many', bank.length > 10);
+    fill($('tiles'), bank.length, 'tile').forEach((tile, i) => {
+      const used = spent.includes(i) || put.some((move) => move.tile === i);
+      tile.textContent = bank[i];
+      tile.classList.toggle('is-used', used);
+      tile.setAttribute('aria-disabled', String(used || !active));
+    });
+    $('wordUndo').disabled = !active || !put.length;
+    $('wordPass').disabled = !active;
+    $('wordPass').hidden = Boolean(state.game.run && state.game.run.mode === 'survival'); // allí sería rendirse
+    $('wordPass').textContent = t(this.passing === round ? 'wordPassSure' : 'wordPass');
+  }
+};
+
 // ---------- Modos en solitario ----------
 
 const solo = {
   /** Mejor marca conocida: la de la cuenta o, sin cuenta, la de este dispositivo. */
-  best(mode, saved) {
-    return online.user ? saved : Number(store.get('best-' + mode)) || 0;
+  best(key, saved) {
+    return online.user ? saved : Number(store.get('best-' + key)) || 0;
   },
+
+  key(mode, isWords) { return mode + (isWords ? '_words' : ''); },
 
   /** Explica las reglas y empieza si el jugador quiere. */
   open(mode) {
     const dialog = $('modeDialog');
     const show = (best) => { $('modeBest').textContent = best ? t('myRecord', { n: best }) : t('noRecord'); };
+    const isWords = state.words;
+    const key = this.key(mode, isWords);
     $('modeTitle').textContent = t(mode);
-    $('modeRules').textContent = t(mode + 'Rules');
+    $('modeRules').textContent = t(mode + (isWords ? 'Words' : 'Rules'));
+    $('modeCoins').textContent = t(isWords ? 'wordsCoins' : 'modeCoins');
     if (online.user) {
       $('modeBest').textContent = '…';
-      online.call('get_records', {}, 1).then((records) => show(records[mode]), () => { $('modeBest').textContent = ''; });
-    } else show(this.best(mode));
+      online.call('get_records', {}, 1).then((records) => show(records[key]), () => { $('modeBest').textContent = ''; });
+    } else show(this.best(key));
     dialog.returnValue = '';
     dialog.showModal();
-    dialog.addEventListener('close', () => { if (dialog.returnValue === 'go') this.start(mode); }, { once: true });
+    dialog.addEventListener('close', () => { if (dialog.returnValue === 'go') this.start(mode, isWords); }, { once: true });
   },
 
-  async start(mode) {
+  async start(mode, isWords) {
     if (state.phase === 'loading') return;
     clearTimeout(advanceId);
     state.phase = 'loading';
     render();
     let data;
     try {
-      data = await online.call('start_run', { p_mode: mode });
+      data = await online.call('start_run', { p_mode: mode, p_words: isWords });
     } catch (error) {
       state.phase = 'idle';
       showScreen('home');
@@ -2359,7 +2673,7 @@ const solo = {
     }
     clearChallenge();
     state.room = null;
-    state.game = { id: data.id, live: false, run: { mode, best: this.best(mode, data.best), left: data.left } };
+    state.game = { id: data.id, live: false, run: { mode, words: isWords, best: this.best(this.key(mode, isWords), data.best), left: data.left } };
     resetDuel();
     state.round = [data.question];
     showScreen('game');
@@ -2371,33 +2685,40 @@ const solo = {
     beginQuestion(left, state.game.run.mode === 'sprint' ? Math.max(60, left) : left);
   },
 
-  async check(game, position, elapsed) {
+  async check(game, position, elapsed, text) {
     const { run } = game;
     const { current } = state;
     let result;
     try {
-      result = await online.call('answer_run', { p_run: game.id, p_n: current + 1, p_choice: position, p_elapsed_ms: elapsed }, 2);
+      result = await online.call('answer_run', { p_run: game.id, p_n: current + 1, p_choice: position, p_elapsed_ms: elapsed, ...(run.words && { p_text: text }) }, 2);
     } catch {
       if (state.game === game) abortDuel();
       return;
     }
+    if (result.retry) {
+      if (state.game === game) words.again(true);
+      return;
+    }
     const { hit, question } = result;
-    if (!online.user && result.score > this.best(run.mode)) store.set('best-' + run.mode, String(result.score));
+    const key = this.key(run.mode, run.words);
+    if (!online.user && result.score > this.best(key)) store.set('best-' + key, String(result.score));
     if (state.game !== game) return; // salió de la partida
+    clock.stop();
     state.score = result.score;
     state.results.push(hit);
     if (online.wallet && result.coins > state.earned.coins) {
       online.wallet.coins += result.coins - state.earned.coins;
       state.earned.coins = result.coins;
     }
+    if (result.silver) earnSilver(result.silver - state.earned.silver);
     run.left = result.left;
-    showOutcome({ points: hit ? 1 : 0, correct: result.correct, timed_out: result.timed_out }, position);
+    showOutcome({ ...result, points: hit ? 1 : 0 }, position);
     const sprint = run.mode === 'sprint';
     if (sprint && !result.timed_out) {
       const change = $('timeChange');
       change.className = 'time-change';
       void change.offsetWidth; // vuelve a empezar la animación
-      change.textContent = hit ? '+2' : '−3';
+      change.textContent = hit ? (run.words ? '+8' : '+2') : '−3';
       change.classList.add(hit ? 'good' : 'bad');
     }
     advanceId = setTimeout(() => {
@@ -2419,52 +2740,56 @@ const solo = {
   }
 };
 
+/** Nombre del modo, con el apartado si es de palabras. */
+function runName(run) { return t(run.mode) + (run.words ? ' · ' + categoryName('words') : ''); }
+
 function renderRun() {
   const { run } = state.game || {};
   if (!run) return; // ya se está preparando otra
   const record = state.score > run.best;
   $('runSeal').textContent = state.score;
-  $('runMode').textContent = t(run.mode);
+  $('runMode').textContent = runName(run);
   $('runTitle').textContent = t(run.all ? 'runAll' : record ? 'newRecord' : 'runOver');
   $('runScore').textContent = state.score;
   $('runUnit').textContent = t(state.score === 1 ? 'runHit' : 'runHits');
   $('runBest').textContent = record ? t(run.best ? 'oldRecord' : 'firstRecord', { n: run.best }) : run.best ? t('myRecord', { n: run.best }) : t('noRecord');
-  const { coins } = state.earned;
-  $('runEarned').hidden = !coins;
-  $('runEarned').textContent = t('earned', { coins: moneyText('coins', coins) });
-  $('runEarned').prepend(symbol('coin'));
-  $('runShare').href = 'https://wa.me/?text=' + encodeURIComponent(t('shareRun', { n: state.score + ' ' + t(state.score === 1 ? 'runHit' : 'runHits'), mode: t(run.mode) }) + '\n' + pageUrl());
+  renderEarned($('runEarned'));
+  $('runShare').href = 'https://wa.me/?text=' + encodeURIComponent(t('shareRun', { n: state.score + ' ' + t(state.score === 1 ? 'runHit' : 'runHits'), mode: runName(run) }) + '\n' + pageUrl());
 }
 
-/** position: opción elegida (0-3), o null si se agotó el tiempo. */
-async function finishQuestion(position) {
+/** position: opción elegida (0-3), o null si se agotó el tiempo. text: lo mismo con palabras; vacío si pasa. */
+async function finishQuestion(position, text = null) {
   if (state.phase !== 'question') return;
   const left = clock.remaining();
   const elapsed = Math.round((clock.limit - left) * 1000);
   const { game, current } = state;
+  const isWord = Boolean(state.round[current].es.bank);
   clock.draw();
-  clock.stop();
+  if (!isWord) clock.stop(); // una palabra se puede volver a intentar: el reloj no espera
 
   state.phase = 'checking';
   state.outcome = { chosen: position };
   renderGame();
   if (game.tutorial) { tutorial.check(position, left); return; }
   if (game.run) {
-    solo.check(game, position, Math.round(game.run.left - left * 1000)); // el reloj de 60 s sigue de una pregunta a otra
+    solo.check(game, position, Math.round(game.run.left - left * 1000), text); // el reloj de 60 s sigue de una pregunta a otra
     return;
   }
   let result;
   try {
     await powerRequest; // el comodín debe llegar al servidor antes que la respuesta
     result = await online.call('answer_question', {
-      p_game: game.id, p_n: current + 1, p_choice: position, p_elapsed_ms: elapsed
+      p_game: game.id, p_n: current + 1, p_choice: position, p_elapsed_ms: elapsed, ...(isWord && { p_text: text })
     }, 2);
   } catch {
     if (!game.live && state.game === game) abortDuel(); // en vivo, la sala se pone al día sola
+    else if (isWord && text !== null && state.game === game && state.current === current && state.phase === 'checking') words.again(false);
     return;
   }
   // En vivo, la sala pudo cerrar la pregunta antes de llegar esta respuesta
   if (state.game !== game || state.current !== current || state.phase !== 'checking') return;
+  if (result.retry && isWord) { words.again(true); return; }
+  clock.stop();
   if (result.retry) { // doble oportunidad: falló la primera, el reloj sigue donde estaba
     state.round[current].firstChoice = position;
     state.phase = 'question';
@@ -2481,30 +2806,32 @@ async function finishQuestion(position) {
     online.wallet.coins += result.coins;
     state.earned.coins += result.coins;
   }
+  earnSilver(result.letter_silver);
   if (!game.live) earnSilver(result.silver);
   showOutcome(result, position);
   if (!game.live) advanceId = setTimeout(nextStep, CONFIG.FEEDBACK_MS);
 }
 
-/** Plata que el servidor pagó al terminar un duelo con un amigo o en una sala. */
+/** Plata que ya pagó el servidor. */
 function earnSilver(silver) {
   if (!silver || !online.wallet) return;
-  state.earned.silver = silver;
+  state.earned.silver += silver;
   online.wallet.silver += silver;
   online.wallet.silver_today += silver;
 }
 
 /** Muestra si la respuesta fue correcta. */
-function showOutcome({ points, correct, timed_out: timedOut, second, bet_points: betPoints = 0 }, chosen) {
-  state.round[state.current].correct = correct;
+function showOutcome({ points, correct, timed_out: timedOut, second, bet_points: betPoints = 0, word, letters, whole }, chosen) {
+  Object.assign(state.round[state.current], { correct, word });
   state.betPoints = betPoints;
-  state.outcome = { type: points > 0 ? 'good' : timedOut ? 'timeout' : 'bad', chosen, points, second, bet: betPoints };
+  state.outcome = { type: points > 0 ? 'good' : timedOut ? 'timeout' : 'bad', chosen, points, second, bet: betPoints, letters, whole };
   state.phase = 'answered';
   if (points > 0) sound.success(); else sound.error();
   renderGame();
 }
 
 function abortDuel() {
+  clock.stop();
   state.phase = 'idle';
   showScreen('home');
   toast(t('connectionLost'));
@@ -2902,13 +3229,13 @@ const live = {
       state.stake = me.bet || 0;
       state.results = me.hits;
       state.used = me.used;
-      state.round[n - 1] = { ...room.question, removed: me.removed, extraTime: me.extra_time, secondChance: me.second_chance, revealed: me.revealed, firstChoice: me.first_choice };
-      const limit = CONFIG.SECONDS + (me.extra_time ? CONFIG.EXTRA_SECONDS : 0);
+      state.round[n - 1] = { ...room.question, removed: me.removed, extraTime: me.extra_time, secondChance: me.second_chance, revealed: me.revealed, firstChoice: me.first_choice, word: me.word };
+      const limit = questionSeconds() + (me.extra_time ? CONFIG.EXTRA_SECONDS : 0);
       state.phase = 'checking';
       state.outcome = { chosen: me.choice };
       if (state.screen !== 'game') showScreen('game');
       if (!me.answered) beginQuestion(Math.max(0, limit - me.elapsed / 1000), limit);
-    }
+    } else if (room.question && room.question.es.bank) words.receive(state.round[n - 1], room.question);
     // Ya respondida según el servidor: al volver a la sala o si se agotó el tiempo sin conexión
     if (me.answered && state.phase !== 'answered') {
       clock.stop();
@@ -3141,8 +3468,10 @@ async function loadInvite(code) {
   try {
     const room = await online.call('room_info', { p_code: code }, 2);
     const info = room || await online.call('team_info', { p_code: code }, 2);
-    if (info) state.invite = { code, name: info.host, category: info.category, team: !room, melee: Boolean(info.melee) };
-    else {
+    if (info) {
+      state.words = false;
+      state.invite = { code, name: info.host, category: info.category, team: !room, melee: Boolean(info.melee) };
+    } else {
       clearChallenge();
       toast(t('room_unavailable'));
     }
@@ -3684,7 +4013,7 @@ const back = {
   returning: false,
 
   sync() {
-    const inner = state.screen !== 'home';
+    const inner = state.screen !== 'home' || state.words;
     if (inner && !this.extra) this.hold();
     else if (!inner && this.extra) {
       this.extra = false;
@@ -3710,10 +4039,10 @@ const back = {
     const dialog = document.querySelector('dialog[open]');
     if (dialog) {
       dialog.close(dialog.id === 'callDialog' ? 'declined' : '');
-      if (state.screen !== 'home') this.hold();
+      if (state.screen !== 'home' || state.words) this.hold();
       return;
     }
-    if (state.screen === 'home') return;
+    if (state.screen === 'home') { words.open(false); return; }
     if (state.game && state.game.tutorial) { tutorial.stop(); return; }
     const { game } = state;
     if (['game', 'bet'].includes(state.screen)) {
@@ -4091,13 +4420,19 @@ $('startForm').addEventListener('submit', async (event) => {
   }
   state.name = online.nickname || typed;
   state.category = state.challenge ? state.challenge.category
-    : document.querySelector('input[name="category"]:checked').value;
+    : state.words ? 'words' : document.querySelector('input[name="category"]:checked').value;
   if (isLive) startLive(isTeam, isMelee); else if (state.challenge) startDuel(); else startMatch();
 });
 
 document.querySelectorAll('[data-mode]').forEach((button) => button.addEventListener('click', () => { sound.unlock(); solo.open(button.dataset.mode); }));
-$('runAgain').addEventListener('click', () => solo.start(state.game.run.mode));
+$('runAgain').addEventListener('click', () => solo.start(state.game.run.mode, state.game.run.words));
 $('runHome').addEventListener('click', () => { state.game = null; showScreen('home'); });
+$('wordsOpen').addEventListener('click', () => words.open(true));
+$('wordsClose').addEventListener('click', () => words.open(false));
+$('tiles').addEventListener('click', (event) => words.place([...$('tiles').children].indexOf(event.target)));
+$('cells').addEventListener('click', (event) => words.remove([...$('cells').children].indexOf(event.target)));
+$('wordUndo').addEventListener('click', () => words.remove());
+$('wordPass').addEventListener('click', () => words.pass());
 $('joinBtn').addEventListener('click', joinByCode);
 $('joinInput').addEventListener('keydown', (event) => {
   if (event.key !== 'Enter') return;
@@ -4216,10 +4551,15 @@ $('nickChange').addEventListener('click', () => { state.editingNick = true; $('n
 $('signOut').addEventListener('click', signOut);
 $('deleteAccount').addEventListener('click', deleteAccount);
 
-// Teclado: 1-4 o A-D para responder
+// Teclado: 1-4 o A-D para responder; en «Pergamino Roto», las letras
 document.addEventListener('keydown', (event) => {
   if (state.screen !== 'game' || event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
   const key = event.key.toUpperCase();
+  if (!$('wordBoard').hidden) {
+    if (key === 'BACKSPACE') words.remove();
+    else if (key.length === 1) words.type(key);
+    return;
+  }
   const position = LETTERS.includes(key) ? LETTERS.indexOf(key) : ['1', '2', '3', '4'].indexOf(key);
   if (position >= 0) { sound.unlock(); answer(position); }
 });

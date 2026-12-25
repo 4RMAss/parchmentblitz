@@ -26,7 +26,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Lora:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'"> <!-- sin retrasar la pantalla de carga -->
-  <link rel="stylesheet" href="styles.css?v=b2a85113">
+  <link rel="stylesheet" href="styles.css?v=5932703a">
 </head>
 <body>
 
@@ -229,6 +229,19 @@
 
             <button type="button" class="missions-btn" data-missions hidden><svg class="icon" aria-hidden="true"><use href="#icon-mission"/></svg><span data-i18n="missions"></span><span class="pips"></span></button>
 
+            <button type="button" class="words-card" id="wordsOpen" hidden>
+              <span class="cells" data-sample aria-hidden="true"></span>
+              <strong data-cat="words"></strong>
+              <span data-i18n="wordsCard"></span>
+            </button>
+            <section class="words-head" id="wordsHead" aria-labelledby="wordsTitle" hidden>
+              <h2 class="popup-title" id="wordsTitle" tabindex="-1" data-cat="words"></h2>
+              <div class="cells" data-sample aria-hidden="true"></div>
+              <p data-i18n="wordsHelp"></p>
+              <p data-i18n="wordsPrize"></p>
+              <button type="button" class="link-btn" id="wordsClose" data-i18n="wordsBack"></button>
+            </section>
+
             <fieldset class="field" id="categoryField">
               <legend data-i18n="categoryLabel"></legend>
               <div class="categories">
@@ -406,10 +419,13 @@
         <div class="parchment question-card">
           <p class="question-cat" id="questionCat"></p>
           <h2 class="question" id="questionText" tabindex="-1"></h2>
+          <div class="cells" id="cells" role="group" hidden></div>
           <p class="feedback" id="feedback" role="status"></p>
         </div>
 
         <div class="powers" id="powers" role="group" data-i18n-aria="powers">
+          <button type="button" class="power" data-power="hint" hidden><strong data-i18n="powerHintTitle"></strong><span data-i18n="powerHint"></span><span class="stock" hidden></span></button>
+          <button type="button" class="power" data-power="letter" hidden><strong data-i18n="powerLetterTitle"></strong><span data-i18n="powerLetter"></span><span class="stock" hidden></span></button>
           <button type="button" class="power" data-power="half"><strong>50:50</strong><span data-i18n="powerHalf"></span><span class="stock" hidden></span></button>
           <button type="button" class="power" data-power="time"><strong>+5 s</strong><span data-i18n="powerTime"></span><span class="stock" hidden></span></button>
           <button type="button" class="power" data-power="chance"><strong data-i18n="powerChanceTitle"></strong><span data-i18n="powerChance"></span><span class="stock" hidden></span></button>
@@ -417,6 +433,13 @@
         </div>
 
         <div class="options" id="options"></div>
+        <div class="word-board" id="wordBoard" hidden>
+          <div class="tiles" id="tiles" role="group" data-i18n-aria="tiles"></div>
+          <div class="word-actions">
+            <button type="button" class="btn btn-small" id="wordUndo" data-i18n="wordUndo"></button>
+            <button type="button" class="btn btn-small" id="wordPass"></button>
+          </div>
+        </div>
       </section>
 
       <!-- ============ APUESTA DE LA ÚLTIMA PREGUNTA ============ -->
@@ -577,6 +600,7 @@
             <option value="sports" data-cat="sports"></option>
             <option value="myths" data-cat="myths"></option>
             <option value="games" data-cat="games"></option>
+            <option value="words" data-cat="words"></option>
           </select>
           <p class="board-help" id="boardHelp" data-i18n="boardHelp"></p>
           <p class="board-message" id="boardMessage" role="status"></p>
@@ -692,6 +716,7 @@
         <option value="sports" data-cat="sports"></option>
         <option value="myths" data-cat="myths"></option>
         <option value="games" data-cat="games"></option>
+        <option value="words" data-cat="words"></option>
       </select>
       <button type="button" class="btn btn-primary" id="duelLive" data-i18n="duelLive"></button>
       <p class="popup-help" id="duelLiveHelp"></p>
@@ -716,7 +741,7 @@
     <form class="parchment" method="dialog">
       <h2 class="popup-title" id="modeTitle"></h2>
       <p id="modeRules"></p>
-      <p data-i18n="modeCoins"></p>
+      <p id="modeCoins"></p>
       <p class="mode-best" id="modeBest"></p>
       <button type="submit" class="btn btn-primary" value="go" data-i18n="modeGo" autofocus></button>
       <button type="submit" class="link-btn" value="" data-i18n="notNow"></button>
@@ -772,6 +797,6 @@
   <script src="vendor/supabase.js?v=af329581"></script>
   <script src="arte.js?v=481b73af"></script>
   <script src="online.js?v=e11c8fcd"></script>
-  <script src="script.js?v=737cb903"></script>
+  <script src="script.js?v=9c8a53ef"></script>
 </body>
 </html>
