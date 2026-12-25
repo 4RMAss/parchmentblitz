@@ -26,7 +26,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Lora:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'"> <!-- sin retrasar la pantalla de carga -->
-  <link rel="stylesheet" href="styles.css?v=60ab9f81">
+  <link rel="stylesheet" href="styles.css?v=02d15c82">
 </head>
 <body>
 
@@ -331,12 +331,14 @@
           <div class="shield" id="lobbyMe">
             <span class="avatar" id="lobbyMyAvatar" aria-hidden="true"></span>
               <span class="shield-name" id="lobbyMyName"></span>
+            <span class="shield-scroll" id="lobbyMyScroll" hidden></span>
             <span class="shield-unit" data-i18n="inRoom"></span>
           </div>
           <span class="versus" id="lobbyCount" aria-hidden="true">VS</span>
           <div class="shield" id="lobbyRival">
             <span class="avatar" id="lobbyRivalAvatar" aria-hidden="true"></span>
               <span class="shield-name" id="lobbyRivalName"></span>
+            <span class="shield-scroll" id="lobbyRivalScroll" hidden></span>
             <span class="shield-unit" id="lobbyRivalState"></span>
           </div>
         </div>
@@ -437,7 +439,8 @@
           <button type="button" class="power" data-power="half"><strong>50:50</strong><span data-i18n="powerHalf"></span><span class="stock" hidden></span></button>
           <button type="button" class="power" data-power="time"><strong>+5 s</strong><span data-i18n="powerTime"></span><span class="stock" hidden></span></button>
           <button type="button" class="power" data-power="chance"><strong data-i18n="powerChanceTitle"></strong><span data-i18n="powerChance"></span><span class="stock" hidden></span></button>
-          <button type="button" class="power power-answer" data-power="answer" hidden><strong data-i18n="powerAnswerTitle"></strong><span id="answerHint"></span><span class="stock"></span></button>
+          <button type="button" class="power power-wide power-rush" data-power="rush" hidden><strong data-i18n="powerRushTitle"></strong><span data-i18n="powerRush"></span><span class="stock"></span></button>
+          <button type="button" class="power power-wide" data-power="answer" hidden><strong data-i18n="powerAnswerTitle"></strong><span id="answerHint"></span><span class="stock"></span></button>
         </div>
 
         <div class="options" id="options"></div>
@@ -888,8 +891,8 @@
 
   <noscript>ParchmentBlitz necesita JavaScript para funcionar. / ParchmentBlitz needs JavaScript to run.</noscript>
   <script src="vendor/supabase.js?v=af329581"></script>
-  <script src="arte.js?v=481b73af"></script>
+  <script src="arte.js?v=4de16cb5"></script>
   <script src="online.js?v=e11c8fcd"></script>
-  <script src="script.js?v=dcef349e"></script>
+  <script src="script.js?v=6a9060e5"></script>
 </body>
 </html>

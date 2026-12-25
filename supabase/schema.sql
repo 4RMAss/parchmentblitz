@@ -68,6 +68,16 @@ alter table private.rounds add column if not exists letter  smallint;           
 alter table private.rounds add column if not exists letters smallint not null default 0;     -- plata: 1 por letra que completó el jugador, 2 si fueron todas
 alter table private.rounds add column if not exists whole   boolean  not null default false; -- completó la palabra entera, sin letras regaladas
 
+-- Comodín «Prisa» y habilidades de los pergaminos (ver private.apply_scroll)
+alter table private.games  add column if not exists scroll       text;                            -- pergamino que llevaba el jugador
+alter table private.games  add column if not exists rival_points integer[];                       -- partida grabada: lo que hizo el rival en cada pregunta
+alter table private.games  add column if not exists rival_bet    integer;
+alter table private.rounds add column if not exists rushing      boolean  not null default false; -- el jugador usó «Prisa» en esta pregunta
+alter table private.rounds add column if not exists rushed_by    text;                            -- quién se la lanzó a él, para esta pregunta
+alter table private.rounds add column if not exists shielded     boolean  not null default false; -- pero su escudo la paró
+alter table private.rounds add column if not exists shift_ms     integer  not null default 0;     -- tiempo de más o de menos
+alter table private.rounds add column if not exists veiled       smallint;                        -- posición de una incorrecta que ya sale tachada
+
 -- Sala de duelo en vivo: cada jugador tiene su propia partida con las mismas
 -- preguntas. El avance de la sala lo decide siempre el servidor.
 create table if not exists private.rooms (
@@ -107,7 +117,7 @@ alter table private.games add column if not exists emote_at timestamptz;
 -- Tienda: lo que se vende y lo que tiene cada jugador
 create table if not exists private.items (
   id        text primary key,
-  kind      text not null check (kind in ('power', 'title', 'frame', 'name', 'avatar', 'extra', 'theme', 'effect', 'emote')),
+  kind      text not null check (kind in ('power', 'title', 'frame', 'name', 'avatar', 'extra', 'theme', 'effect', 'emote', 'scroll')),
   coins     integer check (coins > 0),    -- null: no se vende por monedas
   diamonds  integer check (diamonds > 0),
   n_half    integer not null default 0,   -- comodines que entrega
@@ -116,7 +126,7 @@ create table if not exists private.items (
   sort      integer not null
 );
 alter table private.items drop constraint if exists items_kind_check;
-alter table private.items add constraint items_kind_check check (kind in ('power', 'title', 'frame', 'name', 'avatar', 'extra', 'theme', 'effect', 'emote'));
+alter table private.items add constraint items_kind_check check (kind in ('power', 'title', 'frame', 'name', 'avatar', 'extra', 'theme', 'effect', 'emote', 'scroll'));
 -- Los primeros marcos, de un solo color, se retiraron antes de venderse
 delete from private.items where id in ('frame_bronze', 'frame_emerald', 'frame_gold', 'frame_fire');
 insert into private.items (id, kind, coins, diamonds, n_half, n_time, n_chance, sort) values
@@ -188,6 +198,21 @@ insert into private.items (id, kind, coins, diamonds, n_hint, n_letter, sort) va
   ('letter', 'power', 80, 4, 0, 1, 9)
 on conflict (id) do update set coins = excluded.coins, diamonds = excluded.diamonds, n_hint = excluded.n_hint,
   n_letter = excluded.n_letter, sort = excluded.sort;
+
+-- «Prisa» perjudica al rival, así que cuesta el triple que un comodín normal
+alter table private.items   add column if not exists n_rush integer not null default 0;
+alter table private.wallets add column if not exists n_rush integer not null default 0 check (n_rush >= 0);
+alter table private.wallets add column if not exists scroll text;
+insert into private.items (id, kind, coins, diamonds, silver, n_rush, sort) values ('rush', 'power', 300, 15, 600, 1, 10)
+on conflict (id) do update set coins = excluded.coins, diamonds = excluded.diamonds, silver = excluded.silver, n_rush = excluded.n_rush, sort = excluded.sort;
+-- Pergaminos: se lleva uno puesto y da una habilidad en cada partida
+insert into private.items (id, kind, coins, diamonds, silver, sort) values
+  ('scroll_shield',  'scroll', 1000, 50,  2000, 33),
+  ('scroll_seer',    'scroll', 1500, 75,  3000, 34),
+  ('scroll_fortune', 'scroll', 1500, 75,  3000, 35),
+  ('scroll_flame',   'scroll', 2000, 100, 4000, 36),
+  ('scroll_time',    'scroll', 2000, 100, 4000, 37)
+on conflict (id) do update set kind = excluded.kind, coins = excluded.coins, diamonds = excluded.diamonds, silver = excluded.silver, sort = excluded.sort;
 
 -- El creador del juego tiene todos los adornos, también los que se agreguen después.
 -- La cuenta se marca a mano: update private.wallets set creator = true where user_id = …
@@ -391,7 +416,7 @@ create or replace function private.fill_powers()
 returns trigger language plpgsql set search_path = '' as $$
 begin
   new.n_half := 999; new.n_time := 999; new.n_chance := 999; new.n_answer := 999;
-  new.n_hint := 999; new.n_letter := 999;
+  new.n_hint := 999; new.n_letter := 999; new.n_rush := 999;
   new.coins := 999999; new.silver := 999999; new.diamonds := 999999;
   return new;
 end $$;
@@ -514,9 +539,9 @@ returns jsonb language sql stable set search_path = '' as $$
   select jsonb_build_object('coins', coins, 'diamonds', diamonds, 'silver', silver,
     'silver_today', case when silver_day = (now() at time zone 'utc')::date then silver_today else 0 end,
     'powers', jsonb_build_object('half', n_half, 'time', n_time, 'chance', n_chance, 'answer', n_answer,
-      'hint', n_hint, 'letter', n_letter),
+      'hint', n_hint, 'letter', n_letter, 'rush', n_rush),
     'unlimited', creator, 'streak', streak, 'owned', to_jsonb(owned), 'frame', frame, 'title', title, 'avatar', avatar,
-    'theme', theme, 'effect', effect, 'extras', jsonb_build_object('double', boost, 'saver', saver))
+    'theme', theme, 'effect', effect, 'scroll', scroll, 'extras', jsonb_build_object('double', boost, 'saver', saver))
   from private.wallets where user_id = p_user;
 $$;
 
@@ -638,10 +663,16 @@ returns integer language sql stable set search_path = '' as $$
   from private.rounds where game_id = p_game and points > 0;
 $$;
 
+-- Pergamino de la fortuna: 2 de oro por acertar 5 o más
+create or replace function private.fortune(p_game uuid)
+returns integer language sql stable set search_path = '' as $$
+  select case when scroll = 'scroll_fortune' and private.hit_count(id) >= 5 then 2 else 0 end from private.games where id = p_game;
+$$;
+
 -- 1 cada 3 aciertos y, en «Pergamino Roto», 1 más por cada palabra completada sin letras regaladas
 create or replace function private.gold_count(p_game uuid)
 returns integer language sql stable set search_path = '' as $$
-  select (count(*) / 3 + count(*) filter (where whole))::integer from private.rounds where game_id = p_game and points > 0;
+  select (count(*) / 3 + count(*) filter (where whole))::integer + private.fortune(p_game) from private.rounds where game_id = p_game and points > 0;
 $$;
 
 create or replace function private.pay_game(p_game uuid, p_won boolean)
@@ -720,10 +751,25 @@ begin
        or (user_id is null and created_at < now() - interval '30 days');
   end if;
 
-  insert into private.games (user_id, category, ranked, in_room)
-  values (v_uid, p_category, p_ranked, p_in_room) returning * into v_game;
+  insert into private.games (user_id, category, ranked, in_room, scroll)
+  values (v_uid, p_category, p_ranked, p_in_room, (select scroll from private.wallets where user_id = v_uid)) returning * into v_game;
   return v_game;
 end $$;
+
+-- Habilidades que cambian la pregunta: el tiempo suma 1 segundo a todas y el vidente tacha
+-- una incorrecta en la 3 y la 6 (en «Pergamino Roto» no hay opciones: enseña la pista)
+create or replace function private.apply_scroll()
+returns trigger language plpgsql set search_path = '' as $$
+declare v_scroll text := (select scroll from private.games where id = new.game_id);
+begin
+  if v_scroll = 'scroll_time' then new.shift_ms := 1000; end if;
+  if v_scroll = 'scroll_seer' and new.n in (3, 6) then
+    new.veiled := (select i - 1 from unnest(new.option_order) with ordinality as t(o, i) where o <> 0 order by random() limit 1);
+  end if;
+  return new;
+end $$;
+drop trigger if exists apply_scroll on private.rounds;
+create trigger apply_scroll before insert on private.rounds for each row execute function private.apply_scroll();
 
 -- Elige 7 preguntas al azar y baraja sus opciones
 -- Preguntas que un jugador ya vio y cuándo, para no repetírselas enseguida
@@ -737,14 +783,15 @@ $$;
 -- ---------- Tiempo de cada pregunta ----------
 create or replace function private.limit_ms(p_round private.rounds)
 returns integer language sql immutable set search_path = '' as $$
-  select case when cardinality(p_round.option_order) = 1 then 25000 else 10000 end + case when p_round.extra_time then 5000 else 0 end;
+  select case when cardinality(p_round.option_order) = 1 then 25000 else 10000 end
+    + case when p_round.extra_time then 5000 else 0 end + p_round.shift_ms;
 $$;
 
 -- Tiempo que no cuenta: 3 s por comodín y 1,5 s de red tras un primer intento fallido
 create or replace function private.free_ms(p_round private.rounds)
 returns integer language sql immutable set search_path = '' as $$
   select 3000 * ((p_round.removed is not null)::int + p_round.extra_time::int + p_round.second_chance::int + p_round.revealed::int
-                + p_round.hinted::int + (p_round.letter is not null)::int)
+                + p_round.hinted::int + (p_round.letter is not null)::int + p_round.rushing::int)
        + 1500 * (p_round.first_choice is not null)::int;
 $$;
 
@@ -849,14 +896,14 @@ $$;
 -- Pregunta en ambos idiomas, sin la respuesta
 create or replace function private.question_json(p_round private.rounds)
 returns jsonb language sql stable set search_path = '' as $$
-  select case when q.category = 'words' then jsonb_build_object(
-    'n', p_round.n,
+  select jsonb_build_object('n', p_round.n, 'shift', p_round.shift_ms, 'rushed_by', p_round.rushed_by, 'shielded', p_round.shielded,
+    'veiled', case when q.category <> 'words' then p_round.veiled end)
+  || case when q.category = 'words' then jsonb_build_object(
     'es', private.word_json(q.es_options[1], 'AEIOURSTNLCDMPBGVFHJ', p_round) || jsonb_build_object(
-      'q', q.es_q, 'options', '[]'::jsonb, 'hint', case when p_round.hinted then q.es_hint end),
+      'q', q.es_q, 'options', '[]'::jsonb, 'hint', case when p_round.hinted or p_round.veiled is not null then q.es_hint end),
     'en', private.word_json(q.en_options[1], 'AEIOURSTNLCDMPBGHFWKY', p_round) || jsonb_build_object(
-      'q', q.en_q, 'options', '[]'::jsonb, 'hint', case when p_round.hinted then q.en_hint end))
+      'q', q.en_q, 'options', '[]'::jsonb, 'hint', case when p_round.hinted or p_round.veiled is not null then q.en_hint end))
   else jsonb_build_object(
-    'n', p_round.n,
     'es', jsonb_build_object('q', q.es_q, 'options',
       (select jsonb_agg(q.es_options[o + 1] order by i) from unnest(p_round.option_order) with ordinality as t(o, i))),
     'en', jsonb_build_object('q', q.en_q, 'options',
@@ -931,14 +978,61 @@ end $$;
 -- por partida. Al usar uno, el reloj se congela 3 segundos. half y chance no se pueden
 -- juntar en la misma pregunta, porque asegurarían el acierto.
 drop function if exists public.use_powerup(uuid, integer, text); -- antes de «Pergamino Roto»
+-- «Prisa»: el rival empieza la pregunta siguiente con menos tiempo (10 → 6 segundos; 25 → 15 en «Pergamino Roto»).
+-- Entre varios rivales, al que va ganando. p_again: reintento de red, ya se aplicó.
+create or replace function private.rush(p_game private.games, p_n integer, p_again boolean)
+returns jsonb language plpgsql volatile set search_path = '' as $$
+declare
+  v_target uuid;
+  v_name   text;
+  v_mine   text;
+  v_round  private.rounds;
+  v_bet    integer;
+begin
+  -- Contra una partida grabada cambia lo que hizo el rival: 4 segundos menos son 40 puntos, o no llegó a tiempo
+  if p_game.rival_points is not null and not p_game.in_room then
+    if not p_again then
+      p_game.rival_points[p_n + 1] := case when p_game.rival_points[p_n + 1] > 140 then p_game.rival_points[p_n + 1] - 40 else 0 end;
+    end if;
+    v_bet := p_game.rival_bet * case when p_game.rival_points[7] > 0 then 1 else -1 end;
+    p_game.rival_score := v_bet + (select sum(x) from unnest(p_game.rival_points) x);
+    update private.games set rival_points = p_game.rival_points, rival_score = p_game.rival_score where id = p_game.id;
+    return jsonb_build_object('blocked', false,
+      'rival', jsonb_build_object('points', p_game.rival_points, 'bet_points', v_bet, 'score', p_game.rival_score));
+  end if;
+
+  select case when host = p_game.id then guest else host end, case when host = p_game.id then guest_name else host_name end,
+    case when host = p_game.id then host_name else guest_name end
+  into v_target, v_name, v_mine from private.rooms where p_game.id in (host, guest);
+  if not found then
+    select o.game_id, o.name, me.name into v_target, v_name, v_mine
+    from private.team_players me join private.team_rooms t on t.id = me.room_id
+    join private.team_players o on o.room_id = me.room_id and o.game_id <> me.game_id and (t.melee or o.team <> me.team)
+    join private.games g on g.id = o.game_id
+    join private.rounds r on r.game_id = o.game_id and r.n = p_n + 1
+    where me.game_id = p_game.id and (case when p_again then r.rushed_by = me.name else r.rushed_by is null and not o.has_left end)
+    order by g.score desc, o.joined_at limit 1;
+  end if;
+  if not p_again then
+    update private.rounds r set rushed_by = v_mine, shielded = coalesce(g.scroll = 'scroll_shield', false),
+      shift_ms = r.shift_ms - case when g.scroll = 'scroll_shield' then 0 when cardinality(r.option_order) = 1 then 10000 else 4000 end
+    from private.games g where g.id = v_target and r.game_id = g.id and r.n = p_n + 1 and r.served_at is null and r.rushed_by is null;
+    if not found then raise exception 'powerup_unavailable'; end if;
+  end if;
+  select * into v_round from private.rounds where game_id = v_target and n = p_n + 1;
+  return jsonb_build_object('name', v_name, 'blocked', coalesce(v_round.shielded, false));
+end $$;
+
 create or replace function public.use_powerup(p_game uuid, p_n integer, p_kind text, p_at integer default null)
 returns jsonb language plpgsql volatile security definer set search_path = '' as $$
 declare
   v_game  private.games := private.own_game(p_game);
   v_round private.rounds;
   v_word  boolean;
+  v_rush  jsonb;
+  v_free  boolean := false; -- no se gasta
 begin
-  if p_kind is null or p_kind not in ('half', 'time', 'chance', 'answer', 'hint', 'letter') then raise exception 'bad_powerup'; end if;
+  if p_kind is null or p_kind not in ('half', 'time', 'chance', 'answer', 'hint', 'letter', 'rush') then raise exception 'bad_powerup'; end if;
   select * into v_round from private.rounds where game_id = p_game and n = p_n;
   if not found or v_round.served_at is null or v_round.answered_at is not null then
     raise exception 'powerup_unavailable';
@@ -956,14 +1050,23 @@ begin
   if exists (select 1 from private.rounds where game_id = p_game and n <> p_n
              and case p_kind when 'half' then removed is not null when 'time' then extra_time
                  when 'chance' then second_chance when 'hint' then hinted when 'letter' then letter is not null
-                 else revealed end) then
+                 when 'rush' then rushing else revealed end) then
     raise exception 'powerup_used';
+  end if;
+  if p_kind = 'rush' then
+    if v_game.user_id is null or p_n = 7 then raise exception 'powerup_unavailable'; end if;
+    v_rush := private.rush(v_game, p_n, v_round.rushing);
+    v_free := (v_rush ->> 'blocked')::boolean;
   end if;
   -- Repetir la llamada (reintento de red) no gasta otro
   if v_game.user_id is not null and not (case p_kind when 'half' then v_round.removed is not null
        when 'time' then v_round.extra_time when 'chance' then v_round.second_chance
-       when 'hint' then v_round.hinted when 'letter' then v_round.letter is not null else v_round.revealed end) then
-    if p_kind = 'answer' then
+       when 'hint' then v_round.hinted when 'letter' then v_round.letter is not null when 'rush' then v_round.rushing or v_free
+       else v_round.revealed end) then
+    if p_kind = 'rush' then
+      update private.wallets set n_rush = n_rush - 1 where user_id = v_game.user_id and n_rush > 0;
+      if not found then raise exception 'no_powerups'; end if;
+    elsif p_kind = 'answer' then
       update private.wallets set n_answer = n_answer - 1 where user_id = v_game.user_id and n_answer > 0;
       if not found then raise exception 'no_powerups'; end if;
     else
@@ -977,15 +1080,16 @@ begin
     second_chance = second_chance or p_kind = 'chance',
     revealed = revealed or p_kind = 'answer',
     hinted = hinted or p_kind = 'hint',
+    rushing = rushing or p_kind = 'rush',
     letter = case when p_kind = 'letter' then coalesce(letter, p_at) else letter end,
     removed = case when p_kind = 'half' and removed is null then array(
       select (i - 1)::smallint from unnest(option_order) with ordinality as t(o, i)
-      where o <> 0 order by random() limit 2) else removed end
+      where o <> 0 order by i - 1 = veiled desc nulls last, random() limit 2) else removed end -- cuenta la que ya tachó el vidente
   where game_id = p_game and n = p_n returning * into v_round;
   return jsonb_build_object('removed', v_round.removed,
     'revealed', case when v_round.revealed then array_position(v_round.option_order, 0::smallint) - 1 end,
     'question', case when v_word then private.question_json(v_round) end,
-    'word', case when v_word and v_round.revealed then private.word_answer(v_round.question_id) end);
+    'word', case when v_word and v_round.revealed then private.word_answer(v_round.question_id) end, 'rush', v_rush);
 end $$;
 
 -- Las letras que ya reaparecieron en una pregunta en curso, sea de un duelo o de un modo en
@@ -1026,6 +1130,8 @@ declare
   v_word     boolean;
   v_found    text;
   v_hit      boolean;
+  v_flame    integer := 0;
+  v_pays     boolean;
 begin
   select * into v_round from private.rounds where game_id = p_game and n = p_n;
   if not found or v_round.served_at is null then raise exception 'not_served'; end if;
@@ -1056,6 +1162,12 @@ begin
     v_round.points := case when not v_hit then 0
       when v_word then 100 + 10 * ceil(least(v_limit - v_elapsed, 25000) / 2500)
       else (100 + 10 * ceil(least(v_limit - v_elapsed, 10000) / 1000)) / case when v_round.first_choice is null then 1 else 2 end end;
+    -- Pergamino de la llama: 20 puntos más desde el tercer acierto seguido
+    if v_hit and v_game.scroll = 'scroll_flame' and (
+        select count(*) from private.rounds where game_id = p_game and n in (p_n - 1, p_n - 2) and points > 0) = 2 then
+      v_flame := 20;
+      v_round.points := v_round.points + v_flame;
+    end if;
     if v_word and v_hit and not v_round.revealed then
       v_round.letters := cardinality(private.blanks(v_found, v_round, v_elapsed - 1000)) /* lo que tarda en verse una letra */;
       v_round.whole := v_round.letters = length(v_found);
@@ -1077,7 +1189,8 @@ begin
     -- 1 de oro por acierto solo en «Iniciar duelo» y con cuenta. En las salas privadas y
     -- los retos entre amigos se paga al terminar (private.pay_game)
     -- En «Pergamino Roto», la plata es por letra y el oro, como en private.gold_count (en grupo, al terminar)
-    if v_round.points > 0 and v_game.ranked and v_game.user_id is not null and not private.in_private_room(p_game) then
+    v_pays := v_game.ranked and v_game.user_id is not null and not private.in_private_room(p_game);
+    if v_round.points > 0 and v_pays then
       v_coins := case when v_word then (private.hit_count(p_game) % 3 = 0)::integer + v_round.whole::integer else 1 end;
       perform private.reward(v_game.user_id, v_coins);
       if v_word then
@@ -1094,13 +1207,17 @@ begin
         v_coins := v_coins * 2;
       end if;
     end if;
+    if v_pays and v_game.finished_at is not null and private.fortune(p_game) > 0 then
+      perform private.add_money(v_game.user_id, 'coins', private.fortune(p_game));
+      v_coins := v_coins + private.fortune(p_game);
+    end if;
     if v_game.finished_at is not null and not v_game.in_room then
       perform private.settle_duel(d.id, v_game.score) from private.duels d where d.receiver_game = p_game;
     end if;
   end if;
 
   return jsonb_build_object('correct', v_correct, 'points', v_round.points, 'timed_out', v_round.timed_out,
-    'second', v_round.first_choice is not null,
+    'second', v_round.first_choice is not null, 'flame', v_flame,
     'word', case when v_word then private.word_answer(v_round.question_id) end,
     'letters', v_round.letters, 'whole', v_round.whole, 'letter_silver', v_silver, -- pagada ya; la de las salas va en silver
     'coins', v_coins + case when v_game.in_room then 0 else private.friend_gold(p_game) end,
@@ -1234,14 +1351,15 @@ begin
     diamonds = diamonds - case when p_currency = 'diamonds' then v_price else 0 end,
     silver = silver - case when p_currency = 'silver' then v_price else 0 end,
     n_half = n_half + v_item.n_half, n_time = n_time + v_item.n_time, n_chance = n_chance + v_item.n_chance,
-    n_answer = n_answer + v_item.n_answer, n_hint = n_hint + v_item.n_hint, n_letter = n_letter + v_item.n_letter,
+    n_answer = n_answer + v_item.n_answer, n_hint = n_hint + v_item.n_hint, n_letter = n_letter + v_item.n_letter, n_rush = n_rush + v_item.n_rush,
     boost = boost + v_item.n_boost, saver = saver + v_item.n_saver,
     owned = case when v_item.kind in ('power', 'extra') then owned else owned || p_item end,
     title = case when v_item.kind = 'title' then p_item else title end,
     frame = case when v_item.kind = 'frame' then p_item else frame end,
     avatar = case when v_item.kind = 'avatar' then p_item else avatar end,
     theme = case when v_item.kind = 'theme' then p_item else theme end,
-    effect = case when v_item.kind = 'effect' then p_item else effect end
+    effect = case when v_item.kind = 'effect' then p_item else effect end,
+    scroll = case when v_item.kind = 'scroll' then p_item else scroll end
   where user_id = v_uid and not (p_item = any (owned))
     and case p_currency when 'coins' then coins when 'silver' then silver else diamonds end >= v_price;
   if not found then raise exception 'not_enough'; end if;
@@ -1260,7 +1378,8 @@ begin
     frame = case when v_kind = 'frame' then nullif(p_item, frame) else frame end,
     avatar = case when v_kind = 'avatar' then nullif(p_item, avatar) else avatar end,
     theme = case when v_kind = 'theme' then nullif(p_item, theme) else theme end,
-    effect = case when v_kind = 'effect' then nullif(p_item, effect) else effect end
+    effect = case when v_kind = 'effect' then nullif(p_item, effect) else effect end,
+    scroll = case when v_kind = 'scroll' then nullif(p_item, scroll) else scroll end
   where user_id = auth.uid() and p_item = any (owned);
   if not found then raise exception 'not_owned'; end if;
   return private.wallet_json(auth.uid());
@@ -1350,7 +1469,7 @@ $$;
 create or replace function private.me_json(p_game private.games, p_round private.rounds, p_now timestamptz)
 returns jsonb language sql stable set search_path = '' as $$
   select jsonb_build_object(
-    'score', p_game.total, 'bet', p_game.bet, 'bet_points', p_game.bet_points,
+    'score', p_game.total, 'scroll', p_game.scroll, 'bet', p_game.bet, 'bet_points', p_game.bet_points,
     'hits', private.hits(p_game.id), 'silver', p_game.silver, 'coins', private.friend_gold(p_game.id),
     'answered', p_round.answered_at is not null, 'choice', p_round.choice, 'points', p_round.points,
     'timed_out', p_round.timed_out, 'removed', p_round.removed, 'extra_time', p_round.extra_time,
@@ -1362,7 +1481,7 @@ returns jsonb language sql stable set search_path = '' as $$
       case when cardinality(p_round.option_order) = 1 then private.word_answer(p_round.question_id) end end,
     'used', (select jsonb_build_object('hint', coalesce(bool_or(hinted), false), 'letter', coalesce(bool_or(letter is not null), false), 'half', coalesce(bool_or(removed is not null), false),
                'time', coalesce(bool_or(extra_time), false), 'chance', coalesce(bool_or(second_chance), false),
-               'answer', coalesce(bool_or(revealed), false))
+               'answer', coalesce(bool_or(revealed), false), 'rush', coalesce(bool_or(rushing), false))
              from private.rounds where game_id = p_game.id));
 $$;
 
@@ -1502,7 +1621,7 @@ begin
       'name', case when v_is_host then v_room.guest_name else v_room.host_name end,
       'avatar', private.avatar(v_rival.user_id), 'frame', private.frame(v_rival.user_id),
       'online', v_seen > v_now - interval '8 seconds', 'emote', private.emote_json(v_rival),
-      'score', v_rival.total, 'hits', private.hits(v_rival.id),
+      'score', v_rival.total, 'scroll', v_rival.scroll, 'hits', private.hits(v_rival.id),
       -- Su apuesta se ve cuando ya nadie puede cambiar la suya
       'bet', case when v_room.n = 7 and v_now >= v_room.starts_at - v_reveal then coalesce(v_rival.bet, 0) end,
       'answered', v_other.answered_at is not null, 'points', v_other.points,
@@ -1557,7 +1676,8 @@ begin
       if found then update private.rounds set game_id = v_old where game_id = v_id; end if;
     end loop;
     delete from private.rounds where game_id in (v_room.host, v_room.guest);
-    update private.games set score = 0, bet = null, bet_points = 0, silver = 0, finished_at = null, created_at = now()
+    update private.games g set score = 0, bet = null, bet_points = 0, silver = 0, finished_at = null, created_at = now(),
+      scroll = (select scroll from private.wallets w where w.user_id = g.user_id)
     where id in (v_room.host, v_room.guest);
     perform private.deal_questions(v_room.host, v_room.category);
     insert into private.rounds (game_id, n, question_id, option_order)
@@ -1645,6 +1765,7 @@ returns private.rounds language sql stable set search_path = '' as $$
   select jsonb_populate_record(null::private.rounds, jsonb_build_object(
     'n', p_run.n, 'question_id', p_run.asked[cardinality(p_run.asked)], 'option_order', p_run.option_order,
     'served_at', p_run.served_at, 'extra_time', false, 'second_chance', false, 'revealed', false,
+    'rushing', false, 'shift_ms', 0,
     'hinted', p_run.hint_n is not distinct from p_run.n, 'letter', case when p_run.letter_n = p_run.n then p_run.letter_at end));
 $$;
 
@@ -1904,7 +2025,9 @@ begin
     insert into private.rounds (game_id, n, question_id, option_order)
     select p_game, n, question_id, option_order from private.rounds where game_id = v_rival.id;
   end if;
-  update private.games set rival_score = v_rival.total where id = p_game;
+  update private.games set rival_score = v_rival.total, rival_bet = coalesce(v_rival.bet, 0),
+    rival_points = (select array_agg(coalesce(points, 0) order by n) from private.rounds where game_id = v_rival.id)
+  where id = p_game;
   return jsonb_build_object('id', p_game, 'ranked', true, 'saved', v_uid is not null,
     'rival', case when v_rival.id is not null then jsonb_build_object(
       'name', (select nickname from private.profiles where user_id = v_rival.user_id),
@@ -2052,7 +2175,8 @@ begin
     if found then update private.rounds set game_id = v_old where game_id = v_id; end if;
   end loop;
   delete from private.rounds where game_id in (select game_id from private.team_players where room_id = v_room.id);
-  update private.games set score = 0, silver = 0, finished_at = null, created_at = now()
+  update private.games g set score = 0, silver = 0, finished_at = null, created_at = now(),
+    scroll = (select scroll from private.wallets w where w.user_id = g.user_id)
   where id in (select game_id from private.team_players where room_id = v_room.id);
   update private.team_rooms set n = 0, starts_at = null, closed_at = null, finished = false, created_at = now() where id = v_room.id;
 end $$;
@@ -2589,7 +2713,7 @@ begin
       raise exception 'tournament_closed';
     end if;
     v_game := private.new_game(v_t.category, true, false);
-    update private.games set tournament = v_t.id where id = v_game.id;
+    update private.games set tournament = v_t.id, scroll = null where id = v_game.id; -- sin pergaminos: hay premio en juego
     perform private.deal_tournament(v_game.id, v_t.category);
   end if;
   return jsonb_build_object('id', v_game.id, 'ranked', true, 'saved', true, 'score', v_game.score, 'hits', private.hits(v_game.id));

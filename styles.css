@@ -508,9 +508,9 @@ main { flex: 1; display: flex; flex-direction: column; justify-content: center; 
 @keyframes emote-lunge { 40% { transform: translateX(10px) scale(1.18); } }
 
 /* Comodines */
-.powers { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 14px; }
+.powers { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; margin-top: 14px; }
 .power {
-  position: relative; min-width: 0; min-height: 50px; padding: 5px 4px;
+  position: relative; grid-column: span 2; min-width: 0; min-height: 50px; padding: 5px 4px;
   border: 2px solid var(--gold); border-radius: 8px;
   background: linear-gradient(#54382d, #2a1811); color: #f4e4bc;
   font-size: .85rem; line-height: 1.15; cursor: pointer;
@@ -521,9 +521,11 @@ main { flex: 1; display: flex; flex-direction: column; justify-content: center; 
 .power[aria-disabled="true"] { cursor: default; opacity: .45; }
 .power.is-on { opacity: 1; background: linear-gradient(#e6c657, #a97c22); color: #26140a; }
 .power.is-on strong { color: #26140a; }
-.power-answer { grid-column: 1 / -1; display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 44px; border-color: var(--gold-light); background: linear-gradient(#5c1d2c, #2c0b14); }
-.power-answer[hidden] { display: none; }
-.power-answer.is-armed { background: linear-gradient(#a12a3c, #5c0f1b); }
+/* «Respuesta» y «Prisa», los más caros: una fila entera, o media si están los dos */
+.power-wide { grid-column: 1 / -1; display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 44px; border-color: var(--gold-light); background: linear-gradient(#5c1d2c, #2c0b14); }
+.power-wide.is-armed { background: linear-gradient(#a12a3c, #5c0f1b); }
+.power-rush { background: linear-gradient(#1f4a5c, #0b1f2a); }
+.powers.pair .power-wide { grid-column: span 3; display: block; }
 .option.is-revealed { opacity: 1; border-color: #fff0a8; background: linear-gradient(#ecd06a, #b38426); color: #26140a; text-shadow: none; box-shadow: 0 5px 0 var(--lip), 0 0 22px 5px rgba(255, 224, 120, .7); animation: revealed .55s ease-in-out infinite alternate; }
 @keyframes revealed { to { transform: scale(1.025); box-shadow: 0 5px 0 var(--lip), 0 0 30px 9px rgba(255, 224, 120, .9); } }
 .option.is-removed { opacity: .22; text-decoration: line-through; cursor: default; }
@@ -549,6 +551,9 @@ main { flex: 1; display: flex; flex-direction: column; justify-content: center; 
 .is-word .feedback { min-height: 2.9em; text-wrap: balance; } /* sitio fijo: las fichas no se mueven al aparecer un mensaje */
 .is-word .feedback.given { min-height: 0; margin-block: .2em 1.1em; }
 .feedback.hint { font-weight: 400; font-style: italic; }
+.feedback.rushed { color: var(--crimson); }
+.feedback.guarded { color: var(--good); }
+.timer.rushed { animation: emote-shake .16s linear 5; }
 .word-board { margin-top: 16px; }
 .tiles { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 9px; max-width: 460px; margin: 0 auto; }
 .tile {
@@ -565,7 +570,7 @@ main { flex: 1; display: flex; flex-direction: column; justify-content: center; 
 .word-actions { display: flex; gap: 12px; max-width: 460px; margin: 16px auto 0; }
 .word-actions .btn { flex: 1; min-width: 0; }
 .word-actions .btn:disabled { cursor: default; }
-.powers.two { grid-template-columns: 1fr 1fr; }
+.powers.two .power { grid-column: span 3; }
 .words-card {
   display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 3px; width: 100%; margin-bottom: 18px; padding: 10px 10px 12px; cursor: pointer;
   border: 2px solid var(--gold); border-radius: 8px; background: linear-gradient(#5c1d2c, #2c0b14); color: #f4e4bc; font-size: .95rem; line-height: 1.25;
@@ -653,6 +658,8 @@ main { flex: 1; display: flex; flex-direction: column; justify-content: center; 
 .shield-name { max-width: 100%; font-weight: 600; font-size: .95rem; line-height: 1.15; overflow-wrap: anywhere; }
 .shield-score { font: 900 1.9rem/1.15 var(--display); color: #fff3cf; }
 .shield-unit { font-size: .85rem; }
+.shield-scroll { display: flex; align-items: center; gap: 4px; font-size: .85rem; line-height: 1.15; color: var(--gold-light); }
+.shield-scroll img { width: 26px; height: 26px; }
 .duel-detail { overflow-wrap: anywhere; font-size: 1.05rem; color: #ecd7a9; }
 
 /* ---------- Cuenta y ranking ---------- */
@@ -750,7 +757,7 @@ footer a { display: inline-block; padding: 8px 14px; color: #c9ab8c; font-size: 
 .power .stock { position: absolute; top: -9px; right: -5px; min-width: 28px; padding: 3px 5px; border: 1px solid var(--gold); border-radius: 11px; background: var(--wood-900); color: #fff3cf; font: 700 .8rem/1 var(--body); }
 .board-list .nick small { display: block; font-size: .85rem; font-weight: 400; font-style: italic; color: var(--ink-soft); }
 
-/* Pergaminos de la tienda. También los usa su muestra (.chip) */
+/* Carpas de la tienda. También las usa su muestra (.chip) */
 [data-theme="theme_papyrus"] { --paper-light: #f3dfa2; --paper: #dfc07a; --paper-dark: #a9803f; --paper-input: #f8eabd; --edge: #7a5a26; --ink: #2b1a08; --ink-soft: #4f3513; --good: #0f4a2f; --crimson: #7d1224; --given: #6b3f08; }
 [data-theme="theme_wood"] { --paper-light: #5a3a28; --paper: #452a1c; --paper-dark: #24140c; --edge: #a9713c; --ink: #fbeecb; --ink-soft: #e2c799; }
 [data-theme="theme_night"] { --paper-light: #26385c; --paper: #1a2745; --paper-dark: #0b1226; --edge: #8fa3c8; --ink: #eef3ff; --ink-soft: #b9c7e4; }
@@ -766,7 +773,32 @@ footer a { display: inline-block; padding: 8px 14px; color: #c9ab8c; font-size: 
 .chip { display: grid; place-items: center; flex: none; width: 58px; height: 58px; border: 3px solid var(--edge); border-radius: 6px; background: radial-gradient(circle, var(--paper-light), var(--paper) 55%, var(--paper-dark)); color: var(--ink); font: 900 1.3rem/1 var(--display); }
 .shop-group .emote-pick { flex: none; width: 68px; height: 68px; border: 2px solid var(--gold); background: linear-gradient(var(--wood-400), var(--wood-700)); }
 .shop-actions .owned { padding: 8px 4px; font-weight: 700; color: var(--ink-soft); }
+.chip.art { width: 64px; height: 64px; padding: 4px; }
+.chip.art img { width: 100%; height: 100%; }
 button.chip { border-color: var(--gold); background: linear-gradient(var(--wood-400), var(--wood-700)); color: #fff3cf; font-size: .85rem; cursor: pointer; }
+/* Fondo de cada carpa: la tela baja en franjas desde lo alto y acaba en un faldón de ondas */
+[data-theme="theme_papyrus"] { --cloth-a: #5e3d18; --cloth-b: #45290f; --trim: #d9a441; }
+[data-theme="theme_wood"] { --cloth-a: #4a1f17; --cloth-b: #2b1710; --trim: #a9713c; }
+[data-theme="theme_night"] { --cloth-a: #1d2b52; --cloth-b: #111a36; --trim: #8fa3c8; }
+[data-theme="theme_gold"] { --cloth-a: #5a1220; --cloth-b: #3a0a14; --trim: #d4af37; }
+body[data-theme^="theme_"]::before {
+  background:
+    radial-gradient(circle at 50% 0, var(--cloth-a) 0 15px, var(--trim) 15.500px 18px, transparent 18.500px) 50% 58px / 40px 20px repeat-x,
+    linear-gradient(var(--trim), var(--trim)) 0 55px / 100% 3px no-repeat,
+    linear-gradient(var(--cloth-a), var(--cloth-b)) 0 0 / 100% 55px no-repeat,
+    radial-gradient(ellipse at 50% 40%, transparent 25%, rgba(5, 3, 2, .72) 100%),
+    repeating-conic-gradient(from 90deg at 50% -160px, var(--cloth-a) 0 7.500deg, var(--cloth-b) 7.500deg 15deg);
+}
+body[data-theme="theme_night"]::before {
+  background:
+    radial-gradient(circle at 50% 0, var(--cloth-a) 0 15px, var(--trim) 15.500px 18px, transparent 18.500px) 50% 58px / 40px 20px repeat-x,
+    linear-gradient(var(--trim), var(--trim)) 0 55px / 100% 3px no-repeat,
+    linear-gradient(var(--cloth-a), var(--cloth-b)) 0 0 / 100% 55px no-repeat,
+    radial-gradient(circle at 40px 60px, rgba(255, 255, 255, .5) 1.200px, transparent 1.800px) 0 0 / 170px 190px,
+    radial-gradient(circle at 120px 140px, rgba(255, 233, 160, .55) 1.500px, transparent 2.200px) 0 0 / 210px 170px,
+    radial-gradient(ellipse at 50% 40%, transparent 25%, rgba(3, 4, 12, .72) 100%),
+    repeating-conic-gradient(from 90deg at 50% -160px, var(--cloth-a) 0 7.500deg, var(--cloth-b) 7.500deg 15deg);
+}
 .sky { position: fixed; inset: 0; z-index: 90; width: 100%; height: 100%; pointer-events: none; }
 
 /* Con tres precios, los botones van debajo del nombre en pantallas estrechas */

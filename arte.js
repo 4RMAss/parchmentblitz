@@ -1,4 +1,4 @@
-/* Dibujos de la tienda: marcos y retratos medievales, en SVG.
+/* Dibujos de la tienda: marcos, retratos, carpas y pergaminos medievales, en SVG.
    Marcos: lienzo de 200×200; la foto se ve por el hueco central (radio 53).
    Retratos: lienzo de 100×100 que se recorta en círculo.
    Reacciones: lienzo de 100×100 sin fondo, con borde de pegatina. */
@@ -26,6 +26,18 @@ const ART = (() => {
   const rivet = (y, r = 3.2) => `<circle cx="100" cy="${y}" r="${r}" fill="url(#gold)" stroke="${INK}" stroke-width="1.5"/>`;
   const gem = (y, color) => `<path d="M100 ${y - 6}l5.500 6-5.500 6-5.500-6z" fill="${color}" stroke="${INK}" stroke-width="1.8"/><path d="M100 ${y - 4}l-3 4h3z" fill="#fff" opacity=".7"/>`;
   const frame = (behind, front = '') => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="400" height="400" stroke-linejoin="round" stroke-linecap="round">${DEFS}<g mask="url(#hole)">${behind}</g>${front}</svg>`;
+
+  // Pabellón de dos colores con banderín
+  const tent = (a, b, flag, extra = '') => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="200" height="200" stroke-linejoin="round" stroke-linecap="round">
+    <g stroke="${INK}" stroke-width="2.500"><path d="M50 20V4" fill="none"/><path d="M50 4l18 5-18 5z" fill="${flag}"/>
+    <path d="M14 52h72l5 42H9z" fill="${a}"/><path d="M26 52h12l-3 42H22zM62 52h12l4 42H65z" fill="${b}" stroke="none"/><path d="M50 52q-3 26-14 42h28Q53 78 50 52z" fill="#1c0f08"/>
+    <path d="M50 18Q38 40 8 50h84Q62 40 50 18z" fill="${a}"/><path d="M50 18Q44 40 27 50h13Q48 40 50 18zM50 18Q56 40 73 50H60Q52 40 50 18z" fill="${b}" stroke="none"/><path d="M50 18Q38 40 8 50h84Q62 40 50 18z" fill="none"/>
+    <path d="M8 50h84v5q-6 8-12 0-6 8-12 0-6 8-12 0-6 8-12 0-6 8-12 0-6 8-12 0-6 8-12 0-6 8-12 0z" fill="${flag}"/>${extra}</g></svg>`;
+  // Pergamino abierto con un emblema
+  const parchment = (emblem) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="200" height="200" stroke-linejoin="round" stroke-linecap="round">${DEFS}
+    <g stroke="${INK}" stroke-width="2.500"><path d="M20 14h60v72H20z" fill="#f2dca4"/><path d="M26 22h48M26 78h48" stroke="#b98d4a" stroke-width="1.500"/>
+    <path d="M14 8h72q5 0 5 6t-5 6H14q-5 0-5-6t5-6zM14 80h72q5 0 5 6t-5 6H14q-5 0-5-6t5-6z" fill="#dcb777"/><path d="M14 14h72M14 86h72" stroke="#fff3cf" stroke-width="1.500" opacity=".7"/>
+    <g fill="url(#red)"><circle cx="9" cy="14" r="5"/><circle cx="91" cy="14" r="5"/><circle cx="9" cy="86" r="5"/><circle cx="91" cy="86" r="5"/></g>${emblem}</g></svg>`;
 
   const lily = '<path d="M0-15c6 6 6 12 2 17 5-6 13-5 13 1 0 5-6 6-8 3 0 5-4 6-5 9h-4c-1-3-5-4-5-9-2 3-8 2-8-3 0-6 8-7 13-1-4-5-4-11 2-17z" fill="url(#gold)" stroke="#1c0f08" stroke-width="1.800"/>';
   const SHIELD = 'M16 24Q100-6 184 24V98C184 150 146 184 100 199 54 184 16 150 16 98Z';
@@ -102,6 +114,16 @@ const ART = (() => {
     emote_snail: emote(`<path d="M4 90Q2 82 14 82H60Q66 80 66 66L66 50Q66 40 76 40 90 42 90 58 90 90 64 92H10Q5 92 4 90Z" fill="#e6c48a"/>${line('M74 42L70 22M84 44L90 24', 4)}<g fill="#fff"><circle cx="69" cy="19" r="7.500"/><circle cx="91" cy="21" r="7.500"/></g><path d="M61.500 19a7.500 7.500 0 0 1 15 0zM83.500 21a7.500 7.500 0 0 1 15 0z" fill="#c99a56"/><circle cx="70" cy="22" r="2" fill="${INK}" stroke="none"/><circle cx="90" cy="24" r="2" fill="${INK}" stroke="none"/>${line('M76 62q5 3 9-1', 3)}
       <circle cx="35" cy="57" r="28" fill="url(#wood)"/><path d="M35 57q0-5 5-4 7 2 5 10-3 9-13 7-12-4-10-17 4-15 20-13 18 4 16 24" fill="none" stroke="#f0cb58" stroke-width="4"/>`
       + `<g fill="none" stroke="#fffaf0" stroke-width="7"><path d="M10 8h10L10 20h10M28 1h7l-7 9h7"/></g>${line('M10 8h10L10 20h10M28 1h7l-7 9h7', 3.2, '#3f6fb0')}`),
+
+    theme_papyrus: tent('#d9a441', '#8a4b1f', '#fff0c4'),
+    theme_wood: tent('#7a4a2a', '#3a2114', '#c98f2c'),
+    theme_night: tent('#2f4a86', '#131d3a', '#dfe8ff', '<path d="M50 30l2 4.200 4.600.600-3.400 3.200.900 4.600-4.100-2.200-4.100 2.200.900-4.600-3.400-3.200 4.600-.600z" fill="#ffe9a0" stroke-width="1.200"/>'),
+    theme_gold: tent('#8e1b2c', '#d4af37', '#fff0a8'),
+    scroll_shield: parchment(`<path d="M50 30q9 5 17 4 1 22-17 33-18-11-17-33 8 1 17-4z" fill="url(#steel)"/><path d="M50 30v37M34 44h32" fill="none" stroke="#9c1626" stroke-width="4"/>`),
+    scroll_seer: parchment(`<path d="M28 50q22-24 44 0-22 24-44 0z" fill="#fff"/><circle cx="50" cy="50" r="9.500" fill="url(#blue)"/><circle cx="50" cy="50" r="4" fill="${INK}"/><path d="M50 31v-4M36 35l-3-4M64 35l3-4" fill="none"/>`),
+    scroll_fortune: parchment(`<circle cx="42" cy="56" r="12" fill="url(#gold)"/><circle cx="58" cy="43" r="13" fill="url(#gold)"/><path d="M58 36l2 4.500 5 .500-3.700 3.300 1 4.900-4.300-2.500-4.300 2.500 1-4.900-3.700-3.300 5-.500z" fill="#fff6cf" stroke-width="1.500"/>`),
+    scroll_flame: parchment(`<path d="M51 25q3 11 11 18 8 9 3 19-5 9-15 9t-15-9q-4-10 4-17 2 5 5 6-1-15 7-26z" fill="url(#fire)"/><path d="M51 49q7 8 5 14-2 5-6 5t-6-5q-1-6 7-14z" fill="#fff6b0" stroke-width="1.500"/>`),
+    scroll_time: parchment(`<path d="M36 28h28M36 70h28" stroke-width="5" fill="none"/><path d="M39 30h22q0 12-9 19 9 7 9 19H39q0-12 9-19-9-7-9-19z" fill="#e8f3fa"/><path d="M42 37h16q-2 6-8 11-6-5-8-11zM41 67q1-7 9-10 8 3 9 10z" fill="#e0a52c" stroke="none"/>`),
 
     frame_shield: frame(`<path d="${SHIELD}" fill="url(#steel)" stroke="${INK}" stroke-width="4"/>
       <g transform="translate(100 100) scale(.88) translate(-100 -100)"><clipPath id="s"><path d="${SHIELD}"/></clipPath><g clip-path="url(#s)">

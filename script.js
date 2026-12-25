@@ -18,6 +18,8 @@ const CONFIG = {
   FEEDBACK_MS: 2400,
   BET_MS: 9000,          // para apostar contra una partida grabada; en vivo lo marca la sala
   EXTRA_SECONDS: 5,      // comodín de tiempo
+  RUSH_SECONDS: 4,       // lo que quita «Prisa»; en «Pergamino Roto», RUSH_WORD_SECONDS
+  RUSH_WORD_SECONDS: 10,
   FREEZE_SECONDS: 3,     // el reloj se detiene al usar cualquier comodín
   REVEAL_MS: 1100,      // lo que se ve la correcta antes de marcarla con el comodín
   LOADING_MS: 6000,     // la pantalla de carga nunca dura más que esto
@@ -171,8 +173,8 @@ const TEXT = {
     coins: '{n} monedas',
     coin: '1 moneda',
     diamonds: '{n} diamantes',
-    kinds: { power: 'Comodines', title: 'Títulos', frame: 'Marcos para tu foto', avatar: 'Foto de perfil', extra: 'Ayudas de progreso', theme: 'Pergaminos', effect: 'Efectos de victoria', emote: 'Reacciones', name: 'Cambio de nombre' },
-    kindHelp: { power: 'Puedes usar uno de cada tipo por partida.', emote: 'Para las partidas en vivo. Cada una se compra una vez y se usa siempre. Tócalas para verlas.', title: 'Se ven junto a tu nombre en el ranking.', frame: 'Se ven en el ranking y en los duelos.', avatar: 'Reemplaza tu foto de Google ante todos. Lo que compras es tuyo: puedes quitarlo y volver a usarlo gratis.', extra: 'Se usan solos cuando hacen falta.', theme: 'Cambian el aspecto de todo el juego en tus dispositivos.', effect: 'Se ven en tu pantalla al ganar un duelo. Toca «Ver» para probarlos.', name: 'Tu primer nombre fue gratis; cambiarlo es un lujo.' },
+    kinds: { power: 'Comodines', title: 'Títulos', frame: 'Marcos para tu foto', avatar: 'Foto de perfil', extra: 'Ayudas de progreso', theme: 'Carpas', scroll: 'Pergaminos con habilidad', effect: 'Efectos de victoria', emote: 'Reacciones', name: 'Cambio de nombre' },
+    kindHelp: { power: 'Puedes usar uno de cada tipo por partida.', emote: 'Para las partidas en vivo. Cada una se compra una vez y se usa siempre. Tócalas para verlas.', title: 'Se ven junto a tu nombre en el ranking.', frame: 'Se ven en el ranking y en los duelos.', avatar: 'Reemplaza tu foto de Google ante todos. Lo que compras es tuyo: puedes quitarlo y volver a usarlo gratis.', extra: 'Se usan solos cuando hacen falta.', theme: 'El lugar donde juegas: cambia los colores y el fondo de todo el juego, solo en tu pantalla.', scroll: 'Lleva uno puesto y su habilidad funciona en todos tus duelos, menos en torneos y en solitario. Se compran una vez y se cambian gratis.', effect: 'Se ven en tu pantalla al ganar un duelo. Toca «Ver» para probarlos.', name: 'Tu primer nombre fue gratis; cambiarlo es un lujo.' },
     items: {
       time: ['+5 segundos', 'Más tiempo para responder'],
       half: ['50:50', 'Quita dos respuestas incorrectas'],
@@ -183,10 +185,16 @@ const TEXT = {
       pack: ['Cofre de comodines', '5 de 50:50, 5 de +5 segundos y 5 de Doble oportunidad'],
       double: ['Doble de monedas', 'Monedas de oro ×2 en 5 partidas de «Iniciar duelo»'],
       saver: ['Salvador de racha', 'Si faltas un día, tu racha sigue'],
-      theme_papyrus: ['Papiro egipcio'],
-      theme_wood: ['Madera oscura'],
-      theme_night: ['Noche estrellada', 'Descansa la vista'],
-      theme_gold: ['Tinta dorada'],
+      rush: ['Prisa', 'La siguiente pregunta de tu rival empieza con 4 segundos menos (10 en Pergamino Roto)'],
+      scroll_shield: ['Pergamino del Escudo', 'Detiene las «Prisas» que te lancen'],
+      scroll_seer: ['Pergamino del Vidente', 'En las preguntas 3 y 6 ya sale tachada una incorrecta; en Pergamino Roto, sale la pista'],
+      scroll_fortune: ['Pergamino de la Fortuna', '2 monedas de oro más si aciertas 5 o más'],
+      scroll_flame: ['Pergamino de la Llama', 'Desde el tercer acierto seguido, cada uno vale 20 puntos más'],
+      scroll_time: ['Pergamino del Tiempo', '1 segundo más en cada pregunta'],
+      theme_papyrus: ['Carpa del desierto'],
+      theme_wood: ['Carpa vikinga'],
+      theme_night: ['Carpa de las estrellas', 'Descansa la vista'],
+      theme_gold: ['Carpa real'],
       emote_laugh: ['Risa'],
       emote_cry: ['Llanto'],
       emote_angry: ['Enojo'],
@@ -393,7 +401,7 @@ const TEXT = {
     less: 'Menos', more: 'Más',
     currencies: { silver: 'Plata', coins: 'Oro', diamonds: 'Diamantes' },
     tourneyOver: 'Terminado', tourneyEnding: 'Cerrando',
-    tourneyRules: 'Las preguntas van de fácil a difícil y son distintas para cada uno. En un empate gana quien respondió más rápido. No valen las apuestas ni el comodín «Respuesta».',
+    tourneyRules: 'Las preguntas van de fácil a difícil y son distintas para cada uno. En un empate gana quien respondió más rápido. No valen las apuestas, los pergaminos con habilidad ni los comodines «Respuesta» y «Prisa».',
     tourneyCode: 'Código del torneo',
     tourneyCopy: 'Copiar enlace',
     tourneyBack: 'Ver todos los torneos',
@@ -501,6 +509,16 @@ const TEXT = {
     powerAnswer: 'Marca la correcta',
     answerArmed: 'Toca otra vez para gastarlo',
     answerNoBet: 'No vale en todo o nada',
+    scrolls: { scroll_shield: 'Escudo', scroll_seer: 'Vidente', scroll_fortune: 'Fortuna', scroll_flame: 'Llama', scroll_time: 'Tiempo' },
+    powerRushTitle: 'Prisa',
+    powerRush: 'Apura al rival',
+    rushSent: '¡Prisa para {name}! Su siguiente pregunta empieza con {n} segundos menos.',
+    rushBlocked: 'El escudo de {name} paró la prisa. No gastaste el comodín.',
+    rushLast: 'Es la última pregunta: ya no hay otra que apurar.',
+    rushedBy: '¡{name} te metió prisa! Tienes {n} segundos menos.',
+    rushShielded: '¡Tu escudo paró la prisa de {name}!',
+    veiledOn: 'Tu Pergamino del Vidente tachó una.',
+    flame: 'Llama +{n}',
     betNoAnswer: 'Aquí no vale el comodín «Respuesta».',
     answerOn: '¡La correcta es la {letter}!',
     answerWait: 'Buscando la respuesta…',
@@ -694,8 +712,8 @@ const TEXT = {
     coins: '{n} coins',
     coin: '1 coin',
     diamonds: '{n} diamonds',
-    kinds: { power: 'Power-ups', title: 'Titles', frame: 'Frames for your photo', avatar: 'Profile picture', extra: 'Progress boosts', theme: 'Parchments', effect: 'Victory effects', emote: 'Reactions', name: 'Name change' },
-    kindHelp: { power: 'You can use one of each per game.', emote: 'For live games. Buy each one once and use it forever. Tap them to see them.', title: 'Shown next to your name in the ranking.', frame: 'Shown in the ranking and in duels.', avatar: 'Replaces your Google picture for everyone. What you buy is yours: take it off and use it again for free.', extra: 'They are used automatically when needed.', theme: 'They change the look of the whole game on your devices.', effect: 'Shown on your screen when you win a duel. Tap “View” to try them.', name: 'Your first name was free; changing it is a luxury.' },
+    kinds: { power: 'Power-ups', title: 'Titles', frame: 'Frames for your photo', avatar: 'Profile picture', extra: 'Progress boosts', theme: 'Tents', scroll: 'Scrolls with abilities', effect: 'Victory effects', emote: 'Reactions', name: 'Name change' },
+    kindHelp: { power: 'You can use one of each per game.', emote: 'For live games. Buy each one once and use it forever. Tap them to see them.', title: 'Shown next to your name in the ranking.', frame: 'Shown in the ranking and in duels.', avatar: 'Replaces your Google picture for everyone. What you buy is yours: take it off and use it again for free.', extra: 'They are used automatically when needed.', theme: 'The place where you play: it changes the colors and background of the whole game, only on your screen.', scroll: 'Carry one and its ability works in all your duels, except in tournaments and solo games. Buy each one once and switch for free.', effect: 'Shown on your screen when you win a duel. Tap “View” to try them.', name: 'Your first name was free; changing it is a luxury.' },
     items: {
       time: ['+5 seconds', 'More time to answer'],
       half: ['50:50', 'Removes two wrong answers'],
@@ -706,10 +724,16 @@ const TEXT = {
       pack: ['Power-up chest', '5 of 50:50, 5 of +5 seconds and 5 of Double Chance'],
       double: ['Double coins', 'Gold coins ×2 in 5 “Start Duel” games'],
       saver: ['Streak saver', 'If you miss a day, your streak goes on'],
-      theme_papyrus: ['Egyptian papyrus'],
-      theme_wood: ['Dark wood'],
-      theme_night: ['Starry night', 'Easy on the eyes'],
-      theme_gold: ['Golden ink'],
+      rush: ['Rush', 'Your rival starts the next question with 4 seconds less (10 in Torn Scroll)'],
+      scroll_shield: ['Scroll of the Shield', 'Stops every “Rush” used on you'],
+      scroll_seer: ['Scroll of the Seer', 'A wrong answer is already crossed out in questions 3 and 6; in Torn Scroll, you see the hint'],
+      scroll_fortune: ['Scroll of Fortune', '2 more gold coins if you get 5 or more right'],
+      scroll_flame: ['Scroll of the Flame', 'From the third right answer in a row, each one is worth 20 more points'],
+      scroll_time: ['Scroll of Time', '1 more second in every question'],
+      theme_papyrus: ['Desert tent'],
+      theme_wood: ['Viking tent'],
+      theme_night: ['Tent of the stars', 'Easy on the eyes'],
+      theme_gold: ['Royal tent'],
       emote_laugh: ['Laugh'],
       emote_cry: ['Cry'],
       emote_angry: ['Angry'],
@@ -916,7 +940,7 @@ const TEXT = {
     less: 'Less', more: 'More',
     currencies: { silver: 'Silver', coins: 'Gold', diamonds: 'Diamonds' },
     tourneyOver: 'Finished', tourneyEnding: 'Closing',
-    tourneyRules: 'Questions go from easy to hard and are different for each player. In a tie, the faster player wins. No bets and no “Answer” power-up.',
+    tourneyRules: 'Questions go from easy to hard and are different for each player. In a tie, the faster player wins. No bets, no scrolls with abilities and no “Answer” or “Rush” power-ups.',
     tourneyCode: 'Tournament code',
     tourneyCopy: 'Copy link',
     tourneyBack: 'See all tournaments',
@@ -1024,6 +1048,16 @@ const TEXT = {
     powerAnswer: 'Picks the right one',
     answerArmed: 'Tap again to spend it',
     answerNoBet: 'Not in all or nothing',
+    scrolls: { scroll_shield: 'Shield', scroll_seer: 'Seer', scroll_fortune: 'Fortune', scroll_flame: 'Flame', scroll_time: 'Time' },
+    powerRushTitle: 'Rush',
+    powerRush: 'Hurry your rival',
+    rushSent: 'Rush for {name}! Their next question starts with {n} seconds less.',
+    rushBlocked: '{name}’s shield stopped the rush. You did not spend the power-up.',
+    rushLast: 'This is the last question: there is no other one to rush.',
+    rushedBy: '{name} rushed you! You have {n} seconds less.',
+    rushShielded: 'Your shield stopped {name}’s rush!',
+    veiledOn: 'Your Scroll of the Seer crossed one out.',
+    flame: 'Flame +{n}',
     betNoAnswer: 'The “Answer” power-up does not work here.',
     answerOn: 'The right one is {letter}!',
     answerWait: 'Finding the answer…',
@@ -1371,7 +1405,7 @@ document.querySelectorAll('[data-sample]').forEach((el) => {
   }));
 });
 
-/** Pergamino comprado en la tienda. */
+/** Carpa comprada en la tienda. */
 function renderTheme() {
   document.body.dataset.theme = (online.wallet && online.wallet.theme) || '';
 }
@@ -1511,6 +1545,17 @@ function renderHome() {
   showGift();
 }
 
+/** Pergamino que lleva un jugador. */
+function drawScroll(el, id) {
+  const src = artUrl(id || '');
+  el.hidden = !src;
+  if (!src) return;
+  const image = new Image();
+  image.alt = '';
+  image.src = src;
+  el.replaceChildren(image, TEXT[state.lang].scrolls[id]);
+}
+
 function renderLobby() {
   if (!state.room) return; // pasando de la búsqueda a una partida grabada
   const { me, rival, phase, category, code, invited, open } = state.room;
@@ -1524,6 +1569,8 @@ function renderLobby() {
   setAvatar($('lobbyMyAvatar'), me.name, me.avatar, me.frame);
   setAvatar($('lobbyRivalAvatar'), rival ? rival.name : '?', rival && rival.avatar, rival && rival.frame);
   if (!rival && invited) setAvatar($('lobbyRivalAvatar'), invited.name, invited.avatar, invited.frame);
+  drawScroll($('lobbyMyScroll'), me.scroll);
+  drawScroll($('lobbyRivalScroll'), rival && rival.scroll);
   $('lobbyRivalName').textContent = rival ? rival.name : invited ? invited.name : open ? '…' : t('emptySeat');
   $('lobbyRivalState').textContent = rival ? t(rival.recorded ? 'recorded' : rival.online ? 'inRoom' : 'notInRoom') : open ? '' : '…';
   $('lobbyMe').classList.add('winner');
@@ -1699,7 +1746,7 @@ function renderGame() {
 
   document.querySelectorAll('.power').forEach((button) => {
     const kind = button.dataset.power;
-    const active = Boolean({ half: round.removed, time: round.extraTime, chance: round.secondChance, answer: Number.isInteger(round.revealed) || (isWord && round.revealing),
+    const active = Boolean({ half: round.removed, rush: round.rushing, time: round.extraTime, chance: round.secondChance, answer: Number.isInteger(round.revealed) || (isWord && round.revealing),
       hint: question.hint, letter: round.lettered }[kind]);
     button.hidden = kind === 'time' ? Boolean(run) : isWord !== ['hint', 'letter'].includes(kind);
     button.classList.toggle('is-on', active);
@@ -1712,7 +1759,9 @@ function renderGame() {
       button.classList.toggle('is-armed', armed === round);
       $('answerHint').textContent = t(armed === round ? 'answerArmed' : inBetRound() && !state.used.answer ? 'answerNoBet' : 'powerAnswer');
     }
+    if (kind === 'rush') button.hidden = !hasRival() || (!state.used.rush && !online.wallet.powers.rush);
   });
+  $('powers').classList.toggle('pair', !document.querySelector('.power-wide[hidden]')); // los dos anchos comparten fila
 
   $('options').hidden = isWord;
   $('cells').hidden = !isWord;
@@ -1729,7 +1778,7 @@ function renderGame() {
     key.textContent = isCorrect ? '✓' : isWrong ? '✗' : letter;
     button.classList.toggle('is-correct', isCorrect);
     button.classList.toggle('is-wrong', isWrong);
-    const removed = Boolean(round.removed && round.removed.includes(i)) || (Number.isInteger(round.revealed) && i !== round.revealed);
+    const removed = round.veiled === i || Boolean(round.removed && round.removed.includes(i)) || (Number.isInteger(round.revealed) && i !== round.revealed);
     rival.hidden = rivalChoice !== i;
     rival.textContent = rivalChoice === i ? room.rival.name : '';
     button.classList.toggle('is-chosen', checking && outcome.chosen === i);
@@ -1748,12 +1797,21 @@ function renderGame() {
   const silver = paid && !whole ? ' · ' + t('wordSilver', { n: outcome.letters }) : '';
   feedback.textContent = answered && run ? whole || t({ good: 'runGood', bad: 'runBad', timeout: 'runTimeout' }[outcome.type]) + silver : answered
     ? (whole ? '+' + outcome.points + ' · ' + whole : t(outcome.second && outcome.type === 'good' ? 'goodSecond' : isWord && outcome.type === 'bad' ? 'wordPassed' : outcome.type,
-      { points: outcome.points, base: CONFIG.BASE_POINTS, bonus: outcome.points - CONFIG.BASE_POINTS }))
+      { points: outcome.points, base: CONFIG.BASE_POINTS, bonus: outcome.points - CONFIG.BASE_POINTS - outcome.flame }))
+      + (outcome.flame ? ' · ' + t('flame', { n: outcome.flame }) : '')
       + silver
       + (outcome.bet ? ' · ' + t(outcome.bet > 0 ? 'betWon' : 'betLost', { n: Math.abs(outcome.bet) }) : '')
       + (waiting ? ' · ' + t('waitAnswer', { name: room.rival.name }) : waitingTeams ? ' · ' + t('waitTeams') : '')
-    : checking ? t('checking') : round.word ? t('wordOn') : round.missed ? t('wordRetry') : Number.isInteger(round.revealed) ? t('answerOn', { letter: LETTERS[round.revealed] }) : round.revealing ? t('answerWait') : retrying ? t('chanceRetry') : round.secondChance ? t('chanceOn') : question.hint ? t('hintText', { hint: question.hint }) : '';
-  feedback.classList.toggle('hint', Boolean(question.hint) && feedback.className === 'feedback');
+    : checking ? t('checking') : round.word ? t('wordOn') : round.missed ? t('wordRetry') : Number.isInteger(round.revealed) ? t('answerOn', { letter: LETTERS[round.revealed] }) : round.revealing ? t('answerWait') : retrying ? t('chanceRetry') : round.secondChance ? t('chanceOn') : question.hint ? t('hintText', { hint: question.hint }) : rushText(round) || (Number.isInteger(round.veiled) ? t('veiledOn') : '');
+  const plain = feedback.className === 'feedback';
+  feedback.classList.toggle('hint', Boolean(question.hint) && plain);
+  feedback.classList.toggle('rushed', plain && !question.hint && Boolean(round.rushed_by) && !round.shielded && !answered && !checking && !round.secondChance);
+  feedback.classList.toggle('guarded', plain && round.shielded === true && !answered && !checking);
+}
+
+/** Aviso de la prisa que lanzó un rival para esta pregunta. */
+function rushText(round) {
+  return round.rushed_by ? t(round.shielded ? 'rushShielded' : 'rushedBy', { name: round.rushed_by, n: CONFIG[round.es.bank ? 'RUSH_WORD_SECONDS' : 'RUSH_SECONDS'] }) : '';
 }
 
 /** Apuesta antes de la última pregunta. */
@@ -1992,7 +2050,7 @@ function renderShop() {
   $('shopRetry').hidden = !failed;
   $('shopSoon').hidden = !items.length;
 
-  $('shopList').replaceChildren(...['power', 'extra', 'emote', 'avatar', 'frame', 'theme', 'effect', 'title', 'name'].filter(() => items.length).map((kind) => {
+  $('shopList').replaceChildren(...['power', 'scroll', 'extra', 'emote', 'avatar', 'frame', 'theme', 'effect', 'title', 'name'].filter(() => items.length).map((kind) => {
     const section = document.createElement('section');
     section.className = 'parchment shop-group';
     const heading = document.createElement('h3');
@@ -2031,12 +2089,14 @@ function shopItem(item) {
     avatar.setAttribute('aria-hidden', 'true');
     row.append(setAvatar(avatar, online.nickname || 'P', isFrame ? online.avatar : item.id, isFrame ? item.id : ''));
   }
-  if (item.kind === 'theme') {
+  if (['theme', 'scroll'].includes(item.kind)) {
     const chip = document.createElement('span');
-    chip.className = 'chip';
-    chip.dataset.theme = item.id;
-    chip.setAttribute('aria-hidden', 'true');
-    chip.textContent = 'Aa';
+    chip.className = 'chip art';
+    if (item.kind === 'theme') chip.dataset.theme = item.id; // con sus colores
+    const image = new Image();
+    image.alt = '';
+    image.src = artUrl(item.id);
+    chip.append(image);
     row.append(chip);
   }
   if (item.kind === 'effect') {
@@ -2421,7 +2481,11 @@ function resetDuel() {
   state.copyFallback = false;
 }
 
-function questionSeconds() { return state.round[state.current].es.bank ? CONFIG.WORD_SECONDS : CONFIG.SECONDS; }
+/** shift: milisegundos de más (Pergamino del Tiempo) o de menos («Prisa» del rival). */
+function questionSeconds() {
+  const { es, shift = 0 } = state.round[state.current];
+  return (es.bank ? CONFIG.WORD_SECONDS : CONFIG.SECONDS) + shift / 1000;
+}
 
 function beginQuestion(left = questionSeconds(), limit = questionSeconds()) {
   state.phase = 'question';
@@ -2434,12 +2498,18 @@ function beginQuestion(left = questionSeconds(), limit = questionSeconds()) {
   renderGame();
   $('questionText').focus({ preventScroll: true });
   clock.start(() => finishQuestion(null), left, limit);
-  words.watch(state.round[state.current]);
+  const round = state.round[state.current];
+  words.watch(round);
+  $('timer').classList.toggle('rushed', Boolean(round.rushed_by) && !round.shielded);
+  if (round.rushed_by) {
+    sound.tick(true);
+    if (round[state.lang].hint) toast(rushText(round)); // la pista ocupa el sitio del aviso
+  }
 }
 
 function answer(position) {
-  const { removed, firstChoice, revealing, revealed } = state.round[state.current] || {};
-  if (coach.step || state.phase !== 'question' || firstChoice === position || (removed && removed.includes(position))) return;
+  const { removed, veiled, firstChoice, revealing, revealed } = state.round[state.current] || {};
+  if (coach.step || state.phase !== 'question' || firstChoice === position || veiled === position || (removed && removed.includes(position))) return;
   if ((revealing || Number.isInteger(revealed)) && position !== revealed) return; // no se puede desperdiciar «Respuesta correcta»
   finishQuestion(clock.remaining() > 0 ? position : null);
 }
@@ -2452,6 +2522,14 @@ function inBetRound() {
   return state.current + 1 === CONFIG.QUESTIONS_PER_DUEL && !state.game.tutorial && Boolean(state.betAsked || (room && !room.players));
 }
 
+/** Hay un rival al que apurar: en una sala o de una partida grabada. */
+function hasRival() {
+  const { room, challenge, game } = state;
+  if (!online.wallet || !game || game.run || game.tournament || game.tutorial) return false;
+  if (!room) return Boolean(challenge && challenge.recorded);
+  return room.players ? room.players.some((p) => (room.melee ? !p.me : p.team !== room.me.team)) : Boolean(room.rival);
+}
+
 function canUsePower(kind) {
   if (state.game.tutorial) return kind === 'half' && state.current === 1 && state.phase === 'question' && !state.used.half;
   const round = state.round[state.current];
@@ -2460,6 +2538,8 @@ function canUsePower(kind) {
   if ((isWord ? ['half', 'chance'] : ['hint', 'letter']).includes(kind)) return false;
   if (state.phase !== 'question' || state.used[kind]) return false;
   if (kind === 'letter' && words.gaps(round[state.lang].shown) < 2) return false; // la última la pone el jugador
+  if (kind === 'hint' && round[state.lang].hint) return false; // ya la enseñó el vidente
+  if (kind === 'rush' && (!hasRival() || state.current + 1 === CONFIG.QUESTIONS_PER_DUEL)) return false;
   if (online.wallet ? !online.wallet.powers[kind] : kind === 'answer') return false;
   if (kind === 'answer' && inBetRound()) return false;
   if (round.revealing || round.word || Number.isInteger(round.revealed)) return false; // con la respuesta a la vista, otro comodín se desperdiciaría
@@ -2474,8 +2554,9 @@ function usePower(kind) {
   if (!canUsePower(kind)) {
     const round = state.round[state.current];
     const isOn = { half: round.removed, time: round.extraTime, chance: round.secondChance, answer: round.revealing,
-      hint: round[state.lang].hint, letter: round.lettered }[kind];
-    if (state.phase === 'question' && !state.game.tutorial && state.used[kind] && !isOn) toast(t('powerupUsed'));
+      hint: round[state.lang].hint, letter: round.lettered, rush: round.rushing }[kind];
+    if (state.phase === 'question' && kind === 'rush' && !state.used.rush && state.current + 1 === CONFIG.QUESTIONS_PER_DUEL) toast(t('rushLast'));
+    else if (state.phase === 'question' && !state.game.tutorial && state.used[kind] && !isOn) toast(t('powerupUsed'));
     else if (state.phase === 'question' && kind === 'answer' && !state.used.answer && inBetRound()) toast(t('betNoAnswer'));
     else if (state.phase === 'question' && kind === 'letter' && !state.used.letter && words.gaps(round[state.lang].shown) < 2) toast(t('wordLast'));
     if (!state.game.tutorial && state.phase === 'question' && !state.used[kind] && online.wallet && !online.wallet.powers[kind]) toast(t('no_powerups'));
@@ -2500,6 +2581,7 @@ function usePower(kind) {
   if (kind === 'time') { round.extraTime = true; clock.extend(CONFIG.EXTRA_SECONDS); }
   if (kind === 'chance') round.secondChance = true;
   if (kind === 'answer') round.revealing = true;
+  if (kind === 'rush') round.rushing = true;
   const { shown } = round[state.lang];
   const place = kind === 'letter' && { p_at: (words.next(round) < 0 ? shown.indexOf('_') : words.next(round)) + 1 };
   if (kind === 'letter') round.lettered = true;
@@ -2507,6 +2589,7 @@ function usePower(kind) {
   const request = (state.game.run ? online.call('use_run_power', { p_run: state.game.id, p_n: n, p_kind: kind, ...place }, 1)
     : online.call('use_powerup', { p_game: state.game.id, p_n: n, p_kind: kind, ...place }, 1)).then((result) => {
     if (result.question) words.receive(round, result.question);
+    if (kind === 'rush') rushed(result.rush, n);
     if (kind === 'half') round.removed = result.removed;
     if (kind === 'answer') {
       round.word = result.word;
@@ -2531,9 +2614,26 @@ function usePower(kind) {
     if (kind === 'chance') round.secondChance = false;
     if (kind === 'answer') round.revealing = false;
     if (kind === 'letter') round.lettered = false;
+    if (kind === 'rush') round.rushing = false;
     toast(t(error.message === 'no_powerups' ? 'no_powerups' : 'powerError'));
   }).then(() => { if (state.screen === 'game') renderGame(); });
   powerRequest = Promise.all([powerRequest, request]);
+}
+
+/** El servidor ya le quitó tiempo al rival, para la pregunta que sigue a la n. */
+function rushed({ name, blocked, rival }, n) {
+  if (blocked) {
+    if (online.wallet) online.wallet.powers.rush++;
+    toast(t('rushBlocked', { name }));
+    return;
+  }
+  const isWord = Boolean(state.round[n - 1] && state.round[n - 1].es.bank);
+  const { challenge } = state;
+  if (rival && challenge) {
+    Object.assign(challenge, rival);
+    challenge.times[n] = Math.min(challenge.times[n], 1000 * (isWord ? CONFIG.WORD_SECONDS - CONFIG.RUSH_WORD_SECONDS : CONFIG.SECONDS - CONFIG.RUSH_SECONDS));
+  }
+  toast(t('rushSent', { name: name || (challenge && challenge.name), n: CONFIG[isWord ? 'RUSH_WORD_SECONDS' : 'RUSH_SECONDS'] }));
 }
 
 /* ---------- Pergamino Roto ----------
@@ -2926,10 +3026,10 @@ function earnSilver(silver) {
 }
 
 /** Muestra si la respuesta fue correcta. */
-function showOutcome({ points, correct, timed_out: timedOut, second, bet_points: betPoints = 0, word, letters, whole }, chosen) {
+function showOutcome({ points, correct, timed_out: timedOut, second, flame = 0, bet_points: betPoints = 0, word, letters, whole }, chosen) {
   Object.assign(state.round[state.current], { correct, word });
   state.betPoints = betPoints;
-  state.outcome = { type: points > 0 ? 'good' : timedOut ? 'timeout' : 'bad', chosen, points, second, bet: betPoints, letters, whole };
+  state.outcome = { type: points > 0 ? 'good' : timedOut ? 'timeout' : 'bad', chosen, points, second, flame, bet: betPoints, letters, whole };
   state.phase = 'answered';
   if (points > 0) sound.success(); else sound.error();
   renderGame();
