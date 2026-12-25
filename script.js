@@ -167,6 +167,9 @@ const TEXT = {
     beat: '{category} · {score} puntos',
     liveNow: '{category} · en vivo',
     duelTitle: 'Retar a {name}',
+    duelPick: '¿Con qué tema?',
+    duelChange: 'Cambiar de tema',
+    modesLive: 'Modos rápidos (solo en vivo)',
     duelLive: 'Duelo en vivo',
     duelLiveHelp: 'Juegan a la vez, ahora mismo.',
     duelLiveOff: '{name} no está disponible ahora.',
@@ -764,6 +767,9 @@ const TEXT = {
     beat: '{category} · {score} points',
     liveNow: '{category} · live',
     duelTitle: 'Challenge {name}',
+    duelPick: 'Which theme?',
+    duelChange: 'Change theme',
+    modesLive: 'Quick modes (live only)',
     duelLive: 'Live duel',
     duelLiveHelp: 'You both play at the same time, right now.',
     duelLiveOff: '{name} is not available right now.',
@@ -1311,6 +1317,7 @@ const state = {
   nickError: '',       // clave de TEXT
   earned: null,        // { coins, silver, diamonds } ganados en la partida
   duelFriend: null,    // amigo al que se va a retar en el cuadro de diálogo
+  duelCategory: null,  // tema elegido para ese reto
   managing: '',        // código del amigo con las opciones abiertas
   shop: 'idle',        // idle | loading | error
   buying: false
@@ -2633,10 +2640,15 @@ function renderDuelDialog() {
   const { code } = state.duelFriend;
   const friend = (online.friends && online.friends.friends.find((f) => f.code === code)) || state.duelFriend;
   const { name } = friend;
+  const { duelCategory } = state;
   $('duelDialogTitle').textContent = t('duelTitle', { name });
+  $('duelPick').hidden = $('duelThemes').hidden = Boolean(duelCategory);
+  $('duelHow').hidden = !duelCategory;
+  $('duelTheme').textContent = duelCategory ? categoryName(duelCategory) : '';
+  document.querySelectorAll('#duelThemes [data-live]').forEach((plate) => { plate.disabled = friend.status !== 'online'; });
   $('duelLive').disabled = friend.status !== 'online';
   $('duelLiveHelp').textContent = t(friend.status === 'online' ? 'duelLiveHelp' : 'duelLiveOff', { name });
-  const isRace = RACES.includes($('duelCategory').value);
+  const isRace = RACES.includes(duelCategory);
   $('duelSave').disabled = friend.waiting || isRace;
   $('duelSaveHelp').textContent = t(isRace ? 'raceLive' : friend.waiting ? 'leaveDuelOff' : 'leaveDuelHelp', { name });
 }
@@ -4935,8 +4947,13 @@ async function addFriend(event) {
 function openDuelDialog(friend) {
   state.duelFriend = friend;
   if (!$('duelDialog').showModal) return; // navegadores muy antiguos
-  renderDuelDialog();
+  if (!$('duelThemes').firstChild) {
+    buildDuelThemes();
+    render(); // pone los nombres
+  }
+  pickDuelTheme(null);
   $('duelDialog').showModal();
+  $('duelThemes').scrollTop = 0;
 }
 
 /** Quien reta juega primero; su amigo recibirá las mismas preguntas. */
@@ -4950,15 +4967,63 @@ function leaveDuel(friend, category) {
   }));
 }
 
+/** null: vuelve a la lista de temas. */
+function pickDuelTheme(category) {
+  state.duelCategory = category;
+  renderDuelDialog();
+  $('duelDialogTitle').focus({ preventScroll: true });
+}
+
+/** Lista de todos los temas para retar a un amigo, por grupos. */
+function buildDuelThemes() {
+  const places = CATEGORIES.filter((category) => !THEMES.includes(category) && !category.startsWith('words'));
+  const isCountry = (category) => category in COUNTRIES;
+  const groups = [
+    [null, THEMES],
+    ['modesLive', RACES],
+    ['words', CATEGORIES.filter((category) => category.startsWith('words'))],
+    ['byRegion', places.filter((category) => !isCountry(category))],
+    ['byCountry', places.filter(isCountry).sort((a, b) => (b === myCountry) - (a === myCountry))] // el suyo, primero
+  ];
+  $('duelThemes').replaceChildren(...groups.flatMap(([title, categories]) => {
+    const grid = document.createElement('div');
+    grid.className = title === 'modesLive' ? 'categories wide' : 'categories'; // nombres largos
+    grid.append(...categories.map((category) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'category';
+      button.dataset.pick = category;
+      const plate = document.createElement('span');
+      plate.className = 'category-plate';
+      const name = document.createElement('span');
+      const [base, theme] = category.split('_');
+      const isRace = RACES.includes(category);
+      if (isRace) button.dataset.live = '';
+      name.dataset.cat = base === 'words' ? theme || 'all' : category; // el grupo ya dice «Pergamino Roto»
+      const icon = symbol(isCountry(category) ? 'country' : category === 'words' ? 'more' : isRace ? base : theme || base);
+      icon.setAttribute('class', 'icon');
+      plate.append(icon, name);
+      button.append(plate);
+      button.addEventListener('click', () => pickDuelTheme(category));
+      return button;
+    }));
+    if (!title) return [grid];
+    const heading = document.createElement('p');
+    heading.className = 'category-group';
+    heading.dataset[title === 'words' ? 'cat' : 'i18n'] = title;
+    return [heading, grid];
+  }));
+}
+
 async function duelLive() {
   if (state.phase === 'loading') return;
-  const { code } = state.duelFriend;
+  const { duelFriend: { code }, duelCategory } = state;
   $('duelDialog').close();
   if (state.game && state.game.live) live.leave();
   clearChallenge();
   state.phase = 'loading';
   try {
-    const room = await online.call('challenge_friend', { p_code: code, p_category: $('duelCategory').value, p_live: true });
+    const room = await online.call('challenge_friend', { p_code: code, p_category: duelCategory, p_live: true });
     await live.enter(room.id, Boolean(room.team));
   } catch (error) {
     state.phase = 'idle';
@@ -5619,33 +5684,22 @@ $('tourneyGo').addEventListener('click', () => { sound.unlock(); tourney.go(); }
 $('tourneySignIn').addEventListener('click', signIn);
 $('tourneyCopy').addEventListener('click', () => copyLink($('tourneyField'), 'copied'));
 $('tourneyClose').addEventListener('click', () => tourney.close());
-for (const id of ['boardCategory', 'duelCategory']) {
-  $(id).lastElementChild.before(...Object.keys(COUNTRIES).map((country) => {
-    const option = document.createElement('option');
-    option.value = option.dataset.cat = country;
-    return option;
-  }));
+function categoryOption(category) {
+  const option = document.createElement('option');
+  option.value = option.dataset.cat = category;
+  return option;
 }
+$('boardCategory').lastElementChild.before(...Object.keys(COUNTRIES).map(categoryOption));
 if (myCountry) $('moreCountries').before(categoryPlate(myCountry));
 $('moreCountries').addEventListener('click', () => {
   const plates = Object.keys(COUNTRIES).filter((country) => country !== myCountry).map((country) => categoryPlate(country));
   $('moreCountries').replaceWith(...plates);
   plates[0].querySelector('input').focus();
 });
-function categoryGroup(group, categories) {
-  const el = document.createElement('optgroup');
-  el.dataset.group = group;
-  el.append(...categories.map((category) => {
-    const option = document.createElement('option');
-    option.value = option.dataset.cat = category;
-    return option;
-  }));
-  return el;
-}
-$('duelCategory').lastElementChild.replaceWith(categoryGroup('words', CATEGORIES.filter((category) => category.startsWith('words'))));
-$('tourneyCategory').append(...[...$('duelCategory').children].map((el) => el.cloneNode(true)));
-$('duelCategory').append(categoryGroup('modes', RACES)); // solo entre amigos y en vivo
-$('duelCategory').addEventListener('change', renderDuelDialog);
+const wordThemes = document.createElement('optgroup');
+wordThemes.dataset.group = 'words';
+wordThemes.append(...CATEGORIES.filter((category) => category.startsWith('words')).map(categoryOption));
+$('tourneyCategory').append(...CATEGORIES.filter((category) => !category.startsWith('words')).map(categoryOption), wordThemes);
 $('friendsRetry').addEventListener('click', () => { if (online.status === 'failed') window.location.reload(); else social.poll(); });
 $('friendsHome').addEventListener('click', () => showScreen('home'));
 $('friendsPickName').addEventListener('click', openRanking);
@@ -5653,7 +5707,8 @@ $('codeCopy').addEventListener('click', () => copyLink($('codeField'), 'codeCopi
 $('addForm').addEventListener('submit', addFriend);
 $('duelCancel').addEventListener('click', () => $('duelDialog').close());
 $('duelLive').addEventListener('click', duelLive);
-$('duelSave').addEventListener('click', () => { $('duelDialog').close(); leaveDuel(state.duelFriend, $('duelCategory').value); });
+$('duelSave').addEventListener('click', () => { $('duelDialog').close(); leaveDuel(state.duelFriend, state.duelCategory); });
+$('duelChange').addEventListener('click', () => pickDuelTheme(null));
 $('lobbySave').addEventListener('click', () => leaveDuel(state.room.invited, state.room.category));
 $('callAccept').addEventListener('click', () => acceptChallenge(social.call));
 $('callDecline').addEventListener('click', () => $('callDialog').close('declined'));
