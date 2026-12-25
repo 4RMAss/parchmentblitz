@@ -11,6 +11,18 @@ const ONLINE_CONFIG = {
   TIMEOUT_MS: 6000
 };
 
+/** Peticiones a Supabase. La sesión se mide con el reloj del aparato, que puede estar mal puesto. */
+async function request(url, options) {
+  const response = await fetch(url, options);
+  if (!String(url).includes('/auth/v1/token') || (!response.ok && response.status !== 429)) return response;
+  const body = await response.json();
+  // Sin expires_at, la librería lo calcula con el reloj del aparato. Con la hora del servidor, un teléfono
+  // adelantado renovaba la sesión en cada consulta hasta llegar al límite de Supabase, y se cerraba sola
+  delete body.expires_at;
+  // Con un 429 la librería borraría la sesión; con un 503 espera y lo vuelve a intentar
+  return new Response(JSON.stringify(body), { status: response.ok ? 200 : 503, headers: { 'content-type': 'application/json' } });
+}
+
 const online = {
   client: null,
   status: 'loading', // loading | ready | failed
@@ -28,7 +40,7 @@ const online = {
     try {
       // Google solo puede devolver al jugador a una página web, no a un archivo
       if (!window.supabase || !/^https?:$/.test(window.location.protocol)) throw new Error('offline');
-      this.client = window.supabase.createClient(ONLINE_CONFIG.URL, ONLINE_CONFIG.KEY, { auth: { flowType: 'pkce' } });
+      this.client = window.supabase.createClient(ONLINE_CONFIG.URL, ONLINE_CONFIG.KEY, { auth: { flowType: 'pkce' }, global: { fetch: request } });
       const { data } = await this.client.auth.getSession();
       this.user = data.session ? data.session.user : null;
       this.client.auth.onAuthStateChange((event, session) => { this.user = session ? session.user : null; });
@@ -55,16 +67,20 @@ const online = {
   get avatar() { return (this.wallet && this.wallet.avatar) || (this.user && this.user.user_metadata && this.user.user_metadata.avatar_url) || ''; },
 
   /** Llama a una función del servidor. "retries" solo para las que se pueden repetir sin riesgo. */
-  async call(name, args = {}, retries = 0) {
+  async call(name, args = {}, retries = 0, renewed = false) {
     if (!this.client) throw new Error('offline');
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), ONLINE_CONFIG.TIMEOUT_MS);
     const { data, error } = await this.client.rpc(name, args).abortSignal(controller.signal);
     clearTimeout(timer);
     if (!error) return data;
+    if (error.message === 'JWT expired' && !renewed) { // el aparato cambió de hora: no se llegó a ejecutar
+      await this.client.auth.refreshSession();
+      return this.call(name, args, retries, true);
+    }
     if (retries > 0 && error.code !== 'P0001') { // P0001: el servidor rechazó la petición
       await new Promise((resolve) => setTimeout(resolve, 500));
-      return this.call(name, args, retries - 1);
+      return this.call(name, args, retries - 1, renewed);
     }
     throw new Error(error.message);
   },
