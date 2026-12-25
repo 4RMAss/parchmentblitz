@@ -274,6 +274,7 @@ const realm = {
     if (!await readyName()) return;
     showScreen('realm');
     $('realmTitle').focus({ preventScroll: true });
+    if (!store.get('tut-realm')) tutorial.startRealm(); // la primera vez, se enseña
   },
 
   async enter(call) {
@@ -679,9 +680,16 @@ const realm = {
     this.drawEnd();
   },
 
+  /** Mapa de la presentación para el tutorial: quién tiene cada territorio y, si hay que tocar uno, cuál. null: el de siempre. */
+  show(owner, target = -1) {
+    const map = $('realmPreview');
+    map.innerHTML = REALM_MAP.svg(owner || REALM_START, true) + (target < 0 ? '' : `<g class="glow"><path d="${REALM_MAP.lands[target].d}"/></g>`);
+    map.dataset.target = target;
+  },
+
   drawMenu() {
     const isLoading = state.phase === 'loading';
-    if (!$('realmPreview').firstChild) $('realmPreview').innerHTML = REALM_MAP.svg(REALM_START, true);
+    if (!$('realmPreview').firstChild) this.show(null);
     $('realmHow').replaceChildren(...TEXT[state.lang].realmHow.map((text) => Object.assign(document.createElement('li'), { textContent: text })));
     $('realmFind').disabled = $('realmRoom').disabled = isLoading;
     if (!$('realmCategory').options.length) {
@@ -713,7 +721,8 @@ const realm = {
     const isHost = Boolean(s && this.mineIn(seats).host);
     const isRoom = Boolean(s && !s.open);
     const host = seats.find((p) => p.host);
-    $('realmStatus').textContent = !s ? t('preparing') : s.open ? t('realmSearching', { n: Math.max(0, Math.ceil(s.ends_in / 1000)) })
+    const invited = s && seats.length === 1 && s.invited;
+    $('realmStatus').textContent = !s ? t('preparing') : invited ? t(invited.declined ? 'raceDeclined' : 'waitFriend', { name: invited.name }) : s.open ? t('realmSearching', { n: Math.max(0, Math.ceil(s.ends_in / 1000)) })
       : isHost ? t('realmReady') : t('teamWaitHost', { name: host ? host.name : '' });
     $('realmWaitHelp').textContent = t(isRoom ? 'realmRoomHelp' : 'realmFindHelp');
     $('realmGo').hidden = !isRoom || !isHost;
@@ -992,6 +1001,11 @@ const realm = {
     on('realmOpen', () => this.open());
     on('realmFind', () => this.find());
     on('realmRoom', () => this.create());
+    on('realmTour', () => tutorial.startRealm());
+    $('realmPreview').addEventListener('click', (event) => {
+      const cell = event.target.closest('[data-land]');
+      if (cell && cell.dataset.land === $('realmPreview').dataset.target && coach.step && coach.step.action) coach.next();
+    });
     on('realmHome', () => showScreen('home'));
     on('realmCancel', () => { this.leave(); showScreen('home'); });
     on('realmGo', () => { this.call('begin_realm', {}).catch((error) => this.fail(error)); });

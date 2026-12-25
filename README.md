@@ -1,6 +1,6 @@
 # ParchmentBlitz
 
-Duelo de trivia contra el reloj, en español e inglés: 7 preguntas, 10 segundos cada una, comodines, una apuesta de puntos antes de la última, misiones diarias, duelos en vivo, retos por enlace y una práctica guiada para quien empieza.
+Duelo de trivia contra el reloj, en español e inglés: 7 preguntas, 10 segundos cada una, comodines, una apuesta de puntos antes de la última, misiones diarias y semanales, duelos en vivo, retos por enlace y una práctica guiada para quien empieza.
 
 Para jugar hay que registrarse con Google; sin cuenta solo se puede hacer la práctica guiada. Lo controlan `CONFIG.GUESTS`, en `script.js`, y los permisos del final de `supabase/schema.sql`.
 
@@ -9,6 +9,10 @@ En «Pergamino Roto», en lugar de elegir una opción, hay que escribir la respu
 Supervivencia y 60 segundos se juegan en solitario o con amigos. Con amigos es una sala de todos contra todos que lleva como categoría `survival`, `sprint`, `survival_words` o `sprint_words` (`private.is_race`): a todos les tocan las mismas preguntas en el mismo orden (`team_rooms.asked`), cada uno avanza a su ritmo y gana quien acierte más. Para el ranking, cada acierto vale 50 puntos y cada palabra, 100; no cuentan para emparejar rivales.
 
 «Conquista» es un mapa de 12 territorios para tres señores (`private.realms` y `private.realm_players`). Las reglas están en el servidor y la partida avanza cuando alguien la consulta (`private.sync_realm`): 15 turnos de elegir, responder y ver el resultado. Los puestos libres, y los de quien se va o deja de responder 15 segundos, los juegan guardias; lo que responde un guardia por un ausente no le suma puntos. A los castillos se los ataca con preguntas de número (`private.numbers`; tampoco están en el repositorio). El mapa está en `conquista.js`: `REALM_MAP.lands[].near` tiene que coincidir con `private.realm_near`. Se dibuja siempre apaisado y, con el teléfono en vertical, girado con CSS. Sus comodines (`spy`, `wings`, `topic`, `fort`) se abren al llegar a un nivel (`private.items.level`). Cada partida suma al ranking con la categoría `conquest`.
+
+«Mi reino» es el reino permanente de cada jugador (`private.kingdoms`, `private.lands`): un castillo y tres territorios de 20 aldeas (empiezan con 15), cada uno con su guardián. Un asalto o una obra es una partida de preguntas (`private.sieges`) que usa la pantalla del duelo; las preguntas y los aciertos que hacen falta dependen del guardián (`private.guardian_rules`). Cada acierto de un asalto ganado quita una aldea, primero las que protege la muralla, y solo puede caer un territorio cada 24 horas. En el navegador vive en `reinos.js`; el mapa está en `KINGDOM_MAP`.
+
+Cada día hay 5 misiones y cada semana otras 5, iguales para todos: rotan con la fecha en `private.missions` y `private.week_missions`, una por modalidad. Al añadir un modo de juego hay que darle sus misiones y su práctica guiada (`TUTORIAL`, `TUTORIAL_WORDS`, `TUTORIAL_REALM` en `script.js` y `kingdom.tour` en `reinos.js`).
 
 Además de los temas hay categorías por región (`america`, `europe`, `asia`, `africa`) y por país (`COUNTRIES` en `script.js`). La portada enseña primero el país del jugador, deducido de la zona horaria de su aparato: no se pide la ubicación ni se envía a ningún sitio. Para añadir un país: preguntas nuevas, su id en la restricción `questions_category_check` y en `CATEGORIES`, su nombre en los dos idiomas y su zona horaria en `COUNTRIES`.
 
@@ -27,6 +31,7 @@ HTML, CSS y JavaScript puros, sin instalación, pero hay que servirlo como pági
 - `index.html`: estructura y espacios para anuncios
 - `styles.css`: diseño de madera y pergamino
 - `script.js`: textos y lógica del juego
+- `conquista.js` y `reinos.js`: el mapa de «Conquista» y «Mi reino»
 - `online.js`: conexión con Supabase (cuentas, ranking y salas)
 - `supabase/schema.sql`: tablas, funciones y permisos de la base de datos
 - `privacidad.html`: política de privacidad

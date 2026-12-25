@@ -1,0 +1,868 @@
+/* =========================================================
+   ParchmentBlitz · Mi reino
+   El reino permanente de cada jugador: un castillo y tres territorios con
+   sus aldeas, defendidos por guardianes. Las reglas están en el servidor
+   (supabase/schema.sql); aquí, el mapa, los asedios y su tutorial.
+   ========================================================= */
+const KINGDOM_TEXT = {
+  es: {
+    kingdom: 'Mi reino',
+    kingdomCard: 'Levanta aldeas, pon guardianes y ataca otros reinos',
+    kingdomVillages: '{n} aldeas',
+    kingdomReady: '{n} de plata por recoger',
+    kingdomNews: '¡Te atacaron! Ataques nuevos: {n}',
+    kingdomOf: 'Reino de {name}',
+    kingdomNamed: 'Reino {name}',
+    nameTitle: '¿Cómo se llamará tu reino?',
+    nameTitleNew: '¿Qué nombre nuevo tendrá tu reino?',
+    nameLabelRealm: 'Reino',
+    nameHelpRealm: 'De 2 a 10 letras. Todos verán este nombre. Elígelo bien: cambiarlo después cuesta monedas.',
+    nameHelpNew: 'Elige cómo pagar el cambio.',
+    nameFound: 'Fundar mi reino',
+    nameChange: 'Cambiar nombre',
+    nameDone: '¡Larga vida al Reino {name}!',
+    kingdomError: 'No se pudo cargar el reino.',
+    bandits: ['Bandidos del bosque', 'Mercenarios del norte', 'Señor de los dragones'],
+    landNames: ['Castillo', 'Valle del Trigo', 'Bosque Viejo', 'Puerto Faro'],
+    landRuins: 'En ruinas',
+    landVillages: '{n} de 20 aldeas',
+    landWall: 'muralla: {n} de 10',
+    landNoWall: 'sin muralla',
+    guardNames: { soldier: 'Soldado', knight: 'Caballero', sorceress: 'Hechicera', griffin: 'Grifo', dragon: 'Dragón' },
+    guardRules: {
+      soldier: 'Lo vence quien acierte 3 de 5 preguntas.',
+      knight: 'Lo vence quien acierte 3 de 5, dos de ellas difíciles.',
+      sorceress: 'La vence quien acierte 3 de 5 difíciles, con solo 8 segundos.',
+      griffin: 'Lo vence quien acierte 4 de 6 difíciles.',
+      dragon: 'Lo vence quien acierte 5 de 7: 4 preguntas y 3 palabras, todas muy difíciles.'
+    },
+    kingdomSafe: 'En paz {time}: nadie puede atacarte. La paz termina si atacas.',
+    kingdomHeld: 'Hoy ya cayó un territorio: no puede caer otro en {time}.',
+    kingdomFell: 'Tu reino cayó. Compra un pueblo en la tienda para volver a levantarlo.',
+    kingdomPick: 'Toca un territorio para cuidarlo.',
+    kingdomPickRival: 'Toca el territorio que quieras atacar.',
+    collect: 'Recoger {n} de plata',
+    collected: 'Recogiste {n} de plata de tus aldeas.',
+    collectHelp: 'Cada 4 aldeas dan 1 de plata al día. Se juntan hasta 3 días.',
+    build: 'Construir aldeas',
+    buildHelp: '7 preguntas: cada acierto levanta una aldea. Hoy te quedan {n}.',
+    buildFull: 'Ya tiene sus 20 aldeas.',
+    buildNone: 'Ya construiste 3 veces hoy. Mañana podrás otra vez.',
+    putWall: 'Poner muralla',
+    putVillage: 'Levantar un pueblo',
+    haveStock: 'tienes {n}',
+    buyInShop: 'Comprar en la tienda',
+    changeGuard: 'Cambiar guardián',
+    guardPick: '¿Quién defenderá {land}?',
+    guardBusy: 'Ahora está en {land}',
+    guardHere: 'Está aquí',
+    guardShop: 'Más guardianes en la tienda',
+    raid: 'Atacar',
+    raidsLeft: 'Hoy te quedan {n} ataques.',
+    raidPrize: 'Si ganas, cae una aldea por cada acierto. La muralla se rompe primero.',
+    raidTitle: 'Reinos para atacar',
+    raidNone: 'Ahora no hay reinos para atacar. Vuelve en un rato.',
+    raidTried: 'Atacado hoy',
+    raidSee: 'Ver',
+    raidPeace: 'Si atacas, tu reino deja de estar en paz. ¿Atacar?',
+    castleClosed: 'El castillo se puede atacar cuando sus 3 territorios estén en ruinas.',
+    logTitle: 'Últimas batallas',
+    logNone: 'Aún no hay batallas.',
+    logMineWon: 'Atacaste {land} de {name} y ganaste',
+    logMineLost: 'Atacaste {land} de {name} y su guardián resistió',
+    logTheirsWon: '{name} atacó {land} y ganó',
+    logTheirsLost: '{name} atacó {land} y tu guardián resistió',
+    logBroken: '{n} de muralla',
+    logTaken: '{n} aldeas',
+    logOne: '1 aldea',
+    logFelled: '¡territorio caído!',
+    revenge: 'Vengarse',
+    agoNow: 'hace un momento',
+    agoMinutes: 'hace {n} min',
+    agoHours: 'hace {n} h',
+    agoDays: 'hace {n} d',
+    friendTag: 'Amigo',
+    backToMine: 'Volver a mi reino',
+    siegeNeed: 'Acierta {need} de {total}',
+    siegeRaid: 'Atacando {land}',
+    siegeBuild: 'Construyendo en {land}',
+    siegeVillage: '¡Una aldea más! Ya son {n}.',
+    siegeWon: '¡Venciste!',
+    siegeLost: 'El guardián resistió',
+    siegeWonText: 'Derrotaste al guardián ({guard}) con {n} aciertos.',
+    siegeLostText: '{guard}: necesitabas {need} aciertos y lograste {n}.',
+    siegeBroken: 'Muralla rota: {n}',
+    siegeTaken: 'Aldeas destruidas: {n}',
+    siegeFelled: '¡{land} quedó en ruinas!',
+    siegeBuilt: '¡Aldeas nuevas!',
+    siegeBuiltText: 'Levantaste {n} en {land}.',
+    siegeBuiltNone: 'Esta vez no se levantó ninguna aldea.',
+    siegePoints: '+{n} puntos para el ranking',
+    siegeOk: 'Volver al reino',
+    quitRaid: '¿Retirarte del ataque? Cuentan los aciertos que llevas.',
+    quitBuild: '¿Dejar de construir? Se quedan las aldeas que ya levantaste.',
+    siegeOffline: 'Se perdió la conexión. Cuentan los aciertos que llevabas.',
+    kingdomTutorial: '¿Cómo funciona?',
+    kingdomRules: [
+      'Tu reino tiene un castillo y 3 territorios. En cada uno caben 20 aldeas.',
+      'Cada uno tiene su guardián: lucha por ti aunque no estés conectado.',
+      'Quien venza al guardián destruye una aldea por acierto. La muralla recibe los golpes primero.',
+      'Solo puede caer 1 territorio al día. El castillo es lo último en caer.',
+      'Para levantar aldeas, responde preguntas. Un territorio en ruinas necesita un pueblo de la tienda.',
+      'Al día puedes atacar 5 reinos y construir 3 veces.'
+    ],
+    errors: {
+      kingdom_gone: 'Ese reino ya no está disponible.', kingdom_safe: 'Ese reino está en paz ahora.', land_ruins: 'Ese territorio está en ruinas.',
+      castle_closed: 'El castillo se puede atacar cuando sus 3 territorios estén en ruinas.', land_held: 'Ese reino ya perdió un territorio hoy: su última aldea resiste.',
+      already_raided: 'Ya atacaste ese reino hoy. Mañana podrás otra vez.', raid_limit: 'Ya hiciste tus 5 ataques de hoy.', land_full: 'Ya tiene sus 20 aldeas.',
+      realm_name_length: 'El nombre debe tener entre 2 y 10 letras.', realm_name_taken: 'Ya hay un reino con ese nombre. Prueba con otro.',
+      build_limit: 'Ya construiste 3 veces hoy.', no_powerups: 'No te queda ninguno. Los venden en la tienda.'
+    },
+    tutKingdom1: 'Este es tu reino: un castillo y 3 territorios. Es tuyo para siempre y sigue aquí aunque cierres el juego.',
+    tutKingdom2: 'Las casitas son tus aldeas. Caben 20 en cada territorio y dan plata todos los días.',
+    tutKingdom3: 'El retrato es el guardián. Cuando alguien te ataca, tiene que ganarle respondiendo preguntas. Toca un territorio.',
+    tutKingdom4: 'Aquí lo cuidas: levanta aldeas respondiendo preguntas, ponle una muralla o cambia su guardián. En la tienda hay guardianes mucho más fuertes.',
+    tutKingdom5: 'No te preocupes: solo puedes perder 1 territorio al día. Si queda en ruinas, lo levantas con un pueblo de la tienda.',
+    tutKingdom6: 'Y aquí eliges a quién atacar. Ganas oro, plata y puntos para el ranking. Los reinos de bandidos siempre están disponibles.',
+    tutKingdom7: '¡Eso es todo! Puedes atacar 5 veces y construir 3 veces al día. Empieza por los Bandidos del bosque, que son los más fáciles.',
+    tutKingdomGo: 'A reinar',
+
+    tutWords1: '¡Hola! Aquí el pergamino está roto y faltan letras. Completemos 2 palabras de práctica.',
+    tutWords2: 'Lee la pregunta. Estas casillas son la respuesta y al empezar están vacías.',
+    tutWords3: 'Toca las letras en orden. Si te equivocas, toca una casilla para quitar su letra. Tienes 25 segundos.',
+    tutWordsGood: '¡Muy bien! Ganas 1 de plata por cada letra que pones tú, y el doble más 1 de oro si completas toda la palabra sin letras regaladas.',
+    tutWordsBad: 'No pasa nada: la palabra era {word}. Si te trabas, a los 10 segundos empiezan a aparecer letras solas.',
+    tutWords4: 'Los comodines ayudan: «Pista» da un dato más y «Letra» pone una letra. Toca «Pista».',
+    tutWords5: 'Ahí está la pista. El reloj se congela 3 segundos cada vez que usas un comodín.',
+    tutWords6: '¡Ya sabes jugar! Son 7 palabras por partida. Elige el tema que quieras, solo o con amigos. Cada 3 palabras te dan 1 de oro.',
+
+    tutRealm1: 'En Conquista, tres señores luchan por este reino de 12 territorios. Tú eres el rojo.',
+    tutRealm2: 'En tu turno atacas un territorio vecino. Toca {land}, el que está iluminado.',
+    tutRealm3: 'Todos responden la misma pregunta. Si aciertas y el defensor falla, es tuyo. Si aciertan los dos, gana el más rápido.',
+    tutRealmWon: '¡{land} es tuyo! Con más territorios ganas más puntos.',
+    tutRealmLost: 'Esta vez {land} resistió. En una partida de verdad tendrás más turnos para intentarlo.',
+    tutRealm4: 'Los castillos se atacan con números: gana quien más se acerque. Un castillo aguanta 3 derrotas, ¡también el tuyo!',
+    tutRealm5: 'Tienes 4 comodines: Catalejo (dice entre qué números está), Alas (ataca lejos), Estandarte (elige el tema) y Fortaleza (refuerza un territorio).',
+    tutRealm6: 'Gana quien tenga más territorios después de 15 turnos o el último castillo en pie.',
+    modeTutorial: 'Ver el tutorial'
+  },
+  en: {
+    kingdom: 'My Kingdom',
+    kingdomCard: 'Build villages, post guardians and raid other kingdoms',
+    kingdomVillages: '{n} villages',
+    kingdomReady: '{n} silver to collect',
+    kingdomNews: 'You were attacked! New attacks: {n}',
+    kingdomOf: 'Kingdom of {name}',
+    kingdomNamed: '{name} Kingdom',
+    nameTitle: 'What will your kingdom be called?',
+    nameTitleNew: 'What will the new name of your kingdom be?',
+    nameLabelRealm: 'Kingdom',
+    nameHelpRealm: '2 to 10 letters. Everyone will see this name. Choose well: changing it later costs coins.',
+    nameHelpNew: 'Choose how to pay for the change.',
+    nameFound: 'Found my kingdom',
+    nameChange: 'Change name',
+    nameDone: 'Long live the {name} Kingdom!',
+    kingdomError: 'Could not load the kingdom.',
+    bandits: ['Forest Bandits', 'Northern Mercenaries', 'Dragon Lord'],
+    landNames: ['Castle', 'Wheat Vale', 'Old Forest', 'Lighthouse Port'],
+    landRuins: 'In ruins',
+    landVillages: '{n} of 20 villages',
+    landWall: 'wall: {n} of 10',
+    landNoWall: 'no wall',
+    guardNames: { soldier: 'Soldier', knight: 'Knight', sorceress: 'Sorceress', griffin: 'Griffin', dragon: 'Dragon' },
+    guardRules: {
+      soldier: 'Beaten with 3 right answers out of 5.',
+      knight: 'Beaten with 3 out of 5, two of them hard.',
+      sorceress: 'Beaten with 3 out of 5 hard ones, with only 8 seconds each.',
+      griffin: 'Beaten with 4 out of 6 hard ones.',
+      dragon: 'Beaten with 5 out of 7: 4 questions and 3 words, all very hard.'
+    },
+    kingdomSafe: 'At peace for {time}: no one can attack you. Peace ends if you attack.',
+    kingdomHeld: 'A territory fell today: no other can fall for {time}.',
+    kingdomFell: 'Your kingdom fell. Buy a town in the shop to raise it again.',
+    kingdomPick: 'Tap a territory to look after it.',
+    kingdomPickRival: 'Tap the territory you want to attack.',
+    collect: 'Collect {n} silver',
+    collected: 'You collected {n} silver from your villages.',
+    collectHelp: 'Every 4 villages give 1 silver a day. It adds up for 3 days at most.',
+    build: 'Build villages',
+    buildHelp: '7 questions: each right answer raises a village. Left today: {n}.',
+    buildFull: 'It already has its 20 villages.',
+    buildNone: 'You have built 3 times today. You can again tomorrow.',
+    putWall: 'Raise a wall',
+    putVillage: 'Found a town',
+    haveStock: 'you have {n}',
+    buyInShop: 'Buy in the shop',
+    changeGuard: 'Change guardian',
+    guardPick: 'Who will defend {land}?',
+    guardBusy: 'Now at {land}',
+    guardHere: 'Posted here',
+    guardShop: 'More guardians in the shop',
+    raid: 'Attack',
+    raidsLeft: 'Attacks left today: {n}.',
+    raidPrize: 'If you win, one village falls for each right answer. The wall breaks first.',
+    raidTitle: 'Kingdoms to attack',
+    raidNone: 'There are no kingdoms to attack now. Come back in a while.',
+    raidTried: 'Attacked today',
+    raidSee: 'View',
+    raidPeace: 'If you attack, your kingdom is no longer at peace. Attack?',
+    castleClosed: 'The castle can be attacked once its 3 territories are in ruins.',
+    logTitle: 'Latest battles',
+    logNone: 'No battles yet.',
+    logMineWon: 'You attacked {land} of {name} and won',
+    logMineLost: 'You attacked {land} of {name} and its guardian held',
+    logTheirsWon: '{name} attacked {land} and won',
+    logTheirsLost: '{name} attacked {land} and your guardian held',
+    logBroken: '{n} of wall',
+    logTaken: '{n} villages',
+    logOne: '1 village',
+    logFelled: 'territory fallen!',
+    revenge: 'Revenge',
+    agoNow: 'just now',
+    agoMinutes: '{n} min ago',
+    agoHours: '{n} h ago',
+    agoDays: '{n} d ago',
+    friendTag: 'Friend',
+    backToMine: 'Back to my kingdom',
+    siegeNeed: 'Get {need} of {total} right',
+    siegeRaid: 'Attacking {land}',
+    siegeBuild: 'Building in {land}',
+    siegeVillage: 'One more village! Now {n}.',
+    siegeWon: 'Victory!',
+    siegeLost: 'The guardian held',
+    siegeWonText: 'You beat the guardian ({guard}) with {n} right answers.',
+    siegeLostText: '{guard}: you needed {need} right answers and got {n}.',
+    siegeBroken: 'Wall broken: {n}',
+    siegeTaken: 'Villages destroyed: {n}',
+    siegeFelled: '{land} is in ruins!',
+    siegeBuilt: 'New villages!',
+    siegeBuiltText: 'You raised {n} in {land}.',
+    siegeBuiltNone: 'No village was raised this time.',
+    siegePoints: '+{n} ranking points',
+    siegeOk: 'Back to the kingdom',
+    quitRaid: 'Retreat from the attack? The right answers you have will count.',
+    quitBuild: 'Stop building? You keep the villages you have raised.',
+    siegeOffline: 'The connection was lost. The right answers you had will count.',
+    kingdomTutorial: 'How does it work?',
+    kingdomRules: [
+      'Your kingdom has a castle and 3 territories. Each one holds up to 20 villages.',
+      'Each one has its guardian, who fights for you even when you are away.',
+      'Whoever beats the guardian destroys one village per right answer. The wall takes the hits first.',
+      'Only 1 territory can fall per day. The castle is the last to fall.',
+      'To raise villages, answer questions. A territory in ruins needs a town from the shop.',
+      'Each day you can attack 5 kingdoms and build 3 times.'
+    ],
+    errors: {
+      kingdom_gone: 'That kingdom is no longer available.', kingdom_safe: 'That kingdom is at peace now.', land_ruins: 'That territory is in ruins.',
+      castle_closed: 'The castle can be attacked once its 3 territories are in ruins.', land_held: 'That kingdom already lost a territory today: its last village holds.',
+      already_raided: 'You already attacked that kingdom today. You can again tomorrow.', raid_limit: 'You have made your 5 attacks for today.', land_full: 'It already has its 20 villages.',
+      realm_name_length: 'The name must have 2 to 10 letters.', realm_name_taken: 'There is already a kingdom with that name. Try another one.',
+      build_limit: 'You have built 3 times today.', no_powerups: 'You have none left. They are sold in the shop.'
+    },
+    tutKingdom1: 'This is your kingdom: a castle and 3 territories. It is yours forever and stays here even when you close the game.',
+    tutKingdom2: 'The little houses are your villages. Each territory holds 20, and they give you silver every day.',
+    tutKingdom3: 'The portrait is the guardian. Whoever attacks you has to beat it by answering questions. Tap a territory.',
+    tutKingdom4: 'Here you look after it: raise villages by answering questions, give it a wall or change its guardian. The shop has much stronger guardians.',
+    tutKingdom5: 'Do not worry: you can only lose 1 territory a day. If it ends up in ruins, you raise it with a town from the shop.',
+    tutKingdom6: 'And here you choose whom to attack. You win gold, silver and ranking points. Bandit kingdoms are always available.',
+    tutKingdom7: 'That is all! You can attack 5 times and build 3 times a day. Start with the Forest Bandits, the easiest ones.',
+    tutKingdomGo: 'Rule',
+
+    tutWords1: 'Hello! Here the scroll is torn and letters are missing. Let us complete 2 practice words.',
+    tutWords2: 'Read the question. These boxes are the answer, and they start out empty.',
+    tutWords3: 'Tap the letters in order. If you make a mistake, tap a box to take its letter out. You have 25 seconds.',
+    tutWordsGood: 'Well done! You earn 1 silver for each letter you place, and double plus 1 gold if you complete the word without free letters.',
+    tutWordsBad: 'No problem: the word was {word}. If you get stuck, letters start to appear on their own after 10 seconds.',
+    tutWords4: 'Power-ups help: “Hint” gives one more clue and “Letter” fills in a letter. Tap “Hint”.',
+    tutWords5: 'There is the hint. The clock freezes for 3 seconds each time you use a power-up.',
+    tutWords6: 'Now you know how to play! There are 7 words per game. Pick any theme, alone or with friends. Every 3 words give you 1 gold.',
+
+    tutRealm1: 'In Conquest, three lords fight for this realm of 12 territories. You are the red one.',
+    tutRealm2: 'On your turn you attack a neighboring territory. Tap {land}, the glowing one.',
+    tutRealm3: 'Everyone answers the same question. If you are right and the defender is wrong, it is yours. If you are both right, the fastest wins.',
+    tutRealmWon: '{land} is yours! More territories mean more points.',
+    tutRealmLost: '{land} held this time. In a real game you will have more turns to try again.',
+    tutRealm4: 'Castles are attacked with numbers: whoever gets closest wins. A castle withstands 3 defeats, and so does yours!',
+    tutRealm5: 'You have 4 power-ups: Spyglass (tells you between which numbers it is), Wings (attack far away), Banner (choose the theme) and Fortress (reinforce a territory).',
+    tutRealm6: 'Whoever has the most territories after 15 turns wins, or the last castle standing.',
+    modeTutorial: 'See the tutorial'
+  }
+};
+
+/* ---------- Mapa ---------- */
+const KINGDOM_MAP = {
+  width: 824, height: 746,
+  coast: 'M18 258L16 249L14 239L16 229L24 222L25 212L25 203L24 193L17 185L21 177L26 169L27 160L32 151L35 142L43 137L48 129L54 122L63 119L67 110L75 106L83 102L90 96L96 89L104 84L113 81L120 75L121 65L126 58L131 50L139 45L144 38L152 33L155 24L163 24L171 25L178 20L185 16L193 17L200 14L208 14L215 16L221 21L228 26L236 29L244 31L253 28L261 32L270 29L275 22L284 20L292 21L300 25L306 32L310 39L319 41L323 48L326 56L333 59L341 61L346 69L354 72L359 79L366 85L363 93L365 102L371 97L376 92L384 90L391 92L398 93L404 89L411 86L417 83L422 85L427 84L432 85L436 87L441 91L446 90L449 95L454 97L462 99L470 101L476 96L484 93L492 95L499 94L507 96L514 95L521 91L529 90L537 90L545 92L552 90L559 87L567 88L575 90L579 83L583 77L589 72L596 68L604 65L612 66L618 61L624 56L630 50L633 42L641 40L648 37L654 31L657 24L666 23L673 19L673 30L679 38L676 47L673 56L673 66L670 75L676 83L681 92L688 97L694 104L703 106L709 114L718 118L727 123L732 131L735 141L734 150L738 159L744 166L748 175L756 179L763 185L772 188L780 192L781 201L782 210L785 218L789 226L798 230L804 236L806 245L810 254L805 261L800 266L793 271L786 274L783 282L777 287L771 293L770 301L762 303L755 305L748 309L740 309L733 314L727 319L719 317L710 317L703 321L696 324L691 331L688 338L681 343L675 347L667 345L659 349L656 356L650 361L649 369L644 374L638 380L631 383L626 390L624 397L623 403L621 409L621 415L621 421L622 428L619 433L617 439L615 445L608 445L602 447L598 452L592 455L587 460L584 465L583 471L577 476L581 483L579 491L583 498L585 505L585 513L581 520L582 528L580 535L582 544L581 552L580 560L576 567L581 574L586 581L589 588L595 594L594 602L589 608L587 615L580 620L575 626L572 634L566 638L560 643L555 650L550 656L546 663L547 672L549 679L549 687L548 695L546 703L538 698L529 700L520 702L512 705L503 706L495 708L487 708L478 710L472 718L463 721L454 726L445 724L435 723L426 722L418 717L410 712L401 715L394 720L384 721L377 727L367 726L359 730L349 731L340 732L332 728L323 726L315 721L308 716L300 712L291 708L283 704L274 703L278 696L278 688L279 680L274 673L271 666L269 658L275 652L275 644L280 637L285 631L284 623L288 615L289 607L287 600L281 594L281 585L276 578L276 570L278 562L280 554L278 546L272 540L267 533L259 530L257 523L255 515L248 512L244 505L245 497L240 490L238 483L238 476L233 474L228 474L224 471L220 468L217 464L215 460L213 455L209 452L209 444L213 437L215 430L214 422L211 416L208 409L205 402L199 397L191 394L184 389L182 381L178 375L170 373L163 367L156 373L147 372L141 367L137 362L134 355L129 349L124 344L117 340L111 337L105 333L102 325L102 317L101 309L98 302L91 297L87 290L79 287L73 282L67 278L61 273L55 268L49 263L41 262L34 261L25 263Z',
+  // Centro y contorno de cada territorio, y sitio de sus 20 aldeas: caen primero las de las orillas
+  lands: [
+    { x: 416, y: 327, d: 'M209 452L209 444L213 437L215 430L214 422L211 416L208 409L205 402L199 397L203 387L211 380L216 370L222 361L229 352L234 343L244 338L251 329L259 322L268 315L274 307L280 298L285 288L291 279L296 269L304 262L307 251L308 240L309 229L307 218L313 209L319 199L322 189L323 177L331 170L337 161L344 152L352 144L353 133L355 122L359 111L365 102L371 97L376 92L384 90L391 92L398 93L404 89L411 86L417 83L422 85L427 84L432 85L436 87L441 91L446 90L449 95L454 97L459 107L465 116L469 126L471 137L479 145L484 156L487 167L490 177L498 185L506 192L516 198L524 205L531 214L540 221L545 231L553 239L559 248L564 258L564 269L569 279L572 290L574 300L579 310L581 321L587 330L593 339L597 350L602 359L606 370L610 380L617 388L624 397L623 403L621 409L621 415L621 421L622 428L619 433L617 439L615 445L608 445L602 447L598 452L592 455L587 460L584 465L583 471L577 476L566 474L556 472L545 468L534 468L523 468L512 467L501 468L490 472L479 473L469 478L459 480L449 485L438 487L428 491L418 495L408 499L397 497L386 496L376 491L366 487L355 488L345 486L334 487L323 486L313 481L303 477L292 477L281 473L270 473L260 471L249 475L238 476L233 474L228 474L224 471L220 468L217 464L215 460L213 455Z',
+      homes: [[-94, 37], [102, -12], [-87, -57], [31, 100], [48, -96], [94, 55], [-115, -7], [97, -79], [-18, -126], [-17, 127], [-62, -114], [73, 115], [136, 26], [-103, 94], [-146, 20], [43, -148], [-50, -154], [8, -173], [-180, 78], [-19, -202]] },
+    { x: 191, y: 186, d: 'M18 258L16 249L14 239L16 229L24 222L25 212L25 203L24 193L17 185L21 177L26 169L27 160L32 151L35 142L43 137L48 129L54 122L63 119L67 110L75 106L83 102L90 96L96 89L104 84L113 81L120 75L121 65L126 58L131 50L139 45L144 38L152 33L155 24L163 24L171 25L178 20L185 16L193 17L200 14L208 14L215 16L221 21L228 26L236 29L244 31L253 28L261 32L270 29L275 22L284 20L292 21L300 25L306 32L310 39L319 41L323 48L326 56L333 59L341 61L346 69L354 72L359 79L366 85L363 93L365 102L359 111L355 122L353 133L352 144L344 152L337 161L331 170L323 177L322 189L319 199L313 209L307 218L309 229L308 240L307 251L304 262L296 269L291 279L285 288L280 298L274 307L268 315L259 322L251 329L244 338L234 343L229 352L222 361L216 370L211 380L203 387L199 397L191 394L184 389L182 381L178 375L170 373L163 367L156 373L147 372L141 367L137 362L134 355L129 349L124 344L117 340L111 337L105 333L102 325L102 317L101 309L98 302L91 297L87 290L79 287L73 282L67 278L61 273L55 268L49 263L41 262L34 261L25 263Z',
+      homes: [[-23, -68], [-72, 0], [75, -15], [-86, -35], [90, 26], [38, -87], [-8, 98], [-77, -71], [39, 102], [84, -72], [119, -32], [-128, 16], [30, -127], [-13, -133], [-60, 123], [80, -121], [17, 146], [-140, 50], [-29, 149], [136, -71]] },
+    { x: 639, y: 202, d: 'M454 97L462 99L470 101L476 96L484 93L492 95L499 94L507 96L514 95L521 91L529 90L537 90L545 92L552 90L559 87L567 88L575 90L579 83L583 77L589 72L596 68L604 65L612 66L618 61L624 56L630 50L633 42L641 40L648 37L654 31L657 24L666 23L673 19L673 30L679 38L676 47L673 56L673 66L670 75L676 83L681 92L688 97L694 104L703 106L709 114L718 118L727 123L732 131L735 141L734 150L738 159L744 166L748 175L756 179L763 185L772 188L780 192L781 201L782 210L785 218L789 226L798 230L804 236L806 245L810 254L805 261L800 266L793 271L786 274L783 282L777 287L771 293L770 301L762 303L755 305L748 309L740 309L733 314L727 319L719 317L710 317L703 321L696 324L691 331L688 338L681 343L675 347L667 345L659 349L656 356L650 361L649 369L644 374L638 380L631 383L626 390L624 397L617 388L610 380L606 370L602 359L597 350L593 339L587 330L581 321L579 310L574 300L572 290L569 279L564 269L564 258L559 248L553 239L545 231L540 221L531 214L524 205L516 198L506 192L498 185L490 177L487 167L484 156L479 145L471 137L469 126L465 116L459 107Z',
+      homes: [[65, 13], [-67, 9], [30, -66], [-72, -36], [79, -22], [-32, -76], [70, -53], [-64, -69], [-94, -15], [14, -95], [-31, 98], [40, 99], [-100, -50], [111, 20], [-34, -109], [-6, 120], [-4, -122], [-95, -79], [124, 49], [-126, -73]] },
+    { x: 422, y: 593, d: 'M238 476L238 483L240 490L245 497L244 505L248 512L255 515L257 523L259 530L267 533L272 540L278 546L280 554L278 562L276 570L276 578L281 585L281 594L287 600L289 607L288 615L284 623L285 631L280 637L275 644L275 652L269 658L271 666L274 673L279 680L278 688L278 696L274 703L283 704L291 708L300 712L308 716L315 721L323 726L332 728L340 732L349 731L359 730L367 726L377 727L384 721L394 720L401 715L410 712L418 717L426 722L435 723L445 724L454 726L463 721L472 718L478 710L487 708L495 708L503 706L512 705L520 702L529 700L538 698L546 703L548 695L549 687L549 679L547 672L546 663L550 656L555 650L560 643L566 638L572 634L575 626L580 620L587 615L589 608L594 602L595 594L589 588L586 581L581 574L576 567L580 560L581 552L582 544L580 535L582 528L581 520L585 513L585 505L583 498L579 491L581 483L577 476L566 474L556 472L545 468L534 468L523 468L512 467L501 468L490 472L479 473L469 478L459 480L449 485L438 487L428 491L418 495L408 499L397 497L386 496L376 491L366 487L355 488L345 486L334 487L323 486L313 481L303 477L292 477L281 473L270 473L260 471L249 475Z',
+      homes: [[1, -65], [65, 26], [-73, 0], [-66, -35], [43, -67], [80, -15], [14, 101], [84, -62], [-78, -72], [103, 25], [-41, 100], [-107, 27], [-116, -11], [70, -93], [134, -7], [-118, -68], [-84, 107], [126, -54], [132, -89], [-148, -94]] }
+  ],
+  house: '<path class="hut" d="M-9 9V-1H9V9z"/><path class="thatch" d="M-13 0L0-13 13 0z"/>',
+  rubble: '<path class="ash" d="M-9 8l3-6 5 3 4-5 6 8z"/>',
+
+  /** lands: [{ villages, wall, guardian }], el castillo primero. */
+  svg(lands) {
+    const names = TEXT[state.lang].landNames;
+    return `<defs>${this.lands.map((land, i) => `<clipPath id="fief${i}"><path d="${land.d}"/></clipPath>`).join('')}<clipPath id="fiefFace"><circle r="40"/></clipPath></defs>
+      <path class="shore" d="${this.coast}"/><path class="shore near" d="${this.coast}"/>
+      ${this.lands.map((land, i) => `<g class="fief" data-fief="${i}" role="button" tabindex="0"><path class="soil" d="${land.d}"/><path class="rim" d="${land.d}" clip-path="url(#fief${i})"/></g>`).join('')}
+      <path class="outline" d="${this.coast}"/>
+      ${this.lands.map((land, i) => {
+        const { villages, wall, guardian } = lands[i];
+        const inRuins = !villages;
+        const homes = land.homes.map(([x, y], n) => [x, y, n]).sort((a, b) => a[1] - b[1]) // las de más abajo tapan a las otras
+          .map(([x, y, n]) => `<g class="home${n < villages ? '' : ' gone'}" transform="translate(${x} ${y})">${n < villages ? this.house : this.rubble}</g>`).join('');
+        const face = `<g class="face" transform="${i ? '' : 'translate(0 22) scale(.72)'}"><circle class="plate" r="45"/><image href="${artUrl('guard_' + guardian)}" x="-42" y="-42" width="84" height="84" clip-path="url(#fiefFace)"/>${wall ? `<circle class="wall" r="54"/>` : ''}</g>`;
+        return `<g class="hold${inRuins ? ' ruins' : ''}" transform="translate(${land.x} ${land.y})">${homes}
+          ${i ? '' : `<g class="castle" data-hp="${inRuins ? 0 : 3}" transform="translate(0 -40) scale(1.25)">${REALM_MAP.castle}</g>`}
+          ${inRuins && i ? '<path class="skull" d="M-26 24l8-26 14 8 10-24 14 18 10 24z"/>' : inRuins ? '' : face}
+          <text y="${i ? 78 : 80}">${names[i]}</text></g>`;
+      }).join('')}`;
+  }
+};
+
+/* ---------- La pantalla ---------- */
+const kingdom = {
+  mine: null,     // última respuesta de get_kingdom con el propio
+  other: null,    // el reino ajeno que se está viendo
+  list: null,     // reinos para atacar
+  raids: 0,
+  at: null,       // territorio elegido
+  busy: false,
+  failed: false,
+
+  get shown() { return this.other || this.mine; },
+  /** Dueño del reino. */
+  who({ bandit, name }) { return bandit ? TEXT[state.lang].bandits[bandit - 1] : name; },
+  name(item) { return item.bandit ? this.who(item) : item.realm ? t('kingdomNamed', { name: item.realm }) : t('kingdomOf', { name: item.name }); },
+  land(at) { return TEXT[state.lang].landNames[at]; },
+  stock(kind) { return online.wallet.unlimited ? '∞' : online.wallet.powers[kind]; },
+  time(seconds) {
+    const minutes = Math.max(1, Math.ceil(seconds / 60));
+    return minutes >= 60 ? Math.floor(minutes / 60) + '\u00a0h' + (minutes % 60 && minutes < 600 ? '\u00a0' + minutes % 60 + '\u00a0min' : '') : minutes + '\u00a0min';
+  },
+
+  async open() {
+    if (!await readyName()) return;
+    this.other = null;
+    this.at = null;
+    showScreen('kingdom');
+    $('kingdomTitle').focus({ preventScroll: true });
+    await this.load();
+    if (state.screen !== 'kingdom' || !this.mine) return;
+    if (!this.mine.realm) this.openName(); else this.teach();
+  },
+
+  /** La primera vez, se enseña. */
+  teach() { if (state.screen === 'kingdom' && !store.get('tut-kingdom')) this.tour(); },
+
+  /* ---- Nombre ---- */
+  async openName() {
+    if (!this.mine) await this.load(); // desde la tienda
+    if (!this.mine) { toast(t('kingdomError')); return; }
+    const isNew = !this.mine.realm;
+    $('realmNameTitle').textContent = t(isNew ? 'nameTitle' : 'nameTitleNew');
+    $('realmNameHelp').textContent = t(isNew ? 'nameHelpRealm' : 'nameHelpNew');
+    $('realmNameInput').value = '';
+    $('realmNameError').textContent = '';
+    $('realmNameFree').hidden = !isNew;
+    const item = online.items.find(({ id }) => id === 'kingdom_name');
+    $('realmNamePrices').hidden = isNew;
+    $('realmNamePrices').replaceChildren(...(isNew || !item ? [] : CURRENCIES.map((currency) => {
+      const button = priceButton(currency, item[currency], t('nameChange'));
+      button.addEventListener('click', () => this.saveName(currency));
+      return button;
+    })));
+    $('realmNameDialog').showModal();
+  },
+
+  async saveName(currency = null) {
+    if (this.busy) return;
+    const name = cleanName($('realmNameInput').value);
+    const item = online.items.find(({ id }) => id === 'kingdom_name');
+    const { errors } = TEXT[state.lang];
+    const fail = (text) => { $('realmNameError').textContent = text; $('realmNameInput').focus(); };
+    if (name.length < 2) { fail(errors.realm_name_length); return; }
+    if (currency && online.wallet[currency] < item[currency]) { fail(t('not_enough')); return; }
+    this.busy = true;
+    try {
+      this.take(await online.call('name_kingdom', { p_name: name, p_currency: currency }));
+      $('realmNameDialog').close();
+      toast(t('nameDone', { name: this.mine.realm }));
+      sound.success();
+    } catch (error) { fail(errors[error.message] || t(error.message === 'not_enough' ? 'not_enough' : 'startError')); }
+    this.busy = false;
+    render();
+    if (this.mine.realm) this.teach();
+  },
+
+  async load() {
+    this.failed = false;
+    try {
+      const [mine, near] = await Promise.all([online.call('get_kingdom', {}, 1), online.call('list_kingdoms', {}, 1)]);
+      this.take(mine);
+      this.list = near.list || [];
+    } catch { this.failed = !this.mine; }
+    if (state.screen === 'kingdom') render();
+  },
+
+  /** Guarda el reino propio y la bolsa, que vienen juntos. */
+  take(mine) {
+    this.mine = mine;
+    this.raids = mine.raids;
+    if (mine.wallet) online.wallet = mine.wallet;
+    online.kingdom = { name: mine.realm, villages: mine.lands.reduce((sum, land) => sum + land.villages, 0), silver: mine.silver, news: 0 };
+  },
+
+  /** Hace una llamada y pinta el resultado; los errores se explican. */
+  async run(call) {
+    if (this.busy) return;
+    this.busy = true;
+    this.draw();
+    try { await call(); } catch (error) {
+      toast(TEXT[state.lang].errors[error.message] || t('startError'));
+      if (TEXT[state.lang].errors[error.message]) await this.load();
+    }
+    this.busy = false;
+    if (state.screen === 'kingdom') render();
+  },
+
+  see(id) {
+    return this.run(async () => {
+      this.other = await online.call('get_kingdom', { p_id: id }, 1);
+      this.raids = this.other.raids;
+      this.at = null;
+      window.scrollTo(0, 0);
+    });
+  },
+
+  toMine() {
+    this.other = null;
+    this.at = null;
+    render();
+  },
+
+  pick(at) {
+    if (coach.step && !coach.step.action) return;
+    this.at = at;
+    this.draw();
+    if (coach.step) coach.next();
+    else $('kingdomPanel').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  },
+
+  /** Botón atrás. true si se sale de la pantalla. */
+  back() {
+    if (!this.other) return true;
+    this.toMine();
+    return false;
+  },
+
+  collect() {
+    return this.run(async () => {
+      const { silver, wallet } = await online.call('collect_silver');
+      Object.assign(this.mine, { silver: 0 });
+      online.wallet = wallet;
+      if (online.kingdom) online.kingdom.silver = 0;
+      if (!silver) return;
+      toast(t('collected', { n: silver }));
+      sound.success();
+    });
+  },
+
+  /** Muralla o pueblo; si no tiene, a la tienda. */
+  async supply(kind) {
+    if (!online.wallet.unlimited && !online.wallet.powers[kind]) { this.shop('supply'); return; }
+    const { at } = this;
+    await this.run(async () => {
+      this.take(await online.call('use_supply', { p_kind: kind, p_at: at }));
+      sound.success();
+    });
+  },
+
+  async shop(kind) {
+    await openShop();
+    const group = document.querySelector(`#shopList [data-kind="${kind}"]`);
+    if (group) group.scrollIntoView({ block: 'start' });
+  },
+
+  /* ---- Guardianes ---- */
+  openGuards() {
+    this.drawGuards();
+    $('guardDialog').showModal();
+  },
+
+  drawGuards() {
+    const { lands } = this.mine;
+    $('guardTitle').textContent = t('guardPick', { land: this.land(this.at) });
+    $('guardList').replaceChildren(...['soldier', ...GUARDIANS.filter((id) => online.wallet.owned.includes(id))].map((id) => {
+      const where = id === 'soldier' ? -1 : lands.findIndex((land) => land.guardian === id);
+      const isHere = lands[this.at].guardian === id;
+      const item = document.createElement('li');
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.disabled = isHere;
+      button.append(this.face(id), this.lines(TEXT[state.lang].guardNames[id], isHere ? t('guardHere') : where >= 0 ? t('guardBusy', { land: this.land(where) }) : TEXT[state.lang].guardRules[id]));
+      button.addEventListener('click', () => {
+        $('guardDialog').close();
+        this.run(async () => this.take(await online.call('set_guardian', { p_at: this.at, p_guardian: id === 'soldier' ? null : id })));
+      });
+      item.append(button);
+      return item;
+    }));
+    $('guardShop').hidden = GUARDIANS.every((id) => online.wallet.owned.includes(id));
+  },
+
+  face(guardian) {
+    const image = new Image();
+    image.alt = '';
+    image.className = 'guard-face';
+    image.src = artUrl('guard_' + guardian);
+    return image;
+  },
+
+  lines(title, detail) {
+    const box = document.createElement('span');
+    box.className = 'lines';
+    box.append(Object.assign(document.createElement('strong'), { textContent: title }));
+    if (detail) box.append(Object.assign(document.createElement('small'), { textContent: detail }));
+    return box;
+  },
+
+  button(text, detail, onClick, { primary = false, off = false } = {}) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'btn btn-small' + (primary ? ' btn-primary' : '');
+    button.textContent = text;
+    if (detail) button.append(Object.assign(document.createElement('small'), { textContent: detail }));
+    button.disabled = off || this.busy;
+    button.addEventListener('click', () => { sound.unlock(); onClick(); });
+    return button;
+  },
+
+  /* ---- Pintar ---- */
+  draw() {
+    const { shown, other, mine } = this;
+    $('kingdomTitle').textContent = other ? this.name(other) : mine && mine.realm ? this.name(mine) : t('kingdom');
+    renderPurse($('kingdomPurse'));
+    $('kingdomMessage').hidden = Boolean(shown);
+    $('kingdomMessage').textContent = shown ? '' : t(this.failed ? 'kingdomError' : 'connecting');
+    $('kingdomRetry').hidden = Boolean(shown) || !this.failed;
+    $('kingdomBody').hidden = !shown;
+    $('kingdomMine').hidden = Boolean(other) || !mine;
+    $('kingdomBack').hidden = !other;
+    $('kingdomTour').hidden = $('kingdomRename').hidden = Boolean(other) || !mine;
+    if (!shown) return;
+
+    const { lands } = shown;
+    const map = $('kingdomMap');
+    const key = [state.lang, shown.id, ...lands.map((land) => [land.villages, land.wall > 0, land.guardian])].join();
+    if (map.dataset.key !== key) { map.dataset.key = key; map.innerHTML = KINGDOM_MAP.svg(lands); }
+    map.querySelectorAll('[data-fief]').forEach((el) => {
+      const at = Number(el.dataset.fief);
+      el.classList.toggle('is-on', at === this.at);
+      el.setAttribute('aria-label', this.land(at) + ': ' + this.state(lands[at]));
+      el.setAttribute('aria-pressed', String(at === this.at));
+    });
+    const isDown = lands.every((land) => !land.villages);
+    const note = other ? '' : isDown ? t('kingdomFell') : shown.safe ? t('kingdomSafe', { time: this.time(shown.safe) }) : shown.held ? t('kingdomHeld', { time: this.time(shown.held) }) : '';
+    $('kingdomNote').hidden = !note;
+    $('kingdomNote').textContent = note;
+    this.drawPanel();
+    if (other) return;
+    $('kingdomCollect').hidden = !mine.silver;
+    $('kingdomCollect').disabled = this.busy;
+    $('kingdomCollect').textContent = t('collect', { n: mine.silver });
+    $('raidCount').textContent = t('raidsLeft', { n: this.raids });
+    this.drawList();
+    this.drawLog();
+    if ($('guardDialog').open) this.drawGuards();
+  },
+
+  state({ villages, wall }) { return villages ? t('landVillages', { n: villages }) + ' · ' + (wall ? t('landWall', { n: wall }) : t('landNoWall')) : t('landRuins'); },
+
+  drawPanel() {
+    const { shown, other, at } = this;
+    const panel = $('kingdomPanel');
+    if (at === null) {
+      panel.replaceChildren(Object.assign(document.createElement('p'), { textContent: t(other ? 'kingdomPickRival' : 'kingdomPick') }));
+      return;
+    }
+    const land = shown.lands[at];
+    const head = document.createElement('div');
+    head.className = 'land-head';
+    const { guardNames, guardRules } = TEXT[state.lang];
+    if (land.villages) head.append(this.face(land.guardian));
+    head.append(this.lines(this.land(at), this.state(land)));
+    const parts = [head];
+    const say = (text) => parts.push(Object.assign(document.createElement('p'), { textContent: text }));
+    if (land.villages) say(guardNames[land.guardian] + '. ' + guardRules[land.guardian]);
+    if (other) this.raidPanel(land, say, parts); else this.carePanel(land, say, parts);
+    panel.replaceChildren(...parts);
+  },
+
+  raidPanel(land, say, parts) {
+    if (!land.villages) return;
+    const { other, at } = this;
+    const isClosed = at === 0 && other.lands.some((item, i) => i && item.villages);
+    if (isClosed) { say(t('castleClosed')); return; }
+    if (land.villages === 1 && !land.wall && other.held) { say(TEXT[state.lang].errors.land_held); return; }
+    say(t('raidPrize'));
+    parts.push(this.button(t('raid'), t('raidsLeft', { n: this.raids }), async () => {
+      if (this.mine && this.mine.safe && !await ask(t('raidPeace'))) return;
+      siege.start('attack');
+    }, { primary: true, off: !this.raids || other.tried }));
+    if (other.tried) say(TEXT[state.lang].errors.already_raided);
+  },
+
+  carePanel(land, say, parts) {
+    const { builds } = this.mine;
+    const stockOf = (kind) => (this.stock(kind) ? t('haveStock', { n: this.stock(kind) }) : t('buyInShop'));
+    if (!land.villages) {
+      parts.push(this.button(t('putVillage'), stockOf('village'), () => this.supply('village'), { primary: true }));
+      return;
+    }
+    const isFull = land.villages === 20;
+    parts.push(this.button(t('build'), isFull ? t('buildFull') : builds ? t('buildHelp', { n: builds }) : t('buildNone'), () => siege.start('build'), { primary: true, off: isFull || !builds }));
+    const row = document.createElement('div');
+    row.className = 'action-row';
+    if (!land.wall) row.append(this.button(t('putWall'), stockOf('wall'), () => this.supply('wall')));
+    row.append(this.button(t('changeGuard'), '', () => this.openGuards()));
+    parts.push(row);
+  },
+
+  drawList() {
+    const rows = (this.list || []).map((item) => {
+      const row = document.createElement('li');
+      const avatar = document.createElement('span');
+      avatar.className = 'avatar';
+      avatar.setAttribute('aria-hidden', 'true');
+      const best = item.lands.filter((land) => land.villages).map((land) => land.guardian).sort((a, b) => GUARDIANS.indexOf(b) - GUARDIANS.indexOf(a))[0];
+      setAvatar(avatar, this.name(item), item.bandit ? 'guard_' + best : item.avatar, item.frame);
+      const villages = item.lands.reduce((sum, land) => sum + land.villages, 0);
+      row.append(avatar, this.lines(this.name(item), [item.realm && item.name, item.friend && t('friendTag'), t('kingdomVillages', { n: villages })].filter(Boolean).join(' · ')));
+      if (item.tried) row.append(Object.assign(document.createElement('span'), { className: 'owned', textContent: t('raidTried') }));
+      else {
+        const see = this.button(t('raidSee'), '', () => this.see(item.id));
+        see.className = 'buy';
+        see.setAttribute('aria-label', t('raidSee') + ': ' + this.name(item));
+        row.append(see);
+      }
+      return row;
+    });
+    $('raidList').replaceChildren(...rows);
+    $('raidEmpty').hidden = Boolean(rows.length);
+  },
+
+  ago(seconds) {
+    return seconds < 90 ? t('agoNow') : seconds < 5400 ? t('agoMinutes', { n: Math.round(seconds / 60) })
+      : seconds < 129600 ? t('agoHours', { n: Math.round(seconds / 3600) }) : t('agoDays', { n: Math.round(seconds / 86400) });
+  },
+
+  drawLog() {
+    const { log } = this.mine;
+    $('kingdomLog').replaceChildren(...log.slice(0, 8).map((entry) => {
+      const row = document.createElement('li');
+      row.classList.toggle('is-new', entry.new);
+      row.classList.toggle('good', entry.mine === entry.won);
+      const lost = [entry.broken && t('logBroken', { n: entry.broken }), entry.taken && (entry.taken === 1 ? t('logOne') : t('logTaken', { n: entry.taken })), entry.felled && t('logFelled')].filter(Boolean);
+      row.append(this.lines(t((entry.mine ? 'logMine' : 'logTheirs') + (entry.won ? 'Won' : 'Lost'), { name: this.who(entry), land: this.land(entry.at) }), [this.ago(entry.ago), ...lost].join(' · ')));
+      if (!entry.mine && entry.open) {
+        const button = this.button(t('revenge'), '', () => this.see(entry.kingdom));
+        button.className = 'buy';
+        row.append(button);
+      }
+      return row;
+    }));
+    $('logEmpty').hidden = Boolean(log.length);
+  },
+
+  /** Tarjeta del inicio. */
+  drawCard() {
+    const data = online.kingdom;
+    $('kingdomName').textContent = data && data.name ? t('kingdomNamed', { name: data.name }) : t('kingdom');
+    $('kingdomStats').hidden = !data;
+    if (!data) return;
+    $('kingdomStats').textContent = data.news ? t('kingdomNews', { n: data.news }) : t('kingdomVillages', { n: data.villages }) + (data.silver ? ' · ' + t('kingdomReady', { n: data.silver }) : '');
+    $('kingdomOpen').classList.toggle('is-news', data.news > 0);
+  },
+
+  /** Tutorial, sobre el reino de verdad. */
+  async tour() {
+    store.set('tut-kingdom', '1');
+    this.other = null;
+    this.at = null;
+    render();
+    const gone = coach.begin(() => state.screen !== 'kingdom');
+    const steps = [['tutKingdom1', '#kingdomMap'], ['tutKingdom2', '#kingdomMap'], ['tutKingdom3', '#kingdomMap', { action: true }], ['tutKingdom4', '#kingdomPanel'],
+      ['tutKingdom5', '#kingdomMap'], ['tutKingdom6', '#raidHead'], ['tutKingdom7', null, { next: 'tutKingdomGo', last: true }]];
+    for (const [key, target, options] of steps) {
+      await coach.say(key, target, options);
+      if (gone()) return;
+    }
+    window.scrollTo(0, 0);
+  },
+
+  init() {
+    ['knight', 'dragon', 'sorceress'].forEach((id, i) => { $('cardGuard' + i).src = artUrl('guard_' + id); });
+    const on = (id, handler) => $(id).addEventListener('click', () => { sound.unlock(); handler(); });
+    on('kingdomOpen', () => this.open());
+    on('kingdomRetry', () => { this.failed = false; render(); this.load(); });
+    on('kingdomCollect', () => this.collect());
+    on('kingdomBack', () => this.toMine());
+    on('kingdomTour', () => this.tour());
+    on('kingdomRename', () => this.openName());
+    $('realmNameForm').addEventListener('submit', (event) => { event.preventDefault(); if (!$('realmNameFree').hidden) this.saveName(); });
+    $('realmNameInput').addEventListener('input', ({ target }) => { // «Reino» ya lo pone el juego
+      const short = target.value.replace(/^\s*((el|the)\s+)?(reino|kingdom)(\s+of)?\s+/i, '').slice(0, CONFIG.MAX_NAME);
+      if (short !== target.value) target.value = short;
+    });
+    on('realmNameCancel', () => $('realmNameDialog').close());
+    $('realmNameDialog').addEventListener('close', () => { if (state.screen === 'kingdom' && !this.mine.realm) showScreen('home'); }); // sin nombre no hay reino
+    on('kingdomHome', () => showScreen('home'));
+    on('guardShop', () => { $('guardDialog').close(); this.shop('guardian'); });
+    $('siegeDialog').addEventListener('close', () => { if (state.screen === 'kingdom') $('kingdomTitle').focus({ preventScroll: true }); });
+    const fiefAt = (event) => { const el = event.target.closest('[data-fief]'); return el ? Number(el.dataset.fief) : -1; };
+    const map = $('kingdomMap');
+    map.addEventListener('click', (event) => { const at = fiefAt(event); if (at >= 0) this.pick(at); });
+    map.addEventListener('keydown', (event) => {
+      if (!['Enter', ' '].includes(event.key) || fiefAt(event) < 0) return;
+      event.preventDefault();
+      this.pick(fiefAt(event));
+    });
+  }
+};
+const GUARDIANS = ['knight', 'sorceress', 'griffin', 'dragon']; // del más débil al más fuerte, después del soldado
+
+/* ---------- Asedios y obras: usan la pantalla de preguntas ---------- */
+const siege = {
+  async start(kind) {
+    if (state.phase === 'loading') return;
+    const { at, shown } = kingdom;
+    const target = kingdom.name(shown);
+    state.phase = 'loading';
+    let data = null;
+    await kingdom.run(async () => {
+      data = await (kind === 'attack' ? online.call('start_raid', { p_kingdom: shown.id, p_at: at }) : online.call('start_build', { p_at: at }));
+    });
+    state.phase = 'idle';
+    if (!data || state.screen !== 'kingdom') return;
+    clearTimeout(advanceId);
+    clearChallenge();
+    state.room = null;
+    state.game = { id: data.id, live: false, total: data.total, siege: { kind, at, target, guardian: data.guardian, need: data.need, total: data.total } };
+    resetDuel();
+    state.round = [data.question];
+    showScreen('game');
+    this.ask();
+  },
+
+  ask() {
+    const seconds = state.round[state.current].limit / 1000;
+    beginQuestion(seconds, seconds);
+  },
+
+  async check(game, position, elapsed, text) {
+    const { current } = state;
+    const isWord = Boolean(state.round[current].es.bank);
+    let result;
+    try {
+      await powerRequest;
+      result = await online.call('answer_siege', { p_id: game.id, p_n: current + 1, p_choice: position, p_elapsed_ms: elapsed, ...(isWord && { p_text: text }) }, 2);
+    } catch {
+      if (state.game === game) this.abort();
+      return;
+    }
+    if (state.game !== game) return; // se retiró
+    if (result.retry) { words.again(true); return; }
+    clock.stop();
+    state.score = result.score;
+    state.results.push(result.hit);
+    if (result.villages) game.siege.villages = result.villages;
+    showOutcome({ points: result.hit ? 1 : 0, correct: result.correct, timed_out: result.timed_out, word: result.word }, position);
+    advanceId = setTimeout(() => {
+      if (!result.question) { this.finish(game.siege, result.end, result.score); return; }
+      state.round.push(result.question);
+      state.current++;
+      this.ask();
+    }, result.question ? 1300 : CONFIG.FEEDBACK_MS); // la misma pausa que en supabase/schema.sql
+  },
+
+  /** Vuelve al reino. */
+  close() {
+    clearTimeout(advanceId);
+    clock.stop();
+    state.game = null;
+    state.phase = 'idle';
+    kingdom.other = null;
+    showScreen('kingdom');
+    return kingdom.load();
+  },
+
+  abort() {
+    toast(t('siegeOffline'));
+    this.close();
+  },
+
+  async quit() {
+    await online.call('leave_siege', { p_id: state.game.id }, 1).catch(() => {});
+    this.close();
+  },
+
+  finish(info, end, hits) {
+    const { kind, at, guardian, need } = info;
+    const isRaid = kind === 'attack';
+    const land = kingdom.land(at);
+    const guard = TEXT[state.lang].guardNames[guardian];
+    if (online.wallet && isRaid) {
+      online.wallet.coins += end.coins;
+      online.wallet.silver += end.silver;
+      if (Number.isFinite(online.wallet.points)) online.wallet.points += end.points;
+    }
+    kingdom.at = isRaid ? null : at;
+    this.close();
+    const good = isRaid ? end.won : end.taken > 0;
+    if (good) { music.ending('victoria'); celebrate(online.wallet && online.wallet.effect); } else music.ending('derrota');
+    $('siegeArt').hidden = !isRaid;
+    if (isRaid) $('siegeArt').src = artUrl('guard_' + guardian);
+    $('siegeArt').classList.toggle('beaten', good);
+    $('siegeTitle').textContent = t(!isRaid ? 'siegeBuilt' : good ? 'siegeWon' : 'siegeLost');
+    $('siegeText').textContent = isRaid ? t(good ? 'siegeWonText' : 'siegeLostText', { guard, n: hits, need })
+      : good ? t('siegeBuiltText', { n: end.taken === 1 ? t('logOne') : t('logTaken', { n: end.taken }), land }) : t('siegeBuiltNone');
+    if (!isRaid && !good) $('siegeTitle').textContent = t('build');
+    const lines = isRaid ? [end.broken && t('siegeBroken', { n: end.broken }), end.taken && t('siegeTaken', { n: end.taken }), end.felled && t('siegeFelled', { land }), end.points && t('siegePoints', { n: end.points })].filter(Boolean) : [];
+    $('siegeLines').hidden = !lines.length;
+    $('siegeLines').replaceChildren(...lines.map((text) => Object.assign(document.createElement('li'), { textContent: text })));
+    const won = [['silver', end.silver], ['coins', end.coins]].filter(([, n]) => n);
+    $('siegePrize').hidden = !won.length;
+    $('siegePrize').replaceChildren(...won.map(([currency, n]) => money(currency, n)));
+    $('siegeDialog').showModal();
+  },
+
+  /** Barra del guardián, en el sitio del rival. */
+  drawBar() {
+    const { kind, at, guardian, need, total, target } = state.game.siege;
+    const isRaid = kind === 'attack';
+    $('rivalBar').hidden = !isRaid;
+    if (!isRaid) return;
+    $('rivalName').textContent = TEXT[state.lang].guardNames[guardian];
+    $('rivalTag').hidden = true;
+    setAvatar($('rivalAvatar'), 'G', 'guard_' + guardian, '');
+    $('rivalState').className = 'rival-state';
+    $('rivalState').textContent = t('siegeNeed', { need, total });
+    $('rivalPips').replaceChildren(document.createTextNode(kingdom.land(at) + ' · ' + target));
+    $('rivalScore').textContent = '';
+  },
+
+  /** Comentario después de cada respuesta. */
+  outcomeText({ type }) {
+    const { kind, villages } = state.game.siege;
+    return type === 'good' && kind === 'build' && villages ? t('siegeVillage', { n: villages }) : t({ good: 'runGood', bad: 'runBad', timeout: 'runTimeout' }[type]);
+  }
+};
