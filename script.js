@@ -31,7 +31,24 @@ const CONFIG = {
   MAX_NAME: 18
 };
 const MAX_SCORE = CONFIG.QUESTIONS_PER_DUEL * (CONFIG.BASE_POINTS + CONFIG.SECONDS * CONFIG.POINTS_PER_SECOND);
-const CATEGORIES = ['general', 'history', 'geography', 'science', 'football', 'movies', 'music', 'sports', 'myths', 'games', 'pokemon', 'words'];
+const CATEGORIES = ['general', 'history', 'geography', 'science', 'football', 'movies', 'music', 'sports', 'myths', 'games', 'pokemon',
+  'america', 'europe', 'asia', 'africa', 'argentina', 'brazil', 'chile', 'colombia', 'cuba', 'ecuador', 'spain', 'usa', 'morocco', 'mexico', 'peru',
+  'venezuela', 'words'];
+/** Países con preguntas propias y las zonas horarias que los delatan: así cada jugador ve el suyo sin pedirle su ubicación. */
+const COUNTRIES = {
+  argentina: /^America\/(Argentina\/|Buenos_Aires|Catamarca|Cordoba|Jujuy|Mendoza|Rosario)/,
+  brazil: /^(Brazil\/|America\/(Araguaina|Bahia$|Belem|Boa_Vista|Campo_Grande|Cuiaba|Eirunepe|Fortaleza|Maceio|Manaus|Noronha|Porto_|Recife|Rio_Branco|Santarem|Sao_Paulo))/,
+  chile: /^(Chile\/|America\/(Coyhaique|Punta_Arenas|Santiago)|Pacific\/Easter)/,
+  colombia: /^America\/Bogota/,
+  cuba: /^(America\/Havana|Cuba)/,
+  ecuador: /^(America\/Guayaquil|Pacific\/Galapagos)/,
+  spain: /^(Europe\/Madrid|Atlantic\/Canary|Africa\/Ceuta)/,
+  usa: /^(US\/|America\/(Adak|Anchorage|Boise|Chicago|Denver|Detroit|Fort_Wayne|Indiana|Juneau|Kentucky|Los_Angeles|Louisville|Menominee|Metlakatla|New_York|Nome|North_Dakota|Phoenix|Sitka|Yakutat)|Pacific\/Honolulu)/,
+  morocco: /^Africa\/Casablanca/,
+  mexico: /^(Mexico\/|America\/(Bahia_Banderas|Cancun|Chihuahua|Ciudad_Juarez|Ensenada|Hermosillo|Matamoros|Mazatlan|Merida|Mexico_City|Monterrey|Ojinaga|Tijuana))/,
+  peru: /^America\/Lima/,
+  venezuela: /^America\/Caracas/
+};
 const LETTERS = ['A', 'B', 'C', 'D'];
 
 /* ---------- 2. Preguntas ----------
@@ -46,6 +63,10 @@ const TEXT = {
     ad: 'Publicidad',
     tagline: 'Un duelo de saber contra el reloj',
     categoryLabel: 'Elige tu campo de batalla',
+    byRegion: 'Por regiones del mundo',
+    byCountry: 'Por países',
+    moreCountries: 'Más países',
+    pickCountry: 'Elige un país',
     start: 'Iniciar Duelo',
     accept: 'Aceptar el Duelo',
     decline: 'Rechazar el reto y jugar por mi cuenta',
@@ -573,7 +594,7 @@ const TEXT = {
     deleted: 'Cuenta eliminada',
     deleteError: 'No se pudo eliminar la cuenta. Inténtalo de nuevo.',
     privacy: 'Privacidad',
-    categories: { general: 'Cultura General', history: 'Historia Mundial', geography: 'Geografía', science: 'Ciencia y Misterios', football: 'Fútbol', movies: 'Cine y Series', music: 'Música', sports: 'Deportes', myths: 'Mitología', games: 'Videojuegos', pokemon: 'Pokémon', words: 'Pergamino Roto' },
+    categories: { general: 'Cultura General', history: 'Historia Mundial', geography: 'Geografía', science: 'Ciencia y Misterios', football: 'Fútbol', movies: 'Cine y Series', music: 'Música', sports: 'Deportes', myths: 'Mitología', games: 'Videojuegos', pokemon: 'Pokémon', america: 'América', europe: 'Europa', asia: 'Asia y Oceanía', africa: 'África', argentina: 'Argentina', brazil: 'Brasil', chile: 'Chile', colombia: 'Colombia', cuba: 'Cuba', ecuador: 'Ecuador', spain: 'España', usa: 'Estados Unidos', morocco: 'Marruecos', mexico: 'México', peru: 'Perú', venezuela: 'Venezuela', words: 'Pergamino Roto' },
     ranks: [
       ['Aprendiz', 'Todo gran sabio empezó barriendo la biblioteca.'],
       ['Escriba', 'Tu pluma ya conoce el camino de los libros.'],
@@ -587,6 +608,10 @@ const TEXT = {
     ad: 'Advertisement',
     tagline: 'A duel of wits against the clock',
     categoryLabel: 'Choose your battlefield',
+    byRegion: 'By world region',
+    byCountry: 'By country',
+    moreCountries: 'More countries',
+    pickCountry: 'Choose a country',
     start: 'Start Duel',
     accept: 'Accept the Duel',
     decline: 'Decline and play on my own',
@@ -1114,7 +1139,7 @@ const TEXT = {
     deleted: 'Account deleted',
     deleteError: 'Could not delete the account. Please try again.',
     privacy: 'Privacy',
-    categories: { general: 'General Knowledge', history: 'World History', geography: 'Geography', science: 'Science & Mysteries', football: 'Football', movies: 'Movies & TV', music: 'Music', sports: 'Sports', myths: 'Mythology', games: 'Video Games', pokemon: 'Pokémon', words: 'Torn Scroll' },
+    categories: { general: 'General Knowledge', history: 'World History', geography: 'Geography', science: 'Science & Mysteries', football: 'Football', movies: 'Movies & TV', music: 'Music', sports: 'Sports', myths: 'Mythology', games: 'Video Games', pokemon: 'Pokémon', america: 'The Americas', europe: 'Europe', asia: 'Asia & Oceania', africa: 'Africa', argentina: 'Argentina', brazil: 'Brazil', chile: 'Chile', colombia: 'Colombia', cuba: 'Cuba', ecuador: 'Ecuador', spain: 'Spain', usa: 'United States', morocco: 'Morocco', mexico: 'Mexico', peru: 'Peru', venezuela: 'Venezuela', words: 'Torn Scroll' },
     ranks: [
       ['Apprentice', 'Every great sage began by sweeping the library.'],
       ['Scribe', 'Your quill already knows its way around books.'],
@@ -1480,6 +1505,33 @@ function symbol(id) {
   return svg;
 }
 
+/** País del jugador según la zona horaria de su aparato, si tiene preguntas propias. */
+const myCountry = (() => {
+  let zone = '';
+  try { zone = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch { /* navegador sin zona */ }
+  return Object.keys(COUNTRIES).find((country) => COUNTRIES[country].test(zone)) || null;
+})();
+
+/** Placa para jugar con preguntas de un país. */
+function countryPlate(country) {
+  const label = document.createElement('label');
+  label.className = 'category';
+  const input = document.createElement('input');
+  input.type = 'radio';
+  input.name = 'category';
+  input.value = country;
+  const plate = document.createElement('span');
+  plate.className = 'category-plate';
+  const icon = symbol('country');
+  icon.setAttribute('class', 'icon');
+  const name = document.createElement('span');
+  name.dataset.cat = country;
+  name.textContent = categoryName(country);
+  plate.append(icon, name);
+  label.append(input, plate);
+  return label;
+}
+
 function moneyText(currency, n) {
   return t(currency === 'coins' && n === 1 ? 'coin' : currency, { n });
 }
@@ -1528,6 +1580,7 @@ function renderHome() {
   $('wordsOpen').hidden = !free || inWords;
   $('wordsHead').hidden = !inWords;
   $('howTo').hidden = inWords; // la práctica es con preguntas de siempre
+  if ($('moreCountries')) $('moreCountriesText').textContent = t(myCountry ? 'moreCountries' : 'pickCountry');
   $('startBtn').hidden = !ready;
   $('startBtn').disabled = loading;
   $('startBtn').textContent = t(loading ? 'preparing' : invite ? 'joinRoom' : challenge ? 'accept' : 'start');
@@ -5102,6 +5155,19 @@ $('tourneyGo').addEventListener('click', () => { sound.unlock(); tourney.go(); }
 $('tourneySignIn').addEventListener('click', signIn);
 $('tourneyCopy').addEventListener('click', () => copyLink($('tourneyField'), 'copied'));
 $('tourneyClose').addEventListener('click', () => tourney.close());
+for (const id of ['boardCategory', 'duelCategory']) {
+  $(id).lastElementChild.before(...Object.keys(COUNTRIES).map((country) => {
+    const option = document.createElement('option');
+    option.value = option.dataset.cat = country;
+    return option;
+  }));
+}
+if (myCountry) $('moreCountries').before(countryPlate(myCountry));
+$('moreCountries').addEventListener('click', () => {
+  const plates = Object.keys(COUNTRIES).filter((country) => country !== myCountry).map(countryPlate);
+  $('moreCountries').replaceWith(...plates);
+  plates[0].querySelector('input').focus();
+});
 $('tourneyCategory').append(...[...$('duelCategory').options].map((option) => option.cloneNode(true)));
 $('friendsRetry').addEventListener('click', () => { if (online.status === 'failed') window.location.reload(); else social.poll(); });
 $('friendsHome').addEventListener('click', () => showScreen('home'));

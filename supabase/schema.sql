@@ -261,7 +261,9 @@ create unique index if not exists profiles_code_key on private.profiles (code);
 
 alter table private.questions drop constraint if exists questions_category_check;
 alter table private.questions add constraint questions_category_check
-  check (category in ('general', 'history', 'geography', 'science', 'football', 'movies', 'music', 'sports', 'myths', 'games', 'pokemon', 'words'));
+  check (category in ('general', 'history', 'geography', 'science', 'football', 'movies', 'music', 'sports', 'myths', 'games', 'pokemon',
+    'america', 'europe', 'asia', 'africa', 'argentina', 'brazil', 'chile', 'colombia', 'cuba', 'ecuador', 'spain', 'usa', 'morocco', 'mexico',
+    'peru', 'venezuela', 'words'));
 -- En 'words' («Pergamino Roto») no hay opciones: es_options y en_options solo tienen la palabra que hay que completar
 alter table private.questions add column if not exists es_hint text;
 alter table private.questions add column if not exists en_hint text;
@@ -578,7 +580,8 @@ returns table (id integer, kind text, goal integer) language sql immutable set s
   with d as (select p_day - date '2026-12-24' as n)
   select 1, (array['hits', 'duels', 'sprint', 'hits'])[n % 4 + 1], (array[15, 3, 8, 20])[n % 4 + 1] from d
   union all
-  select 2, (array['movies', 'myths', 'general', 'games', 'history', 'music', 'geography', 'sports', 'science', 'football', 'words', 'pokemon'])[n % 12 + 1], 5 from d
+  select 2, (array['movies', 'myths', 'general', 'games', 'america', 'history', 'europe', 'music', 'asia', 'geography',
+    'africa', 'sports', 'science', 'football', 'words', 'pokemon'])[n % 16 + 1], 5 from d
   union all
   select 3, (array['friend', 'survival', 'wins', 'wins'])[n % 4 + 1], (array[1, 6, 2, 1])[n % 4 + 1] from d;
 $$;
@@ -783,9 +786,13 @@ create trigger apply_scroll before insert on private.rounds for each row execute
 -- Preguntas que un jugador ya vio y cuándo, para no repetírselas enseguida
 create or replace function private.seen_questions(p_user uuid)
 returns table (question_id integer, at timestamptz) language sql stable set search_path = '' as $$
-  select r.question_id, max(r.served_at) from private.games g join private.rounds r on r.game_id = g.id
-  where g.user_id = p_user and g.created_at > now() - interval '60 days' and r.served_at is not null
-  group by r.question_id;
+  select id, max(served_at) from (
+    select r.question_id as id, r.served_at from private.games g join private.rounds r on r.game_id = g.id
+    where g.user_id = p_user and g.created_at > now() - interval '60 days' and r.served_at is not null
+    union all
+    select unnest(asked), served_at from private.runs
+    where user_id = p_user and created_at > now() - interval '30 days') seen
+  group by id;
 $$;
 
 -- ---------- Tiempo de cada pregunta ----------
@@ -868,14 +875,31 @@ returns boolean language sql volatile set search_path = '' as $$
     from private.questions q, unnest(q.es_options || q.en_options) as w where q.id = p_round.question_id) x;
 $$;
 
--- Se juega con la mitad de la categoría que hace más tiempo que no ve el jugador, y primero lo que nunca vio
+-- Las cuentas que van a responder las preguntas de esta partida: la suya, la del rival o las del grupo
+create or replace function private.players(p_game uuid)
+returns table (user_id uuid) language sql stable set search_path = '' as $$
+  select x.user_id from (
+    select g.user_id from private.games g where g.id = p_game
+    union select g.user_id from private.rooms r join private.games g on g.id in (r.host, r.guest)
+      where p_game in (r.host, r.guest)
+    union select g.user_id from private.team_players me join private.team_players p on p.room_id = me.room_id
+      join private.games g on g.id = p.game_id where me.game_id = p_game
+    union select d.receiver from private.duels d where d.sender_game = p_game) x
+  where x.user_id is not null;
+$$;
+
+-- Mientras queden al menos 14 preguntas que nadie de la partida haya visto, sale de esas;
+-- después se completa con las que hace más tiempo que vieron
 create or replace function private.question_pool(p_game uuid, p_category text)
 returns table (id integer, level smallint) language sql volatile set search_path = '' as $$
-  select q.id, q.level from private.questions q
-  left join private.seen_questions((select user_id from private.games where id = p_game)) s on s.question_id = q.id
-  where q.category = p_category and q.active
-  order by s.at nulls first, random()
-  limit (select greatest(14, count(*) / 2) from private.questions where category = p_category and active);
+  with seen as materialized (
+    select s.question_id, max(s.at) as at from private.players(p_game) p, private.seen_questions(p.user_id) s group by 1
+  ), pool as (
+    select q.id, q.level, seen.at from private.questions q left join seen on seen.question_id = q.id
+    where q.category = p_category and q.active
+  )
+  select id, level from pool order by at nulls first, random()
+  limit (select greatest(14, count(*)) from pool where at is null);
 $$;
 
 create or replace function private.new_order(p_category text)
@@ -899,6 +923,15 @@ returns void language sql volatile set search_path = '' as $$
   insert into private.rounds (game_id, n, question_id, option_order)
   select p_game, row_number() over (order by q.last), q.id, private.new_order(p_category)
   from (select id, false as last from easy union all select id, true from hard) q;
+$$;
+
+-- Las mismas preguntas para los dos jugadores de una sala, contando lo que ya vio cada uno
+create or replace function private.deal_room(p_host uuid, p_guest uuid, p_category text)
+returns void language sql volatile set search_path = '' as $$
+  delete from private.rounds where game_id in (p_host, p_guest);
+  select private.deal_questions(p_host, p_category);
+  insert into private.rounds (game_id, n, question_id, option_order)
+  select p_guest, n, question_id, option_order from private.rounds where game_id = p_host;
 $$;
 
 -- Pregunta en ambos idiomas, sin la respuesta
@@ -1438,9 +1471,8 @@ begin
   where code = p_code and guest is null and not open and created_at > now() - interval '2 hours' for update;
   if not found then raise exception 'room_unavailable'; end if;
   v_game := private.new_game(v_room.category, true, true);
-  insert into private.rounds (game_id, n, question_id, option_order)
-  select v_game.id, n, question_id, option_order from private.rounds where game_id = v_room.host;
   update private.rooms set guest = v_game.id, guest_name = v_name, guest_seen = clock_timestamp() where id = v_room.id;
+  perform private.deal_room(v_room.host, v_game.id, v_room.category);
   return jsonb_build_object('id', v_game.id, 'code', v_room.code);
 end $$;
 
@@ -1687,13 +1719,10 @@ begin
       from private.games where id = v_id and user_id is not null and score > 0 returning id into v_old;
       if found then update private.rounds set game_id = v_old where game_id = v_id; end if;
     end loop;
-    delete from private.rounds where game_id in (v_room.host, v_room.guest);
     update private.games g set score = 0, bet = null, bet_points = 0, silver = 0, finished_at = null, created_at = now(),
       scroll = (select scroll from private.wallets w where w.user_id = g.user_id)
     where id in (v_room.host, v_room.guest);
-    perform private.deal_questions(v_room.host, v_room.category);
-    insert into private.rounds (game_id, n, question_id, option_order)
-    select v_room.guest, n, question_id, option_order from private.rounds where game_id = v_room.host;
+    perform private.deal_room(v_room.host, v_room.guest, v_room.category);
     update private.rooms set n = 0, starts_at = null, closed_at = null, finished = false,
       host_rematch = false, guest_rematch = false where id = v_room.id;
   else
@@ -1788,13 +1817,12 @@ declare
   v_question integer;
 begin
   select * into v_run from private.runs where id = p_run;
-  select id into v_question from private.questions
+  select id into v_question from private.questions q left join private.seen_questions(v_run.user_id) s on s.question_id = q.id
   where active and (category = 'words') = v_run.words and id <> all (v_run.asked)
   order by case when v_run.mode = 'survival'
              then abs(level - case when v_run.n < 10 then 1 when v_run.n < 25 then 2 else 3 end) else 0 end,
-    -- Antes las que no le salieron en sus partidas del último día
-    exists (select 1 from private.runs r where r.user_id = v_run.user_id and r.id <> p_run
-      and r.created_at > now() - interval '1 day' and private.questions.id = any (r.asked)), random()
+    -- Primero las que nunca vio y luego las que hace más tiempo que vio, en cualquier modo de juego
+    s.at nulls first, random()
   limit 1;
   if not found then return null; end if; -- ya respondió todas
   update private.runs set n = n + 1, asked = asked || v_question,
@@ -1831,7 +1859,7 @@ begin
     raise exception 'rate_limit';
   end if;
   if random() < 0.02 then -- los récords se guardan aparte
-    delete from private.runs where created_at < now() - interval '1 day';
+    delete from private.runs where created_at < now() - case when user_id is null then interval '1 day' else interval '30 days' end;
   end if;
   insert into private.runs (user_id, mode, words, left_ms)
   values (v_uid, p_mode, coalesce(p_words, false), case when p_mode = 'sprint' then 60000 when p_words then 25000 else 10000 end)
@@ -1968,9 +1996,8 @@ begin
       where (b.user_id = v_uid and b.blocked = h.user_id) or (b.user_id = h.user_id and b.blocked = v_uid))
   order by abs(r.level - v_level), r.created_at limit 1 for update of r;
   if found then
-    insert into private.rounds (game_id, n, question_id, option_order)
-    select v_game.id, n, question_id, option_order from private.rounds where game_id = v_room.host;
     update private.rooms set guest = v_game.id, guest_name = v_name, guest_seen = clock_timestamp() where id = v_room.id;
+    perform private.deal_room(v_room.host, v_game.id, p_category);
   else
     perform private.deal_questions(v_game.id, p_category);
     insert into private.rooms (category, host, host_name, open, level) values (p_category, v_game.id, v_name, true, v_level);
@@ -1995,7 +2022,7 @@ begin
   if v_room.guest is not null then return jsonb_build_object('live', true); end if;
   if v_room.id is null or not v_room.open then raise exception 'room_not_found'; end if;
 
-  -- Entre los 5 jugadores más cercanos, una partida que no haya visto y con preguntas casi todas nuevas
+  -- Entre los 5 jugadores más cercanos, una partida que no haya visto y con todas las preguntas nuevas
   select g.* into v_rival from (
     select p.user_id from private.profiles p
     where not p.hidden and p.user_id is distinct from v_uid
@@ -2007,8 +2034,8 @@ begin
   join private.games g on g.user_id = near.user_id
   where g.category = v_game.category and g.ranked and g.score > 0 and g.finished_at is not null
     and (select count(*) from private.rounds where game_id = g.id) = 7
-    and (select count(*) from private.rounds r join private.seen_questions(v_uid) s on s.question_id = r.question_id
-      where r.game_id = g.id) <= 2
+    and not exists (select 1 from private.rounds r join private.seen_questions(v_uid) s on s.question_id = r.question_id
+      where r.game_id = g.id)
     and (v_uid is null or not exists (select 1 from private.games mine where mine.user_id = v_uid
       and (mine.rival_game = g.id or mine.id = g.rival_game or mine.rival_game = g.rival_game)))
     and not exists (select 1 from private.rooms r join private.games o on o.id in (r.host, r.guest)
@@ -2442,8 +2469,8 @@ begin
   end if;
   delete from private.duels where sender = v_uid and receiver = v_other and done_at is null and sender_game is not null;
   v_game := private.new_game(p_category, false, false);
-  perform private.deal_questions(v_game.id, p_category);
   insert into private.duels (sender, receiver, category, sender_game) values (v_uid, v_other, p_category, v_game.id);
+  perform private.deal_questions(v_game.id, p_category);
   return jsonb_build_object('id', v_game.id, 'ranked', false, 'saved', true);
 end $$;
 

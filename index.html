@@ -26,7 +26,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Lora:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'"> <!-- sin retrasar la pantalla de carga -->
-  <link rel="stylesheet" href="styles.css?v=02d15c82">
+  <link rel="stylesheet" href="styles.css?v=c00c6c33">
 </head>
 <body>
 
@@ -94,6 +94,24 @@
     </symbol>
     <symbol id="icon-pokemon" viewBox="0 0 24 24">
       <path d="M12 12.200c-3 0-5.800 3-5.800 5.600 0 1.700 1.200 2.700 2.700 2.700 1.200 0 2-.6 3.100-.6s1.900.6 3.100.6c1.500 0 2.700-1 2.700-2.700 0-2.600-2.800-5.600-5.800-5.600zM5.300 9.200c1 0 1.800 1 1.800 2.200s-.8 2.200-1.800 2.200-1.800-1-1.800-2.200.8-2.200 1.800-2.200zM18.700 9.200c1 0 1.800 1 1.800 2.200s-.8 2.200-1.800 2.200-1.800-1-1.800-2.200.8-2.200 1.800-2.200zM9.300 3.800c1.100 0 1.900 1.200 1.900 2.700s-.8 2.700-1.900 2.700-1.900-1.200-1.900-2.700.8-2.700 1.900-2.700zM14.700 3.800c1.100 0 1.900 1.200 1.900 2.700s-.8 2.700-1.900 2.700-1.900-1.200-1.900-2.700.8-2.700 1.900-2.700z"/>
+    </symbol>
+    <symbol id="icon-country" viewBox="0 0 24 24">
+      <path d="M6 21V3M6 4.500c4.200-2.200 7.800 2.200 13 0v8.700c-5.200 2.200-8.800-2.200-13 0M3.800 21h4.400"/>
+    </symbol>
+    <symbol id="icon-more" viewBox="0 0 24 24">
+      <path d="M12 4.500v15M4.500 12h15"/>
+    </symbol>
+    <symbol id="icon-america" viewBox="0 0 24 24">
+      <path d="M2.500 20.500h19M4.500 20.500v-4h15v4M7 16.500v-4h10v4M9.500 12.500v-4h5v4M8.500 8.500h7M12 8.500V5.500M11 20.500l.5-8M13 20.500l-.5-8"/>
+    </symbol>
+    <symbol id="icon-europe" viewBox="0 0 24 24">
+      <path d="M3 9l9-5.500L21 9zM5.500 9v8.500M9.800 9v8.500M14.200 9v8.500M18.500 9v8.500M4 17.500h16M2.500 20.500h19"/>
+    </symbol>
+    <symbol id="icon-asia" viewBox="0 0 24 24">
+      <path d="M2.500 4.500C6 6 18 6 21.500 4.500M5 10h14M7.500 5.600V21M16.500 5.600V21M12 5.700V10M5.800 21h3.400M14.800 21h3.400"/>
+    </symbol>
+    <symbol id="icon-africa" viewBox="0 0 24 24">
+      <path d="M3 11.500c.8-4 4.500-6.500 9-6.500s8.200 2.500 9 6.500c-3-1.200-15-1.200-18 0zM12.800 21c0-4-.6-6.500-3.800-10.200M12.900 16.500c.3-2.500 1.500-4.200 3.300-5.700M5.500 21h13"/>
     </symbol>
     <symbol id="icon-trophy" viewBox="0 0 24 24">
       <path d="M7 4h10v5a5 5 0 0 1-10 0zM7 5.500H3.500c0 3.500 1.500 5 4 5M17 5.500h3.500c0 3.500-1.500 5-4 5M12 14v4M8 20.500h8M9.500 18h5"/>
@@ -292,6 +310,32 @@
                   <input type="radio" name="category" value="pokemon">
                   <span class="category-plate"><svg class="icon" aria-hidden="true"><use href="#icon-pokemon"/></svg><span data-cat="pokemon"></span></span>
                 </label>
+              </div>
+              <p class="category-group" id="regionsTitle" data-i18n="byRegion"></p>
+              <div class="categories" role="group" aria-labelledby="regionsTitle">
+                <label class="category">
+                  <input type="radio" name="category" value="america">
+                  <span class="category-plate"><svg class="icon" aria-hidden="true"><use href="#icon-america"/></svg><span data-cat="america"></span></span>
+                </label>
+                <label class="category">
+                  <input type="radio" name="category" value="europe">
+                  <span class="category-plate"><svg class="icon" aria-hidden="true"><use href="#icon-europe"/></svg><span data-cat="europe"></span></span>
+                </label>
+                <label class="category">
+                  <input type="radio" name="category" value="asia">
+                  <span class="category-plate"><svg class="icon" aria-hidden="true"><use href="#icon-asia"/></svg><span data-cat="asia"></span></span>
+                </label>
+                <label class="category">
+                  <input type="radio" name="category" value="africa">
+                  <span class="category-plate"><svg class="icon" aria-hidden="true"><use href="#icon-africa"/></svg><span data-cat="africa"></span></span>
+                </label>
+              </div>
+              <p class="category-group" id="countriesTitle" data-i18n="byCountry"></p>
+              <!-- script.js pone el país del jugador y, al pedir más, el resto -->
+              <div class="categories" id="countries" role="group" aria-labelledby="countriesTitle">
+                <button type="button" class="category" id="moreCountries">
+                  <span class="category-plate"><svg class="icon" aria-hidden="true"><use href="#icon-more"/></svg><span id="moreCountriesText"></span></span>
+                </button>
               </div>
             </fieldset>
 
@@ -612,6 +656,10 @@
             <option value="myths" data-cat="myths"></option>
             <option value="games" data-cat="games"></option>
             <option value="pokemon" data-cat="pokemon"></option>
+            <option value="america" data-cat="america"></option>
+            <option value="europe" data-cat="europe"></option>
+            <option value="asia" data-cat="asia"></option>
+            <option value="africa" data-cat="africa"></option>
             <option value="words" data-cat="words"></option>
           </select>
           <p class="board-help" id="boardHelp" data-i18n="boardHelp"></p>
@@ -787,6 +835,10 @@
         <option value="myths" data-cat="myths"></option>
         <option value="games" data-cat="games"></option>
         <option value="pokemon" data-cat="pokemon"></option>
+        <option value="america" data-cat="america"></option>
+        <option value="europe" data-cat="europe"></option>
+        <option value="asia" data-cat="asia"></option>
+        <option value="africa" data-cat="africa"></option>
         <option value="words" data-cat="words"></option>
       </select>
       <button type="button" class="btn btn-primary" id="duelLive" data-i18n="duelLive"></button>
@@ -893,6 +945,6 @@
   <script src="vendor/supabase.js?v=af329581"></script>
   <script src="arte.js?v=675762bb"></script>
   <script src="online.js?v=e11c8fcd"></script>
-  <script src="script.js?v=48cab6b8"></script>
+  <script src="script.js?v=79cca6a0"></script>
 </body>
 </html>
