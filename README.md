@@ -12,6 +12,8 @@ Los pergaminos de la tienda (`scroll_*`) dan una habilidad en cada duelo: se gua
 
 El rango (de Aprendiz a Leyenda) sale de todos los puntos que el jugador ha sumado en el ranking: el servidor los envía (`private.points`) y la escalera está en `LADDER`, en `script.js`. Los escudos (`shield_*`) son adornos que se ven en la sala, en la apuesta y en el resultado de los duelos.
 
+En Supervivencia hay premios en oro por llegar a 5, 10, 15, 20 y 30 aciertos (`private.goal_prize`; las mismas metas están en `GOALS`, en `script.js`). La ventana «Cómo ganar más» de la portada sale de `earnWays`: hay que actualizarla si cambia algún premio.
+
 En los torneos, cada inscrito paga una entrada en plata, oro o diamantes del juego y juega 3 partidas antes de que acabe el plazo. El servidor reparte el pozo entre los mejores cuando alguien entra al juego o mira los torneos después de terminar (`private.settle_tournaments`).
 
 HTML, CSS y JavaScript puros, sin instalación, pero hay que servirlo como página web (no como archivo) para entrar con Google.

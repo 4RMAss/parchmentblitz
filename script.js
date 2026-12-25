@@ -187,9 +187,17 @@ const TEXT = {
     shopTitle: 'Tienda del reino',
     shopInvite: 'Entra con tu cuenta para ganar monedas, comprar y guardar tus comodines. Recibirás de regalo 3 de 50:50, 3 de +5 segundos, 3 de Doble oportunidad y 1 de Respuesta correcta.',
     shopError: 'No se pudo cargar la tienda.',
-    shopHelp: 'Ganas 1 moneda por cada acierto en «Iniciar duelo», 1 por cada 3 en Supervivencia y 60 segundos, 1 diamante al cumplir las 3 misiones del día y otro cada vez que entras 7 días seguidos. Llevas {n} de 7.',
+    earnTitle: 'Cómo ganar más',
+    earnNames: { diamonds: 'Diamantes', coins: 'Oro', silver: 'Plata' },
+    earnStreak: 'Llevas {n} de 7 días',
+    earnToday: 'Hoy llevas {n}',
+    earnWays: {
+      diamonds: [['Cumplir las 3 misiones del día', 1], ['Entrar 7 días seguidos', 1]],
+      coins: [['Cada acierto en «Iniciar duelo»', 1], ['Cada 3 aciertos en partidas con amigos', 1], ['Cada 3 aciertos en Supervivencia o 60 segundos', 1], ['Llegar a 5, 10, 15, 20 y 30 aciertos en Supervivencia', '5–50'], ['Cada 3 palabras de Pergamino Roto', 1], ['Cada palabra de Pergamino Roto que completes sin letras regaladas', 1], ['Cada misión del día', 10]],
+      silver: [['Cada acierto en salas privadas, equipos y retos con amigos', 1], ['Ganar una de esas partidas', 3], ['Cada letra que completes en Pergamino Roto', 1], ['Cada misión del día', 10]]
+    },
+    earnMore: 'En los torneos, los primeros puestos se reparten el pozo. En la tienda, el «Doble de monedas» y los pergaminos de la Plata y del Oro duplican lo que ganas.',
     diamondsSoon: 'Próximamente podrás comprar diamantes.',
-    silverHelp: 'En salas privadas, equipos y retos con amigos ganas 1 de plata por acierto, 3 más por ganar y 1 de oro por cada 3 aciertos. Hoy llevas {n} de plata.',
     silver: '{n} de plata',
     coins: '{n} monedas',
     coin: '1 moneda',
@@ -359,6 +367,10 @@ const TEXT = {
       category: 'Acierta {n} preguntas de {category}'
     },
     modeCoins: 'Con tu cuenta ganas 1 moneda de oro por cada 3 aciertos.',
+    goalsTitle: 'Premios extra por llegar a:',
+    goalNext: 'Premio a los {n} aciertos:',
+    goalLeft: 'Te quedaste a {n} del premio de los {goal} aciertos:',
+    goalWon: '¡Meta de {n}! +{coins} de oro',
     survivalRules: 'Las preguntas son cada vez más difíciles, con 10 segundos para cada una. Al primer error se acaba.',
     sprintRules: 'Tienes 60 segundos para acertar todas las que puedas. Cada acierto suma 2 segundos y cada fallo resta 3.',
     modeGo: 'Empezar',
@@ -752,9 +764,17 @@ const TEXT = {
     shopTitle: 'Kingdom shop',
     shopInvite: 'Sign in to earn coins, buy items and keep your power-ups. You will get 3 of 50:50, 3 of +5 seconds, 3 of Double Chance and 1 Right answer as a gift.',
     shopError: 'Could not load the shop.',
-    shopHelp: 'You earn 1 coin per correct answer in “Start Duel” games, 1 for every 3 in Survival and 60 seconds, 1 diamond for completing the 3 daily missions and another each time you come back 7 days in a row. You are at {n} of 7.',
+    earnTitle: 'How to earn more',
+    earnNames: { diamonds: 'Diamonds', coins: 'Gold', silver: 'Silver' },
+    earnStreak: 'Day {n} of 7',
+    earnToday: 'Today: {n}',
+    earnWays: {
+      diamonds: [['Complete the 3 daily missions', 1], ['Come back 7 days in a row', 1]],
+      coins: [['Each correct answer in “Start Duel”', 1], ['Every 3 correct answers in games with friends', 1], ['Every 3 correct answers in Survival or 60 seconds', 1], ['Reaching 5, 10, 15, 20 and 30 right answers in Survival', '5–50'], ['Every 3 words in Torn Scroll', 1], ['Each Torn Scroll word you complete without free letters', 1], ['Each daily mission', 10]],
+      silver: [['Each correct answer in private rooms, teams and friend challenges', 1], ['Winning one of those games', 3], ['Each letter you fill in in Torn Scroll', 1], ['Each daily mission', 10]]
+    },
+    earnMore: 'In tournaments, the top places share the pot. In the shop, “Double coins” and the Scrolls of Silver and Gold double what you earn.',
     diamondsSoon: 'Buying diamonds is coming soon.',
-    silverHelp: 'In private rooms, teams and friend challenges you earn 1 silver per correct answer, 3 more for winning, and 1 gold coin for every 3 correct answers. Silver today: {n}.',
     silver: '{n} silver',
     coins: '{n} coins',
     coin: '1 coin',
@@ -924,6 +944,10 @@ const TEXT = {
       category: 'Answer {n} {category} questions correctly'
     },
     modeCoins: 'With an account you earn 1 gold coin for every 3 right answers.',
+    goalsTitle: 'Extra prizes for reaching:',
+    goalNext: 'Prize at {n} right answers:',
+    goalLeft: 'You were {n} short of the prize for {goal} right answers:',
+    goalWon: 'Goal of {n} reached! +{coins} gold',
     survivalRules: 'Questions get harder and harder, with 10 seconds for each. One mistake and it is over.',
     sprintRules: 'You have 60 seconds to get as many right as you can. Each right answer adds 2 seconds and each miss takes away 3.',
     modeGo: 'Start',
@@ -1500,6 +1524,7 @@ function render() {
     tourneys: () => tourney.drawList(), tourney: () => tourney.draw() })[state.screen]();
   renderBadge();
   ranks.draw();
+  renderEarn();
   missions.draw();
   if ($('duelDialog').open) renderDuelDialog();
   if ($('intro').open) renderIntro();
@@ -1703,6 +1728,36 @@ function money(currency, n) {
   label.textContent = moneyText(currency, n);
   el.append(symbol({ coins: 'coin', silver: 'silver', diamonds: 'diamond' }[currency]), text, label);
   return el;
+}
+
+/** Botón junto al saldo y la lista de formas de ganar cada moneda. */
+function renderEarn() {
+  const { wallet } = online;
+  document.querySelectorAll('[data-earn]').forEach((button) => { button.hidden = !wallet; });
+  if (!wallet || !$('earnDialog').open) return;
+  $('earnShop').hidden = state.screen === 'shop';
+  const { earnNames, earnWays } = TEXT[state.lang];
+  const more = document.createElement('p');
+  more.textContent = t('earnMore');
+  $('earnList').replaceChildren(...Object.entries(earnWays).map(([currency, ways]) => {
+    const section = document.createElement('section');
+    const heading = document.createElement('h3');
+    heading.append(symbol({ coins: 'coin', silver: 'silver', diamonds: 'diamond' }[currency]), earnNames[currency]);
+    const note = { diamonds: t('earnStreak', { n: (wallet.streak - 1) % 7 + 1 }), silver: t('earnToday', { n: wallet.silver_today }) }[currency];
+    if (note) {
+      const small = document.createElement('small');
+      small.textContent = note;
+      heading.append(small);
+    }
+    const list = document.createElement('ul');
+    list.append(...ways.map(([text, n]) => {
+      const item = document.createElement('li');
+      item.append(text, money(currency, n));
+      return item;
+    }));
+    section.append(heading, list);
+    return section;
+  }), more);
 }
 
 function renderPurse(el) {
@@ -1950,6 +2005,7 @@ function renderGame() {
   $('progressText').textContent = t(run ? 'runProgress' : 'progress', { n: state.current + 1, total });
   $('scoreLabel').textContent = t(run ? 'hitsLabel' : 'score');
   $('pips').hidden = Boolean(run);
+  renderGoal($('goal'), 'goalNext');
   $('powers').hidden = Boolean(run) && !isWord;
   $('powers').classList.toggle('two', Boolean(run));
   $('scoreText').textContent = state.score;
@@ -2011,7 +2067,7 @@ function renderGame() {
   const paid = answered && outcome.letters && online.wallet;
   const whole = paid && outcome.whole ? t('wordWhole', { n: outcome.letters, gold: outcome.gold }) : '';
   const silver = paid && !whole ? ' · ' + t('wordSilver', { n: outcome.letters }) : '';
-  feedback.textContent = answered && run ? whole || t({ good: 'runGood', bad: 'runBad', timeout: 'runTimeout' }[outcome.type]) + silver : answered
+  feedback.textContent = answered && run ? (whole || t({ good: 'runGood', bad: 'runBad', timeout: 'runTimeout' }[outcome.type]) + silver) + (outcome.prize ? ' · ' + t('goalWon', { n: state.score, coins: outcome.prize }) : '') : answered
     ? (whole ? '+' + outcome.points + ' · ' + whole : t(outcome.second && outcome.type === 'good' ? 'goodSecond' : isWord && outcome.type === 'bad' ? 'wordPassed' : outcome.type,
       { points: outcome.points, base: CONFIG.BASE_POINTS, bonus: outcome.points - CONFIG.BASE_POINTS - outcome.flame }))
       + (outcome.flame ? ' · ' + t('flame', { n: outcome.flame }) : '')
@@ -2264,8 +2320,6 @@ function renderShop() {
   const failed = !loading && !items.length;
   renderTheme();
   renderPurse($('shopPurse'));
-  $('shopNote').textContent = wallet ? t('shopHelp', { n: (wallet.streak - 1) % 7 + 1 }) : '';
-  $('shopSilver').textContent = wallet ? t('silverHelp', { n: wallet.silver_today }) : '';
   $('shopGuest').hidden = Boolean(user) || online.status !== 'ready';
   $('shopMessage').textContent = items.length ? '' : t(loading ? 'connecting' : 'shopError');
   $('shopRetry').hidden = !failed;
@@ -3078,6 +3132,16 @@ const words = {
 
 // ---------- Modos en solitario ----------
 
+const GOALS = [[5, 5], [10, 10], [15, 15], [20, 25], [30, 50]]; // aciertos y oro; las mismas metas que private.goal_prize
+
+/** Próximo premio de Supervivencia, solo para quien tiene cuenta. */
+function renderGoal(el, text) {
+  const { run } = state.game;
+  const next = run && run.mode === 'survival' && online.wallet && GOALS.find(([hits]) => hits > state.score);
+  el.hidden = !next;
+  if (next) el.replaceChildren(t(text, { n: text === 'goalLeft' ? next[0] - state.score : next[0], goal: next[0] }), money('coins', next[1]));
+}
+
 const solo = {
   /** Mejor marca conocida: la de la cuenta o, sin cuenta, la de este dispositivo. */
   best(key, saved) {
@@ -3095,6 +3159,14 @@ const solo = {
     $('modeTitle').textContent = t(mode);
     $('modeRules').textContent = t(mode + (isWords ? 'Words' : 'Rules'));
     $('modeCoins').textContent = t(isWords ? 'wordsCoins' : 'modeCoins');
+    $('modeGoals').hidden = mode !== 'survival';
+    $('goalList').replaceChildren(...GOALS.map(([hits, coins]) => {
+      const item = document.createElement('li');
+      const goal = document.createElement('strong');
+      goal.textContent = hits;
+      item.append(goal, money('coins', coins));
+      return item;
+    }));
     if (online.user) {
       $('modeBest').textContent = '…';
       online.call('get_records', {}, 1).then((records) => show(records[key]), () => { $('modeBest').textContent = ''; });
@@ -3201,6 +3273,7 @@ function renderRun() {
   $('runUnit').textContent = t(state.score === 1 ? 'runHit' : 'runHits');
   $('runBest').textContent = record ? t(run.best ? 'oldRecord' : 'firstRecord', { n: run.best }) : run.best ? t('myRecord', { n: run.best }) : t('noRecord');
   renderEarned($('runEarned'));
+  renderGoal($('runGoal'), 'goalLeft');
   $('runShare').href = 'https://wa.me/?text=' + encodeURIComponent(t('shareRun', { n: state.score + ' ' + t(state.score === 1 ? 'runHit' : 'runHits'), mode: runName(run) }) + '\n' + pageUrl());
 }
 
@@ -3268,10 +3341,10 @@ function earnSilver(silver) {
 }
 
 /** Muestra si la respuesta fue correcta. */
-function showOutcome({ points, correct, timed_out: timedOut, second, flame = 0, bet_points: betPoints = 0, word, letters, gold = 1, whole }, chosen) {
+function showOutcome({ points, correct, timed_out: timedOut, second, flame = 0, bet_points: betPoints = 0, word, letters, gold = 1, whole, prize }, chosen) {
   Object.assign(state.round[state.current], { correct, word });
   state.betPoints = betPoints;
-  state.outcome = { type: points > 0 ? 'good' : timedOut ? 'timeout' : 'bad', chosen, points, second, flame, bet: betPoints, letters, gold, whole };
+  state.outcome = { type: points > 0 ? 'good' : timedOut ? 'timeout' : 'bad', chosen, points, second, flame, bet: betPoints, letters, gold, whole, prize };
   state.phase = 'answered';
   if (points > 0) sound.success(); else sound.error();
   renderGame();
@@ -5320,6 +5393,15 @@ for (const type of ['resize', 'scroll']) window.addEventListener(type, () => { i
 $('intro').addEventListener('close', () => store.set('intro', '1'));
 $('howTo').addEventListener('click', () => tutorial.start());
 
+document.querySelectorAll('[data-earn]').forEach((button) => button.addEventListener('click', () => {
+  $('earnDialog').showModal();
+  renderEarn();
+  $('earnList').scrollTop = 0;
+}));
+$('earnDialog').addEventListener('close', () => {
+  if ($('earnDialog').returnValue === 'shop') openShop();
+  $('earnDialog').returnValue = '';
+});
 ['shopNav', 'homePurse', 'resultShop'].forEach((id) => $(id).addEventListener('click', () => {
   if (state.game && state.game.live) live.leave();
   openShop();

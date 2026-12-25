@@ -1921,6 +1921,14 @@ begin
 end $$;
 
 drop function if exists public.answer_run(uuid, integer, integer, integer);
+-- Premio en oro por llegar lejos en Supervivencia: la suma de las metas alcanzadas.
+-- Las mismas metas están en script.js (GOALS)
+create or replace function private.goal_prize(p_score integer)
+returns integer language sql immutable set search_path = '' as $$
+  select coalesce(sum(coins), 0)::integer
+  from (values (5, 5), (10, 10), (15, 15), (20, 25), (30, 50)) as goal (hits, coins) where hits <= p_score;
+$$;
+
 create or replace function public.answer_run(p_run uuid, p_n integer, p_choice integer, p_elapsed_ms integer, p_text text default null)
 returns jsonb language plpgsql volatile security definer set search_path = '' as $$
 declare
@@ -1934,6 +1942,7 @@ declare
   v_found   text;
   v_letters integer := 0;
   v_whole   boolean := false;
+  v_prize   integer := 0;
 begin
   select * into v_run from private.runs where id = p_run for update;
   if not found or (v_run.user_id is not null and v_run.user_id is distinct from auth.uid()) then
@@ -1966,12 +1975,15 @@ begin
   v_run.letters := v_run.letters + v_letters;
   v_run.wholes := v_run.wholes + v_whole::integer;
   update private.runs set score = v_run.score, letters = v_run.letters, wholes = v_run.wholes, left_ms = v_run.left_ms where id = p_run;
+  if v_hit and v_run.mode = 'survival' then
+    v_prize := private.goal_prize(v_run.score) - private.goal_prize(v_run.score - 1);
+  end if;
   if v_hit and v_run.user_id is not null then -- se guarda en cada acierto: salir o perder la conexión no lo borra
     insert into private.records as r (user_id, mode, score) values (v_run.user_id, v_run.mode || case when v_run.words then '_words' else '' end, v_run.score)
     on conflict (user_id, mode) do update set score = excluded.score, at = now() where excluded.score > r.score;
-    if v_run.score % 3 = 0 or v_whole then -- 1 moneda de oro por cada 3 aciertos y otra por palabra entera
+    if v_run.score % 3 = 0 or v_whole or v_prize > 0 then -- 1 moneda de oro por cada 3 aciertos, otra por palabra entera y las metas
       perform private.open_wallet(v_run.user_id);
-      update private.wallets set coins = coins + (v_run.score % 3 = 0)::integer + v_whole::integer where user_id = v_run.user_id;
+      update private.wallets set coins = coins + (v_run.score % 3 = 0)::integer + v_whole::integer + v_prize where user_id = v_run.user_id;
     end if;
     if v_letters > 0 then
       perform private.open_wallet(v_run.user_id);
@@ -1986,7 +1998,9 @@ begin
     'score', v_run.score, 'left', v_run.left_ms, 'question', v_next,
     'word', case when v_run.words then private.word_answer(v_round.question_id) end, 'letters', v_letters, 'whole', v_whole,
     'silver', case when v_run.user_id is not null then v_run.letters else 0 end,
-    'coins', case when v_run.user_id is not null then v_run.score / 3 + v_run.wholes else 0 end); -- las de toda la partida
+    'prize', case when v_run.user_id is not null then v_prize else 0 end,
+    'coins', case when v_run.user_id is not null then v_run.score / 3 + v_run.wholes
+      + case when v_run.mode = 'survival' then private.goal_prize(v_run.score) else 0 end else 0 end); -- las de toda la partida
   update private.runs set last = v_run.last, finished_at = case when v_next is null then clock_timestamp() end
   where id = p_run;
   return v_run.last;
