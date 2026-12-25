@@ -1038,8 +1038,7 @@ begin
     -- 1 de oro por acierto solo en «Iniciar duelo» y con cuenta. En las salas privadas y
     -- los retos entre amigos se paga al terminar (private.pay_game)
     -- En «Pergamino Roto», la plata es por letra y el oro, como en private.gold_count (en grupo, al terminar)
-    if v_round.points > 0 and v_game.ranked and v_game.user_id is not null and not private.in_private_room(p_game)
-       and not (v_word and exists (select 1 from private.team_players where game_id = p_game)) then
+    if v_round.points > 0 and v_game.ranked and v_game.user_id is not null and not private.in_private_room(p_game) then
       v_coins := case when v_word then (private.hit_count(p_game) % 3 = 0)::integer + v_round.whole::integer else 1 end;
       perform private.reward(v_game.user_id, v_coins);
       if v_word then
@@ -1079,6 +1078,7 @@ declare
   v_used record;
   v_game private.games;
   v_room private.rooms;
+  v_done boolean; -- null: no es de una sala de grupo
 begin
   if auth.uid() is null then raise exception 'not_signed_in'; end if;
   -- La sala se bloquea antes que la partida, igual que en room_state
@@ -1093,9 +1093,10 @@ begin
   perform private.spend_powers(auth.uid(), v_used.half, v_used.extra, v_used.chance, v_used.hint, v_used.letter);
   perform private.track(auth.uid(), jsonb_build_object('duels', 1, 'hits', v_used.hits, v_game.category, v_used.hits,
     'wins', coalesce(v_game.total > v_game.rival_score, false)::integer));
-  if v_room.id is null then
-    perform private.reward(auth.uid(), case v_game.category when 'words' then private.gold_count(p_game) else v_used.hits end);
-    if v_game.category = 'words' then perform private.add_silver(auth.uid(), private.silver_count(p_game)); end if;
+  select r.finished into v_done from private.team_rooms r join private.team_players p on p.room_id = r.id where p.game_id = p_game;
+  if v_room.id is null and v_done is distinct from false then
+    perform private.reward(auth.uid(), case when v_done or v_game.category = 'words' then private.gold_count(p_game) else v_used.hits end);
+    if v_done or v_game.category = 'words' then perform private.add_silver(auth.uid(), private.silver_count(p_game)); end if;
   elsif v_room.finished then -- si no, se paga cuando termine la sala
     perform private.pay_duel(p_game, case when v_room.host = p_game then v_room.guest else v_room.host end);
   end if;
@@ -1295,7 +1296,8 @@ $$;
 -- Aciertos (true/false) de las preguntas ya respondidas
 create or replace function private.in_private_room(p_game uuid)
 returns boolean language sql stable set search_path = '' as $$
-  select exists (select 1 from private.rooms where (host = p_game or guest = p_game) and not open);
+  select exists (select 1 from private.rooms where (host = p_game or guest = p_game) and not open)
+      or exists (select 1 from private.team_players where game_id = p_game);
 $$;
 
 create or replace function private.hits(p_game uuid)
@@ -1909,7 +1911,7 @@ returns jsonb language plpgsql volatile security definer set search_path = '' as
 declare
   v_name text := private.player_name(p_name);
   v_melee boolean := coalesce(p_melee, false);
-  v_game private.games := private.new_game(p_category, v_melee, true); -- cada uno por su cuenta: vale para el ranking
+  v_game private.games := private.new_game(p_category, true, true); -- cada uno suma sus puntos en el ranking
   v_room private.team_rooms;
 begin
   delete from private.team_rooms where created_at < now() - interval '1 day';
@@ -1952,7 +1954,7 @@ begin
     where t = 0 or not v_room.melee
     group by t order by 2, 1 limit 1;
     if v_size >= (case when v_room.melee then 8 else 4 end) then raise exception 'room_unavailable'; end if;
-    v_game := (private.new_game(v_room.category, v_room.melee, true)).id;
+    v_game := (private.new_game(v_room.category, true, true)).id;
     insert into private.team_players (game_id, room_id, team, name) values (v_game, v_room.id, v_team, v_name);
   end if;
   return jsonb_build_object('id', v_game, 'code', v_room.code);
@@ -2001,17 +2003,14 @@ declare
 begin
   if not v_room.finished then return; end if;
   if private.team_host(v_room.id) <> p_game then raise exception 'not_host'; end if;
-  if v_room.melee then
-    -- La partida que termina cuenta para el ranking: quien se fue la conserva y a los demás se les guarda aparte
-    delete from private.team_players where room_id = v_room.id and has_left;
-    for v_id in select game_id from private.team_players where room_id = v_room.id loop
-      insert into private.games (user_id, category, ranked, score, created_at, finished_at)
-      select user_id, category, ranked, score, created_at, finished_at
-      from private.games where id = v_id and user_id is not null and score > 0 returning id into v_old;
-      if found then update private.rounds set game_id = v_old where game_id = v_id; end if;
-    end loop;
-  end if;
-  delete from private.games where id in (select game_id from private.team_players where room_id = v_room.id and has_left);
+  -- La partida que termina cuenta para el ranking: quien se fue la conserva y a los demás se les guarda aparte
+  delete from private.team_players where room_id = v_room.id and has_left;
+  for v_id in select game_id from private.team_players where room_id = v_room.id loop
+    insert into private.games (user_id, category, ranked, score, created_at, finished_at)
+    select user_id, category, ranked, score, created_at, finished_at
+    from private.games where id = v_id and user_id is not null and score > 0 returning id into v_old;
+    if found then update private.rounds set game_id = v_old where game_id = v_id; end if;
+  end loop;
   delete from private.rounds where game_id in (select game_id from private.team_players where room_id = v_room.id);
   update private.games set score = 0, silver = 0, finished_at = null, created_at = now()
   where id in (select game_id from private.team_players where room_id = v_room.id);

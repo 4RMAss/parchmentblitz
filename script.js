@@ -343,7 +343,7 @@ const TEXT = {
     teamTitle: 'Sala por equipos',
     teamInvite: '¡{name} te espera para un duelo por equipos de {category}!',
     teamInviteText: '⚔️ ¡{name} arma equipos en ParchmentBlitz para un duelo de {category}! Código de sala: {code}. Entra ya:',
-    teamHelp: 'Hasta 4 por equipo. Cada equipo suma el promedio de sus jugadores, así que pueden jugar 2 contra 3.',
+    teamHelp: 'Hasta 4 por equipo. Cada equipo suma el promedio de sus jugadores, así que pueden jugar 2 contra 3. Tus puntos también suman en el ranking.',
     switchTeam: 'Cambiar de equipo',
     startTeams: 'Empezar',
     teamWaitRival: 'Hace falta al menos un jugador en cada equipo.',
@@ -462,7 +462,6 @@ const TEXT = {
     rematchWait: 'Esperando la respuesta de {name}.',
     rematchAsked: '¡{name} quiere la revancha!',
     rematchGone: '{name} salió de la sala.',
-    saveLive: 'Los duelos por equipos son amistosos y no cuentan para el ranking.',
     saveInvite: 'Entra con tu cuenta para guardar este puntaje en el ranking global.',
     saveNoName: 'Puntaje guardado. Elige un nombre de usuario para aparecer en el ranking.',
     connecting: 'Conectando…',
@@ -816,7 +815,7 @@ const TEXT = {
     teamTitle: 'Team room',
     teamInvite: '{name} is waiting for you for a {category} team duel!',
     teamInviteText: '⚔️ {name} is forming teams on ParchmentBlitz for a {category} duel! Room code: {code}. Join now:',
-    teamHelp: 'Up to 4 per team. Each team scores the average of its players, so 2 vs 3 is fine.',
+    teamHelp: 'Up to 4 per team. Each team scores the average of its players, so 2 vs 3 is fine. Your points also count for the ranking.',
     switchTeam: 'Switch team',
     startTeams: 'Start',
     teamWaitRival: 'Each team needs at least one player.',
@@ -935,7 +934,6 @@ const TEXT = {
     rematchWait: 'Waiting for {name} to answer.',
     rematchAsked: '{name} wants a rematch!',
     rematchGone: '{name} left the room.',
-    saveLive: 'Team duels are friendly and do not count towards the ranking.',
     saveInvite: 'Sign in to save this score to the global ranking.',
     saveNoName: 'Score saved. Choose a username to appear in the ranking.',
     connecting: 'Connecting…',
@@ -1728,9 +1726,9 @@ function renderResults() {
   const { live: isLive, ranked, saved, friend, open } = state.game;
   const isRoom = isLive && !open; // sala privada: se puede pedir la revancha
   renderEarned($('earned'));
-  $('saveText').textContent = friend && !state.challenge ? t('saveSent', { name: friend }) : t(isLive && !ranked ? 'saveLive' : !ranked ? 'saveFriendly' : saved ? 'saveDone' : 'saveInvite', { n: score });
+  $('saveText').textContent = friend && !state.challenge ? t('saveSent', { name: friend }) : t(!ranked ? 'saveFriendly' : saved ? 'saveDone' : 'saveInvite', { n: score });
   $('saveSignIn').hidden = !ranked || saved;
-  $('saveRanking').hidden = (isLive && !ranked) || Boolean(friend) || (ranked && !saved);
+  $('saveRanking').hidden = Boolean(friend) || (ranked && !saved);
   $('shareBox').hidden = isRoom || Boolean(friend);
   $('resultFriends').hidden = !friend;
   $('againBtn').hidden = isRoom;
@@ -3124,7 +3122,7 @@ const live = {
   /** team: sala por equipos. */
   enter(id, team = false) {
     clearTimeout(advanceId);
-    state.game = { id, ranked: false, saved: false, live: true, team, shareCode: null };
+    state.game = { id, ranked: true, saved: false, live: true, team, shareCode: null };
     state.room = null;
     resetDuel();
     state.current = -1;
@@ -3186,7 +3184,7 @@ const live = {
     state.room = room;
     state.name = me.name;
     state.category = room.category;
-    if (!state.game.team || room.melee) Object.assign(state.game, { ranked: true, saved: Boolean(online.user), open: room.open });
+    Object.assign(state.game, { saved: Boolean(online.user), open: room.open });
 
     if (phase === 'lobby' || (phase === 'countdown' && n === 1)) {
       if (state.current !== -1) { resetDuel(); state.current = -1; } // revancha
