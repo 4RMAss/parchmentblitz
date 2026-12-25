@@ -354,6 +354,34 @@ create index if not exists team_players_room_idx on private.team_players (room_i
 alter table private.team_rooms   add column if not exists melee boolean not null default false;
 alter table private.team_rooms   enable row level security;
 alter table private.team_players enable row level security;
+
+-- Torneos: cada inscrito paga la entrada y juega 3 partidas cuando quiera; el bote se reparte entero
+create table if not exists private.tournaments (
+  id         uuid primary key default gen_random_uuid(),
+  code       text not null unique default private.new_code(),
+  host       uuid references auth.users (id) on delete set null,
+  category   text not null,
+  currency   text not null check (currency in ('coins', 'silver', 'diamonds')),
+  entry      integer not null check (entry > 0),
+  places     smallint not null check (places between 2 and 32),
+  listed     boolean not null,                -- false: solo se entra con el código
+  pot        integer not null default 0,
+  created_at timestamptz not null default now(),
+  ends_at    timestamptz not null,
+  paid_at    timestamptz,                     -- cuándo se repartió
+  refunded   boolean not null default false   -- sin rivales: se devolvió la entrada
+);
+create table if not exists private.entrants (
+  tournament uuid not null references private.tournaments (id) on delete cascade,
+  user_id    uuid not null references auth.users (id) on delete cascade,
+  joined_at  timestamptz not null default clock_timestamp(),
+  prize      integer not null default 0,
+  primary key (tournament, user_id)
+);
+alter table private.games add column if not exists tournament uuid references private.tournaments (id) on delete set null;
+create index if not exists games_tournament_idx on private.games (tournament) where tournament is not null;
+alter table private.tournaments enable row level security;
+alter table private.entrants    enable row level security;
 alter table private.wallets add column if not exists boost  integer not null default 0 check (boost >= 0); -- partidas con doble de monedas
 alter table private.wallets add column if not exists n_answer integer not null default 0 check (n_answer >= 0); -- el primero llega como regalo
 alter table private.wallets add column if not exists n_hint   integer not null default 3 check (n_hint >= 0); -- también 3 de bienvenida
@@ -687,7 +715,7 @@ begin
   -- Limpieza ocasional: abandonadas, salas viejas y partidas de invitados
   if random() < 0.02 then
     delete from private.games
-    where ((finished_at is null or (in_room and not ranked)) and created_at < now() - interval '1 day')
+    where ((finished_at is null or (in_room and not ranked)) and tournament is null and created_at < now() - interval '1 day')
        or (user_id is null and created_at < now() - interval '30 days');
   end if;
 
@@ -784,16 +812,27 @@ returns boolean language sql volatile set search_path = '' as $$
     from private.questions q, unnest(q.es_options || q.en_options) as w where q.id = p_round.question_id) x;
 $$;
 
+-- Se juega con la mitad de la categoría que hace más tiempo que no ve el jugador, y primero lo que nunca vio
+create or replace function private.question_pool(p_game uuid, p_category text)
+returns table (id integer, level smallint) language sql volatile set search_path = '' as $$
+  select q.id, q.level from private.questions q
+  left join private.seen_questions((select user_id from private.games where id = p_game)) s on s.question_id = q.id
+  where q.category = p_category and q.active
+  order by s.at nulls first, random()
+  limit (select greatest(14, count(*) / 2) from private.questions where category = p_category and active);
+$$;
+
+create or replace function private.new_order(p_category text)
+returns smallint[] language sql volatile set search_path = '' as $$
+  select case p_category when 'words' then private.new_salt()
+    else array(select x::smallint from generate_series(0, 3) as x order by random()) end;
+$$;
+
 create or replace function private.deal_questions(p_game uuid, p_category text)
 returns void language sql volatile set search_path = '' as $$
-  -- Se juega con la mitad de la categoría que hace más tiempo que no ve el jugador, y primero
-  -- lo que nunca vio. La última, la de la apuesta, sale de entre las más difíciles
-  with pool as (
-    select q.id, q.level from private.questions q
-    left join private.seen_questions((select user_id from private.games where id = p_game)) s on s.question_id = q.id
-    where q.category = p_category and q.active
-    order by s.at nulls first, random()
-    limit (select greatest(14, count(*) / 2) from private.questions where category = p_category and active)
+  -- La última, la de la apuesta, sale de entre las más difíciles
+  with pool as materialized (
+    select id, level from private.question_pool(p_game, p_category)
   ), hard as (
     select id from (select id from pool order by level desc, random() limit 8) h
     order by random() limit 1
@@ -802,9 +841,7 @@ returns void language sql volatile set search_path = '' as $$
     order by random() limit 6
   )
   insert into private.rounds (game_id, n, question_id, option_order)
-  select p_game, row_number() over (order by q.last), q.id,
-         case p_category when 'words' then private.new_salt()
-           else array(select x from generate_series(0, 3) as x order by md5(random()::text || q.id::text || x::text)) end
+  select p_game, row_number() over (order by q.last), q.id, private.new_order(p_category)
   from (select id, false as last from easy union all select id, true from hard) q;
 $$;
 
@@ -910,6 +947,7 @@ begin
      or (p_kind in ('half', 'chance') and v_word) or (p_kind in ('hint', 'letter') and not v_word)
      or (p_kind = 'letter' and v_round.letter is null and not private.can_open(v_round, p_at))
      or (p_kind = 'answer' and (v_game.user_id is null -- los invitados no tienen de dónde gastarlo
+       or v_game.tournament is not null -- hay premio en juego
        -- en todo o nada sería ganar la apuesta sin riesgo
        or (p_n = 7 and (v_game.bet is not null or exists (select 1 from private.rooms where p_game in (host, guest)))))) then
     raise exception 'powerup_unavailable';
@@ -1147,6 +1185,7 @@ declare
   v_saved boolean := false;
 begin
   if v_uid is not null then
+    perform private.settle_tournaments();
     perform private.open_wallet(v_uid);
     -- Faltó un solo día y lleva un salvador de racha: cuenta como si hubiera entrado
     update private.wallets set saver = saver - 1, last_day = v_today - 1
@@ -1486,7 +1525,7 @@ begin
     if v_room.id is null or v_room.n <> 7 or clock_timestamp() >= v_room.starts_at - interval '2.5 seconds' then
       raise exception 'bet_closed';
     end if;
-  elsif not v_game.ranked
+  elsif not v_game.ranked or v_game.tournament is not null
      or (select count(*) from private.rounds where game_id = p_game and answered_at is not null) <> 6
      or exists (select 1 from private.rounds where game_id = p_game and n = 7 and served_at is not null) then
     raise exception 'bet_closed'; -- la última pregunta ya se vio
@@ -2332,6 +2371,249 @@ returns jsonb language sql stable security definer set search_path = '' as $$
     'me', (select entry from shown where mine));
 $$;
 
+-- ---------- Torneos ----------
+-- Siete dificultades repartidas igual para todos, de menos a más, con preguntas distintas para cada uno
+create or replace function private.deal_tournament(p_game uuid, p_category text)
+returns void language sql volatile set search_path = '' as $$
+  with pool as materialized (
+    select id, ntile(7) over (order by level, random()) as n from private.question_pool(p_game, p_category)
+  ), picked as (
+    select distinct on (n) n, id from pool order by n, random()
+  )
+  insert into private.rounds (game_id, n, question_id, option_order)
+  select p_game, n, id, private.new_order(p_category) from picked;
+$$;
+
+-- Hasta 3 inscritos se lo lleva todo el primero; con 4 o 5 cobran dos y desde 6, tres.
+-- Solo cobra quien jugó, y lo que sobra es del primero.
+create or replace function private.prizes(p_pot integer, p_entrants integer, p_played integer)
+returns integer[] language sql immutable set search_path = '' as $$
+  select array_remove(array[p_pot - second - third, second, third], 0) from (select
+    case when p_entrants >= 4 and p_played >= 2 then p_pot * 3 / 10 else 0 end as second,
+    case when p_entrants >= 6 and p_played >= 3 then p_pot / 10 else 0 end as third) x;
+$$;
+
+-- Clasificación. En un empate va antes quien tardó menos en responder
+create or replace function private.standings(p_id uuid)
+returns table (user_id uuid, games integer, busy boolean, score integer, prize integer, place integer)
+language sql stable set search_path = '' as $$
+  select e.user_id, count(g.id)::integer, coalesce(bool_or(g.finished_at is null) filter (where g.id is not null), false),
+    coalesce(sum(g.score), 0)::integer, e.prize,
+    (row_number() over (order by count(g.id) = 0, coalesce(sum(g.score), 0) desc, sum(r.spent), e.joined_at))::integer
+  from private.entrants e
+  left join private.games g on g.tournament = e.tournament and g.user_id = e.user_id
+  left join lateral (select sum(answered_at - served_at) as spent from private.rounds where game_id = g.id) r on true
+  where e.tournament = p_id
+  group by e.user_id, e.prize, e.joined_at;
+$$;
+
+create or replace function private.money_text(p_currency text, p_n integer)
+returns text[] language sql immutable set search_path = '' as $$
+  select case p_currency when 'coins' then array[p_n || ' de oro', p_n || ' gold']
+    when 'silver' then array[p_n || ' de plata', p_n || ' silver']
+    else array[p_n || case p_n when 1 then ' diamante' else ' diamantes' end, p_n || case p_n when 1 then ' diamond' else ' diamonds' end] end;
+$$;
+
+-- Reparte los torneos que ya acabaron: al llegar la hora (con 5 minutos para terminar la partida empezada)
+-- o antes, si está lleno y todos jugaron sus 3 partidas. Se llama al entrar al juego y al mirar los torneos.
+create or replace function private.settle_tournaments()
+returns void language plpgsql volatile set search_path = '' as $$
+declare
+  v_t      private.tournaments;
+  v_played integer;
+  v_prizes integer[];
+  v_host   text;
+  v_best   record;
+begin
+  if not pg_try_advisory_xact_lock(hashtext('settle_tournaments')) then return; end if;
+  for v_t in
+    select * from private.tournaments t
+    where paid_at is null and (now() >= ends_at + interval '5 minutes' or (
+      (now() >= ends_at or (select count(*) from private.entrants where tournament = t.id) = places)
+      and not exists (select 1 from private.standings(t.id) s where s.busy or (now() < t.ends_at and s.games < 3))))
+    for update skip locked
+  loop
+    -- Una partida a medias se cierra con los puntos que llevaba: la tabla ya no puede cambiar
+    update private.rounds set answered_at = now(), timed_out = true
+    where answered_at is null and game_id in (select id from private.games where tournament = v_t.id);
+    update private.games set finished_at = now() where tournament = v_t.id and finished_at is null;
+    select count(*) into v_played from private.standings(v_t.id) where games > 0;
+    v_t.refunded := v_played = 0 or v_t.pot = v_t.entry; -- nadie jugó o no se inscribió nadie más
+    v_prizes := private.prizes(v_t.pot, v_t.pot / v_t.entry, v_played);
+    update private.entrants e set prize = case when v_t.refunded then v_t.entry else coalesce(v_prizes[s.place], 0) end
+    from private.standings(v_t.id) s where e.tournament = v_t.id and e.user_id = s.user_id;
+    perform private.add_money(user_id, v_t.currency, prize) from private.entrants where tournament = v_t.id and prize > 0;
+    update private.tournaments set paid_at = now(), refunded = v_t.refunded where id = v_t.id;
+
+    select nickname into v_host from private.profiles where user_id = v_t.host;
+    select p.nickname, s.score into v_best from private.standings(v_t.id) s join private.profiles p on p.user_id = s.user_id
+    where s.place = 1;
+    insert into private.notices (user_id, es, en)
+    select s.user_id,
+      array[coalesce('Torneo de ' || v_host, 'Torneo'), case
+        when v_t.refunded then 'Faltaron rivales, así que recuperaste tu entrada: ' || m.txt[1] || '.'
+        when s.prize > 0 then '¡Puesto ' || s.place || ' con ' || s.score || ' puntos! Ganaste ' || m.txt[1] || '.'
+        else 'Terminaste en el puesto ' || s.place || ' con ' || s.score || ' puntos. Ganó ' || v_best.nickname || ' con ' || v_best.score || '.' end],
+      array[coalesce(v_host || '’s tournament', 'Tournament'), case
+        when v_t.refunded then 'There were not enough rivals, so you got your entry back: ' || m.txt[2] || '.'
+        when s.prize > 0 then 'Place ' || s.place || ' with ' || s.score || ' points! You won ' || m.txt[2] || '.'
+        else 'You finished in place ' || s.place || ' with ' || s.score || ' points. ' || v_best.nickname || ' won with ' || v_best.score || '.' end]
+    from private.standings(v_t.id) s, lateral (select private.money_text(v_t.currency, s.prize) as txt) m;
+  end loop;
+end $$;
+
+-- Suma (o resta, si p_n es negativo) a la billetera; null si no alcanza
+create or replace function private.add_money(p_user uuid, p_currency text, p_n integer)
+returns boolean language sql volatile set search_path = '' as $$
+  update private.wallets set
+    coins = coins + case p_currency when 'coins' then p_n else 0 end,
+    silver = silver + case p_currency when 'silver' then p_n else 0 end,
+    diamonds = diamonds + case p_currency when 'diamonds' then p_n else 0 end
+  where user_id = p_user and case p_currency when 'coins' then coins when 'silver' then silver else diamonds end + p_n >= 0
+  returning true;
+$$;
+
+create or replace function private.tournament_json(p_t private.tournaments, p_user uuid, p_table boolean)
+returns jsonb language sql stable set search_path = '' as $$
+  select jsonb_build_object('code', p_t.code, 'host', (select nickname from private.profiles where user_id = p_t.host),
+    'avatar', private.avatar(p_t.host), 'frame', private.frame(p_t.host), 'mine', coalesce(p_t.host = p_user, false),
+    'category', p_t.category, 'currency', p_t.currency, 'entry', p_t.entry, 'places', p_t.places, 'listed', p_t.listed,
+    'players', (select count(*) from private.entrants where tournament = p_t.id),
+    'pot', p_t.pot, 'prizes', to_jsonb(private.prizes(p_t.pot, p_t.pot / p_t.entry, 3)),
+    'left', greatest(0, round(extract(epoch from p_t.ends_at - now()))), 'over', p_t.paid_at is not null, 'refunded', p_t.refunded,
+    'me', (select to_jsonb(s) - 'user_id' from private.standings(p_t.id) s where s.user_id = p_user),
+    'table', case when p_table then (select jsonb_agg(jsonb_build_object('name', p.nickname, 'avatar', private.avatar(s.user_id),
+        'frame', private.frame(s.user_id), 'me', s.user_id = p_user, 'games', s.games, 'score', s.score, 'place', s.place, 'prize', s.prize) order by s.place)
+      from private.standings(p_t.id) s join private.profiles p on p.user_id = s.user_id) end,
+    'wallet', case when p_table then private.wallet_json(p_user) end);
+$$;
+
+create or replace function public.list_tournaments()
+returns jsonb language plpgsql volatile security definer set search_path = '' as $$
+declare v_uid uuid := auth.uid();
+begin
+  perform private.settle_tournaments();
+  return jsonb_build_object(
+    'mine', coalesce((select jsonb_agg(private.tournament_json(t, v_uid, false) order by t.paid_at desc nulls first, t.ends_at)
+      from private.tournaments t join private.entrants e on e.tournament = t.id and e.user_id = v_uid), '[]'::jsonb),
+    'open', coalesce((select jsonb_agg(private.tournament_json(t, v_uid, false) order by t.created_at desc) from (
+      select t.* from private.tournaments t join private.profiles h on h.user_id = t.host and not h.hidden
+      where t.listed and t.paid_at is null and t.ends_at > now()
+        and (select count(*) from private.entrants where tournament = t.id) < t.places
+        and not exists (select 1 from private.entrants where tournament = t.id and user_id = v_uid)
+        and not exists (select 1 from private.blocks b
+          where (b.user_id = v_uid and b.blocked = t.host) or (b.user_id = t.host and b.blocked = v_uid))
+      order by t.created_at desc limit 30) t), '[]'::jsonb),
+    'wallet', private.wallet_json(v_uid));
+end $$;
+
+create or replace function public.tournament_info(p_code text)
+returns jsonb language plpgsql volatile security definer set search_path = '' as $$
+begin
+  perform private.settle_tournaments();
+  return (select private.tournament_json(t, auth.uid(), true) from private.tournaments t where code = p_code);
+end $$;
+
+-- Cobra la entrada. El torneo ya está bloqueado
+create or replace function private.enter_tournament(p_t private.tournaments, p_user uuid)
+returns private.tournaments language plpgsql volatile set search_path = '' as $$
+begin
+  if p_user is null then raise exception 'not_signed_in'; end if;
+  if not exists (select 1 from private.profiles where user_id = p_user) then raise exception 'no_username'; end if;
+  perform private.open_wallet(p_user);
+  if private.add_money(p_user, p_t.currency, -p_t.entry) is null then raise exception 'not_enough'; end if;
+  insert into private.entrants (tournament, user_id) values (p_t.id, p_user);
+  update private.tournaments set pot = pot + entry where id = p_t.id returning * into p_t;
+  return p_t;
+end $$;
+
+create or replace function public.create_tournament(p_category text, p_currency text, p_entry integer, p_places integer, p_hours integer, p_listed boolean)
+returns jsonb language plpgsql volatile security definer set search_path = '' as $$
+declare
+  v_uid uuid := auth.uid();
+  v_t   private.tournaments;
+begin
+  if (p_currency in ('coins', 'silver', 'diamonds') and p_places in (4, 8, 16, 32) and p_hours in (1, 6, 24, 72)
+      and p_entry between 1 and case p_currency when 'diamonds' then 1000 else 10000 end) is not true
+     or not exists (select 1 from private.questions where category = p_category and active) then
+    raise exception 'bad_tournament';
+  end if;
+  perform pg_advisory_xact_lock(hashtext('create_tournament:' || v_uid));
+  if (select count(*) from private.tournaments where host = v_uid and paid_at is null) >= 3 then raise exception 'too_many_tournaments'; end if;
+  delete from private.tournaments where paid_at < now() - interval '7 days';
+  insert into private.tournaments (host, category, currency, entry, places, listed, ends_at)
+  values (v_uid, p_category, p_currency, p_entry, p_places, coalesce(p_listed, true), now() + make_interval(hours => p_hours)) returning * into v_t;
+  v_t := private.enter_tournament(v_t, v_uid);
+  return private.tournament_json(v_t, v_uid, true);
+end $$;
+
+create or replace function public.join_tournament(p_code text)
+returns jsonb language plpgsql volatile security definer set search_path = '' as $$
+declare
+  v_uid uuid := auth.uid();
+  v_t   private.tournaments;
+begin
+  select * into v_t from private.tournaments where code = p_code for update;
+  if not found then raise exception 'tournament_closed'; end if;
+  if not exists (select 1 from private.entrants where tournament = v_t.id and user_id = v_uid) then -- si ya está, es un reintento de red
+    if v_t.paid_at is not null or now() >= v_t.ends_at
+       or (select count(*) from private.entrants where tournament = v_t.id) >= v_t.places then
+      raise exception 'tournament_closed';
+    end if;
+    v_t := private.enter_tournament(v_t, v_uid);
+  end if;
+  return private.tournament_json(v_t, v_uid, true);
+end $$;
+
+-- Empieza la siguiente partida, o sigue la que quedó a medias: la pregunta que ya se había visto se da por fallada
+create or replace function public.play_tournament(p_code text)
+returns jsonb language plpgsql volatile security definer set search_path = '' as $$
+declare
+  v_uid  uuid := auth.uid();
+  v_t    private.tournaments;
+  v_game private.games;
+begin
+  select * into v_t from private.tournaments where code = p_code and paid_at is null for update;
+  if not found or not exists (select 1 from private.entrants where tournament = v_t.id and user_id = v_uid) then
+    raise exception 'tournament_closed';
+  end if;
+  select * into v_game from private.games where tournament = v_t.id and user_id = v_uid and finished_at is null for update;
+  if found then
+    perform private.close_round(v_game.id, n) from private.rounds
+    where game_id = v_game.id and served_at is not null and answered_at is null;
+    select * into v_game from private.games where id = v_game.id and finished_at is null;
+  end if;
+  if v_game.id is null then
+    if now() >= v_t.ends_at or (select count(*) from private.games where tournament = v_t.id and user_id = v_uid) >= 3 then
+      raise exception 'tournament_closed';
+    end if;
+    v_game := private.new_game(v_t.category, true, false);
+    update private.games set tournament = v_t.id where id = v_game.id;
+    perform private.deal_tournament(v_game.id, v_t.category);
+  end if;
+  return jsonb_build_object('id', v_game.id, 'ranked', true, 'saved', true, 'score', v_game.score, 'hits', private.hits(v_game.id));
+end $$;
+
+-- El anfitrión lo cancela si sigue solo (recupera la entrada) o cierra las inscripciones
+create or replace function public.close_tournament(p_code text)
+returns jsonb language plpgsql volatile security definer set search_path = '' as $$
+declare
+  v_uid uuid := auth.uid();
+  v_t   private.tournaments;
+  v_n   integer;
+begin
+  select * into v_t from private.tournaments where code = p_code and host = v_uid and paid_at is null for update;
+  if not found then raise exception 'tournament_closed'; end if;
+  if v_t.pot = v_t.entry then
+    perform private.add_money(v_uid, v_t.currency, v_t.entry);
+    delete from private.tournaments where id = v_t.id;
+    return jsonb_build_object('wallet', private.wallet_json(v_uid));
+  end if;
+  select count(*) into v_n from private.entrants where tournament = v_t.id;
+  update private.tournaments set places = greatest(2, v_n) where id = v_t.id;
+  return public.tournament_info(p_code);
+end $$;
+
 -- ---------- Permisos: solo lo imprescindible ----------
 revoke all on all functions in schema private from public, anon, authenticated;
 revoke all on function public.start_game(text, text), public.next_question(uuid),
@@ -2344,7 +2626,9 @@ revoke all on function public.start_game(text, text), public.next_question(uuid)
   public.challenge_friend(text, text, boolean), public.accept_challenge(uuid), public.decline_challenge(uuid),
   public.get_records(), public.start_run(text, boolean), public.answer_run(uuid, integer, integer, integer, text), public.use_run_power(uuid, integer, text, integer),
   public.find_rival(text, text), public.play_recorded(uuid), public.place_bet(uuid, integer), public.create_team(text, text, boolean), public.team_info(text), public.join_team(text, text), public.switch_team(uuid),
-  public.start_team(uuid), public.team_again(uuid), public.leave_team(uuid), public.team_state(uuid)
+  public.start_team(uuid), public.team_again(uuid), public.leave_team(uuid), public.team_state(uuid),
+  public.list_tournaments(), public.tournament_info(text), public.create_tournament(text, text, integer, integer, integer, boolean),
+  public.join_tournament(text), public.play_tournament(text), public.close_tournament(text)
   from public, anon, authenticated;
 grant execute on function public.start_game(text, text), public.next_question(uuid),
   public.answer_question(uuid, integer, integer, integer, text), public.use_powerup(uuid, integer, text, integer), public.word_letters(uuid, integer),
@@ -2353,9 +2637,12 @@ grant execute on function public.start_game(text, text), public.next_question(uu
   public.leaderboard(text, boolean), public.get_shop(), public.get_missions(),
   public.get_records(), public.start_run(text, boolean), public.answer_run(uuid, integer, integer, integer, text), public.use_run_power(uuid, integer, text, integer),
   public.find_rival(text, text), public.play_recorded(uuid), public.place_bet(uuid, integer), public.create_team(text, text, boolean), public.team_info(text), public.join_team(text, text), public.switch_team(uuid),
-  public.start_team(uuid), public.team_again(uuid), public.leave_team(uuid), public.team_state(uuid) to anon, authenticated;
+  public.start_team(uuid), public.team_again(uuid), public.leave_team(uuid), public.team_state(uuid),
+  public.list_tournaments(), public.tournament_info(text) to anon, authenticated;
 grant execute on function public.claim_game(uuid), public.get_profile(),
   public.set_nickname(text, text), public.delete_account(),
   public.read_notice(bigint), public.buy_item(text, text), public.equip_item(text),
   public.get_friends(boolean, boolean), public.add_friend(text), public.friend_action(text, text),
-  public.challenge_friend(text, text, boolean), public.accept_challenge(uuid), public.decline_challenge(uuid) to authenticated;
+  public.challenge_friend(text, text, boolean), public.accept_challenge(uuid), public.decline_challenge(uuid),
+  public.create_tournament(text, text, integer, integer, integer, boolean), public.join_tournament(text),
+  public.play_tournament(text), public.close_tournament(text) to authenticated;

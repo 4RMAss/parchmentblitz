@@ -23,6 +23,7 @@ const CONFIG = {
   LOADING_MS: 6000,     // la pantalla de carga nunca dura más que esto
   POLL_MS: 900,          // cada cuánto se consulta la sala en vivo
   MATCH_MS: 5000,       // espera mínima a un rival conectado; la máxima es 1,8 veces mayor
+  TOURNEY_MS: 20000,   // cada cuánto se actualiza la pantalla de torneos
   FRIENDS_MS: 10000,     // cada cuánto se consultan amigos y retos
   LOST_MS: 25000,        // sin conexión durante este tiempo se abandona la sala
   MAX_NAME: 18
@@ -372,6 +373,57 @@ const TEXT = {
     teamAgainWait: 'El anfitrión puede empezar otra partida.',
     joinLabel: '¿Te dieron un código de sala?',
     join: 'Entrar',
+    tourneys: 'Torneos',
+    tourneyHelp: 'Todos pagan la misma entrada y juegan 3 partidas cuando quieran. El pozo se reparte entre quienes sumen más puntos.',
+    tourneyInvite: 'Entra con tu cuenta para participar en los torneos.',
+    tourneyName: 'Primero elige tu nombre de usuario.',
+    tourneyNew: 'Crear torneo',
+    tourneyCodeLabel: '¿Te dieron el código de un torneo?',
+    tourneySee: 'Ver',
+    tourneyLists: { mine: 'Mis torneos', open: 'Abiertos' },
+    tourneyNone: 'Ahora no hay torneos abiertos. ¡Crea el primero!',
+    tourneyBy: 'Torneo de {name}',
+    tourneyLine: '{category} · {n} de {total} jugadores',
+    tourneyLeft: 'quedan {time}',
+    days: '{d} d {h} h', hours: '{h} h {m} min', minutes: '{m} min',
+    tourneyDuration: { 1: '1 hora', 6: '6 horas', 24: '1 día', 72: '3 días' },
+    tourneyPot: 'Pozo', tourneyEntry: 'Entrada', tourneyPlayers: 'Jugadores', tourneyEnds: 'Tiempo',
+    tourneyPlaces: 'Lugares', tourneyTime: 'Duración', tourneyWho: 'Quién puede entrar',
+    tourneyAll: 'Cualquiera', tourneyPrivate: 'Solo con el código',
+    less: 'Menos', more: 'Más',
+    currencies: { silver: 'Plata', coins: 'Oro', diamonds: 'Diamantes' },
+    tourneyOver: 'Terminado', tourneyEnding: 'Cerrando',
+    tourneyRules: 'Las preguntas van de fácil a difícil y son distintas para cada uno. En un empate gana quien respondió más rápido. No valen las apuestas ni el comodín «Respuesta».',
+    tourneyCode: 'Código del torneo',
+    tourneyCopy: 'Copiar enlace',
+    tourneyBack: 'Ver todos los torneos',
+    tourneyJoin: 'Entrar',
+    tourneyJoinAsk: '¿Pagar {price} para entrar al torneo?',
+    tourneyPay: 'Pagar y crear',
+    tourneyPlay: 'Jugar partida {n} de 3',
+    tourneyGoOn: 'Seguir la partida {n} de 3',
+    tourneyReturn: 'Volver al torneo',
+    tourneyOffline: 'Se perdió la conexión. Cuando vuelva, puedes seguir la partida.',
+    tourneyGames: { 0: 'Sin jugar', 1: '1 de 3 partidas', 2: '2 de 3 partidas', 3: '3 de 3 partidas' },
+    tourneyAlone: 'Invita a alguien: si nadie más entra, recuperas tu entrada.',
+    tourneyWait: '¡Ya jugaste tus 3 partidas! El pozo se reparte cuando acabe el torneo.',
+    tourneyFull: 'Este torneo ya está completo.',
+    tourneyClosing: 'Se acabó el tiempo. En unos minutos se reparte el pozo.',
+    tourneyWon: '¡Quedaste en el puesto {n} y ganaste {price}!',
+    tourneyLost: 'Quedaste en el puesto {n}. ¡Suerte en el próximo!',
+    tourneyBackMoney: 'Faltaron rivales, así que se devolvió la entrada.',
+    tourneyEnded: 'Este torneo ya terminó.',
+    tourneyCancel: 'Cancelar torneo',
+    tourneyCancelAsk: '¿Cancelar el torneo? Recuperas tu entrada.',
+    tourneyClose: 'Cerrar inscripciones',
+    tourneyCloseAsk: '¿Cerrar las inscripciones? No entrará nadie más, y el pozo se reparte en cuanto todos jueguen sus 3 partidas.',
+    tourneyCanceled: 'Torneo cancelado. Recuperaste tu entrada.',
+    tourneyShare: '🏆 ¡{name} te invita a un torneo de {category} en ParchmentBlitz! Entrada: {price}. Código: {code}. Entra ya:',
+    tourneySaved: 'Sumaste {n} puntos al torneo y al ranking global.',
+    quitTourney: '¿Salir de la partida? Podrás seguirla después, pero esta pregunta contará como fallada.',
+    tournament_closed: 'Ese torneo ya no está disponible.',
+    too_many_tournaments: 'Ya tienes 3 torneos en marcha. Espera a que termine uno.',
+    bad_tournament: 'La entrada va de 1 a {n}.',
     roomCode: 'Código de la sala',
     openApp: 'Abrir en la app',
     joinRoom: 'Entrar a la sala',
@@ -844,6 +896,57 @@ const TEXT = {
     teamAgainWait: 'The host can start another game.',
     joinLabel: 'Got a room code?',
     join: 'Join',
+    tourneys: 'Tournaments',
+    tourneyHelp: 'Everyone pays the same entry and plays 3 games whenever they like. The pot is shared among the top scores.',
+    tourneyInvite: 'Sign in to take part in tournaments.',
+    tourneyName: 'Choose your username first.',
+    tourneyNew: 'Create tournament',
+    tourneyCodeLabel: 'Got a tournament code?',
+    tourneySee: 'View',
+    tourneyLists: { mine: 'My tournaments', open: 'Open' },
+    tourneyNone: 'No open tournaments right now. Create the first one!',
+    tourneyBy: '{name}’s tournament',
+    tourneyLine: '{category} · {n} of {total} players',
+    tourneyLeft: '{time} left',
+    days: '{d} d {h} h', hours: '{h} h {m} min', minutes: '{m} min',
+    tourneyDuration: { 1: '1 hour', 6: '6 hours', 24: '1 day', 72: '3 days' },
+    tourneyPot: 'Pot', tourneyEntry: 'Entry', tourneyPlayers: 'Players', tourneyEnds: 'Time',
+    tourneyPlaces: 'Places', tourneyTime: 'Duration', tourneyWho: 'Who can join',
+    tourneyAll: 'Anyone', tourneyPrivate: 'Only with the code',
+    less: 'Less', more: 'More',
+    currencies: { silver: 'Silver', coins: 'Gold', diamonds: 'Diamonds' },
+    tourneyOver: 'Finished', tourneyEnding: 'Closing',
+    tourneyRules: 'Questions go from easy to hard and are different for each player. In a tie, the faster player wins. No bets and no “Answer” power-up.',
+    tourneyCode: 'Tournament code',
+    tourneyCopy: 'Copy link',
+    tourneyBack: 'See all tournaments',
+    tourneyJoin: 'Join',
+    tourneyJoinAsk: 'Pay {price} to join the tournament?',
+    tourneyPay: 'Pay and create',
+    tourneyPlay: 'Play game {n} of 3',
+    tourneyGoOn: 'Resume game {n} of 3',
+    tourneyReturn: 'Back to the tournament',
+    tourneyOffline: 'Connection lost. You can resume the game once it is back.',
+    tourneyGames: { 0: 'Not played yet', 1: '1 of 3 games', 2: '2 of 3 games', 3: '3 of 3 games' },
+    tourneyAlone: 'Invite someone: if nobody else joins, you get your entry back.',
+    tourneyWait: 'You have played your 3 games! The pot is shared when the tournament ends.',
+    tourneyFull: 'This tournament is full.',
+    tourneyClosing: 'Time is up. The pot will be shared in a few minutes.',
+    tourneyWon: 'You finished in place {n} and won {price}!',
+    tourneyLost: 'You finished in place {n}. Good luck next time!',
+    tourneyBackMoney: 'There were not enough rivals, so the entry was returned.',
+    tourneyEnded: 'This tournament is over.',
+    tourneyCancel: 'Cancel tournament',
+    tourneyCancelAsk: 'Cancel the tournament? You get your entry back.',
+    tourneyClose: 'Close entries',
+    tourneyCloseAsk: 'Close entries? Nobody else can join, and the pot is shared as soon as everyone has played their 3 games.',
+    tourneyCanceled: 'Tournament cancelled. You got your entry back.',
+    tourneyShare: '🏆 {name} invites you to a {category} tournament on ParchmentBlitz! Entry: {price}. Code: {code}. Join now:',
+    tourneySaved: 'You added {n} points to the tournament and the global ranking.',
+    quitTourney: 'Leave the game? You can resume it later, but this question will count as wrong.',
+    tournament_closed: 'That tournament is no longer available.',
+    too_many_tournaments: 'You already have 3 tournaments running. Wait for one to finish.',
+    bad_tournament: 'The entry goes from 1 to {n}.',
     roomCode: 'Room code',
     openApp: 'Open in the app',
     joinRoom: 'Enter the room',
@@ -1284,15 +1387,17 @@ function render() {
   document.querySelectorAll('[data-cat]').forEach((el) => { el.textContent = categoryName(el.dataset.cat); });
   document.querySelectorAll('.lang-btn').forEach((el) => el.setAttribute('aria-pressed', String(el.dataset.lang === state.lang)));
   $('langGroup').setAttribute('aria-label', t('language'));
-  if (!['home', 'friends'].includes(state.screen)) $('openApp').hidden = true; // ya está jugando aquí
+  if (!['home', 'friends', 'tourney'].includes(state.screen)) $('openApp').hidden = true; // ya está jugando aquí
   renderSound();
 
-  for (const name of ['home', 'lobby', 'game', 'bet', 'results', 'ranking', 'shop', 'friends', 'team', 'run']) $('screen-' + name).hidden = state.screen !== name;
-  ({ home: renderHome, lobby: renderLobby, game: renderGame, bet: renderBet, results: renderResults, ranking: renderRanking, shop: renderShop, friends: renderFriends, team: renderTeam, run: renderRun })[state.screen]();
+  for (const name of ['home', 'lobby', 'game', 'bet', 'results', 'ranking', 'shop', 'friends', 'team', 'run', 'tourneys', 'tourney']) $('screen-' + name).hidden = state.screen !== name;
+  ({ home: renderHome, lobby: renderLobby, game: renderGame, bet: renderBet, results: renderResults, ranking: renderRanking, shop: renderShop, friends: renderFriends, team: renderTeam, run: renderRun,
+    tourneys: () => tourney.drawList(), tourney: () => tourney.draw() })[state.screen]();
   renderBadge();
   missions.draw();
   if ($('duelDialog').open) renderDuelDialog();
   if ($('intro').open) renderIntro();
+  if ($('tourneyDialog').open) tourney.drawForm();
   if (coach.step) coach.draw();
   back.sync();
   emotes.render();
@@ -1394,6 +1499,7 @@ function renderHome() {
   $('liveBtn').disabled = loading;
   $('teamBtn').disabled = loading;
   $('meleeBtn').disabled = loading;
+  $('tourneyBtn').disabled = loading;
   $('joinField').hidden = !free;
   $('declineBtn').hidden = !challenge && !invite;
   $('rulesText').textContent = invite && invite.team ? t(invite.melee ? 'meleeHelp' : 'teamHelp') : invite ? t('rulesLive') : challenge ? t('rulesChallenge', { name: challenge.name }) : t(inWords ? 'wordsRules' : 'rules');
@@ -1602,7 +1708,7 @@ function renderGame() {
     stock.hidden = !online.wallet;
     stock.textContent = online.wallet ? t('stock', { n: online.wallet.unlimited ? '∞' : online.wallet.powers[kind] }) : '';
     if (kind === 'answer') { // solo lo ve quien lo tiene
-      button.hidden = Boolean(run) || (!state.used.answer && !(online.wallet && online.wallet.powers.answer));
+      button.hidden = Boolean(run || state.game.tournament) || (!state.used.answer && !(online.wallet && online.wallet.powers.answer));
       button.classList.toggle('is-armed', armed === round);
       $('answerHint').textContent = t(armed === round ? 'answerArmed' : inBetRound() && !state.used.answer ? 'answerNoBet' : 'powerAnswer');
     }
@@ -1723,16 +1829,16 @@ function renderResults() {
   $('linkField').value = link;
   $('linkField').hidden = !state.copyFallback;
 
-  const { live: isLive, ranked, saved, friend, open } = state.game;
+  const { live: isLive, ranked, saved, friend, open, tournament } = state.game;
   const isRoom = isLive && !open; // sala privada: se puede pedir la revancha
   renderEarned($('earned'));
-  $('saveText').textContent = friend && !state.challenge ? t('saveSent', { name: friend }) : t(!ranked ? 'saveFriendly' : saved ? 'saveDone' : 'saveInvite', { n: score });
+  $('saveText').textContent = friend && !state.challenge ? t('saveSent', { name: friend }) : t(tournament ? 'tourneySaved' : !ranked ? 'saveFriendly' : saved ? 'saveDone' : 'saveInvite', { n: score });
   $('saveSignIn').hidden = !ranked || saved;
   $('saveRanking').hidden = Boolean(friend) || (ranked && !saved);
-  $('shareBox').hidden = isRoom || Boolean(friend);
+  $('shareBox').hidden = isRoom || Boolean(friend || tournament);
   $('resultFriends').hidden = !friend;
   $('againBtn').hidden = isRoom;
-  $('againBtn').textContent = t(ranked ? 'nextRival' : 'again');
+  $('againBtn').textContent = t(tournament ? 'tourneyReturn' : ranked ? 'nextRival' : 'again');
   $('rematchBox').hidden = !isRoom;
   if (isRoom) renderRematch();
 
@@ -2280,7 +2386,7 @@ async function startDuel(request, origin = 'friends') {
     state.phase = 'idle';
     if (request && origin === 'home') state.challenge = null;
     showScreen(request ? origin : 'home');
-    toast(t(['rate_limit', 'duel_pending', 'challenge_gone', 'friend_not_found'].includes(error.message) ? error.message : 'startError'));
+    toast(t(['rate_limit', 'duel_pending', 'challenge_gone', 'friend_not_found', 'tournament_closed'].includes(error.message) ? error.message : 'startError'));
     if (request) social.poll();
     return;
   }
@@ -2292,9 +2398,10 @@ async function startDuel(request, origin = 'friends') {
     state.challenge.frame = game.rival_frame;
   }
 
-  state.game = { id: game.id, ranked: game.ranked, saved: game.saved, live: false, shareCode: null, friend: game.friend || '' };
+  state.game = { id: game.id, ranked: game.ranked, saved: game.saved, live: false, shareCode: null, friend: game.friend || '', tournament: game.tournament || '' };
   resetDuel();
-  state.round = [first];
+  if (game.hits) Object.assign(state, { results: game.hits, score: game.score, current: game.hits.length }); // torneo: sigue donde quedó
+  state.round[state.current] = first;
   showScreen('game');
   beginQuestion();
 }
@@ -2829,10 +2936,11 @@ function showOutcome({ points, correct, timed_out: timedOut, second, bet_points:
 }
 
 function abortDuel() {
+  const { tournament } = state.game;
   clock.stop();
   state.phase = 'idle';
-  showScreen('home');
-  toast(t('connectionLost'));
+  if (tournament) tourney.open(tournament); else showScreen('home');
+  toast(t(tournament ? 'tourneyOffline' : 'connectionLost'));
 }
 
 async function nextStep() {
@@ -3466,7 +3574,11 @@ async function loadInvite(code) {
   try {
     const room = await online.call('room_info', { p_code: code }, 2);
     const info = room || await online.call('team_info', { p_code: code }, 2);
-    if (info) {
+    const cup = info ? null : await online.call('tournament_info', { p_code: code }, 2);
+    if (cup) {
+      clearChallenge();
+      tourney.open(code, cup);
+    } else if (info) {
       state.words = false;
       state.invite = { code, name: info.host, category: info.category, team: !room, melee: Boolean(info.melee) };
     } else {
@@ -3498,6 +3610,7 @@ async function joinByCode() {
   $('joinBtn').disabled = true;
   await loadInvite(code); // muestra quién espera y la categoría antes de entrar
   $('joinBtn').disabled = false;
+  if (state.screen !== 'home') $('joinInput').value = '';
   if (state.invite) {
     $('joinInput').value = '';
     window.scrollTo(0, 0);
@@ -3507,7 +3620,7 @@ async function joinByCode() {
 
 /** Si el enlace se abrió en el navegador y la app está instalada, ofrece pasar a ella. */
 async function offerApp(params) {
-  if (!['sala', 'amigo', 'retador'].some((key) => params.has(key)) || !navigator.getInstalledRelatedApps) return;
+  if (!['sala', 'amigo', 'retador', 'torneo'].some((key) => params.has(key)) || !navigator.getInstalledRelatedApps) return;
   if (document.referrer.startsWith('android-app://com.parchmentblitz.app')
     || window.matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches) return;
   const { host, pathname, search, href } = window.location;
@@ -3593,7 +3706,7 @@ function clearChallenge() {
   // Quita el reto o la invitación de la barra de direcciones para que no vuelva al recargar
   try {
     const url = new URL(window.location.href);
-    ['retador', 'puntos', 'categoria', 'idioma', 'duelo', 'sala', 'amigo'].forEach((key) => url.searchParams.delete(key));
+    ['retador', 'puntos', 'categoria', 'idioma', 'duelo', 'sala', 'amigo', 'torneo'].forEach((key) => url.searchParams.delete(key));
     history.replaceState(null, '', url);
   } catch { /* no permitido en algunos contextos file:// */ }
 }
@@ -3836,6 +3949,360 @@ const social = {
   }
 };
 
+/* Torneos: lista (tourneys) y ficha de uno (tourney). El servidor cobra, puntúa y reparte */
+const tourney = {
+  list: null,    // { mine, open }
+  code: '',
+  data: null,    // respuesta de tournament_info
+  loadedAt: 0,
+  failed: false,
+  acting: false,
+  waiting: '',   // pantalla a la que se vuelve al elegir nombre
+  timerId: 0,
+  form: { currency: 'silver', amount: { silver: 20, coins: 20, diamonds: 2 } },
+
+  get showing() { return ['tourneys', 'tourney'].includes(state.screen); },
+  max(currency) { return currency === 'diamonds' ? 1000 : 10000; },
+
+  openList() {
+    this.failed = false;
+    showScreen('tourneys');
+    $('tourneysTitle').focus({ preventScroll: true });
+    this.refresh();
+  },
+
+  open(code, data = null) {
+    if (this.code !== code) this.data = null;
+    Object.assign(this, { code, failed: false });
+    if (data) this.receive(data);
+    state.copyFallback = false;
+    showScreen('tourney');
+    $('tourneyTitle').focus({ preventScroll: true });
+    if (!data) this.refresh(); else this.later();
+  },
+
+  later() {
+    clearTimeout(this.timerId);
+    this.timerId = setTimeout(() => this.refresh(), CONFIG.TOURNEY_MS);
+  },
+
+  async refresh() {
+    clearTimeout(this.timerId);
+    if (!this.showing || document.hidden) return;
+    const { screen } = state;
+    const { code } = this;
+    try {
+      const data = screen === 'tourneys' ? await online.call('list_tournaments', {}, 1) : await online.call('tournament_info', { p_code: code }, 1);
+      if (state.screen !== screen || this.code !== code || this.acting) return;
+      this.failed = false;
+      if (screen === 'tourney' && !data) { // cancelado o de hace más de una semana
+        toast(t('tournament_closed'));
+        this.openList();
+        return;
+      }
+      this.receive(data);
+    } catch {
+      this.failed = true;
+    }
+    if (state.screen !== screen) return;
+    if (screen === 'tourneys') this.drawList(); else this.draw();
+    this.later();
+  },
+
+  /** Lo que responde cualquiera de las funciones de torneos trae la billetera al día. */
+  receive(data) {
+    if (data.wallet) online.wallet = data.wallet;
+    this.loadedAt = Date.now();
+    if (data.open) this.list = data;
+    if (!data.code) return;
+    const ended = data.over && this.data && this.data.code === data.code && !this.data.over;
+    this.data = data;
+    if (ended && data.me && data.me.prize && !data.refunded) sound.success();
+  },
+
+  left(cup) { return Math.max(0, cup.left - (Date.now() - this.loadedAt) / 1000); },
+
+  time(cup) {
+    if (cup.over) return t('tourneyOver');
+    const minutes = Math.ceil(this.left(cup) / 60);
+    if (!minutes) return t('tourneyEnding');
+    const h = Math.floor(minutes / 60);
+    return h >= 48 ? t('days', { d: Math.floor(h / 24), h: h % 24 }) : t(h ? 'hours' : 'minutes', { h, m: minutes % 60 });
+  },
+
+  title(cup) { return cup.host ? t('tourneyBy', { name: cup.host }) : t('tourneys'); },
+
+  drawList() {
+    const { list } = this;
+    const ready = online.status === 'ready';
+    renderPurse($('tourneysPurse'));
+    $('tourneysGuest').hidden = Boolean(online.user) || !ready;
+    $('tourneyNew').hidden = !online.user;
+    const failed = online.status === 'failed' || (this.failed && !list);
+    $('tourneysMessage').textContent = failed ? t('friendsError') : !list ? t('connecting') : list.open.length ? '' : t('tourneyNone');
+    $('tourneysRetry').hidden = !failed;
+    $('tourneysList').replaceChildren(...['mine', 'open'].filter((kind) => list && list[kind].length).map((kind) => {
+      const section = document.createElement('section');
+      section.className = 'parchment shop-group';
+      const heading = document.createElement('h3');
+      heading.textContent = TEXT[state.lang].tourneyLists[kind];
+      const rows = document.createElement('ul');
+      rows.append(...list[kind].map((cup) => this.row(cup, kind)));
+      section.append(heading, rows);
+      return section;
+    }));
+  },
+
+  row(cup, kind) {
+    const row = document.createElement('li');
+    const avatar = document.createElement('span');
+    avatar.className = 'avatar';
+    avatar.setAttribute('aria-hidden', 'true');
+    const info = document.createElement('div');
+    info.className = 'shop-info';
+    const title = document.createElement('strong');
+    title.textContent = this.title(cup);
+    const line = document.createElement('small');
+    line.textContent = t('tourneyLine', { category: categoryName(cup.category), n: cup.players, total: cup.places })
+      + ' · ' + (cup.over || !this.left(cup) ? this.time(cup) : t('tourneyLeft', { time: this.time(cup) }));
+    const pot = document.createElement('small');
+    pot.className = 'tourney-row-pot';
+    pot.append(t('tourneyPot') + ' ', money(cup.currency, cup.pot));
+    info.append(title, line, pot);
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'buy';
+    button.setAttribute('aria-label', t('tourneySee') + ': ' + this.title(cup) + (kind === 'open' ? '. ' + t('tourneyEntry') + ': ' + moneyText(cup.currency, cup.entry) : ''));
+    if (kind === 'open') button.append(money(cup.currency, cup.entry));
+    else button.textContent = t(!cup.over && this.left(cup) && cup.me.games < 3 ? 'play' : 'tourneySee');
+    button.addEventListener('click', () => this.open(cup.code));
+    const actions = document.createElement('div');
+    actions.className = 'shop-actions';
+    actions.append(button);
+    row.append(setAvatar(avatar, cup.host || '?', cup.avatar, cup.frame), info, actions);
+    return row;
+  },
+
+  /** Qué puede hacer ahora el jugador: 'join', 'play' o '' */
+  action() {
+    const { data } = this;
+    if (data.over || !online.user) return '';
+    if (!data.me) return this.left(data) && data.players < data.places ? 'join' : '';
+    return data.me.busy || (this.left(data) && data.me.games < 3) ? 'play' : '';
+  },
+
+  status() {
+    const { data } = this;
+    const { me } = data;
+    if (data.over) {
+      return data.refunded ? t('tourneyBackMoney') : !me ? t('tourneyEnded')
+        : me.prize ? t('tourneyWon', { n: me.place, price: moneyText(data.currency, me.prize) }) : t('tourneyLost', { n: me.place });
+    }
+    if (!this.left(data)) return t('tourneyClosing');
+    if (!me) return data.players >= data.places ? t('tourneyFull') : '';
+    return data.players < 2 ? t('tourneyAlone') : me.games === 3 && !me.busy ? t('tourneyWait') : '';
+  },
+
+  draw() {
+    const { data } = this;
+    renderPurse($('tourneyPurse'));
+    $('tourneyTitle').textContent = data ? this.title(data) : t('tourneys');
+    $('tourneyCat').textContent = data ? categoryName(data.category) : '';
+    $('tourneyMessage').textContent = data ? '' : t(this.failed || online.status === 'failed' ? 'friendsError' : 'connecting');
+    $('tourneyRetry').hidden = Boolean(data) || !(this.failed || online.status === 'failed');
+    $('tourneyBody').hidden = !data;
+    if (!data) return;
+
+    const { me, currency } = data;
+    $('tourneyPot').replaceChildren(money(currency, data.pot));
+    $('tourneyPrizes').hidden = data.refunded || data.prizes.length < 2;
+    $('tourneyPrizes').replaceChildren(...data.prizes.map((prize, i) => {
+      const item = document.createElement('li');
+      item.append(t('place', { n: i + 1 }) + ' ', money(currency, prize));
+      return item;
+    }));
+    $('tourneyEntry').replaceChildren(money(currency, data.entry));
+    $('tourneyPlayers').textContent = data.players + '/' + data.places;
+    $('tourneyLeft').textContent = this.time(data);
+    $('tourneyStatus').textContent = this.status();
+
+    const action = this.action();
+    const loading = this.acting || state.phase === 'loading';
+    $('tourneyGo').hidden = !action;
+    $('tourneyGo').disabled = loading;
+    if (loading) $('tourneyGo').textContent = t('preparing');
+    else if (action === 'join') $('tourneyGo').replaceChildren(t('tourneyJoin') + ' ', money(currency, data.entry));
+    else if (action) $('tourneyGo').textContent = t(me.busy ? 'tourneyGoOn' : 'tourneyPlay', { n: me.games + (me.busy ? 0 : 1) });
+    $('tourneySignIn').hidden = Boolean(online.user) || data.over || online.status !== 'ready';
+
+    $('tourneyTable').replaceChildren(...data.table.map((player) => {
+      const row = document.createElement('li');
+      row.className = 'melee' + (player.me ? ' me' : '');
+      const place = document.createElement('b');
+      place.textContent = t('place', { n: player.place });
+      const avatar = document.createElement('span');
+      avatar.className = 'avatar';
+      avatar.setAttribute('aria-hidden', 'true');
+      const name = document.createElement('span');
+      const small = document.createElement('small');
+      small.append(data.over && player.prize ? money(currency, player.prize) : TEXT[state.lang].tourneyGames[player.games]);
+      name.append(player.name, small);
+      const score = document.createElement('strong');
+      score.textContent = player.score;
+      row.append(place, setAvatar(avatar, player.name, player.avatar, player.frame), name, score);
+      return row;
+    }));
+
+    const open = !data.over && this.left(data) > 0 && data.players < data.places;
+    const link = pageUrl();
+    link.search = new URLSearchParams({ torneo: data.code, idioma: state.lang }).toString();
+    $('tourneyRules').hidden = data.over;
+    $('tourneyShareBox').hidden = !open;
+    $('tourneyShown').textContent = data.code;
+    $('tourneyShare').href = 'https://wa.me/?text=' + encodeURIComponent(t('tourneyShare', {
+      name: online.nickname || data.host || '', category: categoryName(data.category), price: moneyText(currency, data.entry), code: data.code
+    }) + '\n' + link.href);
+    $('tourneyField').value = link.href;
+    $('tourneyField').hidden = !state.copyFallback;
+    $('tourneyClose').hidden = !data.mine;
+    $('tourneyClose').disabled = loading;
+    $('tourneyClose').textContent = t(data.pot === data.entry ? 'tourneyCancel' : 'tourneyClose');
+  },
+
+  async go() {
+    const action = this.action();
+    const { data, code } = this;
+    if (!action || this.acting) return;
+    if (!online.nickname) { this.askName(); return; }
+    if (action === 'join') {
+      if (online.wallet && online.wallet[data.currency] < data.entry) { toast(t('not_enough')); return; }
+      if (await ask(t('tourneyJoinAsk', { price: moneyText(data.currency, data.entry) }))) await this.act('join_tournament', { p_code: code });
+      return;
+    }
+    clearChallenge();
+    Object.assign(state, { room: null, name: online.nickname, category: data.category });
+    await startDuel(async () => ({ ...await online.call('play_tournament', { p_code: code }), tournament: code }), 'tourney');
+    this.refresh();
+  },
+
+  /** Para participar hace falta un nombre de usuario; al guardarlo se vuelve aquí. */
+  askName() {
+    this.waiting = state.screen;
+    openRanking();
+    toast(t('tourneyName'));
+  },
+
+  nameReady() {
+    const { waiting } = this;
+    this.waiting = '';
+    if (waiting === 'tourney') this.open(this.code); else if (waiting) this.openList();
+  },
+
+  /** Llama a una función que cambia el torneo y muestra cómo queda. Devuelve la respuesta, o null si falla. */
+  async act(name, args) {
+    if (this.acting) return null;
+    this.acting = true;
+    if (state.screen === 'tourney') this.draw();
+    let result = null;
+    let error = '';
+    try {
+      result = await online.call(name, args);
+      this.receive(result);
+    } catch (failure) {
+      error = ['not_enough', 'tournament_closed', 'too_many_tournaments', 'bad_tournament'].includes(failure.message) ? failure.message : 'friendError';
+    }
+    this.acting = false;
+    if (error) toast(t(error, { n: this.max(this.form.currency) }));
+    else if (name === 'join_tournament') sound.success();
+    if (state.screen === 'tourney') this.draw();
+    if (error || state.screen === 'tourneys') this.refresh(); else this.later(); // pudo hacerse aunque fallara la respuesta
+    return result;
+  },
+
+  async close() {
+    const alone = this.data.pot === this.data.entry;
+    if (!await ask(t(alone ? 'tourneyCancelAsk' : 'tourneyCloseAsk'))) return;
+    const result = await this.act('close_tournament', { p_code: this.code });
+    if (!result || result.code) return;
+    toast(t('tourneyCanceled'));
+    this.openList();
+  },
+
+  byCode() {
+    const code = roomCode($('tourneyCode').value);
+    if (!code) {
+      $('tourneyCode').focus();
+      toast(t('tournament_closed'));
+      return;
+    }
+    $('tourneyCode').value = '';
+    this.open(code);
+  },
+
+  /* Crear */
+  openForm() {
+    if (!online.nickname) { this.askName(); return; }
+    $('tourneyCategory').value = state.words ? 'words' : document.querySelector('input[name="category"]:checked').value;
+    $('tourneyHours').value = '24';
+    this.drawForm();
+    $('tourneyAmount').value = this.form.amount[this.form.currency];
+    if ($('tourneyDialog').showModal) $('tourneyDialog').showModal();
+  },
+
+  drawForm() {
+    const { currency, amount } = this.form;
+    const entry = amount[currency];
+    const poor = Boolean(online.wallet) && online.wallet[currency] < entry;
+    const hours = $('tourneyHours').value || '24';
+    $('tourneyHours').replaceChildren(...Object.entries(TEXT[state.lang].tourneyDuration).map(([value, text]) => new Option(text, value, false, value === hours)));
+    $('tourneyCurrency').replaceChildren(...CURRENCIES.map((id) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.setAttribute('aria-pressed', String(id === currency));
+      button.append(symbol({ coins: 'coin', silver: 'silver', diamonds: 'diamond' }[id]), TEXT[state.lang].currencies[id]);
+      button.addEventListener('click', () => {
+        this.form.currency = id;
+        this.drawForm();
+        $('tourneyAmount').value = this.form.amount[id];
+        $('tourneyCurrency').children[CURRENCIES.indexOf(id)].focus();
+      });
+      return button;
+    }));
+    const valid = entry >= 1 && entry <= this.max(currency);
+    $('tourneyError').textContent = !valid ? t('bad_tournament', { n: this.max(currency) }) : poor ? t('not_enough') : '';
+    $('tourneyCreate').disabled = !valid || poor || this.acting;
+    $('tourneyCreate').replaceChildren(t('tourneyPay') + ' ', ...(valid ? [money(currency, entry)] : []));
+  },
+
+  setAmount(text) {
+    this.form.amount[this.form.currency] = Number(text.replace(/\D/g, ''));
+    this.drawForm();
+  },
+
+  /** Sube o baja a la siguiente cantidad redonda: 1, 2, 5, 10, 20, 50… */
+  step(way) {
+    const { currency, amount } = this.form;
+    const steps = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000].filter((n) => n <= this.max(currency));
+    const next = way > 0 ? steps.find((n) => n > amount[currency]) : steps.filter((n) => n < amount[currency]).pop();
+    if (!next) return;
+    $('tourneyAmount').value = next;
+    this.setAmount(String(next));
+  },
+
+  async create() {
+    if ($('tourneyCreate').disabled) return;
+    const { currency, amount } = this.form;
+    const request = this.act('create_tournament', {
+      p_category: $('tourneyCategory').value, p_currency: currency, p_entry: amount[currency],
+      p_places: Number($('tourneyPlaces').value), p_hours: Number($('tourneyHours').value), p_listed: Boolean($('tourneyListed').value)
+    });
+    this.drawForm();
+    const result = await request;
+    $('tourneyDialog').close();
+    if (result) this.open(result.code, result);
+  }
+};
+
 function friendLink(code) {
   const url = pageUrl();
   url.search = new URLSearchParams({ amigo: code, idioma: state.lang }).toString();
@@ -3932,7 +4399,8 @@ async function acceptChallenge(challenge) {
 async function signIn() {
   // La página se recarga al volver de Google: se recuerda dónde estaba el jugador
   store.set('returnTo', state.screen);
-  store.set('challenge', state.screen === 'home' && (state.challenge || state.invite) || state.screen === 'friends' ? window.location.search : '');
+  store.set('challenge', state.screen === 'tourney' ? '?torneo=' + tourney.code
+    : state.screen === 'home' && (state.challenge || state.invite) || state.screen === 'friends' ? window.location.search : '');
   // La partida del invitado se guardará en su cuenta al volver
   if (state.screen === 'results' && state.game.ranked && !state.game.saved) store.set('pending', state.game.id);
   try {
@@ -3987,6 +4455,7 @@ async function submitNickname(event, currency = null) {
     toast(t('nickSaved'));
     social.poll();
     if ($('addInput').value) { openFriends(); return; } // venía de un enlace para agregar a alguien
+    if (tourney.waiting) { tourney.nameReady(); return; }
     loadBoard(); // la tabla ya muestra el nombre nuevo
   }
   renderRanking();
@@ -4043,9 +4512,11 @@ const back = {
     if (state.screen === 'home') { words.open(false); return; }
     if (state.game && state.game.tutorial) { tutorial.stop(); return; }
     const { game } = state;
+    if (state.screen === 'tourney') { tourney.openList(); return; }
+    const cup = game && ['game', 'results'].includes(state.screen) && game.tournament;
     if (['game', 'bet'].includes(state.screen)) {
       this.hold();
-      if (!await ask(t(game.run ? 'quitRun' : 'quitGame')) || state.game !== game || !['game', 'bet'].includes(state.screen)) return;
+      if (!await ask(t(cup ? 'quitTourney' : game.run ? 'quitRun' : 'quitGame')) || state.game !== game || !['game', 'bet'].includes(state.screen)) return;
     }
     if (game && game.live) live.leave();
     else {
@@ -4055,7 +4526,7 @@ const back = {
       state.phase = 'idle';
     }
     clearChallenge();
-    showScreen('home');
+    if (cup) tourney.open(cup); else showScreen('home');
   }
 };
 
@@ -4086,6 +4557,7 @@ async function connect(params) {
   state.challenge = readChallenge(link);
   const inviteCode = readInvite(link);
   const friendCode = readFriend(link);
+  const cupCode = roomCode(link.get('torneo'));
   renderHome();
 
   await online.init();
@@ -4116,6 +4588,10 @@ async function connect(params) {
     $('addInput').value = '#' + friendCode;
     if (online.user || !returning) openFriends();
   }
+  if (cupCode) {
+    clearChallenge();
+    tourney.open(cupCode);
+  }
   if (!returning) return;
 
   if (!online.user) {
@@ -4131,6 +4607,7 @@ async function connect(params) {
   if (saved || store.get('returnTo') === 'ranking') openRanking();
   else if (store.get('returnTo') === 'shop') openShop();
   else if (store.get('returnTo') === 'friends') openFriends();
+  else if (store.get('returnTo') === 'tourneys') tourney.openList();
   else if (!online.nickname) $('playerName').focus();
   toast(t(noPowers ? 'claimNoPowers' : !saved ? 'signedIn' : online.nickname ? 'claimDone' : 'saveNoName'));
 }
@@ -4179,7 +4656,7 @@ function introNext() {
 }
 
 function startIntro(params) {
-  if (['code', 'error', 'sala', 'retador', 'amigo'].some((key) => params.has(key)) || store.get('room')) return;
+  if (['code', 'error', 'sala', 'retador', 'amigo', 'torneo'].some((key) => params.has(key)) || store.get('room')) return;
   if (store.get('intro') !== '1') openIntro();
 }
 
@@ -4477,8 +4954,10 @@ document.addEventListener('visibilitychange', () => {
   if (sound.ctx && !sound.muted) sound.unlock();
   live.poll();
   social.poll();
+  tourney.refresh();
 });
 $('againBtn').addEventListener('click', () => {
+  if (state.game.tournament) { tourney.open(state.game.tournament); return; }
   if (state.challenge && !state.challenge.recorded && !state.game.friend) { startDuel(); return; } // repetir un reto por enlace
   if (state.game.live) live.stop();
   startMatch();
@@ -4504,6 +4983,22 @@ $('howTo').addEventListener('click', () => tutorial.start());
   clearChallenge();
   openFriends();
 }));
+$('tourneyBtn').addEventListener('click', () => { sound.unlock(); tourney.openList(); });
+$('tourneysRetry').addEventListener('click', () => { if (online.status === 'failed') window.location.reload(); else tourney.refresh(); });
+$('tourneyRetry').addEventListener('click', () => { if (online.status === 'failed') window.location.reload(); else tourney.refresh(); });
+$('tourneysHome').addEventListener('click', () => showScreen('home'));
+$('tourneyBack').addEventListener('click', () => tourney.openList());
+$('tourneyNew').addEventListener('click', () => tourney.openForm());
+$('tourneyCancel').addEventListener('click', () => $('tourneyDialog').close());
+$('tourneyForm').addEventListener('submit', (event) => { event.preventDefault(); tourney.create(); });
+$('tourneyAmount').addEventListener('input', () => tourney.setAmount($('tourneyAmount').value));
+document.querySelectorAll('[data-step]').forEach((button) => button.addEventListener('click', () => tourney.step(Number(button.dataset.step))));
+$('tourneyCodeForm').addEventListener('submit', (event) => { event.preventDefault(); tourney.byCode(); });
+$('tourneyGo').addEventListener('click', () => { sound.unlock(); tourney.go(); });
+$('tourneySignIn').addEventListener('click', signIn);
+$('tourneyCopy').addEventListener('click', () => copyLink($('tourneyField'), 'copied'));
+$('tourneyClose').addEventListener('click', () => tourney.close());
+$('tourneyCategory').append(...[...$('duelCategory').options].map((option) => option.cloneNode(true)));
 $('friendsRetry').addEventListener('click', () => { if (online.status === 'failed') window.location.reload(); else social.poll(); });
 $('friendsHome').addEventListener('click', () => showScreen('home'));
 $('friendsPickName').addEventListener('click', openRanking);

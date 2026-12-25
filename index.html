@@ -26,7 +26,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Lora:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'"> <!-- sin retrasar la pantalla de carga -->
-  <link rel="stylesheet" href="styles.css?v=972b0bd1">
+  <link rel="stylesheet" href="styles.css?v=60ab9f81">
 </head>
 <body>
 
@@ -300,6 +300,7 @@
               <button type="submit" class="btn btn-small" id="liveBtn" data-i18n="live"></button>
               <button type="submit" class="btn btn-small" id="teamBtn" data-i18n="teams"></button>
               <button type="submit" class="btn btn-small" id="meleeBtn" data-i18n="melee"></button>
+              <button type="button" class="btn btn-small" id="tourneyBtn" data-i18n="tourneys"></button>
             </div>
             <div class="solo" id="soloModes">
               <p data-i18n="soloTitle"></p>
@@ -638,6 +639,64 @@
       </section>
 
       <!-- ============ AMIGOS ============ -->
+      <section class="screen shop" id="screen-tourneys" hidden>
+        <h2 class="duel-title" id="tourneysTitle" tabindex="-1" data-i18n="tourneys"></h2>
+        <div class="purse" id="tourneysPurse"></div>
+        <p class="shop-note" data-i18n="tourneyHelp"></p>
+        <div class="save-box" id="tourneysGuest" hidden>
+          <p data-i18n="tourneyInvite"></p>
+          <button type="button" class="btn-google"><svg aria-hidden="true"><use href="#icon-google"/></svg><span data-i18n="google"></span></button>
+        </div>
+        <button type="button" class="btn btn-primary" id="tourneyNew" data-i18n="tourneyNew"></button>
+        <p class="board-message" id="tourneysMessage" role="status"></p>
+        <button type="button" class="btn btn-small" id="tourneysRetry" data-i18n="retry" hidden></button>
+        <div id="tourneysList"></div>
+        <form class="parchment shop-group" id="tourneyCodeForm" novalidate>
+          <label for="tourneyCode" data-i18n="tourneyCodeLabel"></label>
+          <div class="add-row">
+            <input type="text" id="tourneyCode" maxlength="9" placeholder="K7P2QX" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go">
+            <button type="submit" class="buy" data-i18n="tourneySee"></button>
+          </div>
+        </form>
+        <button type="button" class="btn" id="tourneysHome" data-i18n="home"></button>
+      </section>
+
+      <section class="screen shop" id="screen-tourney" hidden>
+        <h2 class="duel-title" id="tourneyTitle" tabindex="-1"></h2>
+        <p class="lobby-cat" id="tourneyCat"></p>
+        <div class="purse" id="tourneyPurse"></div>
+        <p class="board-message" id="tourneyMessage" role="status"></p>
+        <button type="button" class="btn btn-small" id="tourneyRetry" data-i18n="retry" hidden></button>
+        <div id="tourneyBody" hidden>
+          <div class="parchment tourney-card">
+            <p class="tourney-pot"><span data-i18n="tourneyPot"></span><strong id="tourneyPot"></strong></p>
+            <ul class="tourney-prizes" id="tourneyPrizes"></ul>
+            <dl class="stats">
+              <div><dt data-i18n="tourneyEntry"></dt><dd id="tourneyEntry"></dd></div>
+              <div><dt data-i18n="tourneyPlayers"></dt><dd id="tourneyPlayers"></dd></div>
+              <div><dt data-i18n="tourneyEnds"></dt><dd id="tourneyLeft"></dd></div>
+            </dl>
+          </div>
+          <p class="lobby-status" id="tourneyStatus" role="status"></p>
+          <div class="result-actions">
+            <button type="button" class="btn btn-primary" id="tourneyGo" hidden></button>
+            <button type="button" class="btn-google" id="tourneySignIn" hidden><svg aria-hidden="true"><use href="#icon-google"/></svg><span data-i18n="google"></span></button>
+          </div>
+          <ol class="team-table" id="tourneyTable"></ol>
+          <p class="shop-note" id="tourneyRules" data-i18n="tourneyRules"></p>
+          <div class="result-actions" id="tourneyShareBox">
+            <p class="room-code"><span data-i18n="tourneyCode"></span> <strong id="tourneyShown"></strong></p>
+            <a class="btn" id="tourneyShare" target="_blank" rel="noopener" data-i18n="invite"></a>
+            <div class="action-row">
+              <button type="button" class="btn btn-small" id="tourneyCopy" data-i18n="tourneyCopy"></button>
+              <button type="button" class="btn btn-small" id="tourneyClose"></button>
+            </div>
+            <input class="link-field" id="tourneyField" type="text" readonly hidden data-i18n-aria="tourneyCopy">
+          </div>
+        </div>
+        <button type="button" class="btn" id="tourneyBack" data-i18n="tourneyBack"></button>
+      </section>
+
       <section class="screen shop friends" id="screen-friends" hidden>
         <h2 class="duel-title" id="friendsTitle" tabindex="-1" data-i18n="friends"></h2>
         <div class="save-box" id="friendsGuest" hidden>
@@ -735,6 +794,31 @@
     </div>
   </dialog>
 
+  <!-- Crear un torneo -->
+  <dialog class="popup" id="tourneyDialog" aria-labelledby="tourneyNewTitle">
+    <form class="parchment" id="tourneyForm" novalidate>
+      <h2 class="popup-title" id="tourneyNewTitle" data-i18n="tourneyNew"></h2>
+      <label><span data-i18n="categoryLabel"></span><select id="tourneyCategory"></select></label>
+      <fieldset class="tourney-money">
+        <legend data-i18n="tourneyEntry"></legend>
+        <div class="board-tabs" id="tourneyCurrency"></div>
+        <div class="tourney-amount">
+          <button type="button" class="buy" data-step="-1" data-i18n-aria="less">−</button>
+          <input type="text" id="tourneyAmount" inputmode="numeric" maxlength="5" autocomplete="off" data-i18n-aria="tourneyEntry">
+          <button type="button" class="buy" data-step="1" data-i18n-aria="more">+</button>
+        </div>
+      </fieldset>
+      <div class="tourney-pair">
+        <label><span data-i18n="tourneyPlaces"></span><select id="tourneyPlaces"><option>4</option><option selected>8</option><option>16</option><option>32</option></select></label>
+        <label><span data-i18n="tourneyTime"></span><select id="tourneyHours"></select></label>
+      </div>
+      <label><span data-i18n="tourneyWho"></span><select id="tourneyListed"><option value="1" data-i18n="tourneyAll"></option><option value="" data-i18n="tourneyPrivate"></option></select></label>
+      <p class="popup-help" id="tourneyError" role="alert"></p>
+      <button type="submit" class="btn btn-primary" id="tourneyCreate"></button>
+      <button type="button" class="link-btn" id="tourneyCancel" data-i18n="cancel"></button>
+    </form>
+  </dialog>
+
   <dialog class="popup" id="askDialog" aria-labelledby="askText">
     <form class="parchment" method="dialog">
       <h2 class="popup-title" id="askText"></h2>
@@ -806,6 +890,6 @@
   <script src="vendor/supabase.js?v=af329581"></script>
   <script src="arte.js?v=481b73af"></script>
   <script src="online.js?v=e11c8fcd"></script>
-  <script src="script.js?v=0ffb30b7"></script>
+  <script src="script.js?v=f80b9a91"></script>
 </body>
 </html>
