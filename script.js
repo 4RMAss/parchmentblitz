@@ -201,8 +201,8 @@ const TEXT = {
     earnToday: 'Hoy llevas {n}',
     earnWays: {
       diamonds: [['Cumplir las 3 misiones del día', 1], ['Entrar 7 días seguidos', 1], ['Llegar a 100 aciertos en Supervivencia (una sola vez)', 500]],
-      coins: [['Subir de nivel', '20–100'], ['Cada acierto en «Iniciar duelo»', 1], ['Cada 3 aciertos en partidas con amigos', 1], ['Cada 3 aciertos en Supervivencia o 60 segundos', 1], ['Llegar a 5, 10, 15, 20 y 30 aciertos en Supervivencia', '5–50'], ['Cada 3 palabras de Pergamino Roto', 1], ['Cada palabra de Pergamino Roto que completes sin letras regaladas', 1], ['Cada misión del día', 10]],
-      silver: [['Subir de nivel', '40–200'], ['Cada acierto en salas privadas, equipos y retos con amigos', 1], ['Ganar una de esas partidas', 3], ['Cada letra que completes en Pergamino Roto', 1], ['Cada misión del día', 10]]
+      coins: [['Subir de nivel', '20–100'], ['Cada acierto en «Iniciar duelo»', 1], ['Cada 3 aciertos en partidas con amigos', 1], ['Cada 3 aciertos en Supervivencia o 60 segundos', 1], ['Llegar a 5, 10, 15, 20 y 30 aciertos en Supervivencia', '5–50'], ['Cada 3 palabras de Pergamino Roto', 1], ['Cada palabra de Pergamino Roto que completes sin letras regaladas', 1], ['Cada 3 aciertos en Conquista', 1], ['Ganar una Conquista', 5], ['Cada misión del día', 10]],
+      silver: [['Subir de nivel', '40–200'], ['Cada acierto en salas privadas, equipos y retos con amigos', 1], ['Ganar una de esas partidas', 3], ['Cada letra que completes en Pergamino Roto', 1], ['Cada acierto en Conquista', 1], ['Ganar una Conquista', 3], ['Cada misión del día', 10]]
     },
     earnMore: 'En los torneos, los primeros puestos se reparten el pozo. En la tienda, el «Doble de monedas» y los pergaminos de la Plata y del Oro duplican lo que ganas.',
     diamondsSoon: 'Próximamente podrás comprar diamantes.',
@@ -223,6 +223,10 @@ const TEXT = {
       double: ['Doble de monedas', 'Monedas de oro ×2 en 5 partidas de «Iniciar duelo»'],
       saver: ['Salvador de racha', 'Si faltas un día, tu racha sigue'],
       rush: ['Prisa', 'La siguiente pregunta de tu rival empieza con 4 segundos menos (10 en Pergamino Roto)'],
+      spy: ['Catalejo', 'En Conquista: muestra entre qué números está la respuesta'],
+      wings: ['Alas', 'En Conquista: atacas un territorio que no es vecino'],
+      topic: ['Estandarte', 'En Conquista: eliges el tema de tu ataque'],
+      fort: ['Fortaleza', 'En Conquista: un territorio tuyo aguanta un ataque más'],
       scroll_shield: ['Pergamino del Escudo', 'Detiene las «Prisas» que te lancen'],
       scroll_seer: ['Pergamino del Vidente', 'En las preguntas 3 y 6 ya sale tachada una incorrecta; en Pergamino Roto, sale la pista'],
       scroll_fortune: ['Pergamino de la Fortuna', '2 monedas de oro más si aciertas 5 o más'],
@@ -509,6 +513,7 @@ const TEXT = {
       'El reloj de arena te da 5 segundos más.',
       'Supervivencia y 60 segundos también se juegan con amigos.',
       'En Pergamino Roto puedes elegir el tema de las palabras.',
+      'En Conquista, los castillos se atacan con números: gana quien más se acerque.',
       'Con Doble oportunidad puedes fallar una vez.',
       'Entra 7 días seguidos y gana 1 diamante.',
       'Cumple las 3 misiones del día y gana 1 diamante.',
@@ -812,8 +817,8 @@ const TEXT = {
     earnToday: 'Today: {n}',
     earnWays: {
       diamonds: [['Complete the 3 daily missions', 1], ['Come back 7 days in a row', 1], ['Reach 100 right answers in Survival (only once)', 500]],
-      coins: [['Leveling up', '20–100'], ['Each correct answer in “Start Duel”', 1], ['Every 3 correct answers in games with friends', 1], ['Every 3 correct answers in Survival or 60 seconds', 1], ['Reaching 5, 10, 15, 20 and 30 right answers in Survival', '5–50'], ['Every 3 words in Torn Scroll', 1], ['Each Torn Scroll word you complete without free letters', 1], ['Each daily mission', 10]],
-      silver: [['Leveling up', '40–200'], ['Each correct answer in private rooms, teams and friend challenges', 1], ['Winning one of those games', 3], ['Each letter you fill in in Torn Scroll', 1], ['Each daily mission', 10]]
+      coins: [['Leveling up', '20–100'], ['Each correct answer in “Start Duel”', 1], ['Every 3 correct answers in games with friends', 1], ['Every 3 correct answers in Survival or 60 seconds', 1], ['Reaching 5, 10, 15, 20 and 30 right answers in Survival', '5–50'], ['Every 3 words in Torn Scroll', 1], ['Each Torn Scroll word you complete without free letters', 1], ['Every 3 correct answers in Conquest', 1], ['Winning a Conquest', 5], ['Each daily mission', 10]],
+      silver: [['Leveling up', '40–200'], ['Each correct answer in private rooms, teams and friend challenges', 1], ['Winning one of those games', 3], ['Each letter you fill in in Torn Scroll', 1], ['Each correct answer in Conquest', 1], ['Winning a Conquest', 3], ['Each daily mission', 10]]
     },
     earnMore: 'In tournaments, the top places share the pot. In the shop, “Double coins” and the Scrolls of Silver and Gold double what you earn.',
     diamondsSoon: 'Buying diamonds is coming soon.',
@@ -834,6 +839,10 @@ const TEXT = {
       double: ['Double coins', 'Gold coins ×2 in 5 “Start Duel” games'],
       saver: ['Streak saver', 'If you miss a day, your streak goes on'],
       rush: ['Rush', 'Your rival starts the next question with 4 seconds less (10 in Torn Scroll)'],
+      spy: ['Spyglass', 'In Conquest: shows between which numbers the answer lies'],
+      wings: ['Wings', 'In Conquest: attack a territory that is not next to yours'],
+      topic: ['Banner', 'In Conquest: choose the theme of your attack'],
+      fort: ['Fortress', 'In Conquest: a territory of yours withstands one more attack'],
       scroll_shield: ['Scroll of the Shield', 'Stops every “Rush” used on you'],
       scroll_seer: ['Scroll of the Seer', 'A wrong answer is already crossed out in questions 3 and 6; in Torn Scroll, you see the hint'],
       scroll_fortune: ['Scroll of Fortune', '2 more gold coins if you get 5 or more right'],
@@ -1120,6 +1129,7 @@ const TEXT = {
       'The hourglass gives you 5 more seconds.',
       'You can also play Survival and 60 seconds with friends.',
       'In Torn Scroll you can choose the theme of the words.',
+      'In Conquest, castles are attacked with numbers: the closest answer wins.',
       'With Double chance you can miss once.',
       'Sign in 7 days in a row and earn 1 diamond.',
       'Complete the 3 daily missions and earn 1 diamond.',
@@ -1311,6 +1321,8 @@ function t(key, vars = {}) {
 /** También de un tema de Pergamino Roto ('words_pokemon') o de un modo rápido ('survival_words'). */
 const categoryName = (id) => id.split('_').map((part) => TEXT[state.lang].categories[part] || t(part)).join(' · ');
 
+for (const lang of ['es', 'en']) Object.assign(TEXT[lang], REALM_TEXT[lang]); // los de «Conquista» están en conquista.js
+
 /* ---------- 5. Estado ---------- */
 const state = {
   lang: 'es',
@@ -1364,6 +1376,7 @@ const music = {
   /** Pieza que corresponde a la pantalla actual. */
   get wanted() {
     if (!this.on || sound.muted) return '';
+    if (realm.playing) return 'duelo';
     return { shop: 'tienda', lobby: 'duelo', team: 'duelo', game: 'duelo', bet: 'duelo' }[state.screen] || 'menu';
   },
 
@@ -1592,9 +1605,9 @@ function render() {
   if (!['home', 'friends', 'tourney'].includes(state.screen)) $('openApp').hidden = true; // ya está jugando aquí
   renderSound();
 
-  for (const name of ['home', 'lobby', 'game', 'bet', 'results', 'ranking', 'shop', 'friends', 'team', 'run', 'tourneys', 'tourney']) $('screen-' + name).hidden = state.screen !== name;
+  for (const name of ['home', 'lobby', 'game', 'bet', 'results', 'ranking', 'shop', 'friends', 'team', 'run', 'tourneys', 'tourney', 'realm']) $('screen-' + name).hidden = state.screen !== name;
   ({ home: renderHome, lobby: renderLobby, game: renderGame, bet: renderBet, results: renderResults, ranking: renderRanking, shop: renderShop, friends: renderFriends, team: renderTeam, run: renderRun,
-    tourneys: () => tourney.drawList(), tourney: () => tourney.draw() })[state.screen]();
+    tourneys: () => tourney.drawList(), tourney: () => tourney.draw(), realm: () => realm.draw() })[state.screen]();
   renderBadge();
   ranks.draw();
   renderEarn();
@@ -1778,7 +1791,9 @@ const ranks = {
         const { coins, silver, powers } = levelPrize(level);
         prize.append(money('coins', coins), money('silver', silver));
         const more = document.createElement('small');
-        more.textContent = powerNames(powers).map((name) => name.replace(' × ', '\u00a0×\u00a0')).join(' · ');
+        const opened = online.items.filter((item) => item.level === level && TEXT[state.lang].items[item.id]); // comodines que se abren con él
+        more.textContent = powerNames(powers).map((name) => name.replace(' × ', '\u00a0×\u00a0'))
+          .concat(opened.map((item) => t('levelOpens', { power: TEXT[state.lang].items[item.id][0] }))).join(' · ');
         if (more.textContent) row.append(more);
       } else prize.textContent = t('levelFirst');
       return row;
@@ -1937,7 +1952,8 @@ function renderHome() {
   $('categoryField').hidden = !free;
   $('categoryLabel').textContent = t(inWords ? 'themeLabel' : 'categoryLabel');
   $('places').hidden = inWords;
-  $('wordsOpen').hidden = !free || inWords;
+  $('wordsOpen').hidden = $('realmOpen').hidden = !free || inWords;
+  $('realmOpen').disabled = loading;
   $('wordsHead').hidden = !inWords;
   $('howTo').hidden = inWords; // la práctica es con preguntas de siempre
   if ($('moreCountries')) $('moreCountriesText').textContent = t(myCountry ? 'moreCountries' : 'pickCountry');
@@ -1954,11 +1970,11 @@ function renderHome() {
   $('joinField').hidden = !free;
   $('declineBtn').hidden = !challenge && !invite;
   $('rulesText').hidden = mustJoin && !challenge && !invite;
-  $('rulesText').textContent = invite && invite.team ? teamRules(invite.category, invite.melee) : invite ? t('rulesLive') : challenge ? t('rulesChallenge', { name: challenge.name }) : t(inWords ? 'wordsRules' : 'rules');
+  $('rulesText').textContent = invite && invite.realm ? TEXT[state.lang].realmHow[4] + ' ' + t('realmRoomHelp') : invite && invite.team ? teamRules(invite.category, invite.melee) : invite ? t('rulesLive') : challenge ? t('rulesChallenge', { name: challenge.name }) : t(inWords ? 'wordsRules' : 'rules');
 
   $('challengeBox').hidden = !challenge && !invite;
   $('challengeTitle').textContent = t(invite ? 'liveTitle' : 'challengeTitle');
-  $('challengeText').textContent = invite ? t(invite.melee ? 'meleeInvite' : invite.team ? 'teamInvite' : 'liveInvite', { name: invite.name, category: categoryName(invite.category) })
+  $('challengeText').textContent = invite ? t(invite.realm ? 'realmInvite' : invite.melee ? 'meleeInvite' : invite.team ? 'teamInvite' : 'liveInvite', { name: invite.name, category: categoryName(invite.category) })
     : challenge ? t('challenge', { name: challenge.name, score: challenge.score, category: categoryName(challenge.category) }) : '';
   showGift();
 }
@@ -2595,6 +2611,11 @@ function shopItem(item) {
     button.disabled = state.buying;
     button.addEventListener('click', () => shopCall('equip_item', { p_item: item.id }));
     actions.append(button);
+  } else if (wallet && levelOf(wallet.points) < item.level) {
+    const mark = document.createElement('span');
+    mark.className = 'owned';
+    mark.textContent = t('levelBuy', { n: item.level });
+    actions.append(mark);
   } else {
     for (const currency of CURRENCIES.filter((key) => item[key])) {
       const button = priceButton(currency, item[currency], name);
@@ -4243,6 +4264,7 @@ function roomLink(code) {
 /** Crea una sala o entra en la de la invitación. team: de grupo; melee: todos contra todos. */
 async function startLive(team, melee) {
   if (state.phase === 'loading') return;
+  if (state.invite && state.invite.realm) { realm.join(state.invite.code); return; }
   state.phase = 'loading';
   renderHome();
   try {
@@ -4274,10 +4296,14 @@ async function loadInvite(code) {
   try {
     const room = await online.call('room_info', { p_code: code }, 2);
     const info = room || await online.call('team_info', { p_code: code }, 2);
-    const cup = info ? null : await online.call('tournament_info', { p_code: code }, 2);
+    const land = info ? null : await online.call('realm_info', { p_code: code }, 2);
+    const cup = info || land ? null : await online.call('tournament_info', { p_code: code }, 2);
     if (cup) {
       clearChallenge();
       tourney.open(code, cup);
+    } else if (land) {
+      words.set(false);
+      state.invite = { code, name: land.host, category: land.category, realm: true };
     } else if (info) {
       words.set(false);
       state.invite = { code, name: info.host, category: info.category, team: !room, melee: Boolean(info.melee) };
@@ -4574,7 +4600,7 @@ const social = {
   known: null,    // avisos ya mostrados
   declined: '',   // último duelo en vivo rechazado o atendido
 
-  get playing() { return ['game', 'bet', 'lobby', 'team'].includes(state.screen) || state.phase === 'loading'; },
+  get playing() { return ['game', 'bet', 'lobby', 'team'].includes(state.screen) || Boolean(realm.id) || state.phase === 'loading'; },
 
   async poll() {
     clearTimeout(this.timerId);
@@ -5273,6 +5299,7 @@ const back = {
     if (state.game && state.game.tutorial) { tutorial.stop(); return; }
     const { game } = state;
     if (state.screen === 'tourney') { tourney.openList(); return; }
+    if (state.screen === 'realm') { if (realm.playing) this.hold(); realm.back(); return; }
     const cup = game && ['game', 'results'].includes(state.screen) && game.tournament;
     if (['game', 'bet'].includes(state.screen)) {
       this.hold();
@@ -5333,7 +5360,11 @@ async function connect(params) {
   // Duelo en vivo a medias: la página se recargó o el móvil la cerró
   const savedRoom = store.get('room') || '';
   const isTeam = savedRoom.startsWith('team:');
-  const roomId = savedRoom.replace('team:', '');
+  if (savedRoom.startsWith('realm:')) {
+    if (await realm.resume(savedRoom.slice(6))) { clearChallenge(); return; }
+    store.set('room', '');
+  }
+  const roomId = savedRoom.startsWith('realm:') ? '' : savedRoom.replace('team:', '');
   if (roomId) {
     const room = await online.call(isTeam ? 'team_state' : 'room_state', { p_game: roomId }, 2).catch(() => null);
     if (room && room.phase !== 'finished' && (!inviteCode || inviteCode === room.code)) {
@@ -5648,14 +5679,14 @@ $('startForm').addEventListener('submit', (event) => {
   play({ isLive: Boolean(state.invite) || isTeam || event.submitter === $('liveBtn'), isTeam, isMelee });
 });
 
-/** Comprueba el nombre del jugador y empieza. */
-async function play({ isLive, isTeam, isMelee, category = chosenCategory() }) {
-  if ($('startBtn').disabled || online.status !== 'ready') return;
+/** Comprueba el nombre del jugador: true si ya puede jugar. */
+async function readyName() {
+  if ($('startBtn').disabled || online.status !== 'ready') return false;
   const typed = cleanName($('playerName').value);
   if (!online.user) {
     if (!typed) {
       showNameError('nameError');
-      return;
+      return false;
     }
     store.set('name', typed);
   } else if (!online.nickname) { // primera partida con cuenta: reserva el nombre de usuario
@@ -5663,10 +5694,15 @@ async function play({ isLive, isTeam, isMelee, category = chosenCategory() }) {
     const error = await saveUsername(typed);
     if (error) {
       showNameError(error);
-      return;
+      return false;
     }
   }
   state.name = online.nickname || typed;
+  return true;
+}
+
+async function play({ isLive, isTeam, isMelee, category = chosenCategory() }) {
+  if (!await readyName()) return;
   state.category = state.challenge ? state.challenge.category : category;
   if (isLive) startLive(isTeam, isMelee); else if (state.challenge) startDuel(); else startMatch();
 }
@@ -5768,6 +5804,7 @@ $('earnDialog').addEventListener('close', () => {
   openFriends();
 }));
 $('tourneyBtn').addEventListener('click', () => { sound.unlock(); tourney.openList(); });
+realm.init();
 $('tourneysRetry').addEventListener('click', () => { if (online.status === 'failed') window.location.reload(); else tourney.refresh(); });
 $('tourneyRetry').addEventListener('click', () => { if (online.status === 'failed') window.location.reload(); else tourney.refresh(); });
 $('tourneysHome').addEventListener('click', () => showScreen('home'));
