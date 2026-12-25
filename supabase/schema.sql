@@ -203,18 +203,18 @@ on conflict (id) do update set coins = excluded.coins, diamonds = excluded.diamo
 alter table private.items   add column if not exists n_rush integer not null default 0;
 alter table private.wallets add column if not exists n_rush integer not null default 0 check (n_rush >= 0);
 alter table private.wallets add column if not exists scroll text;
-insert into private.items (id, kind, coins, diamonds, silver, n_rush, sort) values ('rush', 'power', 300, 15, 600, 1, 10)
+insert into private.items (id, kind, coins, diamonds, silver, n_rush, sort) values ('rush', 'power', 300, 15, 900, 1, 10)
 on conflict (id) do update set coins = excluded.coins, diamonds = excluded.diamonds, silver = excluded.silver, n_rush = excluded.n_rush, sort = excluded.sort;
 -- Pergaminos: se lleva uno puesto y da una habilidad en cada partida
 insert into private.items (id, kind, coins, diamonds, silver, sort) values
-  ('scroll_shield',  'scroll', 1000, 50,  2000, 33),
-  ('scroll_seer',    'scroll', 1500, 75,  3000, 34),
-  ('scroll_fortune', 'scroll', 1500, 75,  3000, 35),
-  ('scroll_flame',   'scroll', 2000, 100, 4000, 36),
-  ('scroll_time',    'scroll', 2000, 100, 4000, 37),
-  -- Los que duplican se pagan solos con el tiempo: por eso son lo más caro de la tienda
-  ('scroll_silver',  'scroll', 5000, 250, 10000, 38),
-  ('scroll_gold',    'scroll', 10000, 500, 20000, 39)
+  ('scroll_shield',  'scroll', 1000, 50,  3000, 33),
+  ('scroll_seer',    'scroll', 1500, 75,  4500, 34),
+  ('scroll_fortune', 'scroll', 1500, 75,  4500, 35),
+  ('scroll_flame',   'scroll', 2000, 100, 6000, 36),
+  ('scroll_time',    'scroll', 2000, 100, 6000, 37),
+  -- Los que duplican solo se venden con diamantes: con ellos, todo lo demás sale más barato
+  ('scroll_silver',  'scroll', null, 250, null, 38),
+  ('scroll_gold',    'scroll', null, 500, null, 39)
 on conflict (id) do update set kind = excluded.kind, coins = excluded.coins, diamonds = excluded.diamonds, silver = excluded.silver, sort = excluded.sort;
 
 -- El creador del juego tiene todos los adornos, también los que se agreguen después.
@@ -241,7 +241,9 @@ insert into private.items (id, kind, coins, diamonds, sort) values
   ('emote_viking', 'emote', 300, 15, 76),
   ('emote_dragon', 'emote', 500, 25, 77)
 on conflict (id) do update set kind = excluded.kind, coins = excluded.coins, diamonds = excluded.diamonds, sort = excluded.sort;
-update private.items set silver = coins * 2 where silver is distinct from coins * 2;
+-- En plata, los comodines de cada día cuestan el doble que en oro y lo demás, el triple
+update private.items set silver = coins * case when id in ('time', 'half', 'chance', 'hint', 'letter', 'saver') then 2 else 3 end
+where silver is distinct from coins * case when id in ('time', 'half', 'chance', 'hint', 'letter', 'saver') then 2 else 3 end;
 alter table private.wallets add column if not exists silver       integer not null default 0 check (silver >= 0);
 alter table private.wallets add column if not exists silver_today integer not null default 0; -- ganada en silver_day
 alter table private.wallets add column if not exists silver_day   date;
