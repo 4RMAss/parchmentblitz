@@ -2966,15 +2966,18 @@ revoke all on function public.start_game(text, text), public.next_question(uuid)
   public.list_tournaments(), public.tournament_info(text), public.create_tournament(text, text, integer, integer, integer, boolean),
   public.join_tournament(text), public.play_tournament(text), public.close_tournament(text)
   from public, anon, authenticated;
-grant execute on function public.start_game(text, text), public.next_question(uuid),
+grant execute on function public.next_question(uuid),
   public.answer_question(uuid, integer, integer, integer, text), public.use_powerup(uuid, integer, text, integer), public.word_letters(uuid, integer),
-  public.create_room(text, text), public.room_info(text), public.join_room(text, text),
+  public.room_info(text),
   public.room_state(uuid), public.send_emote(uuid, text), public.room_rematch(uuid), public.leave_room(uuid),
   public.leaderboard(text, boolean), public.get_shop(), public.get_missions(),
-  public.get_records(), public.start_run(text, boolean), public.answer_run(uuid, integer, integer, integer, text), public.use_run_power(uuid, integer, text, integer),
-  public.find_rival(text, text), public.play_recorded(uuid), public.place_bet(uuid, integer), public.create_team(text, text, boolean), public.team_info(text), public.join_team(text, text), public.switch_team(uuid),
+  public.get_records(), public.answer_run(uuid, integer, integer, integer, text), public.use_run_power(uuid, integer, text, integer),
+  public.place_bet(uuid, integer), public.team_info(text), public.switch_team(uuid),
   public.start_team(uuid), public.team_again(uuid), public.leave_team(uuid), public.team_state(uuid),
   public.list_tournaments(), public.tournament_info(text) to anon, authenticated;
+-- Empezar una partida pide cuenta. Para dejar jugar a invitados: estas ocho, también a anon, y CONFIG.GUESTS en script.js
+grant execute on function public.start_game(text, text), public.find_rival(text, text), public.play_recorded(uuid), public.start_run(text, boolean),
+  public.create_room(text, text), public.join_room(text, text), public.create_team(text, text, boolean), public.join_team(text, text) to authenticated;
 grant execute on function public.claim_game(uuid), public.get_profile(),
   public.set_nickname(text, text), public.delete_account(),
   public.read_notice(bigint), public.buy_item(text, text), public.equip_item(text),

@@ -304,6 +304,8 @@ button.category:focus-visible { outline: 3px solid var(--ink); outline-offset: 2
 .home-form .btn-google { margin-bottom: 12px; }
 .home-status { margin-bottom: 16px; text-align: center; font-size: 1.1rem; font-weight: 600; text-wrap: balance; }
 #nickCancel, #roomBtns { margin-top: 13px; }
+.join-why { margin: 14px 0; text-align: center; font-weight: 600; }
+.join-why[hidden], .or[hidden] { display: none; }
 .or { display: flex; align-items: center; gap: 12px; margin: 4px 0 14px; color: var(--ink-soft); }
 .or::before, .or::after { content: ""; flex: 1; border-top: 1px solid var(--edge); }
 .home-user { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 12px; margin-bottom: 14px; font-size: 1.08rem; font-weight: 600; overflow-wrap: anywhere; }

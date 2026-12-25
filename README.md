@@ -2,6 +2,8 @@
 
 Duelo de trivia contra el reloj, en español e inglés: 7 preguntas, 10 segundos cada una, comodines, una apuesta de puntos antes de la última, misiones diarias, duelos en vivo, retos por enlace y una práctica guiada para quien empieza.
 
+Para jugar hay que registrarse con Google; sin cuenta solo se puede hacer la práctica guiada. Lo controlan `CONFIG.GUESTS`, en `script.js`, y los permisos del final de `supabase/schema.sql`.
+
 En «Pergamino Roto», en lugar de elegir una opción, hay que escribir la respuesta con fichas de letras (25 segundos). Es la categoría `words`, así que se juega en los mismos modos y cuenta para el ranking. Da 1 de plata por letra y 1 de oro cada 3 palabras; si el jugador completa la palabra entera antes de que aparezca una letra (a los 10 segundos), la plata es doble y gana 1 de oro más. Cada palabra tiene un tema (`questions.theme`): `words` mezcla todos y `words_pokemon` reparte solo las de Pokémon. Los temas están en `THEMES`, en `script.js`.
 
 Supervivencia y 60 segundos se juegan en solitario o con amigos. Con amigos es una sala de todos contra todos que lleva como categoría `survival`, `sprint`, `survival_words` o `sprint_words` (`private.is_race`): a todos les tocan las mismas preguntas en el mismo orden (`team_rooms.asked`), cada uno avanza a su ritmo y gana quien acierte más. Para el ranking, cada acierto vale 50 puntos y cada palabra, 100; no cuentan para emparejar rivales.

@@ -26,7 +26,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Lora:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'"> <!-- sin retrasar la pantalla de carga -->
-  <link rel="stylesheet" href="styles.css?v=be27d190">
+  <link rel="stylesheet" href="styles.css?v=5c714a53">
 </head>
 <body>
 
@@ -233,7 +233,8 @@
           <form class="parchment home-form" id="startForm" novalidate>
             <p class="home-status" id="homeStatus" role="status"></p>
             <div id="homeSignIn" hidden><button type="button" class="btn-google"><svg aria-hidden="true"><use href="#icon-google"/></svg><span data-i18n="google"></span></button>
-              <p class="or"><span data-i18n="orGuest"></span></p>
+              <p class="or" id="orGuest"><span data-i18n="orGuest"></span></p>
+              <p class="join-why" id="joinWhy"></p>
             </div>
             <button type="button" class="btn btn-small" id="homeRetry" data-i18n="retry" hidden></button>
             <div class="home-user" id="homeUser" hidden>
@@ -992,6 +993,6 @@
   <script src="vendor/supabase.js?v=af329581"></script>
   <script src="arte.js?v=949e8a30"></script>
   <script src="online.js?v=e11c8fcd"></script>
-  <script src="script.js?v=bd8246cf"></script>
+  <script src="script.js?v=a17dee84"></script>
 </body>
 </html>

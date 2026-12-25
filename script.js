@@ -9,6 +9,7 @@ const CONFIG = {
   // Dirección pública del juego, p. ej. 'https://midominio.com/'.
   // Vacía: los enlaces de reto usan la dirección donde esté abierta la página.
   SITE_URL: '',
+  GUESTS: false,         // true: se puede jugar sin cuenta (además, dar los permisos a anon en supabase/schema.sql)
   QUESTIONS_PER_DUEL: 7,
   SECONDS: 10,
   WORD_SECONDS: 25,      // en «Pergamino Roto»
@@ -325,7 +326,7 @@ const TEXT = {
     tutFrozen: 'Se tacharon dos respuestas falsas. Además, con cualquier comodín el reloj se congela 3 segundos.',
     tutBet: 'Antes de la última pregunta apuestas parte de tus puntos. Si aciertas, los ganas; si fallas, los pierdes. Elige una cantidad.',
     tutLoan: 'Te presto 100 puntos para probar la apuesta. Si aciertas la última pregunta, ganas lo que apuestes; si fallas, lo pierdes. Elige una cantidad.',
-    tutEnd: '¡Ya sabes jugar! Terminaste {mine} a {rival}. Los duelos de verdad tienen 7 preguntas, y si entras con tu cuenta de Google cada acierto te da 1 moneda para la tienda.',
+    tutEnd: '¡Ya sabes jugar! Terminaste {mine} a {rival}. Los duelos de verdad tienen 7 preguntas y, con tu cuenta, cada acierto te da 1 moneda para la tienda.',
     tutPlay: 'Ir a jugar',
     introOpen: 'Romper el sello',
     intro: [
@@ -342,6 +343,8 @@ const TEXT = {
     seeRanking: 'Ver ranking',
     google: 'Continuar con Google',
     orGuest: 'o juega como invitado',
+    joinWhy: 'Regístrate gratis para jugar. Es un toque con tu cuenta de Google, y así se guardan tus monedas, tus comodines y tus puntos.',
+    joinInApp: 'Para registrarte, abre parchmentblitz.com en tu navegador (Chrome o Safari): Google no lo permite desde esta ventana.',
     nameLabel: 'Tu nombre',
     namePlaceholder: 'Escribe tu nombre',
     nameError: 'Escribe tu nombre para jugar.',
@@ -920,7 +923,7 @@ const TEXT = {
     tutFrozen: 'Two wrong answers are crossed out. Any power-up also freezes the clock for 3 seconds.',
     tutBet: 'Before the last question you bet some of your points. Get it right to win them; miss it and you lose them. Pick an amount.',
     tutLoan: 'I will lend you 100 points to try the bet. Get the last question right to win your bet; miss it and you lose it. Pick an amount.',
-    tutEnd: 'Now you know how to play! You finished {mine} to {rival}. Real duels have 7 questions, and if you sign in with Google each correct answer earns you 1 coin for the shop.',
+    tutEnd: 'Now you know how to play! You finished {mine} to {rival}. Real duels have 7 questions and, with your account, each correct answer earns you 1 coin for the shop.',
     tutPlay: 'Go play',
     introOpen: 'Break the seal',
     intro: [
@@ -937,6 +940,8 @@ const TEXT = {
     seeRanking: 'See ranking',
     google: 'Continue with Google',
     orGuest: 'or play as a guest',
+    joinWhy: 'Sign up for free to play. It takes one tap with your Google account and keeps your coins, power-ups and points safe.',
+    joinInApp: 'To sign up, open parchmentblitz.com in your browser (Chrome or Safari): Google does not allow it from this window.',
     nameLabel: 'Your name',
     namePlaceholder: 'Enter your name',
     nameError: 'Enter your name to play.',
@@ -1805,25 +1810,32 @@ function renderPurse(el) {
   if (wallet) el.replaceChildren(...['coins', 'silver', 'diamonds'].map((currency) => money(currency, wallet.unlimited ? '∞' : wallet[currency])));
 }
 
+/** Ventana de otra app (Instagram, Facebook, TikTok): Google no deja iniciar sesión ahí. */
+const IN_APP = /FBAN|FBAV|Instagram|musical_ly|TikTok/i.test(navigator.userAgent);
+
 function renderHome() {
   const { challenge, invite } = state;
   const ready = online.status === 'ready';
   const guest = !online.user;
+  const mustJoin = guest && !CONFIG.GUESTS;
   const loading = state.phase === 'loading';
   $('homeStatus').hidden = ready;
   $('homeStatus').textContent = ready ? '' : t(online.status === 'failed' ? 'offline' : 'connecting');
   $('homeRetry').hidden = online.status !== 'failed';
   $('homeSignIn').hidden = !ready || !guest;
+  $('orGuest').hidden = mustJoin;
+  $('joinWhy').hidden = !mustJoin;
+  $('joinWhy').textContent = t(IN_APP ? 'joinInApp' : 'joinWhy');
   $('homeUser').hidden = !ready || !online.nickname;
   setAvatar($('homeAvatar'), online.nickname || '', online.avatar, myFrame());
   renderPurse($('homePurse'));
   $('homeSignedAs').textContent = online.nickname ? t('playAs', { name: online.nickname }) : '';
-  $('nameField').hidden = !ready || Boolean(online.nickname);
+  $('nameField').hidden = !ready || mustJoin || Boolean(online.nickname);
   $('nameLabel').textContent = t(guest ? 'nameLabel' : 'nickLabel');
   $('playerName').placeholder = t(guest ? 'namePlaceholder' : 'nickPlaceholder');
   $('playerName').setAttribute('aria-invalid', String(Boolean(state.nameError)));
   $('nameError').textContent = state.nameError ? t(state.nameError) : '';
-  const free = ready && !challenge && !invite;
+  const free = ready && !mustJoin && !challenge && !invite;
   const inWords = free && state.words;
   $('categoryField').hidden = !free;
   $('categoryLabel').textContent = t(inWords ? 'themeLabel' : 'categoryLabel');
@@ -1832,8 +1844,8 @@ function renderHome() {
   $('wordsHead').hidden = !inWords;
   $('howTo').hidden = inWords; // la práctica es con preguntas de siempre
   if ($('moreCountries')) $('moreCountriesText').textContent = t(myCountry ? 'moreCountries' : 'pickCountry');
-  $('startBtn').hidden = !ready;
-  $('startBtn').disabled = loading;
+  $('startBtn').hidden = !ready || mustJoin;
+  $('startBtn').disabled = loading || mustJoin;
   $('startBtn').textContent = t(loading ? 'preparing' : invite ? 'joinRoom' : challenge ? 'accept' : 'start');
   $('roomBtns').hidden = !free;
   $('soloModes').hidden = !free;
@@ -1844,6 +1856,7 @@ function renderHome() {
   $('tourneyBtn').disabled = loading;
   $('joinField').hidden = !free;
   $('declineBtn').hidden = !challenge && !invite;
+  $('rulesText').hidden = mustJoin && !challenge && !invite;
   $('rulesText').textContent = invite && invite.team ? teamRules(invite.category, invite.melee) : invite ? t('rulesLive') : challenge ? t('rulesChallenge', { name: challenge.name }) : t(inWords ? 'wordsRules' : 'rules');
 
   $('challengeBox').hidden = !challenge && !invite;
