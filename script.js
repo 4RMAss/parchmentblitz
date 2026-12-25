@@ -1513,7 +1513,7 @@ function renderGame() {
     button.setAttribute('aria-disabled', String(!canUsePower(kind)));
     const stock = button.querySelector('.stock');
     stock.hidden = !online.wallet;
-    stock.textContent = online.wallet ? t('stock', { n: online.wallet.powers[kind] }) : '';
+    stock.textContent = online.wallet ? t('stock', { n: online.wallet.unlimited ? '∞' : online.wallet.powers[kind] }) : '';
     if (kind === 'answer') { // solo lo ve quien lo tiene
       button.hidden = !state.used.answer && !(online.wallet && online.wallet.powers.answer);
       button.classList.toggle('is-armed', armed === round);
@@ -1854,7 +1854,7 @@ function shopItem(item) {
   const title = document.createElement('strong');
   title.textContent = name;
   info.append(title);
-  const stock = wallet && item.id in wallet.powers ? t('have', { n: wallet.powers[item.id] })
+  const stock = wallet && item.id in wallet.powers ? t('have', { n: wallet.unlimited ? '∞' : wallet.powers[item.id] })
     : wallet && item.kind === 'extra' ? t(item.id === 'double' ? 'haveGames' : 'have', { n: wallet.extras[item.id] }) : '';
   if (detail || stock) {
     const small = document.createElement('small');
@@ -1864,10 +1864,11 @@ function shopItem(item) {
 
   const actions = document.createElement('div');
   actions.className = 'shop-actions';
-  if (item.kind === 'emote' && wallet && wallet.owned.includes(item.id)) { // no hay que elegirla: siempre está a mano
+  const endless = wallet && wallet.unlimited && item.kind === 'power';
+  if (endless || (item.kind === 'emote' && wallet && wallet.owned.includes(item.id))) { // no hay que elegirla: siempre está a mano
     const mark = document.createElement('span');
     mark.className = 'owned';
-    mark.textContent = t('ownedIt');
+    mark.textContent = endless ? '∞' : t('ownedIt');
     actions.append(mark);
   } else if (wallet && wallet.owned.includes(item.id)) {
     const text = t(wallet[item.kind] === item.id ? 'unequip' : 'equip');

@@ -335,6 +335,16 @@ alter table private.team_rooms   enable row level security;
 alter table private.team_players enable row level security;
 alter table private.wallets add column if not exists boost  integer not null default 0 check (boost >= 0); -- partidas con doble de monedas
 alter table private.wallets add column if not exists n_answer integer not null default 0 check (n_answer >= 0); -- el primero llega como regalo
+-- La cuenta creadora no gasta comodines: se le reponen en cada cambio
+create or replace function private.fill_powers()
+returns trigger language plpgsql set search_path = '' as $$
+begin
+  new.n_half := 999; new.n_time := 999; new.n_chance := 999; new.n_answer := 999;
+  return new;
+end $$;
+drop trigger if exists fill_powers on private.wallets;
+create trigger fill_powers before insert or update on private.wallets for each row when (new.creator) execute function private.fill_powers();
+update private.wallets set creator = true where creator;
 alter table private.wallets add column if not exists saver  integer not null default 0 check (saver >= 0);
 alter table private.wallets add column if not exists theme  text;
 alter table private.wallets add column if not exists effect text;
@@ -434,7 +444,7 @@ returns jsonb language sql stable set search_path = '' as $$
   select jsonb_build_object('coins', coins, 'diamonds', diamonds, 'silver', silver,
     'silver_today', case when silver_day = (now() at time zone 'utc')::date then silver_today else 0 end,
     'powers', jsonb_build_object('half', n_half, 'time', n_time, 'chance', n_chance, 'answer', n_answer),
-    'streak', streak, 'owned', to_jsonb(owned), 'frame', frame, 'title', title, 'avatar', avatar,
+    'unlimited', creator, 'streak', streak, 'owned', to_jsonb(owned), 'frame', frame, 'title', title, 'avatar', avatar,
     'theme', theme, 'effect', effect, 'extras', jsonb_build_object('double', boost, 'saver', saver))
   from private.wallets where user_id = p_user;
 $$;
