@@ -394,7 +394,10 @@ create table if not exists private.team_players (
 );
 create index if not exists team_players_room_idx on private.team_players (room_id);
 alter table private.team_rooms   add column if not exists melee boolean not null default false;
+alter table private.team_rooms   add column if not exists asked integer[] not null default '{}'; -- en una carrera, las preguntas que van saliendo
 alter table private.team_rooms   enable row level security;
+alter table private.duels add column if not exists team_id uuid references private.team_rooms (id) on delete cascade; -- reto en vivo a una carrera
+create index if not exists duels_team_idx on private.duels (team_id);
 alter table private.team_players enable row level security;
 
 -- Torneos: cada inscrito paga la entrada y juega 3 partidas cuando quiera; el bote se reparte entero
@@ -450,6 +453,7 @@ alter table private.blocks      enable row level security;
 alter table private.duels       enable row level security;
 -- Modos en solitario. Cada partida es una fila que avanza de pregunta en pregunta
 alter table private.questions add column if not exists level smallint not null default 2 check (level between 1 and 3); -- 1 fácil, 3 difícil
+alter table private.questions add column if not exists theme text; -- en «Pergamino Roto» (category 'words'), de qué trata la palabra
 create table if not exists private.runs (
   id           uuid primary key default gen_random_uuid(),   -- secreto del jugador
   user_id      uuid references auth.users (id) on delete cascade,
@@ -465,8 +469,10 @@ create table if not exists private.runs (
   finished_at  timestamptz
 );
 create index if not exists runs_user on private.runs (user_id, created_at);
+alter table private.team_players add column if not exists run uuid references private.runs (id) on delete set null; -- su partida en una carrera
+create index if not exists team_players_run_idx on private.team_players (run);
 alter table private.runs add column if not exists words     boolean not null default false; -- «Pergamino Roto»
-alter table private.runs add column if not exists letters   integer not null default 0;     -- plata por las letras completadas
+alter table private.runs add column if not exists letters   integer not null default 0;     -- plata: por letras y, con amigos, por aciertos
 alter table private.runs add column if not exists wholes    integer not null default 0;     -- palabras enteras: 1 de oro más cada una
 alter table private.runs add column if not exists hint_n    integer;                        -- en qué pregunta usó cada comodín
 alter table private.runs add column if not exists letter_n  integer;
@@ -637,7 +643,7 @@ end $$;
 create or replace function private.track_hit()
 returns trigger language plpgsql set search_path = '' as $$
 begin
-  perform private.track(user_id, jsonb_build_object('hits', 1, category, 1)) from private.games where id = new.game_id;
+  perform private.track(user_id, jsonb_build_object('hits', 1, split_part(category, '_', 1), 1)) from private.games where id = new.game_id;
   return null;
 end $$;
 drop trigger if exists track_hit on private.rounds;
@@ -759,13 +765,22 @@ begin
 end $$;
 
 -- Crea una partida vacía tras comprobar la categoría y los límites contra abuso
+-- Preguntas de una categoría. En «Pergamino Roto», 'words' son las palabras de todos los temas
+-- y 'words_pokemon', solo las de Pokémon
+create or replace function private.questions_of(p_category text)
+returns setof private.questions language sql stable set search_path = '' as $$
+  select * from private.questions
+  where active and category = case when p_category like 'words\_%' then 'words' else p_category end
+    and (p_category not like 'words\_%' or theme = split_part(p_category, '_', 2));
+$$;
+
 create or replace function private.new_game(p_category text, p_ranked boolean, p_in_room boolean)
 returns private.games language plpgsql volatile set search_path = '' as $$
 declare
   v_uid  uuid := auth.uid();
   v_game private.games;
 begin
-  if not exists (select 1 from private.questions where category = p_category and active) then
+  if not exists (select 1 from private.questions_of(p_category)) then
     raise exception 'bad_category';
   end if;
   if v_uid is not null then
@@ -916,8 +931,7 @@ returns table (id integer, level smallint) language sql volatile set search_path
   with seen as materialized (
     select s.question_id, max(s.at) as at from private.players(p_game) p, private.seen_questions(p.user_id) s group by 1
   ), pool as (
-    select q.id, q.level, seen.at from private.questions q left join seen on seen.question_id = q.id
-    where q.category = p_category and q.active
+    select q.id, q.level, seen.at from private.questions_of(p_category) q left join seen on seen.question_id = q.id
   )
   select id, level from pool order by at nulls first, random()
   limit (select greatest(14, count(*)) from pool where at is null);
@@ -925,7 +939,7 @@ $$;
 
 create or replace function private.new_order(p_category text)
 returns smallint[] language sql volatile set search_path = '' as $$
-  select case p_category when 'words' then private.new_salt()
+  select case when p_category like 'words%' then private.new_salt()
     else array(select x::smallint from generate_series(0, 3) as x order by random()) end;
 $$;
 
@@ -1314,12 +1328,12 @@ begin
          count(*) filter (where hinted)::int as hint, count(letter)::int as letter
   into v_used from private.rounds where game_id = p_game;
   perform private.spend_powers(auth.uid(), v_used.half, v_used.extra, v_used.chance, v_used.hint, v_used.letter);
-  perform private.track(auth.uid(), jsonb_build_object('duels', 1, 'hits', v_used.hits, v_game.category, v_used.hits,
+  perform private.track(auth.uid(), jsonb_build_object('duels', 1, 'hits', v_used.hits, split_part(v_game.category, '_', 1), v_used.hits,
     'wins', coalesce(v_game.total > v_game.rival_score, false)::integer));
   select r.finished into v_done from private.team_rooms r join private.team_players p on p.room_id = r.id where p.game_id = p_game;
   if v_room.id is null and v_done is distinct from false then
-    perform private.reward(auth.uid(), case when v_done or v_game.category = 'words' then private.gold_count(p_game) else v_used.hits end);
-    if v_done or v_game.category = 'words' then perform private.add_silver(auth.uid(), private.silver_count(p_game)); end if;
+    perform private.reward(auth.uid(), case when v_done or v_game.category like 'words%' then private.gold_count(p_game) else v_used.hits end);
+    if v_done or v_game.category like 'words%' then perform private.add_silver(auth.uid(), private.silver_count(p_game)); end if;
   elsif v_room.finished then -- si no, se paga cuando termine la sala
     perform private.pay_duel(p_game, case when v_room.host = p_game then v_room.guest else v_room.host end);
   end if;
@@ -1835,21 +1849,40 @@ returns private.rounds language sql stable set search_path = '' as $$
     'hinted', p_run.hint_n is not distinct from p_run.n, 'letter', case when p_run.letter_n = p_run.n then p_run.letter_at end));
 $$;
 
+create or replace function private.new_run(p_user uuid, p_mode text, p_words boolean)
+returns private.runs language sql volatile set search_path = '' as $$
+  insert into private.runs (user_id, mode, words, left_ms)
+  values (p_user, p_mode, p_words, case when p_mode = 'sprint' then 60000 when p_words then 25000 else 10000 end) returning *;
+$$;
+
 create or replace function private.next_run_question(p_run uuid, p_pause_ms integer)
 returns jsonb language plpgsql volatile set search_path = '' as $$
 declare
   v_run      private.runs;
   v_question integer;
+  v_seat     private.team_players;
+  v_users    uuid[];
 begin
   select * into v_run from private.runs where id = p_run;
-  select id into v_question from private.questions q left join private.seen_questions(v_run.user_id) s on s.question_id = q.id
-  where active and (category = 'words') = v_run.words and id <> all (v_run.asked)
-  order by case when v_run.mode = 'survival'
-             then abs(level - case when v_run.n < 10 then 1 when v_run.n < 25 then 2 else 3 end) else 0 end,
-    -- Primero las que nunca vio y luego las que hace más tiempo que vio, en cualquier modo de juego
-    s.at nulls first, random()
-  limit 1;
-  if not found then return null; end if; -- ya respondió todas
+  v_users := array[v_run.user_id];
+  -- En una carrera salen las mismas para todos y en el mismo orden: la elige quien llega primero a ese puesto
+  select * into v_seat from private.team_players where run = p_run;
+  if found then
+    select asked[v_run.n + 1] into v_question from private.team_rooms where id = v_seat.room_id for update;
+    v_users := array(select user_id from private.players(v_seat.game_id));
+  end if;
+  if v_question is null then
+    select id into v_question from private.questions q
+    left join (select x.question_id, max(x.at) as at from unnest(v_users) u, private.seen_questions(u) x group by 1) s on s.question_id = q.id
+    where active and (category = 'words') = v_run.words and id <> all (v_run.asked)
+    order by case when v_run.mode = 'survival'
+               then abs(level - case when v_run.n < 10 then 1 when v_run.n < 25 then 2 else 3 end) else 0 end,
+      -- Primero las que nunca vio y luego las que hace más tiempo que vio, en cualquier modo de juego
+      s.at nulls first, random()
+    limit 1;
+    if not found then return null; end if; -- ya respondió todas
+    update private.team_rooms set asked = asked || v_question where id = v_seat.room_id;
+  end if;
   update private.runs set n = n + 1, asked = asked || v_question,
     option_order = case when words then private.new_salt() else array(select x from generate_series(0, 3) as x order by random()) end,
     served_at = clock_timestamp() + p_pause_ms * interval '1 millisecond' -- mientras ve si acertó
@@ -1886,9 +1919,7 @@ begin
   if random() < 0.02 then -- los récords se guardan aparte
     delete from private.runs where created_at < now() - case when user_id is null then interval '1 day' else interval '30 days' end;
   end if;
-  insert into private.runs (user_id, mode, words, left_ms)
-  values (v_uid, p_mode, coalesce(p_words, false), case when p_mode = 'sprint' then 60000 when p_words then 25000 else 10000 end)
-  returning * into v_run;
+  v_run := private.new_run(v_uid, p_mode, coalesce(p_words, false));
   return jsonb_build_object('id', v_run.id, 'left', v_run.left_ms, 'best', private.record(p_mode || case when v_run.words then '_words' else '' end),
     'grand', case when p_mode = 'survival' then private.grand_prize(v_uid) else 0 end,
     'question', private.next_run_question(v_run.id, 0));
@@ -1938,6 +1969,14 @@ returns integer language sql stable set search_path = '' as $$
     where user_id = p_user and mode in ('survival', 'survival_words') and score >= 100) then 0 else 500 end;
 $$;
 
+-- ¿Juega en la sala alguien más que él mismo? Sin eso no hay premios
+create or replace function private.has_rivals(p_game uuid)
+returns boolean language sql stable set search_path = '' as $$
+  select exists (select 1 from private.team_players me join private.games g on g.id = me.game_id
+    join private.team_players o on o.room_id = me.room_id join private.games f on f.id = o.game_id
+    where me.game_id = p_game and f.id <> g.id and f.user_id is distinct from g.user_id);
+$$;
+
 create or replace function public.answer_run(p_run uuid, p_n integer, p_choice integer, p_elapsed_ms integer, p_text text default null)
 returns jsonb language plpgsql volatile security definer set search_path = '' as $$
 declare
@@ -1953,7 +1992,13 @@ declare
   v_whole   boolean := false;
   v_prize   integer := 0;
   v_gems    integer := 0;
+  v_silver  integer;
+  v_seat    private.team_players;
 begin
+  select * into v_seat from private.team_players where run = p_run;
+  if found then -- carrera: se bloquea primero la sala, como en team_state
+    perform 1 from private.team_rooms where id = v_seat.room_id for update;
+  end if;
   select * into v_run from private.runs where id = p_run for update;
   if not found or (v_run.user_id is not null and v_run.user_id is distinct from auth.uid()) then
     raise exception 'game_not_found';
@@ -1982,7 +2027,9 @@ begin
     v_run.left_ms := 0;
   end if;
   v_run.score := v_run.score + v_hit::int;
-  v_run.letters := v_run.letters + v_letters;
+  -- Con amigos, además, 1 de plata por acierto; las palabras ya la dan por letras
+  v_silver := v_letters + (v_hit and not v_run.words and private.has_rivals(v_seat.game_id))::integer;
+  v_run.letters := v_run.letters + v_silver;
   v_run.wholes := v_run.wholes + v_whole::integer;
   update private.runs set score = v_run.score, letters = v_run.letters, wholes = v_run.wholes, left_ms = v_run.left_ms where id = p_run;
   if v_hit and v_run.mode = 'survival' then
@@ -2001,9 +2048,9 @@ begin
       perform private.open_wallet(v_run.user_id);
       update private.wallets set coins = coins + (v_run.score % 3 = 0)::integer + v_whole::integer + v_prize where user_id = v_run.user_id;
     end if;
-    if v_letters > 0 then
+    if v_silver > 0 then
       perform private.open_wallet(v_run.user_id);
-      perform private.add_silver(v_run.user_id, v_letters);
+      perform private.add_silver(v_run.user_id, v_silver);
     end if;
   end if;
 
@@ -2019,17 +2066,28 @@ begin
       + case when v_run.mode = 'survival' then private.goal_prize(v_run.score) else 0 end else 0 end); -- las de toda la partida
   update private.runs set last = v_run.last, finished_at = case when v_next is null then clock_timestamp() end
   where id = p_run;
+  -- Para el ranking, cada acierto de una carrera vale 50 puntos y cada palabra, 100
+  update private.games set score = v_run.score * case when v_run.words then 100 else 50 end,
+    finished_at = case when v_next is null then clock_timestamp() end
+  where id = v_seat.game_id;
   return v_run.last;
 end $$;
 
 -- ---------- Rival al azar, por nivel ----------
--- Lo bien que juega: la suma de su mejor puntaje en cada categoría. El total del
+-- Supervivencia y 60 segundos con amigos: una sala de todos contra todos cuya categoría es la del récord
+create or replace function private.is_race(p_category text)
+returns boolean language sql immutable set search_path = '' as $$
+  select p_category in ('survival', 'sprint', 'survival_words', 'sprint_words');
+$$;
+
+-- Lo bien que juega: la suma de su mejor puntaje en cada categoría de 7 preguntas. El total del
 -- ranking no sirve para esto, porque también crece solo por jugar más.
 create or replace function private.level(p_user uuid)
 returns integer language sql stable set search_path = '' as $$
   select coalesce(sum(best), 0)::int from (
     select max(score) as best from private.games
-    where user_id = p_user and ranked and finished_at is not null group by category) c;
+    where user_id = p_user and ranked and finished_at is not null and not private.is_race(category)
+    group by split_part(category, '_', 1)) c;
 $$;
 
 -- Entra en la sala de quien espera con el nivel más parecido; si no hay nadie, espera.
@@ -2113,7 +2171,7 @@ begin
     join private.games g on g.user_id = near.user_id
     where g.score > 0 and g.finished_at is not null
       and (select count(*) from private.rounds where game_id = g.id) = 7
-    order by g.category = v_game.category desc, random() limit 1;
+    order by g.category = v_game.category desc, split_part(g.category, '_', 1) = split_part(v_game.category, '_', 1) desc, random() limit 1;
   else
     delete from private.rounds where game_id = p_game;
     insert into private.rounds (game_id, n, question_id, option_order)
@@ -2162,19 +2220,27 @@ returns integer language sql stable set search_path = '' as $$
   from private.team_players p join private.games g on g.id = p.game_id where p.room_id = p_room and p.team = p_team;
 $$;
 
+create or replace function private.new_seat(p_category text)
+returns uuid language plpgsql volatile set search_path = '' as $$
+declare v_id uuid := (private.new_game(case when private.is_race(p_category) then 'general' else p_category end, true, true)).id;
+begin
+  if private.is_race(p_category) then update private.games set category = p_category where id = v_id; end if;
+  return v_id;
+end $$;
+
 drop function if exists public.create_team(text, text); -- antes de «todos contra todos»
 create or replace function public.create_team(p_category text, p_name text, p_melee boolean default false)
 returns jsonb language plpgsql volatile security definer set search_path = '' as $$
 declare
   v_name text := private.player_name(p_name);
-  v_melee boolean := coalesce(p_melee, false);
-  v_game private.games := private.new_game(p_category, true, true); -- cada uno suma sus puntos en el ranking
+  v_melee boolean := coalesce(p_melee, false) or private.is_race(p_category);
+  v_game uuid := private.new_seat(p_category); -- cada uno suma sus puntos en el ranking
   v_room private.team_rooms;
 begin
   delete from private.team_rooms where created_at < now() - interval '1 day';
   insert into private.team_rooms (category, melee) values (p_category, v_melee) returning * into v_room;
-  insert into private.team_players (game_id, room_id, team, name) values (v_game.id, v_room.id, 0, v_name);
-  return jsonb_build_object('id', v_game.id, 'code', v_room.code);
+  insert into private.team_players (game_id, room_id, team, name) values (v_game, v_room.id, 0, v_name);
+  return jsonb_build_object('id', v_game, 'code', v_room.code);
 end $$;
 
 create or replace function public.team_info(p_code text)
@@ -2211,7 +2277,7 @@ begin
     where t = 0 or not v_room.melee
     group by t order by 2, 1 limit 1;
     if v_size >= (case when v_room.melee then 8 else 4 end) then raise exception 'room_unavailable'; end if;
-    v_game := (private.new_game(v_room.category, true, true)).id;
+    v_game := private.new_seat(v_room.category);
     insert into private.team_players (game_id, room_id, team, name) values (v_game, v_room.id, v_team, v_name);
   end if;
   return jsonb_build_object('id', v_game, 'code', v_room.code);
@@ -2232,7 +2298,10 @@ end $$;
 
 create or replace function public.start_team(p_game uuid)
 returns void language plpgsql volatile security definer set search_path = '' as $$
-declare v_room private.team_rooms := private.own_team(p_game);
+declare
+  v_room private.team_rooms := private.own_team(p_game);
+  v_id   uuid;
+  v_run  uuid;
 begin
   if v_room.n <> 0 then return; end if; -- reintento de red
   if private.team_host(v_room.id) <> p_game then raise exception 'not_host'; end if;
@@ -2243,10 +2312,19 @@ begin
   -- Empiezan solo quienes están mirando la sala
   delete from private.games where id in (select game_id from private.team_players
     where room_id = v_room.id and seen <= clock_timestamp() - interval '15 seconds' and game_id <> p_game);
-  perform private.deal_questions(p_game, v_room.category);
-  insert into private.rounds (game_id, n, question_id, option_order)
-  select p.game_id, r.n, r.question_id, r.option_order
-  from private.team_players p, private.rounds r where p.room_id = v_room.id and p.game_id <> p_game and r.game_id = p_game;
+  if private.is_race(v_room.category) then
+    for v_id in select game_id from private.team_players where room_id = v_room.id loop
+      v_run := (private.new_run((select user_id from private.games where id = v_id), split_part(v_room.category, '_', 1),
+        v_room.category like '%\_words')).id;
+      update private.team_players set run = v_run where game_id = v_id;
+      perform private.next_run_question(v_run, 4000);
+    end loop;
+  else
+    perform private.deal_questions(p_game, v_room.category);
+    insert into private.rounds (game_id, n, question_id, option_order)
+    select p.game_id, r.n, r.question_id, r.option_order
+    from private.team_players p, private.rounds r where p.room_id = v_room.id and p.game_id <> p_game and r.game_id = p_game;
+  end if;
   update private.team_rooms set n = 1, starts_at = clock_timestamp() + interval '4 seconds' where id = v_room.id;
 end $$;
 
@@ -2272,7 +2350,8 @@ begin
   update private.games g set score = 0, silver = 0, finished_at = null, created_at = now(),
     scroll = (select scroll from private.wallets w where w.user_id = g.user_id)
   where id in (select game_id from private.team_players where room_id = v_room.id);
-  update private.team_rooms set n = 0, starts_at = null, closed_at = null, finished = false, created_at = now() where id = v_room.id;
+  update private.team_players set run = null where room_id = v_room.id;
+  update private.team_rooms set n = 0, starts_at = null, closed_at = null, finished = false, asked = '{}', created_at = now() where id = v_room.id;
 end $$;
 
 create or replace function public.leave_team(p_game uuid)
@@ -2301,11 +2380,23 @@ declare
   v_phase  text;
   v_host   uuid;
   v_scores integer[];
+  v_race   boolean := private.is_race(v_room.category);
+  v_run    private.runs;
 begin
   update private.team_players set seen = v_now, has_left = false where game_id = p_game returning * into v_player;
 
   if v_room.n > 0 and not v_room.finished then
-    if v_room.closed_at is null then
+    if v_race then
+      -- Cada uno va a su ritmo: acaba cuando nadie sigue jugando
+      if v_now >= v_room.starts_at and not exists (select 1 from private.team_players p join private.runs u on u.id = p.run
+          where p.room_id = v_room.id and u.finished_at is null and p.seen > v_now - interval '25 seconds') then
+        v_room.finished := true;
+        update private.runs set finished_at = v_now
+        where finished_at is null and id in (select run from private.team_players where room_id = v_room.id);
+        update private.games set finished_at = v_now
+        where finished_at is null and id in (select game_id from private.team_players where room_id = v_room.id);
+      end if;
+    elsif v_room.closed_at is null then
       if v_now >= v_room.starts_at and not exists (select 1 from private.team_players
           where room_id = v_room.id and not private.round_done(game_id, v_room.n, v_room.starts_at, seen)) then
         perform private.close_round(game_id, v_room.n) from private.team_players where room_id = v_room.id;
@@ -2314,21 +2405,21 @@ begin
     elsif v_now >= v_room.closed_at + interval '3 seconds' then
       if v_room.n = 7 then
         v_room.finished := true;
-        v_scores := array[private.team_score(v_room.id, 0), private.team_score(v_room.id, 1)];
-        -- Hay premio para quien tiene cuenta y no juega solo contra sí mismo
-        perform private.pay_game(p.game_id, case when v_room.melee then g.score > (
-            select max(f.score) from private.team_players o join private.games f on f.id = o.game_id
-            where o.room_id = v_room.id and o.game_id <> p.game_id)
-          else v_scores[p.team + 1] > v_scores[2 - p.team] end)
-        from private.team_players p join private.games g on g.id = p.game_id
-        where p.room_id = v_room.id and g.user_id is not null and exists (
-          select 1 from private.team_players o join private.games f on f.id = o.game_id
-          where o.room_id = v_room.id and f.user_id is distinct from g.user_id);
       else
         v_room.n := v_room.n + 1;
         v_room.starts_at := v_now + interval '1.2 seconds';
         v_room.closed_at := null;
       end if;
+    end if;
+    if v_room.finished then
+      v_scores := array[private.team_score(v_room.id, 0), private.team_score(v_room.id, 1)];
+      -- Hay premio para quien tiene cuenta y no juega solo contra sí mismo
+      perform private.pay_game(p.game_id, case when v_room.melee then g.score > (
+          select max(f.score) from private.team_players o join private.games f on f.id = o.game_id
+          where o.room_id = v_room.id and o.game_id <> p.game_id)
+        else v_scores[p.team + 1] > v_scores[2 - p.team] end)
+      from private.team_players p join private.games g on g.id = p.game_id
+      where p.room_id = v_room.id and g.user_id is not null and private.has_rivals(p.game_id);
     end if;
     update private.team_rooms set n = v_room.n, starts_at = v_room.starts_at, closed_at = v_room.closed_at,
       finished = v_room.finished where id = v_room.id;
@@ -2339,6 +2430,7 @@ begin
     when v_room.n = 0 then 'lobby'
     when v_room.closed_at is not null then 'reveal'
     when v_now < v_room.starts_at then 'countdown'
+    when v_race then 'race'
     else 'question' end;
   if v_phase = 'question' then
     update private.rounds set served_at = coalesce(served_at, v_now) where game_id = p_game and n = v_room.n;
@@ -2346,6 +2438,7 @@ begin
   select * into v_me from private.games where id = p_game;
   select * into v_round from private.rounds where game_id = p_game and n = v_room.n;
   v_host := private.team_host(v_room.id);
+  if v_race then select * into v_run from private.runs where id = v_player.run; end if;
 
   return jsonb_build_object(
     'phase', v_phase, 'code', v_room.code, 'category', v_room.category, 'melee', v_room.melee, 'n', v_room.n,
@@ -2355,12 +2448,23 @@ begin
       || private.me_json(v_me, v_round, v_now),
     'scores', jsonb_build_array(private.team_score(v_room.id, 0), private.team_score(v_room.id, 1)),
     'players', (select jsonb_agg(jsonb_build_object('name', p.name, 'team', p.team, 'me', p.game_id = p_game,
-        'host', p.game_id = v_host, 'avatar', private.avatar(g.user_id), 'frame', private.frame(g.user_id), 'shield', private.shield(g.user_id), 'score', g.score,
-        'answered', r.answered_at is not null, 'online', p.seen > v_now - interval '8 seconds',
+        'host', p.game_id = v_host, 'avatar', private.avatar(g.user_id), 'frame', private.frame(g.user_id), 'shield', private.shield(g.user_id),
+        'score', case when v_race then coalesce(u.score, 0) else g.score end, -- en una carrera, los aciertos
+        'answered', case when v_race then u.finished_at is not null or p.has_left else r.answered_at is not null end, 'online', p.seen > v_now - interval '8 seconds',
         'emote', private.emote_json(g)) order by p.joined_at)
       from private.team_players p join private.games g on g.id = p.game_id
       left join private.rounds r on r.game_id = p.game_id and r.n = v_room.n
-      where p.room_id = v_room.id));
+      left join private.runs u on u.id = p.run
+      where p.room_id = v_room.id),
+    'invited', case when v_room.n = 0 and (select count(*) from private.team_players where room_id = v_room.id) = 1 then (
+      select jsonb_build_object('name', f.nickname, 'declined', d.declined)
+      from private.duels d join private.profiles f on f.user_id = d.receiver where d.team_id = v_room.id limit 1) end,
+    'run', case when v_run.id is not null then jsonb_build_object(
+      'id', v_run.id, 'n', v_run.n, 'score', v_run.score, 'left', v_run.left_ms, 'over', v_run.finished_at is not null,
+      'best', private.record(v_room.category), 'grand', case when v_run.mode = 'survival' then private.grand_prize(auth.uid()) else 0 end,
+      'silver', v_run.letters, 'coins', coalesce((v_run.last ->> 'coins')::integer, 0),
+      'elapsed', greatest(0, round(extract(epoch from v_now - v_run.served_at) * 1000)),
+      'question', case when v_phase = 'race' and v_run.finished_at is null then private.question_json(private.run_round(v_run)) end) end);
 end $$;
 
 -- ---------- Amigos ----------
@@ -2418,12 +2522,14 @@ begin
       from private.friendships where (a = v_uid or b = v_uid) and not accepted and requested_by = v_uid), '[]'::jsonb),
     'blocked', coalesce((select jsonb_agg(private.player_json(blocked)) from private.blocks where user_id = v_uid), '[]'::jsonb),
     'challenges', coalesce((select jsonb_agg(private.player_json(d.sender) || jsonb_build_object(
-        'id', d.id, 'live', d.room_id is not null, 'category', d.category, 'score', g.score) order by d.created_at desc)
+        'id', d.id, 'live', d.room_id is not null or d.team_id is not null, 'category', d.category, 'score', g.score) order by d.created_at desc)
       from private.duels d
       left join private.rooms r on r.id = d.room_id
       left join private.games g on g.id = d.sender_game
       where d.receiver = v_uid and not d.declined and d.started_at is null
         and (r.guest is null and r.host_seen > now() - interval '10 seconds'
+          or exists (select 1 from private.team_rooms m join private.team_players p on p.room_id = m.id
+            where m.id = d.team_id and m.n = 0 and p.seen > now() - interval '10 seconds')
           or g.finished_at is not null and d.created_at > now() - interval '7 days')), '[]'::jsonb),
     'results', coalesce((select jsonb_agg(x.entry order by x.done_at desc) from (
         select d.done_at, private.player_json(case when d.sender = v_uid then d.receiver else d.sender end) || jsonb_build_object(
@@ -2510,7 +2616,13 @@ begin
     if not exists (select 1 from private.profiles where user_id = v_other and not busy and seen_at > now() - interval '35 seconds') then
       raise exception 'friend_offline';
     end if;
-    delete from private.duels where sender = v_uid and receiver = v_other and room_id is not null;
+    delete from private.duels where sender = v_uid and receiver = v_other and (room_id is not null or team_id is not null);
+    if private.is_race(p_category) then
+      v_room := public.create_team(p_category, null, true);
+      insert into private.duels (sender, receiver, category, team_id)
+      select v_uid, v_other, p_category, room_id from private.team_players where game_id = (v_room ->> 'id')::uuid;
+      return v_room || jsonb_build_object('team', true);
+    end if;
     v_room := public.create_room(p_category, null);
     insert into private.duels (sender, receiver, category, room_id)
     select v_uid, v_other, p_category, id from private.rooms where host = (v_room ->> 'id')::uuid;
@@ -2546,6 +2658,11 @@ begin
     delete from private.duels where id = p_id;
     return v_room || jsonb_build_object('live', true);
   end if;
+  if v_duel.team_id is not null then
+    v_room := public.join_team((select code from private.team_rooms where id = v_duel.team_id), null);
+    delete from private.duels where id = p_id;
+    return v_room || jsonb_build_object('live', true, 'team', true);
+  end if;
 
   if not exists (select 1 from private.games where id = v_duel.sender_game and finished_at is not null) then
     raise exception 'challenge_gone';
@@ -2562,8 +2679,8 @@ create or replace function public.decline_challenge(p_id uuid)
 returns void language plpgsql volatile security definer set search_path = '' as $$
 begin
   -- En vivo se marca para avisar a quien espera en la sala; el guardado se borra
-  update private.duels set declined = true where id = p_id and receiver = auth.uid() and room_id is not null;
-  delete from private.duels where id = p_id and receiver = auth.uid() and room_id is null and started_at is null;
+  update private.duels set declined = true where id = p_id and receiver = auth.uid() and (room_id is not null or team_id is not null);
+  delete from private.duels where id = p_id and receiver = auth.uid() and room_id is null and team_id is null and started_at is null;
 end $$;
 
 -- ---------- Ranking ----------
@@ -2576,7 +2693,7 @@ returns jsonb language sql stable security definer set search_path = '' as $$
            row_number() over (order by sum(g.score) desc, max(g.finished_at)) as pos
     from private.games g join private.profiles p on p.user_id = g.user_id and not p.hidden
     where g.ranked and g.finished_at is not null and g.score > 0
-      and (p_category is null or g.category = p_category)
+      and (p_category is null or p_category in (g.category, split_part(g.category, '_', 1)))
       and (not p_weekly or g.finished_at >= date_trunc('week', now() at time zone 'utc') at time zone 'utc')
     group by g.user_id, p.nickname
   ), shown as (
@@ -2754,7 +2871,7 @@ declare
 begin
   if (p_currency in ('coins', 'silver', 'diamonds') and p_places in (4, 8, 16, 32) and p_hours in (1, 6, 24, 72)
       and p_entry between 1 and case p_currency when 'diamonds' then 1000 else 10000 end) is not true
-     or not exists (select 1 from private.questions where category = p_category and active) then
+     or not exists (select 1 from private.questions_of(p_category)) then
     raise exception 'bad_tournament';
   end if;
   perform pg_advisory_xact_lock(hashtext('create_tournament:' || v_uid));

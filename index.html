@@ -26,7 +26,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Lora:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'"> <!-- sin retrasar la pantalla de carga -->
-  <link rel="stylesheet" href="styles.css?v=e07cc7d6">
+  <link rel="stylesheet" href="styles.css?v=be27d190">
 </head>
 <body>
 
@@ -267,8 +267,8 @@
             </section>
 
             <fieldset class="field" id="categoryField">
-              <legend data-i18n="categoryLabel"></legend>
-              <div class="categories">
+              <legend id="categoryLabel"></legend>
+              <div class="categories" id="themes">
                 <label class="category">
                   <input type="radio" name="category" value="general" checked>
                   <span class="category-plate"><svg class="icon" aria-hidden="true"><use href="#icon-general"/></svg><span data-cat="general"></span></span>
@@ -314,31 +314,33 @@
                   <span class="category-plate"><svg class="icon" aria-hidden="true"><use href="#icon-pokemon"/></svg><span data-cat="pokemon"></span></span>
                 </label>
               </div>
-              <p class="category-group" id="regionsTitle" data-i18n="byRegion"></p>
-              <div class="categories" role="group" aria-labelledby="regionsTitle">
-                <label class="category">
-                  <input type="radio" name="category" value="america">
-                  <span class="category-plate"><svg class="icon" aria-hidden="true"><use href="#icon-america"/></svg><span data-cat="america"></span></span>
-                </label>
-                <label class="category">
-                  <input type="radio" name="category" value="europe">
-                  <span class="category-plate"><svg class="icon" aria-hidden="true"><use href="#icon-europe"/></svg><span data-cat="europe"></span></span>
-                </label>
-                <label class="category">
-                  <input type="radio" name="category" value="asia">
-                  <span class="category-plate"><svg class="icon" aria-hidden="true"><use href="#icon-asia"/></svg><span data-cat="asia"></span></span>
-                </label>
-                <label class="category">
-                  <input type="radio" name="category" value="africa">
-                  <span class="category-plate"><svg class="icon" aria-hidden="true"><use href="#icon-africa"/></svg><span data-cat="africa"></span></span>
-                </label>
-              </div>
-              <p class="category-group" id="countriesTitle" data-i18n="byCountry"></p>
-              <!-- script.js pone el país del jugador y, al pedir más, el resto -->
-              <div class="categories" id="countries" role="group" aria-labelledby="countriesTitle">
-                <button type="button" class="category" id="moreCountries">
-                  <span class="category-plate"><svg class="icon" aria-hidden="true"><use href="#icon-more"/></svg><span id="moreCountriesText"></span></span>
-                </button>
+              <div id="places">
+                <p class="category-group" id="regionsTitle" data-i18n="byRegion"></p>
+                <div class="categories" role="group" aria-labelledby="regionsTitle">
+                  <label class="category">
+                    <input type="radio" name="category" value="america">
+                    <span class="category-plate"><svg class="icon" aria-hidden="true"><use href="#icon-america"/></svg><span data-cat="america"></span></span>
+                  </label>
+                  <label class="category">
+                    <input type="radio" name="category" value="europe">
+                    <span class="category-plate"><svg class="icon" aria-hidden="true"><use href="#icon-europe"/></svg><span data-cat="europe"></span></span>
+                  </label>
+                  <label class="category">
+                    <input type="radio" name="category" value="asia">
+                    <span class="category-plate"><svg class="icon" aria-hidden="true"><use href="#icon-asia"/></svg><span data-cat="asia"></span></span>
+                  </label>
+                  <label class="category">
+                    <input type="radio" name="category" value="africa">
+                    <span class="category-plate"><svg class="icon" aria-hidden="true"><use href="#icon-africa"/></svg><span data-cat="africa"></span></span>
+                  </label>
+                </div>
+                <p class="category-group" id="countriesTitle" data-i18n="byCountry"></p>
+                <!-- script.js pone el país del jugador y, al pedir más, el resto -->
+                <div class="categories" id="countries" role="group" aria-labelledby="countriesTitle">
+                  <button type="button" class="category" id="moreCountries">
+                    <span class="category-plate"><svg class="icon" aria-hidden="true"><use href="#icon-more"/></svg><span id="moreCountriesText"></span></span>
+                  </button>
+                </div>
               </div>
             </fieldset>
 
@@ -534,6 +536,12 @@
 
       <!-- ============ PANTALLA DE RESULTADOS ============ -->
       <section class="screen results" id="screen-run" hidden>
+        <div class="race" id="raceBox" hidden>
+          <h2 class="duel-title" id="raceTitle" role="status"></h2>
+          <p class="duel-detail" id="raceDetail"></p>
+          <ol class="team-table" id="raceTable"></ol>
+          <button type="button" class="btn btn-small emote-wide" data-emotes hidden><svg class="icon" aria-hidden="true"><use href="#icon-emote"/></svg><span data-i18n="emotes"></span></button>
+        </div>
         <div class="parchment result-card">
           <span class="wax" id="runSeal" aria-hidden="true"></span>
           <p class="result-name" id="runMode"></p>
@@ -545,7 +553,8 @@
         <p class="goal" id="runGoal" hidden></p>
         <button type="button" class="missions-btn" data-missions hidden><svg class="icon" aria-hidden="true"><use href="#icon-mission"/></svg><span data-i18n="missions"></span><span class="pips"></span></button>
         <div class="result-actions">
-          <button type="button" class="btn btn-primary" id="runAgain" data-i18n="again"></button>
+          <p id="runWait" hidden></p>
+          <button type="button" class="btn btn-primary" id="runAgain"></button>
           <a class="btn" id="runShare" target="_blank" rel="noopener" data-i18n="share"></a>
           <button type="button" class="btn btn-small" id="runHome" data-i18n="home"></button>
         </div>
@@ -900,6 +909,7 @@
       <div class="mode-body" tabindex="0" role="group" aria-labelledby="modeTitle">
         <p id="modeRules"></p>
         <p id="modeCoins"></p>
+        <p data-i18n="modeFriendsHelp"></p>
         <div class="goals" id="modeGoals" hidden>
           <p data-i18n="goalsTitle"></p>
           <ul id="goalList"></ul>
@@ -907,6 +917,7 @@
       </div>
       <p class="mode-best" id="modeBest"></p>
       <button type="submit" class="btn btn-primary" value="go" data-i18n="modeGo" autofocus></button>
+      <button type="submit" class="btn" value="friends" data-i18n="modeFriends"></button>
       <button type="submit" class="link-btn" value="" data-i18n="notNow"></button>
     </form>
   </dialog>
@@ -981,6 +992,6 @@
   <script src="vendor/supabase.js?v=af329581"></script>
   <script src="arte.js?v=949e8a30"></script>
   <script src="online.js?v=e11c8fcd"></script>
-  <script src="script.js?v=bd74b73d"></script>
+  <script src="script.js?v=bd8246cf"></script>
 </body>
 </html>

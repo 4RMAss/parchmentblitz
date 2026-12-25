@@ -31,9 +31,10 @@ const CONFIG = {
   MAX_NAME: 18
 };
 const MAX_SCORE = CONFIG.QUESTIONS_PER_DUEL * (CONFIG.BASE_POINTS + CONFIG.SECONDS * CONFIG.POINTS_PER_SECOND);
-const CATEGORIES = ['general', 'history', 'geography', 'science', 'football', 'movies', 'music', 'sports', 'myths', 'games', 'pokemon',
-  'america', 'europe', 'asia', 'africa', 'argentina', 'brazil', 'chile', 'colombia', 'cuba', 'ecuador', 'spain', 'usa', 'morocco', 'mexico', 'peru',
-  'venezuela', 'words'];
+const THEMES = ['general', 'history', 'geography', 'science', 'football', 'movies', 'music', 'sports', 'myths', 'games', 'pokemon'];
+const CATEGORIES = [...THEMES, 'america', 'europe', 'asia', 'africa', 'argentina', 'brazil', 'chile', 'colombia', 'cuba', 'ecuador', 'spain', 'usa', 'morocco', 'mexico', 'peru',
+  'venezuela', 'words', ...THEMES.map((id) => 'words_' + id)]; // en Pergamino Roto, 'words' mezcla todos los temas
+const RACES = ['survival', 'sprint', 'survival_words', 'sprint_words']; // con amigos: la sala lleva una de estas en lugar de la categoría
 /** Países con preguntas propias y las zonas horarias que los delatan: así cada jugador ve el suyo sin pedirle su ubicación. */
 const COUNTRIES = {
   argentina: /^America\/(Argentina\/|Buenos_Aires|Catamarca|Cordoba|Jujuy|Mendoza|Rosario)/,
@@ -63,6 +64,9 @@ const TEXT = {
     ad: 'Publicidad',
     tagline: 'Un duelo de saber contra el reloj',
     categoryLabel: 'Elige tu campo de batalla',
+    themeLabel: 'Elige el tema de las palabras',
+    all: 'Todos los temas',
+    modes: 'Modos rápidos',
     byRegion: 'Por regiones del mundo',
     byCountry: 'Por países',
     moreCountries: 'Más países',
@@ -79,8 +83,8 @@ const TEXT = {
     wordsBack: 'Volver a las preguntas de siempre',
     wordsRules: 'Buscamos un rival de tu nivel: 7 palabras, 25 segundos cada una. Cuanto antes las completes, más puntos ganas. Puedes usar cada comodín una vez por partida.',
     wordsCoins: 'Con tu cuenta ganas 1 de plata por cada letra que completes y 1 de oro por cada 3 palabras. Si completas tú toda la palabra: plata doble y 1 de oro más.',
-    survivalWords: 'Las palabras son cada vez más difíciles, con 25 segundos para cada una. Si no completas una a tiempo, se acaba.',
-    sprintWords: 'Tienes 60 segundos para completar todas las que puedas. Cada palabra suma 8 segundos y pasar una resta 3.',
+    survivalWords: 'Las palabras son cada vez más difíciles, con 25 segundos para cada una. Si no completas una a tiempo, se acaba. Salen de todos los temas.',
+    sprintWords: 'Tienes 60 segundos para completar todas las que puedas. Cada palabra suma 8 segundos y pasar una resta 3. Salen de todos los temas.',
     wordLabel: 'Palabra: {word}',
     wordGap: 'falta',
     tiles: 'Letras',
@@ -342,7 +346,7 @@ const TEXT = {
     namePlaceholder: 'Escribe tu nombre',
     nameError: 'Escribe tu nombre para jugar.',
     live: 'Sala 1 contra 1',
-    soloTitle: 'Para jugar en solitario',
+    soloTitle: 'Modos rápidos, solo o con amigos',
     survival: 'Supervivencia',
     sprint: '60 segundos',
     updating: 'Actualizando el juego…',
@@ -376,7 +380,16 @@ const TEXT = {
     grandDone: '✓ Ya ganaste este premio',
     survivalRules: 'Las preguntas son cada vez más difíciles, con 10 segundos para cada una. Al primer error se acaba.',
     sprintRules: 'Tienes 60 segundos para acertar todas las que puedas. Cada acierto suma 2 segundos y cada fallo resta 3.',
-    modeGo: 'Empezar',
+    modeGo: 'Jugar solo',
+    modeFriends: 'Jugar con amigos',
+    modeFriendsHelp: 'Con amigos juegan de 2 a 8: a todos les tocan las mismas preguntas, cada uno a su ritmo, y gana quien acierte más.',
+    raceHelp: 'De 2 a 8 jugadores con las mismas preguntas, cada uno a su ritmo. Gana quien acierte más. Con tu cuenta, cada acierto suma {n} puntos en el ranking.',
+    raceLeft: 'En juego: {n}',
+    raceWait: '¡Terminaste! Faltan los demás',
+    racePlaying: 'jugando…',
+    racePoints: '+{n} puntos para el ranking',
+    raceDeclined: '{name} no puede jugar ahora.',
+    raceLive: 'Este modo solo se juega en vivo.',
     noRecord: 'Aún no tienes récord.',
     myRecord: 'Tu récord: {n}',
     runProgress: 'Pregunta {n}',
@@ -488,6 +501,8 @@ const TEXT = {
     tips: [
       'Responder rápido suma hasta 100 puntos extra por pregunta.',
       'El reloj de arena te da 5 segundos más.',
+      'Supervivencia y 60 segundos también se juegan con amigos.',
+      'En Pergamino Roto puedes elegir el tema de las palabras.',
       'Con Doble oportunidad puedes fallar una vez.',
       'Entra 7 días seguidos y gana 1 diamante.',
       'Cumple las 3 misiones del día y gana 1 diamante.',
@@ -644,6 +659,9 @@ const TEXT = {
     ad: 'Advertisement',
     tagline: 'A duel of wits against the clock',
     categoryLabel: 'Choose your battlefield',
+    themeLabel: 'Choose the theme of the words',
+    all: 'All themes',
+    modes: 'Quick modes',
     byRegion: 'By world region',
     byCountry: 'By country',
     moreCountries: 'More countries',
@@ -660,8 +678,8 @@ const TEXT = {
     wordsBack: 'Back to the usual questions',
     wordsRules: 'We find you a rival of your level: 7 words, 25 seconds each. The sooner you complete them, the more you score. You can use each power-up once per game.',
     wordsCoins: 'With your account you earn 1 silver for each letter you fill in and 1 gold for every 3 words. Fill in the whole word yourself: double silver and 1 extra gold.',
-    survivalWords: 'Words get harder and harder, with 25 seconds for each. If you do not complete one in time, it is over.',
-    sprintWords: 'You have 60 seconds to complete as many as you can. Each word adds 8 seconds and passing takes away 3.',
+    survivalWords: 'Words get harder and harder, with 25 seconds for each. If you do not complete one in time, it is over. They come from every theme.',
+    sprintWords: 'You have 60 seconds to complete as many as you can. Each word adds 8 seconds and passing takes away 3. They come from every theme.',
     wordLabel: 'Word: {word}',
     wordGap: 'missing',
     tiles: 'Letters',
@@ -923,7 +941,7 @@ const TEXT = {
     namePlaceholder: 'Enter your name',
     nameError: 'Enter your name to play.',
     live: '1 vs 1 room',
-    soloTitle: 'Play on your own',
+    soloTitle: 'Quick modes, solo or with friends',
     survival: 'Survival',
     sprint: '60 seconds',
     updating: 'Updating the game…',
@@ -957,7 +975,16 @@ const TEXT = {
     grandDone: '✓ You already won this prize',
     survivalRules: 'Questions get harder and harder, with 10 seconds for each. One mistake and it is over.',
     sprintRules: 'You have 60 seconds to get as many right as you can. Each right answer adds 2 seconds and each miss takes away 3.',
-    modeGo: 'Start',
+    modeGo: 'Play solo',
+    modeFriends: 'Play with friends',
+    modeFriendsHelp: 'With friends, 2 to 8 players get the same questions, each at their own pace, and whoever gets the most right wins.',
+    raceHelp: '2 to 8 players with the same questions, each at their own pace. Whoever gets the most right wins. With an account, each right answer adds {n} points to the ranking.',
+    raceLeft: 'Still in: {n}',
+    raceWait: 'You are done! Waiting for the rest',
+    racePlaying: 'playing…',
+    racePoints: '+{n} points for the ranking',
+    raceDeclined: '{name} cannot play now.',
+    raceLive: 'This mode is only played live.',
     noRecord: 'You have no record yet.',
     myRecord: 'Your record: {n}',
     runProgress: 'Question {n}',
@@ -1069,6 +1096,8 @@ const TEXT = {
     tips: [
       'Quick answers earn up to 100 extra points per question.',
       'The hourglass gives you 5 more seconds.',
+      'You can also play Survival and 60 seconds with friends.',
+      'In Torn Scroll you can choose the theme of the words.',
       'With Double chance you can miss once.',
       'Sign in 7 days in a row and earn 1 diamond.',
       'Complete the 3 daily missions and earn 1 diamond.',
@@ -1246,7 +1275,8 @@ function cleanName(raw) {
 function t(key, vars = {}) {
   return TEXT[state.lang][key].replace(/\{(\w+)\}/g, (_, name) => vars[name]);
 }
-const categoryName = (id) => TEXT[state.lang].categories[id];
+/** También de un tema de Pergamino Roto ('words_pokemon') o de un modo rápido ('survival_words'). */
+const categoryName = (id) => id.split('_').map((part) => TEXT[state.lang].categories[part] || t(part)).join(' · ');
 
 /* ---------- 5. Estado ---------- */
 const state = {
@@ -1522,6 +1552,7 @@ function render() {
   document.querySelectorAll('[data-i18n]').forEach((el) => { el.textContent = t(el.dataset.i18n); });
   document.querySelectorAll('[data-i18n-aria]').forEach((el) => el.setAttribute('aria-label', t(el.dataset.i18nAria)));
   document.querySelectorAll('[data-cat]').forEach((el) => { el.textContent = categoryName(el.dataset.cat); });
+  document.querySelectorAll('optgroup').forEach((el) => { el.label = categoryName(el.dataset.group); });
   document.querySelectorAll('.lang-btn').forEach((el) => el.setAttribute('aria-pressed', String(el.dataset.lang === state.lang)));
   $('langGroup').setAttribute('aria-label', t('language'));
   if (!['home', 'friends', 'tourney'].includes(state.screen)) $('openApp').hidden = true; // ya está jugando aquí
@@ -1700,21 +1731,21 @@ const myCountry = (() => {
   return Object.keys(COUNTRIES).find((country) => COUNTRIES[country].test(zone)) || null;
 })();
 
-/** Placa para jugar con preguntas de un país. */
-function countryPlate(country) {
+/** Placa para elegir una categoría que no está en index.html: un país o todos los temas. */
+function categoryPlate(category, iconName = 'country') {
   const label = document.createElement('label');
   label.className = 'category';
   const input = document.createElement('input');
   input.type = 'radio';
   input.name = 'category';
-  input.value = country;
+  input.value = category;
   const plate = document.createElement('span');
   plate.className = 'category-plate';
-  const icon = symbol('country');
+  const icon = symbol(iconName);
   icon.setAttribute('class', 'icon');
   const name = document.createElement('span');
-  name.dataset.cat = country;
-  name.textContent = categoryName(country);
+  name.dataset.cat = category;
+  name.textContent = categoryName(category);
   plate.append(icon, name);
   label.append(input, plate);
   return label;
@@ -1794,7 +1825,9 @@ function renderHome() {
   $('nameError').textContent = state.nameError ? t(state.nameError) : '';
   const free = ready && !challenge && !invite;
   const inWords = free && state.words;
-  $('categoryField').hidden = !free || inWords;
+  $('categoryField').hidden = !free;
+  $('categoryLabel').textContent = t(inWords ? 'themeLabel' : 'categoryLabel');
+  $('places').hidden = inWords;
   $('wordsOpen').hidden = !free || inWords;
   $('wordsHead').hidden = !inWords;
   $('howTo').hidden = inWords; // la práctica es con preguntas de siempre
@@ -1811,7 +1844,7 @@ function renderHome() {
   $('tourneyBtn').disabled = loading;
   $('joinField').hidden = !free;
   $('declineBtn').hidden = !challenge && !invite;
-  $('rulesText').textContent = invite && invite.team ? t(invite.melee ? 'meleeHelp' : 'teamHelp') : invite ? t('rulesLive') : challenge ? t('rulesChallenge', { name: challenge.name }) : t(inWords ? 'wordsRules' : 'rules');
+  $('rulesText').textContent = invite && invite.team ? teamRules(invite.category, invite.melee) : invite ? t('rulesLive') : challenge ? t('rulesChallenge', { name: challenge.name }) : t(inWords ? 'wordsRules' : 'rules');
 
   $('challengeBox').hidden = !challenge && !invite;
   $('challengeTitle').textContent = t(invite ? 'liveTitle' : 'challengeTitle');
@@ -1889,20 +1922,28 @@ function teamSide(team) {
 
 /** Todos contra todos: los jugadores, del primero al último, y el puesto de cada uno. */
 function standings() {
-  const { players } = state.room;
+  const players = !state.game.run ? state.room.players // en una carrera, los aciertos propios se saben antes que la sala
+    : state.room.players.map((player) => (player.me ? { ...player, score: state.score, answered: state.game.run.over } : player));
   return players.map((player) => ({ ...player, place: 1 + players.filter((p) => p.score > player.score).length }))
     .sort((a, b) => a.place - b.place || b.me - a.me);
 }
 
+/** Cómo se juega en una sala de grupo. */
+function teamRules(category, melee) {
+  if (!RACES.includes(category)) return t(melee ? 'meleeHelp' : 'teamHelp');
+  const [mode, isWords] = category.split('_');
+  return t(mode + (isWords ? 'Words' : 'Rules')) + ' ' + t('raceHelp', { n: racePoints(Boolean(isWords)) });
+}
+
 /** Sala de espera de grupo: por equipos o todos contra todos. */
 function renderTeam() {
-  const { me, players, phase, category, code, melee } = state.room;
+  const { me, players, phase, category, code, melee, invited } = state.room;
   const counting = phase === 'countdown';
   const present = players.filter((p) => p.online || p.me);
   const ready = melee ? present.length > 1 : [0, 1].every((team) => present.some((p) => p.team === team));
   const host = players.find((p) => p.host) || me;
   $('teamTitle').textContent = t(melee ? 'melee' : 'teamTitle');
-  $('teamHelp').textContent = t(melee ? 'meleeHelp' : 'teamHelp');
+  $('teamHelp').textContent = teamRules(category, melee);
   $('teamCards').classList.toggle('melee', Boolean(melee));
   $('teamCat').textContent = categoryName(category);
   $('teamCount').textContent = counting ? Math.max(1, live.secondsToStart()) : 'VS';
@@ -1937,7 +1978,8 @@ function renderTeam() {
     }
     $('teamList' + team).replaceChildren(...rows);
   });
-  $('teamStatus').textContent = counting ? t('getReady') : !ready ? t(melee ? 'melee_empty' : 'teamWaitRival')
+  $('teamStatus').textContent = counting ? t('getReady') : invited ? t(invited.declined ? 'raceDeclined' : 'waitFriend', { name: invited.name })
+    : !ready ? t(melee ? 'melee_empty' : 'teamWaitRival')
     : me.host ? t('teamReady') : t('teamWaitHost', { name: host.name });
   $('teamStart').hidden = counting || !me.host;
   $('teamStart').disabled = !ready;
@@ -1969,7 +2011,8 @@ function renderTeamBar() {
     $('barName' + i).parentElement.classList.toggle('mine', table ? i === 0 : room.me.team === i);
   });
   const done = room.n === state.current + 1 ? room.players.filter((p) => p.answered).length : room.players.length;
-  $('barState').textContent = t('teamAnswered', { n: done, total: room.players.length });
+  $('barState').textContent = state.game.run ? t('raceLeft', { n: table.filter((p) => !p.answered).length })
+    : t('teamAnswered', { n: done, total: room.players.length });
 }
 
 /** Rival de una partida grabada: se descubre al mismo paso que juega uno. */
@@ -2191,7 +2234,7 @@ function renderResults() {
   const table = players && state.room.melee ? standings() : null;
   $('duelTitle').textContent = table && table.filter((p) => p.place === 1).length > 1 ? t('meleeTie')
     : diff === 0 ? t('tie') : t(table ? 'meleeWin' : players ? 'teamWin' : 'win', { name: diff > 0 ? mine.name : rival.name });
-  if (players) renderTeamTable(table || [...players].sort((a, b) => b.score - a.score));
+  if (players) renderTeamTable($('teamTable'), table || [...players].sort((a, b) => b.score - a.score));
   $('duelDetail').textContent = table ? t('meleeDetail', { n: table.find((p) => p.me).place, total: table.length }) : players ? t('teamDetail') : t(diff === 0 ? 'tieDetail' : diff > 0 ? 'winDetail' : 'loseDetail', { rival: rival.name, diff: Math.abs(diff) })
     + (rival.recorded ? ' ' + t(rival.other ? 'recordedOther' : 'recordedDetail', { name: rival.name }) : '');
   $('duelMyName').textContent = mine.name;
@@ -2220,8 +2263,8 @@ function duelSides() {
   };
 }
 
-function renderTeamTable(players) {
-  $('teamTable').replaceChildren(...players.map((player) => {
+function renderTeamTable(list, players) {
+  list.replaceChildren(...players.map((player) => {
     const row = document.createElement('li');
     row.className = (player.place ? 'melee' : 'team-' + player.team) + (player.me ? ' me' : '');
     const avatar = document.createElement('span');
@@ -2230,9 +2273,10 @@ function renderTeamTable(players) {
     avatar.setAttribute('aria-hidden', 'true');
     const name = document.createElement('span');
     name.textContent = player.name;
-    if (!player.place) {
+    const note = !player.place ? TEXT[state.lang].teamNames[player.team] : state.game.run && !player.answered ? t('racePlaying') : '';
+    if (note) {
       const small = document.createElement('small');
-      small.textContent = TEXT[state.lang].teamNames[player.team];
+      small.textContent = note;
       name.append(small);
     }
     const score = document.createElement('strong');
@@ -2579,8 +2623,9 @@ function renderDuelDialog() {
   $('duelDialogTitle').textContent = t('duelTitle', { name });
   $('duelLive').disabled = friend.status !== 'online';
   $('duelLiveHelp').textContent = t(friend.status === 'online' ? 'duelLiveHelp' : 'duelLiveOff', { name });
-  $('duelSave').disabled = friend.waiting;
-  $('duelSaveHelp').textContent = t(friend.waiting ? 'leaveDuelOff' : 'leaveDuelHelp', { name });
+  const isRace = RACES.includes($('duelCategory').value);
+  $('duelSave').disabled = friend.waiting || isRace;
+  $('duelSaveHelp').textContent = t(isRace ? 'raceLive' : friend.waiting ? 'leaveDuelOff' : 'leaveDuelHelp', { name });
 }
 
 /** ¿Merece fanfarria? Ganar el duelo o, sin rival, acertar la mayoría. */
@@ -2890,7 +2935,7 @@ function usePower(kind) {
   const place = kind === 'letter' && { p_at: (words.next(round) < 0 ? shown.indexOf('_') : words.next(round)) + 1 };
   if (kind === 'letter') round.lettered = true;
   renderGame();
-  const request = (state.game.run ? online.call('use_run_power', { p_run: state.game.id, p_n: n, p_kind: kind, ...place }, 1)
+  const request = (state.game.run ? online.call('use_run_power', { p_run: state.game.run.id, p_n: n, p_kind: kind, ...place }, 1)
     : online.call('use_powerup', { p_game: state.game.id, p_n: n, p_kind: kind, ...place }, 1)).then((result) => {
     if (result.question) words.receive(round, result.question);
     if (kind === 'rush') rushed(result.rush, n);
@@ -2947,8 +2992,21 @@ function rushed({ name, blocked, rival }, n) {
 const words = {
   passing: null, // pregunta en la que ya se tocó una vez «Pasar»
 
-  open(isOpen) {
+  all: categoryPlate('all', 'more'),
+  other: 'all', // lo elegido en la otra modalidad: cada una recuerda lo suyo
+
+  set(isOpen) {
+    if (isOpen === state.words) return;
     state.words = isOpen;
+    const chosen = document.querySelector('input[name="category"]:checked').value;
+    if (isOpen) $('themes').prepend(this.all);
+    document.querySelector(`input[name="category"][value="${this.other}"]`).checked = true;
+    if (!isOpen) this.all.remove();
+    this.other = chosen;
+  },
+
+  open(isOpen) {
+    this.set(isOpen);
     render();
     if (isOpen) $('wordsTitle').focus({ preventScroll: true });
     (isOpen ? $('wordsHead') : $('wordsOpen')).scrollIntoView({ block: 'center' });
@@ -3083,7 +3141,7 @@ const words = {
   /** Pide las letras que aparecen con el tiempo. En las salas en vivo llegan solas. */
   watch(round) {
     const { game } = state;
-    if (!round.es.bank || game.live) return;
+    if (!round.es.bank || (game.live && !game.run)) return;
     const n = state.current + 1;
     let next = 10.3; // las fija private.blanks en supabase/schema.sql: a los 10 segundos y cada 4
     let busy = false;
@@ -3092,7 +3150,7 @@ const words = {
       if (busy || clock.elapsed() < next) return;
       busy = true;
       try {
-        this.receive(round, await online.call('word_letters', { p_id: game.id, p_n: n }));
+        this.receive(round, await online.call('word_letters', { p_id: game.run ? game.run.id : game.id, p_n: n }));
         next += 4;
       } catch { next += 1; }
       busy = false;
@@ -3191,7 +3249,10 @@ const solo = {
     } else show(this.best(key));
     dialog.returnValue = '';
     dialog.showModal();
-    dialog.addEventListener('close', () => { if (dialog.returnValue === 'go') this.start(mode, isWords); }, { once: true });
+    dialog.addEventListener('close', () => {
+      if (dialog.returnValue === 'go') this.start(mode, isWords);
+      else if (dialog.returnValue === 'friends') play({ isLive: true, isTeam: true, isMelee: true, category: key });
+    }, { once: true });
   },
 
   async start(mode, isWords) {
@@ -3210,7 +3271,7 @@ const solo = {
     }
     clearChallenge();
     state.room = null;
-    state.game = { id: data.id, live: false, run: { mode, words: isWords, best: this.best(this.key(mode, isWords), data.best), left: data.left, grand: data.grand } };
+    state.game = { id: data.id, live: false, run: { id: data.id, mode, words: isWords, best: this.best(this.key(mode, isWords), data.best), left: data.left, grand: data.grand } };
     resetDuel();
     state.round = [data.question];
     showScreen('game');
@@ -3227,9 +3288,10 @@ const solo = {
     const { current } = state;
     let result;
     try {
-      result = await online.call('answer_run', { p_run: game.id, p_n: current + 1, p_choice: position, p_elapsed_ms: elapsed, ...(run.words && { p_text: text }) }, 2);
+      result = await online.call('answer_run', { p_run: run.id, p_n: current + 1, p_choice: position, p_elapsed_ms: elapsed, ...(run.words && { p_text: text }) }, 2);
     } catch {
-      if (state.game === game) abortDuel();
+      if (state.game === game && !game.live) abortDuel();
+      else if (state.game === game) race.resume();
       return;
     }
     if (result.retry) {
@@ -3271,9 +3333,11 @@ const solo = {
         return;
       }
       run.all = result.left > 0;
+      run.over = true;
       state.phase = 'idle';
       showScreen('run');
       $('runTitle').focus({ preventScroll: true });
+      if (game.live) { race.close(); live.poll(); return; }
       if (state.score > run.best) {
         music.ending('victoria');
         celebrate(online.wallet && online.wallet.effect);
@@ -3283,7 +3347,7 @@ const solo = {
 };
 
 /** Nombre del modo, con el apartado si es de palabras. */
-function runName(run) { return t(run.mode) + (run.words ? ' · ' + categoryName('words') : ''); }
+function runName(run) { return categoryName(solo.key(run.mode, run.words)); }
 
 function renderRun() {
   const { run } = state.game || {};
@@ -3297,7 +3361,28 @@ function renderRun() {
   $('runBest').textContent = record ? t(run.best ? 'oldRecord' : 'firstRecord', { n: run.best }) : run.best ? t('myRecord', { n: run.best }) : t('noRecord');
   renderEarned($('runEarned'));
   renderGoal($('runGoal'), 'goalLeft');
+  renderRace();
   $('runShare').href = 'https://wa.me/?text=' + encodeURIComponent(t('shareRun', { n: state.score + ' ' + t(state.score === 1 ? 'runHit' : 'runHits'), mode: runName(run) }) + '\n' + pageUrl());
+}
+
+/** Con amigos: quién va ganando o, cuando todos terminan, quién ganó. */
+function renderRace() {
+  const { live: isLive, run } = state.game;
+  const room = isLive && state.room;
+  const finished = Boolean(room) && room.phase === 'finished';
+  $('raceBox').hidden = !room;
+  $('runShare').hidden = Boolean(room);
+  $('runWait').hidden = !finished || room.me.host;
+  $('runWait').textContent = t('teamAgainWait');
+  $('runAgain').hidden = Boolean(room) && !(finished && room.me.host);
+  $('runAgain').textContent = t(room ? 'teamAgain' : 'again');
+  if (!room) return;
+  const table = standings();
+  const own = table.find((p) => p.me);
+  const points = online.user && state.score ? t('racePoints', { n: state.score * racePoints(run.words) }) : '';
+  $('raceTitle').textContent = !finished ? t('raceWait') : table[1] && table[1].place === 1 ? t('meleeTie') : t('meleeWin', { name: table[0].name });
+  $('raceDetail').textContent = [finished && t('meleeDetail', { n: own.place, total: table.length }), points].filter(Boolean).join(' ');
+  renderTeamTable($('raceTable'), table);
 }
 
 /** position: opción elegida (0-3), o null si se agotó el tiempo. text: lo mismo con palabras; vacío si pasa. */
@@ -3734,6 +3819,7 @@ const live = {
 
     if (phase === 'lobby' || (phase === 'countdown' && n === 1)) {
       if (state.current !== -1) { resetDuel(); state.current = -1; } // revancha
+      state.game.run = null;
       state.phase = 'loading';
       this.countdown(room);
       const screen = state.game.team ? 'team' : 'lobby';
@@ -3741,6 +3827,7 @@ const live = {
       return;
     }
     clearInterval(this.countId);
+    if (room.run) { race.apply(room); return; }
 
     if (phase === 'finished') {
       state.score = me.score;
@@ -3806,6 +3893,64 @@ const live = {
   }
 };
 
+/* ---------- Modos rápidos con amigos ----------
+   La sala da la salida y lleva el marcador; cada uno juega su partida a su ritmo, con solo. */
+const race = {
+  apply(room) {
+    const { game } = state;
+    if (!game.run) this.enter(room);
+    const { run } = game;
+    if (room.phase === 'finished' && !run.over && state.phase !== 'answered') { // terminó sin él: perdió la conexión
+      clock.stop();
+      state.phase = 'idle';
+      run.over = true;
+    }
+    if (!run.over) { renderRival(); return; }
+    if (state.screen === 'run') renderRun(); else showScreen('run');
+    this.close();
+  },
+
+  /** Empieza la partida o, si se recargó la página, la sigue donde estaba. */
+  enter({ run, category, phase }) {
+    const [mode, isWords] = category.split('_');
+    state.game.run = { id: run.id, mode, words: Boolean(isWords), best: solo.best(category, run.best), left: run.left, grand: run.grand, over: run.over || phase === 'finished' };
+    state.current = run.n - 1;
+    state.score = run.score;
+    Object.assign(state.earned, { coins: run.coins, silver: run.silver });
+    if (state.game.run.over) { state.phase = 'idle'; return; }
+    state.round[state.current] = run.question;
+    state.phase = 'loading';
+    showScreen('game');
+    const left = Math.max(0, run.left - run.elapsed) / 1000;
+    beginQuestion(left, mode === 'sprint' ? Math.max(60, left) : run.left / 1000);
+  },
+
+  /** No se sabe si la respuesta llegó: la sala dirá por dónde va. */
+  resume() {
+    clock.stop();
+    state.phase = 'loading';
+    state.game.run = null;
+    live.poll();
+  },
+
+  /** Premio y música, una vez, cuando ya terminaron todos. */
+  close() {
+    const { room, game: { run } } = state;
+    if (room.phase !== 'finished' || run.closed) return;
+    run.closed = true;
+    earnSilver(room.me.silver);
+    renderRun();
+    const { mine, rival } = duelSides();
+    if (rival && mine.score > rival.score) {
+      music.ending('victoria');
+      celebrate(online.wallet && online.wallet.effect);
+    } else if (rival && mine.score < rival.score) music.ending('derrota');
+  }
+};
+
+/** Puntos que suma al ranking cada acierto de un modo rápido con amigos (los mismos que en supabase/schema.sql). */
+function racePoints(isWords) { return isWords ? 100 : 50; }
+
 /* ---------- Reacciones ----------
    Solo en salas en vivo: contra una partida grabada nadie las vería. */
 const ha = (freq) => [1, 0.9, 1, 0.9, 0.78].map((k, i) => [freq * k, i * 0.13, 0.09, freq * k * 0.85]);
@@ -3833,7 +3978,7 @@ const emotes = {
   /** Hay alguien conectado que pueda verlas. */
   get available() {
     const { room, game, screen } = state;
-    if (!room || !game || !game.live || !['lobby', 'team', 'game', 'bet', 'results'].includes(screen)) return false;
+    if (!room || !game || !game.live || !['lobby', 'team', 'game', 'bet', 'results', 'run'].includes(screen)) return false;
     return room.players ? room.players.some((p) => !p.me && p.online) : Boolean(room.rival && room.rival.online);
   },
 
@@ -4017,7 +4162,7 @@ async function loadInvite(code) {
       clearChallenge();
       tourney.open(code, cup);
     } else if (info) {
-      state.words = false;
+      words.set(false);
       state.invite = { code, name: info.host, category: info.category, team: !room, melee: Boolean(info.melee) };
     } else {
       clearChallenge();
@@ -4683,7 +4828,7 @@ const tourney = {
   /* Crear */
   openForm() {
     if (!online.nickname) { this.askName(); return; }
-    $('tourneyCategory').value = state.words ? 'words' : document.querySelector('input[name="category"]:checked').value;
+    $('tourneyCategory').value = chosenCategory();
     $('tourneyHours').value = '24';
     this.drawForm();
     $('tourneyAmount').value = this.form.amount[this.form.currency];
@@ -4801,7 +4946,7 @@ async function duelLive() {
   state.phase = 'loading';
   try {
     const room = await online.call('challenge_friend', { p_code: code, p_category: $('duelCategory').value, p_live: true });
-    await live.enter(room.id);
+    await live.enter(room.id, Boolean(room.team));
   } catch (error) {
     state.phase = 'idle';
     toast(t(['friend_offline', 'rate_limit', 'friend_not_found'].includes(error.message) ? error.message : 'startError'));
@@ -4829,7 +4974,7 @@ async function acceptChallenge(challenge) {
   state.phase = 'loading';
   try {
     const room = await accept();
-    await live.enter(room.id);
+    await live.enter(room.id, Boolean(room.team));
   } catch (error) {
     state.phase = 'idle';
     toast(t(['challenge_gone', 'room_unavailable'].includes(error.message) ? 'challenge_gone' : 'startError'));
@@ -5303,6 +5448,12 @@ $('soundBtn').addEventListener('click', () => {
   toast(TEXT[state.lang].soundModes[sound.mode]);
 });
 
+/** Categoría marcada en el inicio. */
+function chosenCategory() {
+  const { value } = document.querySelector('input[name="category"]:checked');
+  return !state.words ? value : value === 'all' ? 'words' : 'words_' + value;
+}
+
 $('playerName').addEventListener('input', () => {
   if (state.nameError) { state.nameError = ''; renderHome(); }
 });
@@ -5313,13 +5464,17 @@ function showNameError(key) {
   $('playerName').focus();
 }
 
-$('startForm').addEventListener('submit', async (event) => {
+$('startForm').addEventListener('submit', (event) => {
   event.preventDefault();
-  if ($('startBtn').disabled || online.status !== 'ready') return;
   sound.unlock();
   const isMelee = event.submitter === $('meleeBtn');
   const isTeam = state.invite ? state.invite.team : isMelee || event.submitter === $('teamBtn');
-  const isLive = Boolean(state.invite) || isTeam || event.submitter === $('liveBtn');
+  play({ isLive: Boolean(state.invite) || isTeam || event.submitter === $('liveBtn'), isTeam, isMelee });
+});
+
+/** Comprueba el nombre del jugador y empieza. */
+async function play({ isLive, isTeam, isMelee, category = chosenCategory() }) {
+  if ($('startBtn').disabled || online.status !== 'ready') return;
   const typed = cleanName($('playerName').value);
   if (!online.user) {
     if (!typed) {
@@ -5336,14 +5491,16 @@ $('startForm').addEventListener('submit', async (event) => {
     }
   }
   state.name = online.nickname || typed;
-  state.category = state.challenge ? state.challenge.category
-    : state.words ? 'words' : document.querySelector('input[name="category"]:checked').value;
+  state.category = state.challenge ? state.challenge.category : category;
   if (isLive) startLive(isTeam, isMelee); else if (state.challenge) startDuel(); else startMatch();
-});
+}
 
 document.querySelectorAll('[data-mode]').forEach((button) => button.addEventListener('click', () => { sound.unlock(); solo.open(button.dataset.mode); }));
-$('runAgain').addEventListener('click', () => solo.start(state.game.run.mode, state.game.run.words));
-$('runHome').addEventListener('click', () => { state.game = null; showScreen('home'); });
+$('runAgain').addEventListener('click', () => { if (state.game.live) requestRematch(); else solo.start(state.game.run.mode, state.game.run.words); });
+$('runHome').addEventListener('click', () => {
+  if (state.game.live) live.leave(); else state.game = null;
+  showScreen('home');
+});
 $('wordsOpen').addEventListener('click', () => words.open(true));
 $('wordsClose').addEventListener('click', () => words.open(false));
 $('tiles').addEventListener('click', (event) => words.place([...$('tiles').children].indexOf(event.target)));
@@ -5456,13 +5613,26 @@ for (const id of ['boardCategory', 'duelCategory']) {
     return option;
   }));
 }
-if (myCountry) $('moreCountries').before(countryPlate(myCountry));
+if (myCountry) $('moreCountries').before(categoryPlate(myCountry));
 $('moreCountries').addEventListener('click', () => {
-  const plates = Object.keys(COUNTRIES).filter((country) => country !== myCountry).map(countryPlate);
+  const plates = Object.keys(COUNTRIES).filter((country) => country !== myCountry).map((country) => categoryPlate(country));
   $('moreCountries').replaceWith(...plates);
   plates[0].querySelector('input').focus();
 });
-$('tourneyCategory').append(...[...$('duelCategory').options].map((option) => option.cloneNode(true)));
+function categoryGroup(group, categories) {
+  const el = document.createElement('optgroup');
+  el.dataset.group = group;
+  el.append(...categories.map((category) => {
+    const option = document.createElement('option');
+    option.value = option.dataset.cat = category;
+    return option;
+  }));
+  return el;
+}
+$('duelCategory').lastElementChild.replaceWith(categoryGroup('words', CATEGORIES.filter((category) => category.startsWith('words'))));
+$('tourneyCategory').append(...[...$('duelCategory').children].map((el) => el.cloneNode(true)));
+$('duelCategory').append(categoryGroup('modes', RACES)); // solo entre amigos y en vivo
+$('duelCategory').addEventListener('change', renderDuelDialog);
 $('friendsRetry').addEventListener('click', () => { if (online.status === 'failed') window.location.reload(); else social.poll(); });
 $('friendsHome').addEventListener('click', () => showScreen('home'));
 $('friendsPickName').addEventListener('click', openRanking);
