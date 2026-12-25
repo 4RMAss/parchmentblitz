@@ -39,6 +39,10 @@ const ART = (() => {
     <path d="M14 8h72q5 0 5 6t-5 6H14q-5 0-5-6t5-6zM14 80h72q5 0 5 6t-5 6H14q-5 0-5-6t5-6z" fill="#dcb777"/><path d="M14 14h72M14 86h72" stroke="#fff3cf" stroke-width="1.500" opacity=".7"/>
     <g fill="url(#red)"><circle cx="9" cy="14" r="5"/><circle cx="91" cy="14" r="5"/><circle cx="9" cy="86" r="5"/><circle cx="91" cy="86" r="5"/></g>${emblem}</g></svg>`;
 
+  // Moneda con un ×2
+  const twice = (metal, light) => `<circle cx="50" cy="50" r="25" fill="url(#${metal})"/><circle cx="50" cy="50" r="20" fill="none" stroke="${light}" stroke-width="2"/>`
+    + `<path d="M36 46l9 11M45 46l-9 11M50 45q1-7 7.500-7t7 7q0 5-14 14h15" fill="none" stroke-width="4.500"/>`;
+
   const lily = '<path d="M0-15c6 6 6 12 2 17 5-6 13-5 13 1 0 5-6 6-8 3 0 5-4 6-5 9h-4c-1-3-5-4-5-9-2 3-8 2-8-3 0-6 8-7 13-1-4-5-4-11 2-17z" fill="url(#gold)" stroke="#1c0f08" stroke-width="1.800"/>';
   const SHIELD = 'M16 24Q100-6 184 24V98C184 150 146 184 100 199 54 184 16 150 16 98Z';
   const sword = `<g transform="rotate(45 100 100)" stroke="${INK}" stroke-width="3">
@@ -124,6 +128,8 @@ const ART = (() => {
     scroll_fortune: parchment(`<circle cx="42" cy="56" r="12" fill="url(#gold)"/><circle cx="58" cy="43" r="13" fill="url(#gold)"/><path d="M58 36l2 4.500 5 .500-3.700 3.300 1 4.900-4.300-2.500-4.300 2.500 1-4.900-3.700-3.300 5-.500z" fill="#fff6cf" stroke-width="1.500"/>`),
     scroll_flame: parchment(`<path d="M51 25q3 11 11 18 8 9 3 19-5 9-15 9t-15-9q-4-10 4-17 2 5 5 6-1-15 7-26z" fill="url(#fire)"/><path d="M51 49q7 8 5 14-2 5-6 5t-6-5q-1-6 7-14z" fill="#fff6b0" stroke-width="1.500"/>`),
     scroll_time: parchment(`<path d="M36 28h28M36 70h28" stroke-width="5" fill="none"/><path d="M39 30h22q0 12-9 19 9 7 9 19H39q0-12 9-19-9-7-9-19z" fill="#e8f3fa"/><path d="M42 37h16q-2 6-8 11-6-5-8-11zM41 67q1-7 9-10 8 3 9 10z" fill="#e0a52c" stroke="none"/>`),
+    scroll_silver: parchment(twice('steel', '#f4f8fb')),
+    scroll_gold: parchment(twice('gold', '#fff6cf')),
 
     frame_shield: frame(`<path d="${SHIELD}" fill="url(#steel)" stroke="${INK}" stroke-width="4"/>
       <g transform="translate(100 100) scale(.88) translate(-100 -100)"><clipPath id="s"><path d="${SHIELD}"/></clipPath><g clip-path="url(#s)">

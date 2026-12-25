@@ -4,12 +4,12 @@
 // version.sh actualiza estas líneas:
 const FILES = [
   'styles.css?v=02d15c82',
-  'arte.js?v=4de16cb5',
+  'arte.js?v=675762bb',
   'online.js?v=e11c8fcd',
-  'script.js?v=6a9060e5',
+  'script.js?v=c7376dec',
   'vendor/supabase.js?v=af329581'
 ];
-const VERSION = '90cbb392';
+const VERSION = '29b3a244';
 const MUSIC = 'musica-1'; // cambiar al publicar otra música (y ?v= en script.js)
 
 const OFFLINE = `<!DOCTYPE html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>ParchmentBlitz</title>

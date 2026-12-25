@@ -211,7 +211,10 @@ insert into private.items (id, kind, coins, diamonds, silver, sort) values
   ('scroll_seer',    'scroll', 1500, 75,  3000, 34),
   ('scroll_fortune', 'scroll', 1500, 75,  3000, 35),
   ('scroll_flame',   'scroll', 2000, 100, 4000, 36),
-  ('scroll_time',    'scroll', 2000, 100, 4000, 37)
+  ('scroll_time',    'scroll', 2000, 100, 4000, 37),
+  -- Los que duplican se pagan solos con el tiempo: por eso son lo más caro de la tienda
+  ('scroll_silver',  'scroll', 5000, 250, 10000, 38),
+  ('scroll_gold',    'scroll', 10000, 500, 20000, 39)
 on conflict (id) do update set kind = excluded.kind, coins = excluded.coins, diamonds = excluded.diamonds, silver = excluded.silver, sort = excluded.sort;
 
 -- El creador del juego tiene todos los adornos, también los que se agreguen después.
@@ -672,14 +675,17 @@ $$;
 -- 1 cada 3 aciertos y, en «Pergamino Roto», 1 más por cada palabra completada sin letras regaladas
 create or replace function private.gold_count(p_game uuid)
 returns integer language sql stable set search_path = '' as $$
-  select (count(*) / 3 + count(*) filter (where whole))::integer + private.fortune(p_game) from private.rounds where game_id = p_game and points > 0;
+  select (count(*) / 3 + count(*) filter (where whole))::integer
+    * (select case when scroll = 'scroll_gold' then 2 else 1 end from private.games where id = p_game) + private.fortune(p_game)
+  from private.rounds where game_id = p_game and points > 0;
 $$;
 
 create or replace function private.pay_game(p_game uuid, p_won boolean)
 returns void language plpgsql volatile set search_path = '' as $$
 declare
   v_user   uuid := (select user_id from private.games where id = p_game);
-  v_silver integer := private.silver_count(p_game) + case when p_won then 3 else 0 end;
+  v_silver integer := (private.silver_count(p_game) + case when p_won then 3 else 0 end)
+    * (select case when scroll = 'scroll_silver' then 2 else 1 end from private.games where id = p_game);
 begin
   if p_won then perform private.track(v_user, '{"wins": 1, "friend": 1}'); end if;
   perform private.open_wallet(v_user);
@@ -1131,6 +1137,7 @@ declare
   v_found    text;
   v_hit      boolean;
   v_flame    integer := 0;
+  v_shine    integer := case when v_game.scroll = 'scroll_silver' then 2 else 1 end; -- plata ×2
   v_pays     boolean;
 begin
   select * into v_round from private.rounds where game_id = p_game and n = p_n;
@@ -1194,10 +1201,13 @@ begin
       v_coins := case when v_word then (private.hit_count(p_game) % 3 = 0)::integer + v_round.whole::integer else 1 end;
       perform private.reward(v_game.user_id, v_coins);
       if v_word then
-        v_silver := v_round.letters;
+        v_silver := v_round.letters * v_shine;
         perform private.add_silver(v_game.user_id, v_silver);
       end if;
-      if v_coins > 0 and not v_game.boosted then -- el doble se gasta con el primer acierto de la partida
+      if v_game.scroll = 'scroll_gold' then -- no se suma al «Doble de monedas», que se guarda para otro día
+        update private.wallets set coins = coins + v_coins where user_id = v_game.user_id;
+        v_coins := v_coins * 2;
+      elsif v_coins > 0 and not v_game.boosted then -- el doble se gasta con el primer acierto de la partida
         update private.wallets set boost = boost - 1 where user_id = v_game.user_id and boost > 0;
         v_game.boosted := found;
         update private.games set boosted = v_game.boosted where id = p_game;
@@ -1219,7 +1229,7 @@ begin
   return jsonb_build_object('correct', v_correct, 'points', v_round.points, 'timed_out', v_round.timed_out,
     'second', v_round.first_choice is not null, 'flame', v_flame,
     'word', case when v_word then private.word_answer(v_round.question_id) end,
-    'letters', v_round.letters, 'whole', v_round.whole, 'letter_silver', v_silver, -- pagada ya; la de las salas va en silver
+    'letters', v_round.letters * v_shine, 'gold', case when v_game.scroll = 'scroll_gold' or v_game.boosted then 2 else 1 end, 'whole', v_round.whole, 'letter_silver', v_silver, -- pagada ya; la de las salas va en silver
     'coins', v_coins + case when v_game.in_room then 0 else private.friend_gold(p_game) end,
     'silver', (select silver from private.games where id = p_game),
     'score', v_game.total, 'bet_points', v_game.bet_points, 'share_code', case when v_game.finished_at is not null then v_game.share_code end);

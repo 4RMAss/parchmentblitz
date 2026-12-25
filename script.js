@@ -70,7 +70,7 @@ const TEXT = {
     wordPassed: 'Sin completar. 0 puntos',
     wordOn: '¡Esta es la palabra!',
     wordSilver: '+{n} de plata',
-    wordWhole: '¡Palabra entera! +{n} de plata y 1 de oro',
+    wordWhole: '¡Palabra entera! +{n} de plata y {gold} de oro',
     wordLast: 'Solo falta una letra: esa es tuya.',
     hintText: 'Pista: {hint}',
     powerHintTitle: 'Pista',
@@ -191,6 +191,8 @@ const TEXT = {
       scroll_fortune: ['Pergamino de la Fortuna', '2 monedas de oro más si aciertas 5 o más'],
       scroll_flame: ['Pergamino de la Llama', 'Desde el tercer acierto seguido, cada uno vale 20 puntos más'],
       scroll_time: ['Pergamino del Tiempo', '1 segundo más en cada pregunta'],
+      scroll_silver: ['Pergamino de la Plata', 'El doble de monedas de plata en tus duelos'],
+      scroll_gold: ['Pergamino del Oro', 'El doble de monedas de oro en tus duelos. Con él puesto no se gasta «Doble de monedas»'],
       theme_papyrus: ['Carpa del desierto'],
       theme_wood: ['Carpa vikinga'],
       theme_night: ['Carpa de las estrellas', 'Descansa la vista'],
@@ -509,7 +511,7 @@ const TEXT = {
     powerAnswer: 'Marca la correcta',
     answerArmed: 'Toca otra vez para gastarlo',
     answerNoBet: 'No vale en todo o nada',
-    scrolls: { scroll_shield: 'Escudo', scroll_seer: 'Vidente', scroll_fortune: 'Fortuna', scroll_flame: 'Llama', scroll_time: 'Tiempo' },
+    scrolls: { scroll_shield: 'Escudo', scroll_seer: 'Vidente', scroll_fortune: 'Fortuna', scroll_flame: 'Llama', scroll_time: 'Tiempo', scroll_silver: 'Plata ×2', scroll_gold: 'Oro ×2' },
     powerRushTitle: 'Prisa',
     powerRush: 'Apura al rival',
     rushSent: '¡Prisa para {name}! Su siguiente pregunta empieza con {n} segundos menos.',
@@ -609,7 +611,7 @@ const TEXT = {
     wordPassed: 'Not completed. 0 points',
     wordOn: 'This is the word!',
     wordSilver: '+{n} silver',
-    wordWhole: 'Whole word! +{n} silver and 1 gold',
+    wordWhole: 'Whole word! +{n} silver and {gold} gold',
     wordLast: 'Only one letter left: that one is yours.',
     hintText: 'Hint: {hint}',
     powerHintTitle: 'Hint',
@@ -730,6 +732,8 @@ const TEXT = {
       scroll_fortune: ['Scroll of Fortune', '2 more gold coins if you get 5 or more right'],
       scroll_flame: ['Scroll of the Flame', 'From the third right answer in a row, each one is worth 20 more points'],
       scroll_time: ['Scroll of Time', '1 more second in every question'],
+      scroll_silver: ['Scroll of Silver', 'Twice the silver coins in your duels'],
+      scroll_gold: ['Scroll of Gold', 'Twice the gold coins in your duels. While you carry it, “Double coins” is not used up'],
       theme_papyrus: ['Desert tent'],
       theme_wood: ['Viking tent'],
       theme_night: ['Tent of the stars', 'Easy on the eyes'],
@@ -1048,7 +1052,7 @@ const TEXT = {
     powerAnswer: 'Picks the right one',
     answerArmed: 'Tap again to spend it',
     answerNoBet: 'Not in all or nothing',
-    scrolls: { scroll_shield: 'Shield', scroll_seer: 'Seer', scroll_fortune: 'Fortune', scroll_flame: 'Flame', scroll_time: 'Time' },
+    scrolls: { scroll_shield: 'Shield', scroll_seer: 'Seer', scroll_fortune: 'Fortune', scroll_flame: 'Flame', scroll_time: 'Time', scroll_silver: 'Silver ×2', scroll_gold: 'Gold ×2' },
     powerRushTitle: 'Rush',
     powerRush: 'Hurry your rival',
     rushSent: 'Rush for {name}! Their next question starts with {n} seconds less.',
@@ -1793,7 +1797,7 @@ function renderGame() {
   const waiting = answered && room && room.phase === 'question' && room.rival && room.rival.hits.length <= state.current;
   const waitingTeams = answered && room && room.players && room.phase === 'question' && room.n === state.current + 1;
   const paid = answered && outcome.letters && online.wallet;
-  const whole = paid && outcome.whole ? t('wordWhole', { n: outcome.letters }) : '';
+  const whole = paid && outcome.whole ? t('wordWhole', { n: outcome.letters, gold: outcome.gold }) : '';
   const silver = paid && !whole ? ' · ' + t('wordSilver', { n: outcome.letters }) : '';
   feedback.textContent = answered && run ? whole || t({ good: 'runGood', bad: 'runBad', timeout: 'runTimeout' }[outcome.type]) + silver : answered
     ? (whole ? '+' + outcome.points + ' · ' + whole : t(outcome.second && outcome.type === 'good' ? 'goodSecond' : isWord && outcome.type === 'bad' ? 'wordPassed' : outcome.type,
@@ -3026,10 +3030,10 @@ function earnSilver(silver) {
 }
 
 /** Muestra si la respuesta fue correcta. */
-function showOutcome({ points, correct, timed_out: timedOut, second, flame = 0, bet_points: betPoints = 0, word, letters, whole }, chosen) {
+function showOutcome({ points, correct, timed_out: timedOut, second, flame = 0, bet_points: betPoints = 0, word, letters, gold = 1, whole }, chosen) {
   Object.assign(state.round[state.current], { correct, word });
   state.betPoints = betPoints;
-  state.outcome = { type: points > 0 ? 'good' : timedOut ? 'timeout' : 'bad', chosen, points, second, flame, bet: betPoints, letters, whole };
+  state.outcome = { type: points > 0 ? 'good' : timedOut ? 'timeout' : 'bad', chosen, points, second, flame, bet: betPoints, letters, gold, whole };
   state.phase = 'answered';
   if (points > 0) sound.success(); else sound.error();
   renderGame();
