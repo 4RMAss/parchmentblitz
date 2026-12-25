@@ -222,5 +222,15 @@ def victory():
     p.save('victoria', room=0.32, decay=1.4, level=-17)
 
 
+def defeat():
+    p = Piece(5.4, loop=False)
+    tunes = ('A4:1.5 G4:.5 F4:1 E4:2 F4:.5 E4:.5 D4:5', 'F4:1.5 D4:.5 D4:1 C#4:2 D4:.5 C#4:.5 A3:5', 'D3:2 A#2:1 A2:3 D3:5')
+    for tune, pan, volume in zip(tunes, (0, -0.35, 0.35), (0.17, 0.11, 0.13)):
+        p.melody(tune, 0.33, horn, volume, 0.02, pan)
+    for at, volume in ((0, .5), (3, .4), (6, .65), (6.75, .3)):
+        p.add(0.02 + at * 0.33, drum(58, 0.9), volume)
+    p.save('derrota', room=0.4, decay=1.8, level=-18)
+
+
 if __name__ == '__main__':
-    menu(), shop(), duel(), victory()
+    menu(), shop(), duel(), victory(), defeat()

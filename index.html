@@ -26,7 +26,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Lora:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'"> <!-- sin retrasar la pantalla de carga -->
-  <link rel="stylesheet" href="styles.css?v=384b8aed">
+  <link rel="stylesheet" href="styles.css?v=b2a85113">
 </head>
 <body>
 
@@ -137,6 +137,9 @@
     </symbol>
     <symbol id="icon-sound" viewBox="0 0 24 24">
       <path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/>
+    </symbol>
+    <symbol id="icon-emote" viewBox="0 0 24 24">
+      <path d="M12 3.500c5 0 9 3.400 9 7.700s-4 7.700-9 7.700c-1 0-2-.1-2.900-.4L4.500 20.500l1-3.600C4 15.500 3 13.500 3 11.200c0-4.300 4-7.700 9-7.700zM8.500 9v1M15.500 9v1M8 13c2 2.700 6 2.700 8 0"/>
     </symbol>
     <symbol id="icon-mission" viewBox="0 0 24 24">
       <path d="M7 4h11.500a2 2 0 0 1 2 2v2H17M7 4a2 2 0 0 0-2 2v11.500M7 4a2 2 0 0 1 2 2v12a2 2 0 0 1-4 0v-.5H3.500v.5a2 2 0 0 0 2 2H15a2 2 0 0 0 2-2V6M11.500 12l1.500 1.500 2.500-3"/>
@@ -317,6 +320,7 @@
           </div>
         </div>
         <p class="lobby-status" id="lobbyStatus" role="status"></p>
+        <button type="button" class="btn btn-small emote-wide" data-emotes hidden><svg class="icon" aria-hidden="true"><use href="#icon-emote"/></svg><span data-i18n="emotes"></span></button>
         <p class="share-help" id="matchHelp" data-i18n="matchHelp" hidden></p>
         <div class="result-actions">
           <div class="lobby-share" id="lobbyShare">
@@ -347,6 +351,7 @@
           </div>
         </div>
         <p class="lobby-status" id="teamStatus" role="status"></p>
+        <button type="button" class="btn btn-small emote-wide" data-emotes hidden><svg class="icon" aria-hidden="true"><use href="#icon-emote"/></svg><span data-i18n="emotes"></span></button>
         <div class="result-actions">
           <button type="button" class="btn btn-primary" id="teamStart" data-i18n="startTeams"></button>
           <button type="button" class="btn btn-small" id="teamSwitch" data-i18n="switchTeam"></button>
@@ -369,6 +374,7 @@
             <span class="hud-label" id="progressText"></span>
             <ol class="pips" id="pips" aria-hidden="true"></ol>
           </div>
+          <button type="button" class="emote-btn" data-emotes data-i18n-aria="emotes" hidden><svg class="icon" aria-hidden="true"><use href="#icon-emote"/></svg></button>
           <div class="hud-score">
             <span class="hud-label" id="scoreLabel"></span>
             <strong id="scoreText">0</strong>
@@ -433,6 +439,7 @@
           </div>
         </div>
         <p class="lobby-status" id="betStatus" role="status"></p>
+        <button type="button" class="btn btn-small emote-wide" data-emotes hidden><svg class="icon" aria-hidden="true"><use href="#icon-emote"/></svg><span data-i18n="emotes"></span></button>
         <div class="bets" id="bets">
           <button type="button" class="btn" data-share="0"><strong>0</strong><span data-i18n="betNone"></span></button>
           <button type="button" class="btn" data-share="25"><strong></strong><span data-i18n="betQuarter"></span></button>
@@ -481,6 +488,7 @@
           </div>
           <p class="duel-detail" id="duelDetail"></p>
           <ol class="team-table" id="teamTable" hidden></ol>
+          <button type="button" class="btn btn-small emote-wide" data-emotes hidden><svg class="icon" aria-hidden="true"><use href="#icon-emote"/></svg><span data-i18n="emotes"></span></button>
         </div>
 
         <div class="parchment result-card">
@@ -748,12 +756,22 @@
     </div>
   </dialog>
 
+  <div class="emote-panel" id="emotePanel" role="dialog" data-i18n-aria="emotes" hidden>
+    <div class="emote-grid" id="emoteGrid"></div>
+    <p id="emoteMore" data-i18n="emoteMore"></p>
+    <div class="action-row">
+      <button type="button" class="btn btn-small" id="emoteMute"></button>
+      <button type="button" class="btn btn-small" id="emoteClose" data-i18n="close"></button>
+    </div>
+  </div>
+  <p class="sr-only" id="emoteSaid" role="status"></p>
+
   <div class="toast" id="toast" role="status"></div>
 
   <noscript>ParchmentBlitz necesita JavaScript para funcionar. / ParchmentBlitz needs JavaScript to run.</noscript>
   <script src="vendor/supabase.js?v=af329581"></script>
-  <script src="arte.js?v=e914145e"></script>
+  <script src="arte.js?v=481b73af"></script>
   <script src="online.js?v=e11c8fcd"></script>
-  <script src="script.js?v=32c9f27e"></script>
+  <script src="script.js?v=5d58a148"></script>
 </body>
 </html>

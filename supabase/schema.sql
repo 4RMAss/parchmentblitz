@@ -95,11 +95,14 @@ alter table private.games add column if not exists bet        integer;          
 alter table private.games add column if not exists bet_points integer not null default 0; -- lo ganado o perdido
 alter table private.games add column if not exists total      integer generated always as (score + bet_points) stored;
 create index if not exists games_rival_idx on private.games (rival_game);
+-- Última reacción enviada en una sala en vivo
+alter table private.games add column if not exists emote    text;
+alter table private.games add column if not exists emote_at timestamptz;
 
 -- Tienda: lo que se vende y lo que tiene cada jugador
 create table if not exists private.items (
   id        text primary key,
-  kind      text not null check (kind in ('power', 'title', 'frame', 'name', 'avatar', 'extra', 'theme', 'effect')),
+  kind      text not null check (kind in ('power', 'title', 'frame', 'name', 'avatar', 'extra', 'theme', 'effect', 'emote')),
   coins     integer check (coins > 0),    -- null: no se vende por monedas
   diamonds  integer check (diamonds > 0),
   n_half    integer not null default 0,   -- comodines que entrega
@@ -108,7 +111,7 @@ create table if not exists private.items (
   sort      integer not null
 );
 alter table private.items drop constraint if exists items_kind_check;
-alter table private.items add constraint items_kind_check check (kind in ('power', 'title', 'frame', 'name', 'avatar', 'extra', 'theme', 'effect'));
+alter table private.items add constraint items_kind_check check (kind in ('power', 'title', 'frame', 'name', 'avatar', 'extra', 'theme', 'effect', 'emote'));
 -- Los primeros marcos, de un solo color, se retiraron antes de venderse
 delete from private.items where id in ('frame_bronze', 'frame_emerald', 'frame_gold', 'frame_fire');
 insert into private.items (id, kind, coins, diamonds, n_half, n_time, n_chance, sort) values
@@ -187,6 +190,17 @@ begin
 end $$;
 drop trigger if exists give_creator on private.items;
 create trigger give_creator after insert or update on private.items for each statement execute function private.give_creator();
+-- Reacciones para las salas en vivo; las cuatro primeras son de todos (ver public.send_emote)
+insert into private.items (id, kind, coins, diamonds, sort) values
+  ('emote_king',   'emote', 300, 15, 70),
+  ('emote_queen',  'emote', 300, 15, 71),
+  ('emote_jester', 'emote', 300, 15, 72),
+  ('emote_wizard', 'emote', 300, 15, 73),
+  ('emote_knight', 'emote', 300, 15, 74),
+  ('emote_snail',  'emote', 300, 15, 75),
+  ('emote_viking', 'emote', 300, 15, 76),
+  ('emote_dragon', 'emote', 500, 25, 77)
+on conflict (id) do update set kind = excluded.kind, coins = excluded.coins, diamonds = excluded.diamonds, sort = excluded.sort;
 update private.items set silver = coins * 2 where silver is distinct from coins * 2;
 alter table private.wallets add column if not exists silver       integer not null default 0 check (silver >= 0);
 alter table private.wallets add column if not exists silver_today integer not null default 0; -- ganada en silver_day
@@ -1112,6 +1126,32 @@ returns jsonb language sql stable set search_path = '' as $$
              from private.rounds where game_id = p_game.id));
 $$;
 
+-- ---------- Reacciones ----------
+-- La última de un jugador, mientras sea reciente. «at» la distingue de la anterior.
+create or replace function private.emote_json(p_game private.games)
+returns jsonb language sql volatile set search_path = '' as $$
+  select case when (p_game).emote_at > clock_timestamp() - interval '6 seconds' then
+    jsonb_build_object('id', (p_game).emote, 'at', (extract(epoch from (p_game).emote_at) * 1000000)::bigint::text) end;
+$$;
+
+create or replace function public.send_emote(p_game uuid, p_emote text)
+returns void language plpgsql volatile security definer set search_path = '' as $$
+declare v_game private.games := private.own_game(p_game);
+begin
+  if not exists (select 1 from private.rooms where p_game in (host, guest))
+     and not exists (select 1 from private.team_players where game_id = p_game) then
+    raise exception 'room_not_found';
+  end if;
+  if coalesce(p_emote, '') not in ('emote_laugh', 'emote_cry', 'emote_angry', 'emote_well') and not exists (
+      select 1 from private.wallets w join private.items i on i.id = any (w.owned)
+      where w.user_id = v_game.user_id and i.id = p_emote and i.kind = 'emote') then
+    raise exception 'not_owned';
+  end if;
+  -- Como mucho una cada segundo y medio; las de más se ignoran
+  update private.games set emote = p_emote, emote_at = clock_timestamp()
+  where id = p_game and (emote_at is null or emote_at < clock_timestamp() - interval '1.5 seconds');
+end $$;
+
 -- El juego consulta esta función cada segundo: marca presencia, hace avanzar
 -- la sala si toca y devuelve lo que ese jugador puede ver.
 create or replace function public.room_state(p_game uuid)
@@ -1221,7 +1261,7 @@ begin
     'rival', case when v_rival.id is not null then jsonb_build_object(
       'name', case when v_is_host then v_room.guest_name else v_room.host_name end,
       'avatar', private.avatar(v_rival.user_id), 'frame', private.frame(v_rival.user_id),
-      'online', v_seen > v_now - interval '8 seconds',
+      'online', v_seen > v_now - interval '8 seconds', 'emote', private.emote_json(v_rival),
       'score', v_rival.total, 'hits', private.hits(v_rival.id),
       -- Su apuesta se ve cuando ya nadie puede cambiar la suya
       'bet', case when v_room.n = 7 and v_now >= v_room.starts_at - v_reveal then coalesce(v_rival.bet, 0) end,
@@ -1800,7 +1840,8 @@ begin
     'scores', jsonb_build_array(private.team_score(v_room.id, 0), private.team_score(v_room.id, 1)),
     'players', (select jsonb_agg(jsonb_build_object('name', p.name, 'team', p.team, 'me', p.game_id = p_game,
         'host', p.game_id = v_host, 'avatar', private.avatar(g.user_id), 'frame', private.frame(g.user_id), 'score', g.score,
-        'answered', r.answered_at is not null, 'online', p.seen > v_now - interval '8 seconds') order by p.joined_at)
+        'answered', r.answered_at is not null, 'online', p.seen > v_now - interval '8 seconds',
+        'emote', private.emote_json(g)) order by p.joined_at)
       from private.team_players p join private.games g on g.id = p.game_id
       left join private.rounds r on r.game_id = p.game_id and r.n = v_room.n
       where p.room_id = v_room.id));
@@ -2038,7 +2079,7 @@ revoke all on all functions in schema private from public, anon, authenticated;
 revoke all on function public.start_game(text, text), public.next_question(uuid),
   public.answer_question(uuid, integer, integer, integer), public.use_powerup(uuid, integer, text),
   public.claim_game(uuid), public.create_room(text, text), public.room_info(text), public.join_room(text, text),
-  public.room_state(uuid), public.room_rematch(uuid), public.leave_room(uuid), public.get_profile(),
+  public.room_state(uuid), public.send_emote(uuid, text), public.room_rematch(uuid), public.leave_room(uuid), public.get_profile(),
   public.set_nickname(text, text), public.delete_account(), public.leaderboard(text, boolean),
   public.get_missions(), public.get_shop(), public.read_notice(bigint), public.buy_item(text, text), public.equip_item(text),
   public.get_friends(boolean, boolean), public.add_friend(text), public.friend_action(text, text),
@@ -2050,7 +2091,7 @@ revoke all on function public.start_game(text, text), public.next_question(uuid)
 grant execute on function public.start_game(text, text), public.next_question(uuid),
   public.answer_question(uuid, integer, integer, integer), public.use_powerup(uuid, integer, text),
   public.create_room(text, text), public.room_info(text), public.join_room(text, text),
-  public.room_state(uuid), public.room_rematch(uuid), public.leave_room(uuid),
+  public.room_state(uuid), public.send_emote(uuid, text), public.room_rematch(uuid), public.leave_room(uuid),
   public.leaderboard(text, boolean), public.get_shop(), public.get_missions(),
   public.get_records(), public.start_run(text), public.answer_run(uuid, integer, integer, integer),
   public.find_rival(text, text), public.play_recorded(uuid), public.place_bet(uuid, integer), public.create_team(text, text, boolean), public.team_info(text), public.join_team(text, text), public.switch_team(uuid),

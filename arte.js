@@ -1,6 +1,7 @@
 /* Dibujos de la tienda: marcos y retratos medievales, en SVG.
    Marcos: lienzo de 200×200; la foto se ve por el hueco central (radio 53).
-   Retratos: lienzo de 100×100 que se recorta en círculo. */
+   Retratos: lienzo de 100×100 que se recorta en círculo.
+   Reacciones: lienzo de 100×100 sin fondo, con borde de pegatina. */
 const ART = (() => {
   const INK = '#1c0f08';
   const grad = (id, colors, x2 = 0, y2 = 1) => `<linearGradient id="${id}" x1="0" y1="0" x2="${x2}" y2="${y2}">`
@@ -56,7 +57,52 @@ const ART = (() => {
   const eyes = (y = 48) => `<g fill="${INK}" stroke="none"><ellipse cx="42" cy="${y}" rx="2.600" ry="3.200"/><ellipse cx="58" cy="${y}" rx="2.600" ry="3.200"/><circle cx="43" cy="${y - 1}" r=".9" fill="#fff"/><circle cx="59" cy="${y - 1}" r=".9" fill="#fff"/></g>`;
   const body = (fill) => `<path d="M8 104Q10 76 36 72H64Q90 76 92 104Z" fill="${fill}"/>`;
 
+  /* Reacciones. Las gratuitas son caras de un rollo de pergamino */
+  const emote = (draw) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="240" height="240" stroke-linejoin="round" stroke-linecap="round">${DEFS}
+    <defs>${grad('paper', ['#fff3cf', '#f0dcae', '#d9b877'])}${grad('rage', ['#ffc9a0', '#f08a62', '#c9482f'])}${grad('tear', ['#d9f3ff', '#58b4ea'])}
+    <filter id="sticker" x="-10%" y="-10%" width="120%" height="120%"><feMorphology in="SourceAlpha" operator="dilate" radius="2.2" result="a"/><feFlood flood-color="#fffaf0"/><feComposite in2="a" operator="in"/><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+    <g filter="url(#sticker)"><g transform="translate(4.500 5) scale(.91)" stroke="${INK}" stroke-width="2.500">${draw}</g></g></svg>`;
+  const scroll = (draw, fill = 'paper', tilt = 0) => `<g transform="rotate(${tilt} 50 50)"><path d="M24 20H76V80H24Z" fill="url(#${fill})"/>
+    <path d="M22 11H78a7 7 0 0 1 0 14H22a7 7 0 0 1 0-14zM22 75H78a7 7 0 0 1 0 14H22a7 7 0 0 1 0-14z" fill="url(#${fill})"/>
+    <g fill="#a9713c"><circle cx="21" cy="18" r="3.500"/><circle cx="79" cy="18" r="3.500"/><circle cx="21" cy="82" r="3.500"/><circle cx="79" cy="82" r="3.500"/></g>${draw}</g>`;
+  const line = (d, width = 3.5, color = INK) => `<path d="${d}" fill="none" stroke="${color}" stroke-width="${width}"/>`;
+  const drop = (x, y, size = 1, turn = 0) => `<path transform="translate(${x} ${y}) rotate(${turn}) scale(${size})" d="M0-8Q7 1 5 5 0 10-5 5-7 1 0-8Z" fill="url(#tear)" stroke-width="2"/>`;
+  const grin = (x, y, w, h) => `<path d="M${x - w} ${y}Q${x} ${y + 4} ${x + w} ${y} ${x + w - 1} ${y + h} ${x} ${y + h} ${x - w + 1} ${y + h} ${x - w} ${y}Z" fill="#5b0f16"/><path d="M${x - w * 0.55} ${y + h * 0.82}Q${x} ${y + h * 0.35} ${x + w * 0.55} ${y + h * 0.82} ${x} ${y + h * 1.12} ${x - w * 0.55} ${y + h * 0.82}Z" fill="#e8606b" stroke="none"/>`;
+  const heart = (x, y, size) => `<path transform="translate(${x} ${y}) scale(${size})" d="M0 9Q-14 0-9-7-4-12 0-5 4-12 9-7 14 0 0 9Z" fill="url(#red)" stroke-width="2"/>`;
+
   return {
+    emote_laugh: emote(scroll(line('M33 45q6-9 12 0M55 45q6-9 12 0', 4) + grin(50, 52, 15, 19), 'paper', -7) + drop(20, 50, 0.9, 35) + drop(83, 44, 0.9, -35)),
+    emote_cry: emote(scroll(`${line('M32 37l11-5M68 37l-11-5')}<path d="M32 47q6 6 12 0v27q-6 5-12 0zM56 47q6 6 12 0v27q-6 5-12 0z" fill="url(#tear)" stroke-width="2"/>${line('M31 46q7 6 14 0M55 46q7 6 14 0', 4)}<path d="M43 66q7-10 14 0-7 5-14 0z" fill="#5b0f16"/>`) + drop(17, 64, 0.8, 20) + drop(84, 64, 0.8, -20)),
+    emote_angry: emote(`<g fill="#fff"><path d="M12 38q-9 0-8-8 1-6 7-5 3-6 8-2 4 5-1 9zM88 38q9 0 8-8-1-6-7-5-3-6-8-2-4 5 1 9z"/></g>` + scroll(`<g fill="#fff"><path d="M32 42l13 5q-1 8-7 8-7-2-6-13zM68 42l-13 5q1 8 7 8 7-2 6-13z"/></g><circle cx="40" cy="49" r="2.500" fill="${INK}"/><circle cx="60" cy="49" r="2.500" fill="${INK}"/>${line('M29 35l17 9M71 35l-17 9', 5)}<path d="M36 61h28v10H36z" fill="#fff"/>${line('M43 61v10M50 61v10M57 61v10M36 66h28', 2)}`, 'rage')),
+    emote_well: emote(scroll(`<ellipse cx="38" cy="42" rx="3.500" ry="5" fill="${INK}" stroke="none"/><circle cx="39.500" cy="40" r="1.300" fill="#fff" stroke="none"/>${line('M55 43q6-7 12 0', 4)}${line('M36 55q12 14 25 1', 4)}`, 'paper', 5)
+      + `<path d="M59 92V68l9-3q6-9 4-19 8-3 10 5 1 6-1 11h11q6 1 4 7 3 4 0 8 1 5-3 7 0 6-6 6-14 2-19-2z" fill="#f0c08e"/>${line('M83 69h10M82 77h12M82 85h8', 2)}<path d="M50 66h11v28H50z" fill="url(#red)"/>`),
+
+    emote_king: emote(`<path d="M12 100Q14 80 34 76H66Q86 80 88 100Z" fill="#7b1fa2"/><path d="M18 94q32-14 64 0v6H18z" fill="#fff"/><path d="M28 44q0-20 22-20t22 20v14H28z" fill="#f0c08e"/>
+      <path d="M26 50Q24 92 50 97 76 92 74 50 66 58 50 54 34 58 26 50Z" fill="#e9e4da"/>${line('M33 45q6-8 12 0M55 45q6-8 12 0', 3.5)}${grin(50, 61, 14, 21)}<path d="M50 53q-6 8-16 4M50 53q6 8 16 4" fill="none" stroke="#fff" stroke-width="5"/>
+      <g fill="#e8705f" stroke="none" opacity=".6"><circle cx="33" cy="51" r="4"/><circle cx="67" cy="51" r="4"/></g><path d="M24 34L19 6 35 18 50 2 65 18 81 6 76 34Q50 26 24 34Z" fill="url(#gold)"/><circle cx="50" cy="20" r="4.500" fill="#d3202f" stroke-width="1.500"/><circle cx="33" cy="24" r="3" fill="#2f7de0" stroke-width="1.500"/><circle cx="67" cy="24" r="3" fill="#2f7de0" stroke-width="1.500"/>`),
+    emote_queen: emote(`<path d="M20 46Q16 16 48 16 80 16 76 46L82 92H14Z" fill="#7a3516"/><path d="M22 100Q24 82 40 80H56Q72 82 74 100Z" fill="url(#blue)"/><path d="M28 48q0-22 20-22t20 22v10q0 20-20 23-20-3-20-23z" fill="#f6cfa4"/>
+      <path d="M26 50Q30 28 48 30 66 28 70 50 60 38 48 38 36 38 26 50Z" fill="#7a3516"/><ellipse cx="39" cy="51" rx="3.200" ry="4.500" fill="${INK}" stroke="none"/><circle cx="40.300" cy="49.500" r="1.200" fill="#fff" stroke="none"/>${line('M53 52q5-5 10 0M62 52l4-3', 3)}
+      <g fill="#e8705f" stroke="none" opacity=".6"><circle cx="34" cy="60" r="4"/><circle cx="62" cy="60" r="4"/></g><path d="M44 66q4-5 5 0 6 2 1 4 4 4-2 5-5 0-4-9z" fill="#c3202f" stroke-width="1.800"/>
+      <path d="M24 28L21 6 35 15 48 1 61 15 75 6 72 28Q48 20 24 28Z" fill="url(#gold)"/><circle cx="48" cy="16" r="3.500" fill="#2f7de0" stroke-width="1.500"/>${heart(82, 62, 1.15)}${heart(90, 38, 0.7)}`),
+    emote_knight: emote(`<path d="M10 100Q12 82 34 80H66Q88 82 90 100Z" fill="url(#steel)"/><path d="M50 16Q46 0 66 0 88 4 86 28 74 14 54 18Z" fill="url(#red)"/><path d="M22 54Q20 14 50 12 80 14 78 54L73 80Q62 90 50 92 38 90 27 80Z" fill="url(#steel)"/>
+      <path d="M24 38Q50 34 76 38V58Q50 64 24 58Z" fill="${INK}"/><circle cx="38" cy="48" r="8" fill="#fff"/><circle cx="62" cy="48" r="8" fill="#fff"/><circle cx="39" cy="50" r="2.500" fill="${INK}" stroke="none"/><circle cx="61" cy="50" r="2.500" fill="${INK}" stroke="none"/>
+      ${line('M50 12v23M50 63v28', 2.5)}${line('M36 70v9M43 72v11M57 72v11M64 70v9', 3)}` + drop(12, 34, 1, 20) + drop(90, 52, 1, -15) + drop(9, 62, 0.7, 10)),
+    emote_wizard: emote(`<path d="M14 100Q16 84 34 80H60Q76 84 78 100Z" fill="#3b2a8c"/><path d="M28 46h38v16H28z" fill="#f0c08e"/><path d="M25 56Q20 98 47 100 74 98 69 56 60 64 47 60 34 64 25 56Z" fill="#f2f2f2"/><g fill="#fff"><circle cx="38" cy="52" r="6"/><circle cx="56" cy="52" r="6"/></g><circle cx="39.500" cy="50.500" r="2.500" fill="${INK}" stroke="none"/><circle cx="57.500" cy="50.500" r="2.500" fill="${INK}" stroke="none"/>
+      <ellipse cx="47" cy="71" rx="5" ry="6" fill="#5b0f16"/><path d="M10 46Q47 30 84 46L78 36Q66 32 63 24 58 4 34 2 44 10 35 26 31 34 16 37Z" fill="#4b36b5"/><path d="M36 26Q48 21 63 25L66 31Q48 27 32 32Z" fill="url(#gold)"/>
+      <path d="M85 52l4 9.500 10 1-7.500 7 2 10.500-8.500-5.500-8.500 5.500 2-10.500-7.500-7 10-1z" fill="#ffd84a"/>`),
+    emote_jester: emote(`<path d="M12 100Q14 84 36 80H50V100Z" fill="url(#red)"/><path d="M88 100Q86 84 64 80H50V100Z" fill="url(#blue)"/><path d="M28 80l11 13 11-10 11 10 11-13-14-5H42Z" fill="#ffd84a"/><path d="M28 48q0-18 22-18t22 18v8q0 22-22 26-22-4-22-26z" fill="#f6dcc0"/>
+      <path d="M50 40Q28 36 26 52 24 28 5 40 4 8 50 12Z" fill="url(#red)"/><path d="M50 40Q72 36 74 52 76 28 95 40 96 8 50 12Z" fill="url(#blue)"/><g fill="url(#gold)"><circle cx="6" cy="45" r="5.500"/><circle cx="94" cy="45" r="5.500"/><circle cx="50" cy="40" r="4.500"/></g>
+      ${line('M33 50l9 4-9 4', 3.5)}<circle cx="61" cy="53" r="6" fill="#fff"/><circle cx="61" cy="54" r="2.500" fill="${INK}" stroke="none"/><path d="M36 65q14 8 28 0-3 9-14 9t-14-9z" fill="#5b0f16"/><path d="M44 70q6-3 12 0v14q-1 7-6 7t-6-7z" fill="#e8606b"/>${line('M50 72v11', 1.8)}<circle cx="50" cy="60" r="4" fill="#e2434f" stroke-width="1.800"/>`),
+    emote_viking: emote(`<path d="M10 100Q12 84 34 80H66Q88 84 90 100Z" fill="url(#wood)"/><path d="M27 42h46v18H27z" fill="url(#rage)"/><path d="M24 52Q20 96 50 99 80 96 76 52 66 62 50 58 34 62 24 52Z" fill="#c8541b"/><path d="M34 62q16-7 32 0 3 25-16 25T34 62z" fill="#5b0f16"/><path d="M37 63q13-5 26 0l-1 6H38zM40 82q10-4 20 0-4 5-10 5t-10-5z" fill="#fff" stroke-width="1.800"/>
+      <g fill="#fff"><path d="M32 46l13 5q-2 7-7 6-6-2-6-11zM68 46l-13 5q2 7 7 6 6-2 6-11z"/></g><circle cx="40" cy="52" r="2.200" fill="${INK}" stroke="none"/><circle cx="60" cy="52" r="2.200" fill="${INK}" stroke="none"/>
+      <path d="M26 30Q2 30 1 2 11 18 32 18ZM74 30Q98 30 99 2 89 18 68 18Z" fill="#f3e6c4"/><path d="M24 42Q22 10 50 8 78 10 76 42 50 32 24 42Z" fill="url(#iron)"/><path d="M24 43Q50 32 76 43V35Q50 24 24 35Z" fill="url(#gold)"/>${line('M31 44l15 6M69 44l-15 6', 5, '#8c3408')}`),
+    emote_dragon: emote(`<path d="M56 62Q80 58 98 70 90 72 95 79 84 78 86 88 76 82 70 92 66 80 54 78Z" fill="url(#fire)"/><path d="M62 67Q74 66 82 73 74 73 73 79 66 74 60 75Z" fill="#fff6b0" stroke="none"/><path d="M10 100Q4 66 22 44L48 58Q42 78 46 100Z" fill="url(#green)"/><path d="M16 100Q12 78 24 62M30 100Q28 84 34 72" fill="none" stroke="#f1e08c" stroke-width="4"/>
+      <path d="M10 58L0 50 12 46 4 34 18 34 14 20 28 26Z" fill="url(#gold)"/><path d="M22 46Q14 18 44 16 60 16 66 30L86 38Q93 44 87 50L62 53 72 59 60 72Q38 74 30 62Z" fill="url(#green)"/><path d="M62 53L84 49 81 55 76 51 73 57 68 52zM60 66l4-6 3 5z" fill="#fff" stroke-width="1.500"/>
+      <path d="M38 20Q34 4 16 0 22 14 28 26Z" fill="url(#gold)"/><path d="M50 18Q52 6 42 0 40 10 42 18Z" fill="url(#gold)"/><path d="M44 30l17 7q-5 8-13 4z" fill="#ffe14a"/>${line('M54 34v6', 3)}${line('M41 26l20 8', 4)}<circle cx="82" cy="41" r="1.800" fill="${INK}" stroke="none"/>`),
+    emote_snail: emote(`<path d="M4 90Q2 82 14 82H60Q66 80 66 66L66 50Q66 40 76 40 90 42 90 58 90 90 64 92H10Q5 92 4 90Z" fill="#e6c48a"/>${line('M74 42L70 22M84 44L90 24', 4)}<g fill="#fff"><circle cx="69" cy="19" r="7.500"/><circle cx="91" cy="21" r="7.500"/></g><path d="M61.500 19a7.500 7.500 0 0 1 15 0zM83.500 21a7.500 7.500 0 0 1 15 0z" fill="#c99a56"/><circle cx="70" cy="22" r="2" fill="${INK}" stroke="none"/><circle cx="90" cy="24" r="2" fill="${INK}" stroke="none"/>${line('M76 62q5 3 9-1', 3)}
+      <circle cx="35" cy="57" r="28" fill="url(#wood)"/><path d="M35 57q0-5 5-4 7 2 5 10-3 9-13 7-12-4-10-17 4-15 20-13 18 4 16 24" fill="none" stroke="#f0cb58" stroke-width="4"/>`
+      + `<g fill="none" stroke="#fffaf0" stroke-width="7"><path d="M10 8h10L10 20h10M28 1h7l-7 9h7"/></g>${line('M10 8h10L10 20h10M28 1h7l-7 9h7', 3.2, '#3f6fb0')}`),
+
     frame_shield: frame(`<path d="${SHIELD}" fill="url(#steel)" stroke="${INK}" stroke-width="4"/>
       <g transform="translate(100 100) scale(.88) translate(-100 -100)"><clipPath id="s"><path d="${SHIELD}"/></clipPath><g clip-path="url(#s)">
       <path d="M0 0h100v100H0zM100 100h100v110H100z" fill="url(#red)"/><path d="M100 0h100v100H100zM0 100h100v110H0z" fill="url(#blue)"/></g>

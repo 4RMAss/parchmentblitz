@@ -469,6 +469,38 @@ main { flex: 1; display: flex; flex-direction: column; justify-content: center; 
   font-size: .8rem; line-height: 1.15; overflow-wrap: anywhere;
 }
 
+/* Reacciones */
+.emote-btn { flex: none; display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border: 2px solid var(--gold); border-radius: 50%; background: radial-gradient(circle at 35% 30%, #7a5545, #2a1811); color: var(--gold-light); cursor: pointer; }
+.emote-wide { display: flex; align-items: center; justify-content: center; gap: 8px; width: fit-content; min-width: 170px; margin: 4px auto 14px; }
+.emote-btn[hidden], .emote-wide[hidden], .emote-panel[hidden] { display: none; }
+.emote-panel {
+  position: fixed; left: 8px; right: 8px; bottom: 8px; z-index: 30; max-width: 440px; margin-inline: auto; padding: 12px;
+  border: 2px solid var(--gold); border-radius: 10px; background: linear-gradient(var(--wood-500), var(--wood-700)); box-shadow: 0 0 0 3px #1b110c, 0 8px 30px rgba(0, 0, 0, .75);
+  text-align: center;
+}
+.emote-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.emote-pick { display: grid; place-items: center; min-height: 64px; padding: 4px; border: 1px solid rgba(212, 175, 55, .6); border-radius: 8px; background: rgba(20, 11, 7, .45); cursor: pointer; }
+.emote-pick:active { transform: scale(.94); background: rgba(212, 175, 55, .3); }
+.emote-pick img { display: block; width: 100%; max-width: 64px; aspect-ratio: 1; }
+.emote-panel p { margin: 10px 0 0; font-size: .92rem; color: #f1dfb4; }
+.emote-panel .action-row { margin-top: 10px; }
+.emote { position: fixed; z-index: 35; width: 88px; margin: -44px 0 0 -44px; display: flex; flex-direction: column; align-items: center; pointer-events: none; text-align: center; animation: emote-in 2.6s both; }
+.emote img { display: block; flex: none; width: 88px; height: 88px; filter: drop-shadow(0 3px 5px rgba(0, 0, 0, .6)); }
+.emote span { width: max-content; max-width: 130px; padding: 1px 8px; border-radius: 9px; background: rgba(20, 11, 7, .9); color: #fff3cf; font-size: .82rem; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
+@keyframes emote-in { 0% { opacity: 0; transform: scale(.2); } 9% { opacity: 1; transform: scale(1.18); } 14%, 88% { opacity: 1; transform: none; } 100% { opacity: 0; transform: scale(.5); } }
+.emote.bounce img { animation: emote-bounce .32s .3s 5; }
+.emote.sway img { animation: emote-sway .8s .3s 2; }
+.emote.shake img { animation: emote-shake .16s .3s 8; }
+.emote.beat img { animation: emote-beat .55s .3s 3; }
+.emote.crawl img { animation: emote-crawl 2.2s .2s both; }
+.emote.lunge img { animation: emote-lunge .7s .3s 2; }
+@keyframes emote-bounce { 50% { transform: translateY(-9px) rotate(-5deg); } }
+@keyframes emote-sway { 25% { transform: rotate(-9deg); } 75% { transform: rotate(9deg); } }
+@keyframes emote-shake { 25% { transform: translateX(-4px) rotate(-3deg); } 75% { transform: translateX(4px) rotate(3deg); } }
+@keyframes emote-beat { 40% { transform: scale(1.16); } }
+@keyframes emote-crawl { from { transform: translateX(-12px); } to { transform: translateX(14px); } }
+@keyframes emote-lunge { 40% { transform: translateX(10px) scale(1.18); } }
+
 /* Comodines */
 .powers { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 14px; }
 .power {
@@ -672,6 +704,8 @@ footer a { display: inline-block; padding: 8px 14px; color: #c9ab8c; font-size: 
 [data-theme="theme_night"] .parchment::before { background: radial-gradient(circle at 20px 30px, rgba(255, 255, 255, .75) 1.2px, transparent 1.8px), radial-gradient(circle at 78px 64px, rgba(255, 255, 255, .75) 0.9px, transparent 1.5px), radial-gradient(circle at 130px 18px, rgba(255, 255, 255, .75) 1.5px, transparent 2.1px), radial-gradient(circle at 150px 96px, rgba(255, 255, 255, .75) 1px, transparent 1.6px), radial-gradient(circle at 46px 118px, rgba(255, 255, 255, .75) 1.4px, transparent 2.0px), radial-gradient(circle at 104px 142px, rgba(255, 255, 255, .75) 0.8px, transparent 1.4px), radial-gradient(circle at 12px 86px, rgba(255, 255, 255, .75) 0.8px, transparent 1.4px), radial-gradient(circle at 88px 8px, rgba(255, 255, 255, .75) 0.8px, transparent 1.4px), radial-gradient(ellipse at center, var(--paper-light) 0%, var(--paper) 55%, var(--paper-dark) 100%); background-size: 160px 160px, 160px 160px, 160px 160px, 160px 160px, 160px 160px, 160px 160px, 160px 160px, 160px 160px, auto; }
 [data-theme="theme_gold"] .parchment::before { background: repeating-linear-gradient(45deg, rgba(212, 175, 55, .09) 0 1px, transparent 1px 16px), repeating-linear-gradient(-45deg, rgba(212, 175, 55, .09) 0 1px, transparent 1px 16px), radial-gradient(ellipse at center, var(--paper-light) 0%, var(--paper) 55%, var(--paper-dark) 100%); }
 .chip { display: grid; place-items: center; flex: none; width: 58px; height: 58px; border: 3px solid var(--edge); border-radius: 6px; background: radial-gradient(circle, var(--paper-light), var(--paper) 55%, var(--paper-dark)); color: var(--ink); font: 900 1.3rem/1 var(--display); }
+.shop-group .emote-pick { flex: none; width: 68px; height: 68px; border: 2px solid var(--gold); background: linear-gradient(var(--wood-400), var(--wood-700)); }
+.shop-actions .owned { padding: 8px 4px; font-weight: 700; color: var(--ink-soft); }
 button.chip { border-color: var(--gold); background: linear-gradient(var(--wood-400), var(--wood-700)); color: #fff3cf; font-size: .85rem; cursor: pointer; }
 .sky { position: fixed; inset: 0; z-index: 90; width: 100%; height: 100%; pointer-events: none; }
 
@@ -679,7 +713,7 @@ button.chip { border-color: var(--gold); background: linear-gradient(var(--wood-
 @media (max-width: 599px) {
   .shop-group li.three { flex-wrap: wrap; }
   .shop-group li.three .shop-info { flex-basis: 100%; }
-  .shop-group li.three :is(.avatar, .chip) + .shop-info { flex: 1; }
+  .shop-group li.three :is(.avatar, .chip, .emote-pick) + .shop-info { flex: 1; }
   .shop-group li.three .shop-actions { display: grid; grid-template-columns: 1.25fr 1.1fr 1fr; width: 100%; }
   .shop-group li.three .buy { min-width: 0; padding: 6px 4px; }
 }
@@ -888,6 +922,7 @@ button.chip { border-color: var(--gold); background: linear-gradient(var(--wood-
   .category-plate { font-size: .86rem; gap: 6px; padding: 6px; }
   .shield { width: 116px; height: 172px; padding-inline: 10px; }
   .shields { gap: 6px; }
+  .hud { gap: 8px; }
   .powers { gap: 8px; }
   .power { font-size: .78rem; }
 }

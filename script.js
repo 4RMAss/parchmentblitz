@@ -144,8 +144,8 @@ const TEXT = {
     coins: '{n} monedas',
     coin: '1 moneda',
     diamonds: '{n} diamantes',
-    kinds: { power: 'Comodines', title: 'Títulos', frame: 'Marcos para tu foto', avatar: 'Foto de perfil', extra: 'Ayudas de progreso', theme: 'Pergaminos', effect: 'Efectos de victoria', name: 'Cambio de nombre' },
-    kindHelp: { power: 'Puedes usar uno de cada tipo por partida.', title: 'Se ven junto a tu nombre en el ranking.', frame: 'Se ven en el ranking y en los duelos.', avatar: 'Reemplaza tu foto de Google ante todos. Lo que compras es tuyo: puedes quitarlo y volver a usarlo gratis.', extra: 'Se usan solos cuando hacen falta.', theme: 'Cambian el aspecto de todo el juego en tus dispositivos.', effect: 'Se ven en tu pantalla al ganar un duelo. Toca «Ver» para probarlos.', name: 'Tu primer nombre fue gratis; cambiarlo es un lujo.' },
+    kinds: { power: 'Comodines', title: 'Títulos', frame: 'Marcos para tu foto', avatar: 'Foto de perfil', extra: 'Ayudas de progreso', theme: 'Pergaminos', effect: 'Efectos de victoria', emote: 'Reacciones', name: 'Cambio de nombre' },
+    kindHelp: { power: 'Puedes usar uno de cada tipo por partida.', emote: 'Para las partidas en vivo. Cada una se compra una vez y se usa siempre. Tócalas para verlas.', title: 'Se ven junto a tu nombre en el ranking.', frame: 'Se ven en el ranking y en los duelos.', avatar: 'Reemplaza tu foto de Google ante todos. Lo que compras es tuyo: puedes quitarlo y volver a usarlo gratis.', extra: 'Se usan solos cuando hacen falta.', theme: 'Cambian el aspecto de todo el juego en tus dispositivos.', effect: 'Se ven en tu pantalla al ganar un duelo. Toca «Ver» para probarlos.', name: 'Tu primer nombre fue gratis; cambiarlo es un lujo.' },
     items: {
       time: ['+5 segundos', 'Más tiempo para responder'],
       half: ['50:50', 'Quita dos respuestas incorrectas'],
@@ -158,6 +158,18 @@ const TEXT = {
       theme_wood: ['Madera oscura'],
       theme_night: ['Noche estrellada', 'Descansa la vista'],
       theme_gold: ['Tinta dorada'],
+      emote_laugh: ['Risa'],
+      emote_cry: ['Llanto'],
+      emote_angry: ['Enojo'],
+      emote_well: ['Bien jugado'],
+      emote_king: ['El rey se ríe'],
+      emote_queen: ['Beso de la reina'],
+      emote_jester: ['Burla del bufón'],
+      emote_wizard: ['Mago asombrado'],
+      emote_knight: ['Caballero asustado'],
+      emote_snail: ['¡Qué lento!'],
+      emote_viking: ['Grito vikingo'],
+      emote_dragon: ['Furia del dragón'],
       effect_coins: ['Lluvia de monedas'],
       effect_fireworks: ['Fuegos artificiales'],
       effect_dragon: ['Aliento de dragón'],
@@ -187,6 +199,13 @@ const TEXT = {
     streakSaved: 'Tu salvador de racha protegió el día que faltaste.',
     equip: 'Usar',
     unequip: 'Quitar',
+    ownedIt: 'La tienes',
+    emotes: 'Reacciones',
+    close: 'Cerrar',
+    emoteMore: 'Consigue más en la tienda.',
+    emoteMute: 'Silenciar las de otros',
+    emoteUnmute: 'Ver las de otros',
+    emoteFailed: 'No se pudo enviar la reacción.',
     buyConfirm: '¿Comprar «{item}» por {price}?',
     bought: 'Compra realizada',
     not_enough: 'No te alcanza todavía. ¡Sigue jugando!',
@@ -340,7 +359,8 @@ const TEXT = {
       'Cumple las 3 misiones del día y gana 1 diamante.',
       'Juega con amigos para ganar monedas de plata y de oro.',
       'Reúne hasta 4 jugadores por equipo y conquista la sala.',
-      'En «Todos contra todos» caben hasta 8 jugadores en la misma sala.'
+      'En «Todos contra todos» caben hasta 8 jugadores en la misma sala.',
+      'En las partidas en vivo puedes enviar reacciones a tus rivales.'
     ],
     matchTitle: 'Buscando rival',
     matchFound: '¡Rival encontrado!',
@@ -570,8 +590,8 @@ const TEXT = {
     coins: '{n} coins',
     coin: '1 coin',
     diamonds: '{n} diamonds',
-    kinds: { power: 'Power-ups', title: 'Titles', frame: 'Frames for your photo', avatar: 'Profile picture', extra: 'Progress boosts', theme: 'Parchments', effect: 'Victory effects', name: 'Name change' },
-    kindHelp: { power: 'You can use one of each per game.', title: 'Shown next to your name in the ranking.', frame: 'Shown in the ranking and in duels.', avatar: 'Replaces your Google picture for everyone. What you buy is yours: take it off and use it again for free.', extra: 'They are used automatically when needed.', theme: 'They change the look of the whole game on your devices.', effect: 'Shown on your screen when you win a duel. Tap “View” to try them.', name: 'Your first name was free; changing it is a luxury.' },
+    kinds: { power: 'Power-ups', title: 'Titles', frame: 'Frames for your photo', avatar: 'Profile picture', extra: 'Progress boosts', theme: 'Parchments', effect: 'Victory effects', emote: 'Reactions', name: 'Name change' },
+    kindHelp: { power: 'You can use one of each per game.', emote: 'For live games. Buy each one once and use it forever. Tap them to see them.', title: 'Shown next to your name in the ranking.', frame: 'Shown in the ranking and in duels.', avatar: 'Replaces your Google picture for everyone. What you buy is yours: take it off and use it again for free.', extra: 'They are used automatically when needed.', theme: 'They change the look of the whole game on your devices.', effect: 'Shown on your screen when you win a duel. Tap “View” to try them.', name: 'Your first name was free; changing it is a luxury.' },
     items: {
       time: ['+5 seconds', 'More time to answer'],
       half: ['50:50', 'Removes two wrong answers'],
@@ -584,6 +604,18 @@ const TEXT = {
       theme_wood: ['Dark wood'],
       theme_night: ['Starry night', 'Easy on the eyes'],
       theme_gold: ['Golden ink'],
+      emote_laugh: ['Laugh'],
+      emote_cry: ['Cry'],
+      emote_angry: ['Angry'],
+      emote_well: ['Well played'],
+      emote_king: ['Laughing king'],
+      emote_queen: ['Queen’s kiss'],
+      emote_jester: ['Jester’s taunt'],
+      emote_wizard: ['Amazed wizard'],
+      emote_knight: ['Scared knight'],
+      emote_snail: ['So slow!'],
+      emote_viking: ['Viking roar'],
+      emote_dragon: ['Dragon’s fury'],
       effect_coins: ['Coin rain'],
       effect_fireworks: ['Fireworks'],
       effect_dragon: ['Dragon’s breath'],
@@ -613,6 +645,13 @@ const TEXT = {
     streakSaved: 'Your streak saver covered the day you missed.',
     equip: 'Use',
     unequip: 'Remove',
+    ownedIt: 'Owned',
+    emotes: 'Reactions',
+    close: 'Close',
+    emoteMore: 'Get more in the shop.',
+    emoteMute: 'Mute others',
+    emoteUnmute: 'Show others',
+    emoteFailed: 'The reaction could not be sent.',
     buyConfirm: 'Buy “{item}” for {price}?',
     bought: 'Purchase complete',
     not_enough: 'Not enough yet. Keep playing!',
@@ -766,7 +805,8 @@ const TEXT = {
       'Complete the 3 daily missions and earn 1 diamond.',
       'Play with friends to earn silver and gold coins.',
       'Gather up to 4 players per team and conquer the room.',
-      'A “Free for all” room fits up to 8 players.'
+      'A “Free for all” room fits up to 8 players.',
+      'In live games you can send reactions to your rivals.'
     ],
     matchTitle: 'Finding a rival',
     matchFound: 'Rival found!',
@@ -956,7 +996,8 @@ const music = {
     menu: { length: 59.52, volume: 0.42 },
     tienda: { length: 37.44, volume: 0.38 },
     duelo: { length: 45.12, volume: 0.3 },
-    victoria: { volume: 0.5 }
+    victoria: { volume: 0.5 },
+    derrota: { volume: 0.55 }
   },
   buffers: new Map(),
   current: '',      // pieza elegida
@@ -1025,16 +1066,17 @@ const music = {
     }
   },
 
-  /** Fanfarria al terminar bien un duelo; después vuelve la música del menú. */
-  async victory() {
+  /** Al terminar: 'victoria' o 'derrota'. Después vuelve la música del menú. */
+  async ending(name) {
+    if (!this.on) sound[name](); // sin música, una versión breve
     if (!sound.ctx || !this.wanted) return;
     this.stop(0.3);
-    this.current = 'victoria';
+    this.current = name;
     this.holdUntil = performance.now() + 5000;
     setTimeout(() => this.update(), 5100);
     try {
-      const buffer = await this.load('victoria');
-      if (this.current === 'victoria' && this.wanted) this.playing = this.start('victoria', buffer);
+      const buffer = await this.load(name);
+      if (this.current === name && this.wanted) this.playing = this.start(name, buffer);
     } catch { /* sin fanfarria */ }
   }
 };
@@ -1122,6 +1164,12 @@ const sound = {
   error() {
     this.tone(196, { type: 'sawtooth', length: 0.25, volume: 0.14, slideTo: 150 });
     this.tone(139, { type: 'sawtooth', delay: 0.2, length: 0.45, volume: 0.16, slideTo: 82 });
+  },
+  victoria() { [[392, 0, 0.14], [392, 0.16, 0.1], [523.25, 0.3, 0.3], [659.25, 0.6, 0.2], [783.99, 0.8, 0.9]].forEach((note) => this.note(note)); },
+  derrota() { [[440, 0, 0.4], [392, 0.42, 0.18], [349.23, 0.62, 0.35], [329.63, 1, 0.5], [293.66, 1.55, 1.3, 277]].forEach((note) => this.note(note)); },
+  note([freq, delay, length, slideTo, type = 'sawtooth']) {
+    this.tone(freq, { type, delay, length, slideTo, volume: type === 'sawtooth' ? 0.09 : 0.2 });
+    if (type === 'sawtooth') this.tone(freq, { delay, length, slideTo, volume: 0.16 });
   }
 };
 
@@ -1170,6 +1218,7 @@ function render() {
   if ($('intro').open) renderIntro();
   if (coach.step) coach.draw();
   back.sync();
+  emotes.render();
 }
 
 function renderSound() {
@@ -1353,6 +1402,7 @@ function renderTeam() {
       row.classList.toggle('is-away', !player.online && !player.me);
       const avatar = document.createElement('span');
       avatar.className = 'avatar';
+      avatar.dataset.seat = player.seat;
       avatar.setAttribute('aria-hidden', 'true');
       const name = document.createElement('span');
       name.textContent = player.name;
@@ -1629,6 +1679,7 @@ function renderTeamTable(players) {
     row.className = (player.place ? 'melee' : 'team-' + player.team) + (player.me ? ' me' : '');
     const avatar = document.createElement('span');
     avatar.className = 'avatar';
+    avatar.dataset.seat = player.seat;
     avatar.setAttribute('aria-hidden', 'true');
     const name = document.createElement('span');
     name.textContent = player.name;
@@ -1736,7 +1787,7 @@ function renderShop() {
   $('shopRetry').hidden = !failed;
   $('shopSoon').hidden = !items.length;
 
-  $('shopList').replaceChildren(...['power', 'extra', 'avatar', 'frame', 'theme', 'effect', 'title', 'name'].filter(() => items.length).map((kind) => {
+  $('shopList').replaceChildren(...['power', 'extra', 'emote', 'avatar', 'frame', 'theme', 'effect', 'title', 'name'].filter(() => items.length).map((kind) => {
     const section = document.createElement('section');
     section.className = 'parchment shop-group';
     const heading = document.createElement('h3');
@@ -1792,6 +1843,12 @@ function shopItem(item) {
     chip.addEventListener('click', () => celebrate(item.id));
     row.append(chip);
   }
+  if (item.kind === 'emote') {
+    const chip = emotes.button(item.id);
+    chip.setAttribute('aria-label', t('preview') + ': ' + name);
+    chip.addEventListener('click', () => { emotes.show(item.id, chip, 'preview'); emotes.play(item.id); });
+    row.append(chip);
+  }
   const info = document.createElement('div');
   info.className = 'shop-info';
   const title = document.createElement('strong');
@@ -1807,7 +1864,12 @@ function shopItem(item) {
 
   const actions = document.createElement('div');
   actions.className = 'shop-actions';
-  if (wallet && wallet.owned.includes(item.id)) {
+  if (item.kind === 'emote' && wallet && wallet.owned.includes(item.id)) { // no hay que elegirla: siempre está a mano
+    const mark = document.createElement('span');
+    mark.className = 'owned';
+    mark.textContent = t('ownedIt');
+    actions.append(mark);
+  } else if (wallet && wallet.owned.includes(item.id)) {
     const text = t(wallet[item.kind] === item.id ? 'unequip' : 'equip');
     const button = document.createElement('button');
     button.type = 'button';
@@ -1959,14 +2021,20 @@ function wonDuel() {
   return rival ? mine.score > rival.score : state.results.filter(Boolean).length >= 5;
 }
 
+function lostDuel() {
+  const { mine, rival } = duelSides();
+  return Boolean(rival) && mine.score < rival.score;
+}
+
 function showScreen(name) {
   const finished = name === 'results' && state.screen === 'game';
   state.screen = name;
   render();
   if (finished && wonDuel()) {
-    music.victory();
+    music.ending('victoria');
     celebrate(online.wallet && online.wallet.effect);
-  } else music.update();
+  } else if (finished && lostDuel()) music.ending('derrota');
+  else music.update();
   if (['home', 'results', 'run', 'shop'].includes(name)) missions.refresh();
   window.scrollTo(0, 0);
 }
@@ -2329,9 +2397,9 @@ const solo = {
       showScreen('run');
       $('runTitle').focus({ preventScroll: true });
       if (state.score > run.best) {
-        music.victory();
+        music.ending('victoria');
         celebrate(online.wallet && online.wallet.effect);
-      }
+      } else if (run.mode === 'survival' && !run.all) music.ending('derrota');
     }, question ? (sprint ? 800 : 1300) : CONFIG.FEEDBACK_MS); // las mismas pausas que en supabase/schema.sql
   }
 };
@@ -2750,7 +2818,9 @@ const live = {
       const room = await online.call(game.team ? 'team_state' : 'room_state', { p_game: game.id });
       if (state.game === game) {
         this.lastOk = performance.now();
+        if (room.players) room.players.forEach((player, i) => { player.seat = i; });
         this.apply(room);
+        emotes.receive(room);
         if (room.phase === 'countdown') wait = Math.min(wait, room.starts_in + 20);
         if (room.phase === 'finished') wait *= 3;
         // Con la página oculta no se empieza un duelo; se consulta de nuevo al volver
@@ -2847,6 +2917,155 @@ const live = {
       if (state.game && state.game.team) renderTeam(); else renderLobby();
       sound.tick(left % 2 === 0);
     }, 100);
+  }
+};
+
+/* ---------- Reacciones ----------
+   Solo en salas en vivo: contra una partida grabada nadie las vería. */
+const ha = (freq) => [1, 0.9, 1, 0.9, 0.78].map((k, i) => [freq * k, i * 0.13, 0.09, freq * k * 0.85]);
+const EMOTES = { // notas: [frecuencia, inicio, duración, hasta, timbre]
+  emote_laugh: { free: true, move: 'bounce', notes: ha(620) },
+  emote_cry: { free: true, move: 'sway', notes: [[620, 0, 0.4, 360, 'sine'], [560, 0.45, 0.55, 300, 'sine']] },
+  emote_angry: { free: true, move: 'shake', notes: [[130, 0, 0.28, 95], [120, 0.3, 0.45, 80]] },
+  emote_well: { free: true, move: 'beat', notes: [[523, 0, 0.12], [659, 0.12, 0.12], [784, 0.24, 0.35]] },
+  emote_king: { move: 'bounce', notes: ha(230) },
+  emote_queen: { move: 'beat', notes: [[900, 0, 0.09, 2000, 'sine'], [1047, 0.25, 0.12, null, 'sine'], [1319, 0.37, 0.4, null, 'sine']] },
+  emote_jester: { move: 'sway', notes: [[300, 0, 0.18, 700, 'triangle'], [700, 0.2, 0.12, 420, 'triangle'], [190, 0.36, 0.45, 120]] },
+  emote_wizard: { move: 'beat', notes: [784, 988, 1175, 1568].map((freq, i) => [freq, i * 0.08, i === 3 ? 0.6 : 0.12, null, 'sine']) },
+  emote_knight: { move: 'shake', notes: Array.from({ length: 9 }, (_, i) => [i % 2 ? 1500 : 1900, i * 0.07, 0.04, null, 'triangle']) },
+  emote_snail: { move: 'crawl', notes: [[196, 0, 0.5, 170, 'triangle'], [165, 0.55, 0.9, 105, 'triangle']] },
+  emote_viking: { move: 'shake', notes: [[147, 0, 0.3], [196, 0.3, 0.7]] },
+  emote_dragon: { move: 'lunge', roar: true, notes: [[95, 0, 0.9, 45], [140, 0.05, 0.75, 60]] }
+};
+
+const emotes = {
+  open: false,
+  muted: store.get('emotesMuted') === '1',
+  seen: new Set(),
+  readyAt: 0,
+
+  /** Hay alguien conectado que pueda verlas. */
+  get available() {
+    const { room, game, screen } = state;
+    if (!room || !game || !game.live || !['lobby', 'team', 'game', 'bet', 'results'].includes(screen)) return false;
+    return room.players ? room.players.some((p) => !p.me && p.online) : Boolean(room.rival && room.rival.online);
+  },
+
+  name(id) { return (TEXT[state.lang].items[id] || [''])[0]; },
+
+  button(id) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'emote-pick';
+    button.setAttribute('aria-label', this.name(id));
+    const image = new Image();
+    image.alt = '';
+    image.src = artUrl(id);
+    button.append(image);
+    return button;
+  },
+
+  render() {
+    const { available } = this;
+    document.querySelectorAll('[data-emotes]').forEach((button) => {
+      button.hidden = !available;
+      button.setAttribute('aria-expanded', String(this.open));
+    });
+    if (this.open) { if (available) this.renderMute(); else this.toggle(false); }
+  },
+
+  toggle(open) {
+    this.open = open;
+    $('emotePanel').hidden = !open;
+    if (open) {
+      const owned = online.wallet ? online.wallet.owned : [];
+      const mine = Object.keys(EMOTES).filter((id) => EMOTES[id].free || owned.includes(id));
+      $('emoteGrid').replaceChildren(...mine.map((id) => {
+        const button = this.button(id);
+        button.addEventListener('click', () => this.send(id));
+        return button;
+      }));
+      $('emoteMore').hidden = mine.length === Object.keys(EMOTES).length;
+      this.renderMute();
+      $('emoteGrid').firstChild.focus({ preventScroll: true });
+    }
+    this.render();
+  },
+
+  renderMute() { $('emoteMute').textContent = t(this.muted ? 'emoteUnmute' : 'emoteMute'); },
+
+  mute() {
+    this.muted = !this.muted;
+    store.set('emotesMuted', this.muted ? '1' : '0');
+    this.renderMute();
+  },
+
+  send(id) {
+    if (performance.now() < this.readyAt) return; // el servidor también limita el ritmo
+    this.readyAt = performance.now() + 2000;
+    const { game, room } = state;
+    this.toggle(false);
+    this.show(id, this.anchor(room.players ? room.players.find((p) => p.me) : { me: true }), 'me');
+    this.play(id);
+    online.call('send_emote', { p_game: game.id, p_emote: id }).catch(() => toast(t('emoteFailed')));
+  },
+
+  /** Muestra las reacciones nuevas de los demás. */
+  receive(room) {
+    this.render();
+    const others = room.players ? room.players.filter((p) => !p.me) : room.rival ? [room.rival] : [];
+    const fresh = others.filter((p) => p.emote && !this.seen.has(p.emote.at));
+    fresh.forEach((p) => this.seen.add(p.emote.at));
+    if (this.muted || document.hidden) return;
+    fresh.forEach((player, i) => setTimeout(() => {
+      if (state.room !== room && !this.available) return;
+      this.show(player.emote.id, this.anchor(player), room.players ? 'seat' + player.seat : 'rival', room.players ? player.name : '');
+      this.play(player.emote.id);
+      $('emoteSaid').textContent = player.name + ': ' + this.name(player.emote.id);
+    }, i * 500));
+  },
+
+  /** De dónde sale: el retrato de quien reacciona o, durante las preguntas, su sitio en el marcador. */
+  anchor(player) {
+    const { room, screen } = state;
+    if (screen === 'game') {
+      if (player.me) return document.querySelector('.hud [data-emotes]');
+      return room.players ? $('barName' + (room.melee ? 1 : player.team)).parentElement : $('rivalAvatar');
+    }
+    if (room.players) return document.querySelector(`#screen-${screen} [data-seat="${player.seat}"]`);
+    return $({ lobby: 'lobby', bet: 'bet', results: 'duel' }[screen] + (player.me ? 'MyAvatar' : 'RivalAvatar'));
+  },
+
+  show(id, anchor, slot, name = '') {
+    if (!EMOTES[id]) return; // de una versión más nueva
+    const old = document.querySelector(`.emote[data-slot="${slot}"]`);
+    if (old) old.remove();
+    const box = anchor && anchor.getBoundingClientRect();
+    const seen = box && box.width;
+    const within = (value, max) => Math.max(52, Math.min(max - 52, value));
+    const el = document.createElement('div');
+    el.className = 'emote ' + EMOTES[id].move;
+    el.dataset.slot = slot;
+    el.setAttribute('aria-hidden', 'true');
+    el.style.left = within(seen ? box.left + box.width / 2 : window.innerWidth / 2, document.documentElement.clientWidth) + 'px';
+    el.style.top = within(seen ? box.top + box.height / 2 : window.innerHeight / 2, window.innerHeight) + 'px';
+    const image = new Image();
+    image.alt = '';
+    image.src = artUrl(id);
+    el.append(image);
+    if (name) {
+      const label = document.createElement('span');
+      label.textContent = name;
+      el.append(label);
+    }
+    document.body.append(el);
+    setTimeout(() => el.remove(), 2600);
+  },
+
+  play(id) {
+    if (!EMOTES[id]) return;
+    if (EMOTES[id].roar) sound.knock(420, 1.2, 0.9);
+    EMOTES[id].notes.forEach((note) => sound.note(note));
   }
 };
 
@@ -3455,6 +3674,7 @@ const back = {
       return;
     }
     this.extra = false;
+    if (emotes.open) { emotes.toggle(false); this.hold(); return; }
     const dialog = document.querySelector('dialog[open]');
     if (dialog) {
       dialog.close(dialog.id === 'callDialog' ? 'declined' : '');
@@ -3852,6 +4072,13 @@ $('joinInput').addEventListener('keydown', (event) => {
   event.preventDefault(); // Intro no debe iniciar una partida normal
   joinByCode();
 });
+document.querySelectorAll('[data-emotes]').forEach((button) => button.addEventListener('click', () => emotes.toggle(!emotes.open)));
+$('emoteMute').addEventListener('click', () => emotes.mute());
+$('emoteClose').addEventListener('click', () => emotes.toggle(false));
+document.addEventListener('pointerdown', (event) => { // tocar fuera lo cierra
+  if (emotes.open && !event.target.closest('#emotePanel, [data-emotes]')) emotes.toggle(false);
+});
+document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && emotes.open) emotes.toggle(false); });
 window.addEventListener('popstate', () => back.pressed());
 // Como en una app: mantener pulsado no abre el menú del navegador
 document.addEventListener('contextmenu', (event) => {
