@@ -1463,7 +1463,7 @@ function money(currency, n) {
 function renderPurse(el) {
   const { wallet } = online;
   el.hidden = !wallet;
-  if (wallet) el.replaceChildren(...['coins', 'silver', 'diamonds'].map((currency) => money(currency, wallet[currency])));
+  if (wallet) el.replaceChildren(...['coins', 'silver', 'diamonds'].map((currency) => money(currency, wallet.unlimited ? '∞' : wallet[currency])));
 }
 
 function renderHome() {

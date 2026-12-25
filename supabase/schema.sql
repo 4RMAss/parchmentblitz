@@ -386,12 +386,13 @@ alter table private.wallets add column if not exists boost  integer not null def
 alter table private.wallets add column if not exists n_answer integer not null default 0 check (n_answer >= 0); -- el primero llega como regalo
 alter table private.wallets add column if not exists n_hint   integer not null default 3 check (n_hint >= 0); -- también 3 de bienvenida
 alter table private.wallets add column if not exists n_letter integer not null default 3 check (n_letter >= 0);
--- La cuenta creadora no gasta comodines: se le reponen en cada cambio
+-- La cuenta creadora no gasta comodines ni monedas: se le reponen en cada cambio
 create or replace function private.fill_powers()
 returns trigger language plpgsql set search_path = '' as $$
 begin
   new.n_half := 999; new.n_time := 999; new.n_chance := 999; new.n_answer := 999;
   new.n_hint := 999; new.n_letter := 999;
+  new.coins := 999999; new.silver := 999999; new.diamonds := 999999;
   return new;
 end $$;
 drop trigger if exists fill_powers on private.wallets;
