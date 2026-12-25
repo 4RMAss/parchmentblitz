@@ -1636,7 +1636,7 @@ function renderGame() {
 
   const feedback = $('feedback');
   const retrying = Number.isInteger(round.firstChoice);
-  feedback.className = 'feedback' + (answered ? (outcome.type === 'good' ? ' good' : ' bad') : Number.isInteger(round.revealed) || round.word ? ' good' : retrying || round.missed ? ' bad' : '');
+  feedback.className = 'feedback' + (answered ? (outcome.type === 'good' ? ' good' : ' bad') : Number.isInteger(round.revealed) || round.word ? ' given' : retrying || round.missed ? ' bad' : '');
   const waiting = answered && room && room.phase === 'question' && room.rival && room.rival.hits.length <= state.current;
   const waitingTeams = answered && room && room.players && room.phase === 'question' && room.n === state.current + 1;
   const paid = answered && outcome.letters && online.wallet;
@@ -2611,7 +2611,7 @@ const words = {
       cell.className = 'cell' + (shown[i] !== '_' ? ' is-back' : letters[i] ? ' is-mine' : ' is-gap') + (i === next ? ' is-next' : '');
     });
     const { type } = (state.phase === 'answered' && state.outcome) || {};
-    $('cells').className = 'cells' + (type ? (type === 'good' ? ' good' : ' bad') : round.word ? ' good' : round.missed ? ' missed' : '');
+    $('cells').className = 'cells' + (type ? (type === 'good' ? ' good' : ' bad') : round.word ? ' given' : round.missed ? ' missed' : '');
     $('cells').setAttribute('aria-label', t('wordLabel', { word: letters.map((letter) => letter || t('wordGap')).join(', ') }));
 
     const active = Boolean(this.playing());

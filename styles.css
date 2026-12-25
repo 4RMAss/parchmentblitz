@@ -25,6 +25,12 @@
   --paper-input: #fbf1d5;
   --paper-veil: rgba(255, 248, 224, .45);
   --good: #14583a;
+  --given: #8a5a12;          /* letras que pone el juego o un comodín */
+  --mark: #6b4310;           /* aviso de la respuesta correcta */
+  --mark-ink: #fff1c4;
+  --cell-line: rgba(95, 64, 48, .55);
+  --cell-gap: rgba(92, 52, 20, .5);
+  --cell-gap-edge: rgba(92, 52, 20, .18);
 
   --display: "Cinzel", "Trajan Pro", Georgia, serif;
   --body: "Lora", Georgia, "Times New Roman", serif;
@@ -409,6 +415,7 @@ main { flex: 1; display: flex; flex-direction: column; justify-content: center; 
 .feedback { min-height: 1.5em; font-weight: 700; }
 .feedback.good { color: var(--good); }
 .feedback.bad { color: var(--crimson); }
+.feedback.given { width: fit-content; margin-inline: auto; padding: 1px 16px; border-radius: 14px; background: var(--mark); color: var(--mark-ink); }
 
 .options { display: grid; gap: 13px; margin-top: 18px; }
 .option {
@@ -526,20 +533,22 @@ main { flex: 1; display: flex; flex-direction: column; justify-content: center; 
 .cells { display: flex; justify-content: center; gap: 4px; margin: 8px -14px 10px; }
 .cell {
   display: grid; place-items: center; flex: 0 1 42px; min-width: 0; height: 48px; padding: 0;
-  border: 0; border-bottom: 3px solid rgba(95, 64, 48, .55); border-radius: 4px 4px 0 0; background: none;
+  border: 0; border-bottom: 3px solid var(--cell-line); border-radius: 4px 4px 0 0; background: none;
   color: var(--ink); font: 900 clamp(1.15rem, 6.2vw, 1.75rem)/1 var(--display);
 }
-.cell.is-gap { border-bottom-style: dashed; background: radial-gradient(ellipse at 45% 55%, rgba(92, 52, 20, .5), rgba(92, 52, 20, .18) 62%, transparent 78%); }
+.cell.is-gap { border-bottom-style: dashed; background: radial-gradient(ellipse at 45% 55%, var(--cell-gap), var(--cell-gap-edge) 62%, transparent 78%); }
 .cell.is-next { border-bottom: 3px solid var(--crimson); background-color: rgba(212, 175, 55, .35); }
 .cell.is-mine { border-bottom-color: var(--gold); border-radius: 5px; background: linear-gradient(#735044, #4a3028); color: #fdf1d3; cursor: pointer; }
-.cell.is-back { color: #8a5a12; animation: letter-back .6s ease-out; }
+.cell.is-back { color: var(--given); animation: letter-back .6s ease-out; }
 @keyframes letter-back { from { opacity: 0; transform: scale(1.7); } }
 .cells.good .cell { border-bottom: 3px solid var(--good); border-radius: 0; background: none; color: var(--good); }
+.cells.given .cell { border-bottom: 3px solid var(--given); border-radius: 0; background: none; color: var(--given); }
 .cells.bad .cell { border-bottom: 3px solid var(--crimson); border-radius: 0; background: none; color: var(--crimson); }
 .cells.missed { animation: shake .32s; }
 .is-word .question-card { padding-top: 14px; padding-bottom: 10px; }
 .is-word .question { min-height: 2.6em; }
 .is-word .feedback { min-height: 2.9em; text-wrap: balance; } /* sitio fijo: las fichas no se mueven al aparecer un mensaje */
+.is-word .feedback.given { min-height: 0; margin-block: .2em 1.1em; }
 .feedback.hint { font-weight: 400; font-style: italic; }
 .word-board { margin-top: 16px; }
 .tiles { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 9px; max-width: 460px; margin: 0 auto; }
@@ -743,16 +752,17 @@ footer a { display: inline-block; padding: 8px 14px; color: #c9ab8c; font-size: 
 .board-list .nick small { display: block; font-size: .85rem; font-weight: 400; font-style: italic; color: var(--ink-soft); }
 
 /* Pergaminos de la tienda. También los usa su muestra (.chip) */
-[data-theme="theme_papyrus"] { --paper-light: #f3dfa2; --paper: #dfc07a; --paper-dark: #a9803f; --paper-input: #f8eabd; --edge: #7a5a26; --ink: #2b1a08; --ink-soft: #4f3513; --good: #0f4a2f; --crimson: #7d1224; }
+[data-theme="theme_papyrus"] { --paper-light: #f3dfa2; --paper: #dfc07a; --paper-dark: #a9803f; --paper-input: #f8eabd; --edge: #7a5a26; --ink: #2b1a08; --ink-soft: #4f3513; --good: #0f4a2f; --crimson: #7d1224; --given: #6b3f08; }
 [data-theme="theme_wood"] { --paper-light: #5a3a28; --paper: #452a1c; --paper-dark: #24140c; --edge: #a9713c; --ink: #fbeecb; --ink-soft: #e2c799; }
 [data-theme="theme_night"] { --paper-light: #26385c; --paper: #1a2745; --paper-dark: #0b1226; --edge: #8fa3c8; --ink: #eef3ff; --ink-soft: #b9c7e4; }
 [data-theme="theme_gold"] { --paper-light: #45121f; --paper: #310b16; --paper-dark: #16040a; --edge: #d4af37; --ink: #f6dc86; --ink-soft: #dcb866; }
-[data-theme="theme_wood"], [data-theme="theme_night"], [data-theme="theme_gold"] { --paper-input: rgba(0, 0, 0, .35); --paper-veil: rgba(255, 255, 255, .08); --good: #7fe0ae; }
+[data-theme="theme_wood"], [data-theme="theme_night"], [data-theme="theme_gold"] { --paper-input: rgba(0, 0, 0, .35); --paper-veil: rgba(255, 255, 255, .08); --good: #7fe0ae; --given: #ffd35c; --mark: #ffd35c; --mark-ink: #241505; --cell-line: var(--ink-soft); --cell-gap: rgba(255, 255, 255, .3); --cell-gap-edge: rgba(255, 255, 255, .13); }
+[data-theme="theme_night"] .question-card { --stars: .22; } /* que las estrellas no parezcan signos entre las letras */
 :is([data-theme="theme_wood"], [data-theme="theme_night"], [data-theme="theme_gold"]) .parchment { --crimson: #ff9dab; }
 :is([data-theme="theme_wood"], [data-theme="theme_night"], [data-theme="theme_gold"]) select option { background: var(--paper); }
 [data-theme="theme_papyrus"] .parchment::before { background: repeating-linear-gradient(90deg, rgba(90, 58, 16, .13) 0 2px, transparent 2px 9px), repeating-linear-gradient(0deg, rgba(90, 58, 16, .16) 0 2px, transparent 2px 7px), radial-gradient(ellipse at center, var(--paper-light) 0%, var(--paper) 55%, var(--paper-dark) 100%); }
 [data-theme="theme_wood"] .parchment::before { background: var(--grain), radial-gradient(ellipse at center, var(--paper-light) 0%, var(--paper) 55%, var(--paper-dark) 100%); }
-[data-theme="theme_night"] .parchment::before { background: radial-gradient(circle at 20px 30px, rgba(255, 255, 255, .75) 1.2px, transparent 1.8px), radial-gradient(circle at 78px 64px, rgba(255, 255, 255, .75) 0.9px, transparent 1.5px), radial-gradient(circle at 130px 18px, rgba(255, 255, 255, .75) 1.5px, transparent 2.1px), radial-gradient(circle at 150px 96px, rgba(255, 255, 255, .75) 1px, transparent 1.6px), radial-gradient(circle at 46px 118px, rgba(255, 255, 255, .75) 1.4px, transparent 2.0px), radial-gradient(circle at 104px 142px, rgba(255, 255, 255, .75) 0.8px, transparent 1.4px), radial-gradient(circle at 12px 86px, rgba(255, 255, 255, .75) 0.8px, transparent 1.4px), radial-gradient(circle at 88px 8px, rgba(255, 255, 255, .75) 0.8px, transparent 1.4px), radial-gradient(ellipse at center, var(--paper-light) 0%, var(--paper) 55%, var(--paper-dark) 100%); background-size: 160px 160px, 160px 160px, 160px 160px, 160px 160px, 160px 160px, 160px 160px, 160px 160px, 160px 160px, auto; }
+[data-theme="theme_night"] .parchment::before { background: radial-gradient(circle at 20px 30px, rgba(255, 255, 255, var(--stars, .75)) 1.2px, transparent 1.8px), radial-gradient(circle at 78px 64px, rgba(255, 255, 255, var(--stars, .75)) 0.9px, transparent 1.5px), radial-gradient(circle at 130px 18px, rgba(255, 255, 255, var(--stars, .75)) 1.5px, transparent 2.1px), radial-gradient(circle at 150px 96px, rgba(255, 255, 255, var(--stars, .75)) 1px, transparent 1.6px), radial-gradient(circle at 46px 118px, rgba(255, 255, 255, var(--stars, .75)) 1.4px, transparent 2.0px), radial-gradient(circle at 104px 142px, rgba(255, 255, 255, var(--stars, .75)) 0.8px, transparent 1.4px), radial-gradient(circle at 12px 86px, rgba(255, 255, 255, var(--stars, .75)) 0.8px, transparent 1.4px), radial-gradient(circle at 88px 8px, rgba(255, 255, 255, var(--stars, .75)) 0.8px, transparent 1.4px), radial-gradient(ellipse at center, var(--paper-light) 0%, var(--paper) 55%, var(--paper-dark) 100%); background-size: 160px 160px, 160px 160px, 160px 160px, 160px 160px, 160px 160px, 160px 160px, 160px 160px, 160px 160px, auto; }
 [data-theme="theme_gold"] .parchment::before { background: repeating-linear-gradient(45deg, rgba(212, 175, 55, .09) 0 1px, transparent 1px 16px), repeating-linear-gradient(-45deg, rgba(212, 175, 55, .09) 0 1px, transparent 1px 16px), radial-gradient(ellipse at center, var(--paper-light) 0%, var(--paper) 55%, var(--paper-dark) 100%); }
 .chip { display: grid; place-items: center; flex: none; width: 58px; height: 58px; border: 3px solid var(--edge); border-radius: 6px; background: radial-gradient(circle, var(--paper-light), var(--paper) 55%, var(--paper-dark)); color: var(--ink); font: 900 1.3rem/1 var(--display); }
 .shop-group .emote-pick { flex: none; width: 68px; height: 68px; border: 2px solid var(--gold); background: linear-gradient(var(--wood-400), var(--wood-700)); }
