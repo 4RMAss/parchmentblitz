@@ -11,6 +11,7 @@ const CONFIG = {
   SITE_URL: '',
   GUESTS: false,         // true: se puede jugar sin cuenta (además, dar los permisos a anon en supabase/schema.sql)
   QUESTIONS_PER_DUEL: 7,
+  QUESTIONS_PER_PAIR: 10, // con dos temas: 5 de cada uno (igual que private.game_length en supabase/schema.sql)
   SECONDS: 10,
   WORD_SECONDS: 25,      // en «Pergamino Roto»
   HURRY_SECONDS: 3,
@@ -32,10 +33,23 @@ const CONFIG = {
   LOST_MS: 25000,        // sin conexión durante este tiempo se abandona la sala
   MAX_NAME: 10
 };
-const MAX_SCORE = CONFIG.QUESTIONS_PER_DUEL * (CONFIG.BASE_POINTS + CONFIG.SECONDS * CONFIG.POINTS_PER_SECOND);
-const THEMES = ['general', 'history', 'geography', 'science', 'football', 'movies', 'music', 'sports', 'myths', 'games', 'pokemon'];
+const gameLength = (category) => (category.includes('+') ? CONFIG.QUESTIONS_PER_PAIR : CONFIG.QUESTIONS_PER_DUEL);
+const maxScore = (category) => gameLength(category) * (CONFIG.BASE_POINTS + CONFIG.SECONDS * CONFIG.POINTS_PER_SECOND);
+const THEMES = ['general', 'history', 'geography', 'science', 'football', 'movies', 'music', 'sports', 'myths', 'games', 'pokemon', 'yugioh'];
 const CATEGORIES = [...THEMES, 'america', 'europe', 'asia', 'africa', 'argentina', 'brazil', 'chile', 'colombia', 'cuba', 'ecuador', 'spain', 'usa', 'morocco', 'mexico', 'peru',
   'venezuela', 'words', ...THEMES.map((id) => 'words_' + id)]; // en Pergamino Roto, 'words' mezcla todos los temas
+/** Une dos temas: 'games+pokemon' o, en Pergamino Roto, 'words_games+pokemon'. Siempre por orden alfabético, como los espera el servidor. */
+function joinThemes(a, b) {
+  const names = [a, b].map((id) => id.replace('words_', '')).sort();
+  return (a.startsWith('words_') ? 'words_' : '') + names.join('+');
+}
+/** ¿Se pueden unir? No la mezcla de todo, ni un tema de trivia con uno de palabras. */
+const canJoin = (a, b) => a !== b && ![a, b].includes('words') && a.startsWith('words_') === b.startsWith('words_');
+function isCategory(id) {
+  if (CATEGORIES.includes(id)) return true;
+  const [a, b, ...more] = String(id).replace('words_', '').split('+').map((name) => (String(id).startsWith('words_') ? 'words_' : '') + name);
+  return !more.length && CATEGORIES.includes(a) && CATEGORIES.includes(b) && canJoin(a, b) && joinThemes(a, b) === id;
+}
 const RACES = ['survival', 'sprint', 'survival_words', 'sprint_words']; // con amigos: la sala lleva una de estas en lugar de la categoría
 /** Países con preguntas propias y las zonas horarias que los delatan: así cada jugador ve el suyo sin pedirle su ubicación. */
 const COUNTRIES = {
@@ -83,7 +97,13 @@ const TEXT = {
     wordsHelp: 'Aquí no hay opciones: la respuesta es una palabra con todas las casillas vacías. Toca las fichas para escribirla; si te equivocas, cambia las letras mientras quede tiempo. A los 10 segundos empiezan a aparecer letras solas.',
     wordsPrize: 'Con tu cuenta ganas 1 de plata por cada letra que completes y 1 de oro por cada 3 palabras. Si completas tú toda la palabra, antes de que aparezca una letra, la plata vale el doble y ganas 1 de oro más. Los duelos también cuentan para el ranking.',
     wordsBack: 'Volver a las preguntas de siempre',
-    wordsRules: 'Buscamos un rival de tu nivel: 7 palabras, 25 segundos cada una. Cuanto antes las completes, más puntos ganas. Puedes usar cada comodín una vez por partida.',
+    pairTitle: 'Unir 2 temas',
+    pairHelp: '{n} preguntas: 5 de cada tema.',
+    pairPick: 'Toca otro tema para unirlo.',
+    pairFirst: 'Toca los dos temas que quieres unir.',
+    pairNone: 'Ninguno',
+    pairWith: 'Unir con otro tema (10 preguntas)',
+    wordsRules: 'Buscamos un rival de tu nivel: {n} palabras, 25 segundos cada una. Cuanto antes las completes, más puntos ganas. Puedes usar cada comodín una vez por partida.',
     wordsCoins: 'Con tu cuenta ganas 1 de plata por cada letra que completes y 1 de oro por cada 3 palabras. Si completas tú toda la palabra: plata doble y 1 de oro más.',
     survivalWords: 'Las palabras son cada vez más difíciles, con 25 segundos para cada una. Si no completas una a tiempo, se acaba. Salen de todos los temas.',
     sprintWords: 'Tienes 60 segundos para completar todas las que puedas. Cada palabra suma 8 segundos y pasar una resta 3. Salen de todos los temas.',
@@ -104,9 +124,9 @@ const TEXT = {
     powerHint: 'Un dato más',
     powerLetterTitle: 'Letra',
     powerLetter: 'Completa una',
-    rulesChallenge: 'Este duelo no es en vivo: {name} ya jugó. Tú respondes las mismas 7 preguntas e intentas superar su puntaje.',
-    shareHelp: 'Tu rival juega cuando abra el enlace, con las mismas 7 preguntas.',
-    rules: 'Buscamos un rival de tu nivel: 7 preguntas, 10 segundos cada una. Cuanto antes aciertes, más puntos ganas. Puedes usar cada comodín una vez por partida.',
+    rulesChallenge: 'Este duelo no es en vivo: {name} ya jugó. Tú respondes las mismas {n} preguntas e intentas superar su puntaje.',
+    shareHelp: 'Tu rival juega cuando abra el enlace, con las mismas {n} preguntas.',
+    rules: 'Buscamos un rival de tu nivel: {n} preguntas, 10 segundos cada una. Cuanto antes aciertes, más puntos ganas. Puedes usar cada comodín una vez por partida.',
     challengeTitle: 'Te llaman a duelo',
     challenge: '¡{name} te desafía a superar sus {score} puntos en {category}!',
     soundModes: { all: 'Música y efectos', fx: 'Solo efectos', off: 'Sin sonido' },
@@ -351,13 +371,13 @@ const TEXT = {
     tutFrozen: 'Se tacharon dos respuestas falsas. Además, con cualquier comodín el reloj se congela 3 segundos.',
     tutBet: 'Antes de la última pregunta apuestas parte de tus puntos. Si aciertas, los ganas; si fallas, los pierdes. Elige una cantidad.',
     tutLoan: 'Te presto 100 puntos para probar la apuesta. Si aciertas la última pregunta, ganas lo que apuestes; si fallas, lo pierdes. Elige una cantidad.',
-    tutEnd: '¡Ya sabes jugar! Terminaste {mine} a {rival}. Los duelos de verdad tienen 7 preguntas y, con tu cuenta, cada acierto te da 1 moneda para la tienda. Prueba también Pergamino Roto, Conquista y Mi reino: cada uno tiene su tutorial.',
+    tutEnd: '¡Ya sabes jugar! Terminaste {mine} a {rival}. Los duelos de verdad tienen 7 preguntas, o 10 si unes dos temas. Con tu cuenta, cada acierto te da 1 moneda para la tienda. Prueba también Pergamino Roto, Conquista y Mi reino: cada uno tiene su tutorial.',
     tutPlay: 'Ir a jugar',
     introOpen: 'Romper el sello',
     intro: [
-      ['Vence al reloj', 'Responde 7 preguntas con 10 segundos para cada una. Cuanto más rápido aciertes, más puntos ganas.'],
+      ['Vence al reloj', 'Responde 7 preguntas con 10 segundos para cada una, o une dos temas y serán 10. Cuanto más rápido aciertes, más puntos ganas.'],
       ['Usa tus comodines', '50:50, +5 segundos y Doble oportunidad. Al usar uno, el reloj se congela 3 segundos.'],
-      ['Reta y conquista', 'Juega con amigos, conquista territorios, defiende tu propio reino y gana monedas para la tienda.']
+      ['Reta y conquista', 'Juega con amigos y conversa con ellos en las salas, conquista territorios, defiende tu propio reino y gana monedas para la tienda.']
     ],
     preparing: 'Preparando el duelo…',
     checking: 'Comprobando…',
@@ -474,7 +494,7 @@ const TEXT = {
     melee: 'Todos contra todos',
     meleeInvite: '¡{name} te espera para un todos contra todos de {category}!',
     meleeInviteText: '⚔️ ¡{name} armó un todos contra todos de {category} en ParchmentBlitz! Código de sala: {code}. Entra ya:',
-    meleeHelp: 'De 2 a 8 jugadores, cada uno por su cuenta. Todos responden las mismas 7 preguntas y gana quien sume más puntos.',
+    meleeHelp: 'De 2 a 8 jugadores, cada uno por su cuenta. Todos responden las mismas {n} preguntas y gana quien sume más puntos.',
     meleeSeats: 'Jugadores: {n} de 8',
     melee_empty: 'Hace falta al menos otro jugador.',
     meleeWin: '¡{name} gana la partida!',
@@ -543,7 +563,7 @@ const TEXT = {
     joinRoom: 'Entrar a la sala',
     liveTitle: 'Duelo en vivo',
     liveInvite: '¡{name} te espera para un duelo en vivo de {category}!',
-    rulesLive: 'Los dos responden las mismas 7 preguntas a la vez. Gana quien sume más puntos.',
+    rulesLive: 'Los dos responden las mismas {n} preguntas a la vez. Gana quien sume más puntos.',
     lobbyTitle: 'Sala de duelo',
     tips: [
       'Responder rápido suma hasta 100 puntos extra por pregunta.',
@@ -688,7 +708,7 @@ const TEXT = {
     deleted: 'Cuenta eliminada',
     deleteError: 'No se pudo eliminar la cuenta. Inténtalo de nuevo.',
     privacy: 'Privacidad',
-    categories: { general: 'Cultura General', history: 'Historia Mundial', geography: 'Geografía', science: 'Ciencia y Misterios', football: 'Fútbol', movies: 'Cine y Series', music: 'Música', sports: 'Deportes', myths: 'Mitología', games: 'Videojuegos', pokemon: 'Pokémon', america: 'América', europe: 'Europa', asia: 'Asia y Oceanía', africa: 'África', argentina: 'Argentina', brazil: 'Brasil', chile: 'Chile', colombia: 'Colombia', cuba: 'Cuba', ecuador: 'Ecuador', spain: 'España', usa: 'Estados Unidos', morocco: 'Marruecos', mexico: 'México', peru: 'Perú', venezuela: 'Venezuela', words: 'Pergamino Roto' },
+    categories: { general: 'Cultura General', history: 'Historia Mundial', geography: 'Geografía', science: 'Ciencia y Misterios', football: 'Fútbol', movies: 'Cine y Series', music: 'Música', sports: 'Deportes', myths: 'Mitología', games: 'Videojuegos', pokemon: 'Pokémon', yugioh: 'Yu-Gi-Oh!', america: 'América', europe: 'Europa', asia: 'Asia y Oceanía', africa: 'África', argentina: 'Argentina', brazil: 'Brasil', chile: 'Chile', colombia: 'Colombia', cuba: 'Cuba', ecuador: 'Ecuador', spain: 'España', usa: 'Estados Unidos', morocco: 'Marruecos', mexico: 'México', peru: 'Perú', venezuela: 'Venezuela', words: 'Pergamino Roto' },
     ladder: ['Aprendiz', 'Escudero', 'Escriba', 'Cronista', 'Erudito', 'Sabio', 'Maestro', 'Gran Maestro', 'Oráculo', 'Leyenda'],
     ranksTitle: 'Rangos',
     levels: 'Niveles',
@@ -742,7 +762,13 @@ const TEXT = {
     wordsHelp: 'There are no options here: the answer is a word with every space empty. Tap the tiles to spell it; if you get it wrong, change the letters while there is time left. After 10 seconds, letters start to appear on their own.',
     wordsPrize: 'With your account you earn 1 silver for each letter you fill in and 1 gold for every 3 words. If you fill in the whole word yourself, before any letter appears, you get double silver and 1 extra gold. Duels also count for the ranking.',
     wordsBack: 'Back to the usual questions',
-    wordsRules: 'We find you a rival of your level: 7 words, 25 seconds each. The sooner you complete them, the more you score. You can use each power-up once per game.',
+    pairTitle: 'Join 2 themes',
+    pairHelp: '{n} questions: 5 from each theme.',
+    pairPick: 'Tap another theme to join it.',
+    pairFirst: 'Tap the two themes you want to join.',
+    pairNone: 'None',
+    pairWith: 'Join with another theme (10 questions)',
+    wordsRules: 'We find you a rival of your level: {n} words, 25 seconds each. The sooner you complete them, the more you score. You can use each power-up once per game.',
     wordsCoins: 'With your account you earn 1 silver for each letter you fill in and 1 gold for every 3 words. Fill in the whole word yourself: double silver and 1 extra gold.',
     survivalWords: 'Words get harder and harder, with 25 seconds for each. If you do not complete one in time, it is over. They come from every theme.',
     sprintWords: 'You have 60 seconds to complete as many as you can. Each word adds 8 seconds and passing takes away 3. They come from every theme.',
@@ -763,9 +789,9 @@ const TEXT = {
     powerHint: 'Extra clue',
     powerLetterTitle: 'Letter',
     powerLetter: 'Fills one in',
-    rulesChallenge: 'This duel is not live: {name} has already played. You answer the same 7 questions and try to beat their score.',
-    shareHelp: 'Your rival plays when they open the link, with the same 7 questions.',
-    rules: 'We find you a rival of your level: 7 questions, 10 seconds each. The sooner you get it right, the more you score. You can use each power-up once per game.',
+    rulesChallenge: 'This duel is not live: {name} has already played. You answer the same {n} questions and try to beat their score.',
+    shareHelp: 'Your rival plays when they open the link, with the same {n} questions.',
+    rules: 'We find you a rival of your level: {n} questions, 10 seconds each. The sooner you get it right, the more you score. You can use each power-up once per game.',
     challengeTitle: 'You have been challenged',
     challenge: '{name} challenges you to beat their {score} points in {category}!',
     soundModes: { all: 'Music and effects', fx: 'Effects only', off: 'Sound off' },
@@ -1010,13 +1036,13 @@ const TEXT = {
     tutFrozen: 'Two wrong answers are crossed out. Any power-up also freezes the clock for 3 seconds.',
     tutBet: 'Before the last question you bet some of your points. Get it right to win them; miss it and you lose them. Pick an amount.',
     tutLoan: 'I will lend you 100 points to try the bet. Get the last question right to win your bet; miss it and you lose it. Pick an amount.',
-    tutEnd: 'Now you know how to play! You finished {mine} to {rival}. Real duels have 7 questions and, with your account, each correct answer earns you 1 coin for the shop. Try Torn Scroll, Conquest and My Kingdom too: each one has its own tutorial.',
+    tutEnd: 'Now you know how to play! You finished {mine} to {rival}. Real duels have 7 questions, or 10 if you join two themes. With your account, each correct answer earns you 1 coin for the shop. Try Torn Scroll, Conquest and My Kingdom too: each one has its own tutorial.',
     tutPlay: 'Go play',
     introOpen: 'Break the seal',
     intro: [
-      ['Beat the clock', 'Answer 7 questions with 10 seconds for each. The faster you get them right, the more points you earn.'],
+      ['Beat the clock', 'Answer 7 questions with 10 seconds for each, or join two themes for 10. The faster you get them right, the more points you earn.'],
       ['Use your power-ups', '50:50, +5 seconds and Double Chance. Using one freezes the clock for 3 seconds.'],
-      ['Challenge and conquer', 'Play with friends, conquer territories, defend your own kingdom and earn coins for the shop.']
+      ['Challenge and conquer', 'Play with friends and chat with them in the rooms, conquer territories, defend your own kingdom and earn coins for the shop.']
     ],
     preparing: 'Preparing the duel…',
     checking: 'Checking…',
@@ -1133,7 +1159,7 @@ const TEXT = {
     melee: 'Free for all',
     meleeInvite: '{name} is waiting for you for a {category} free for all!',
     meleeInviteText: '⚔️ {name} set up a {category} free for all on ParchmentBlitz! Room code: {code}. Join now:',
-    meleeHelp: '2 to 8 players, everyone for themselves. All answer the same 7 questions and the highest score wins.',
+    meleeHelp: '2 to 8 players, everyone for themselves. All answer the same {n} questions and the highest score wins.',
     meleeSeats: 'Players: {n} of 8',
     melee_empty: 'At least one more player is needed.',
     meleeWin: '{name} wins the game!',
@@ -1202,7 +1228,7 @@ const TEXT = {
     joinRoom: 'Enter the room',
     liveTitle: 'Live duel',
     liveInvite: '{name} is waiting for you in a live {category} duel!',
-    rulesLive: 'You both answer the same 7 questions at the same time. The highest score wins.',
+    rulesLive: 'You both answer the same {n} questions at the same time. The highest score wins.',
     lobbyTitle: 'Duel room',
     tips: [
       'Quick answers earn up to 100 extra points per question.',
@@ -1347,7 +1373,7 @@ const TEXT = {
     deleted: 'Account deleted',
     deleteError: 'Could not delete the account. Please try again.',
     privacy: 'Privacy',
-    categories: { general: 'General Knowledge', history: 'World History', geography: 'Geography', science: 'Science & Mysteries', football: 'Football', movies: 'Movies & TV', music: 'Music', sports: 'Sports', myths: 'Mythology', games: 'Video Games', pokemon: 'Pokémon', america: 'The Americas', europe: 'Europe', asia: 'Asia & Oceania', africa: 'Africa', argentina: 'Argentina', brazil: 'Brazil', chile: 'Chile', colombia: 'Colombia', cuba: 'Cuba', ecuador: 'Ecuador', spain: 'Spain', usa: 'United States', morocco: 'Morocco', mexico: 'Mexico', peru: 'Peru', venezuela: 'Venezuela', words: 'Torn Scroll' },
+    categories: { general: 'General Knowledge', history: 'World History', geography: 'Geography', science: 'Science & Mysteries', football: 'Football', movies: 'Movies & TV', music: 'Music', sports: 'Sports', myths: 'Mythology', games: 'Video Games', pokemon: 'Pokémon', yugioh: 'Yu-Gi-Oh!', america: 'The Americas', europe: 'Europe', asia: 'Asia & Oceania', africa: 'Africa', argentina: 'Argentina', brazil: 'Brazil', chile: 'Chile', colombia: 'Colombia', cuba: 'Cuba', ecuador: 'Ecuador', spain: 'Spain', usa: 'United States', morocco: 'Morocco', mexico: 'Mexico', peru: 'Peru', venezuela: 'Venezuela', words: 'Torn Scroll' },
     ladder: ['Apprentice', 'Squire', 'Scribe', 'Chronicler', 'Scholar', 'Sage', 'Master', 'Grandmaster', 'Oracle', 'Legend'],
     ranksTitle: 'Ranks',
     levels: 'Levels',
@@ -1401,14 +1427,19 @@ function cleanName(raw, max = CONFIG.MAX_NAME) {
   return Array.from(text).slice(0, max).join('').trim();
 }
 
-/** Texto traducido con sustitución de {variables}. */
+/** Texto traducido con sustitución de {variables}. Tras «Yu-Gi-Oh!» no se repite la exclamación. */
 function t(key, vars = {}) {
-  return TEXT[state.lang][key].replace(/\{(\w+)\}/g, (_, name) => vars[name]);
+  return TEXT[state.lang][key].replace(/\{(\w+)\}(!?)/g, (_, name, mark) => vars[name] + (String(vars[name]).endsWith('!') ? '' : mark));
+}
+/** Categoría marcada en el inicio: un tema o dos unidos. */
+function chosenCategory() {
+  const ids = themes.picked.map((value) => (!state.words ? value : value === 'all' ? 'words' : 'words_' + value));
+  return ids.length === 2 && canJoin(...ids) ? joinThemes(...ids) : ids[ids.length - 1];
 }
 /** También de un tema de Pergamino Roto ('words_pokemon') o de un modo rápido ('survival_words'). */
-const categoryName = (id) => id.split('_').map((part) => TEXT[state.lang].categories[part] || t(part)).join(' · ');
+const categoryName = (id) => id.split('_').map((part) => part.split('+').map((name) => TEXT[state.lang].categories[name] || t(name)).join(' + ')).join(' · ');
 
-for (const lang of ['es', 'en']) Object.assign(TEXT[lang], REALM_TEXT[lang], KINGDOM_TEXT[lang]); // los de «Conquista» y «Mi reino» están en sus archivos
+for (const lang of ['es', 'en']) Object.assign(TEXT[lang], REALM_TEXT[lang], KINGDOM_TEXT[lang], CHAT_TEXT[lang]); // los de «Conquista», «Mi reino» y el chat están en sus archivos
 
 /* ---------- 5. Estado ---------- */
 const state = {
@@ -1440,6 +1471,7 @@ const state = {
   earned: null,        // { coins, silver, diamonds } ganados en la partida
   duelFriend: null,    // amigo al que se va a retar en el cuadro de diálogo
   duelCategory: null,  // tema elegido para ese reto
+  duelJoin: null,      // al unir dos temas para ese reto: el primero, o '' si falta elegirlo
   managing: '',        // código del amigo con las opciones abiertas
   shop: 'idle',        // idle | loading | error
   buying: false
@@ -1715,6 +1747,7 @@ function render() {
   if (coach.step) coach.draw();
   back.sync();
   emotes.render();
+  chat.render();
 }
 
 function renderSound() {
@@ -2099,7 +2132,9 @@ function renderHome() {
   $('joinField').hidden = !free;
   $('declineBtn').hidden = !challenge && !invite;
   $('rulesText').hidden = mustJoin && !challenge && !invite;
-  $('rulesText').textContent = invite && invite.realm ? TEXT[state.lang].realmHow[4] + ' ' + t('realmRoomHelp') : invite && invite.team ? teamRules(invite.category, invite.melee) : invite ? t('rulesLive') : challenge ? t('rulesChallenge', { name: challenge.name }) : t(inWords ? 'wordsRules' : 'rules');
+  $('rulesText').textContent = invite && invite.realm ? TEXT[state.lang].realmHow[4] + ' ' + t('realmRoomHelp') : invite && invite.team ? teamRules(invite.category, invite.melee) : invite ? t('rulesLive', { n: gameLength(invite.category) })
+    : challenge ? t('rulesChallenge', { name: challenge.name, n: gameLength(challenge.category) }) : t(inWords ? 'wordsRules' : 'rules', { n: gameLength(chosenCategory()) });
+  themes.render();
 
   $('challengeBox').hidden = !challenge && !invite;
   $('challengeTitle').textContent = t(invite ? 'liveTitle' : 'challengeTitle');
@@ -2158,7 +2193,7 @@ function renderLobby() {
 }
 
 /** Preguntas de la partida: la práctica y los asedios tienen otra cantidad. */
-function duelLength() { return (state.game && state.game.total) || CONFIG.QUESTIONS_PER_DUEL; }
+function duelLength() { return (state.game && state.game.total) || gameLength(state.category); }
 
 function renderPips(list, results, current) {
   list.replaceChildren(...Array.from({ length: duelLength() }, (_, i) => {
@@ -2184,7 +2219,7 @@ function standings() {
 
 /** Cómo se juega en una sala de grupo. */
 function teamRules(category, melee) {
-  if (!RACES.includes(category)) return t(melee ? 'meleeHelp' : 'teamHelp');
+  if (!RACES.includes(category)) return t(melee ? 'meleeHelp' : 'teamHelp', { n: gameLength(category) });
   const [mode, isWords] = category.split('_');
   return t(mode + (isWords ? 'Words' : 'Rules')) + ' ' + t('raceHelp', { n: racePoints(Boolean(isWords)) });
 }
@@ -2479,9 +2514,10 @@ function renderResults() {
   const hits = state.results.filter(Boolean).length;
   const total = state.results.length;
   const score = plainScore();
-  const rank = VERDICTS.filter((r) => score >= r.min).length - 1;
+  const rank = VERDICTS.filter((r) => score * CONFIG.QUESTIONS_PER_DUEL / gameLength(state.category) >= r.min).length - 1;
   const [title, line] = TEXT[state.lang].verdicts[rank];
 
+  $('shareHelp').textContent = t('shareHelp', { n: gameLength(state.category) });
   $('rankSeal').textContent = VERDICTS[rank].numeral;
   $('resultName').textContent = state.name + ' · ' + categoryName(state.category);
   $('rankText').textContent = title;
@@ -2933,11 +2969,19 @@ function renderDuelDialog() {
   const { name } = friend;
   const { duelCategory } = state;
   $('duelDialogTitle').textContent = t('duelTitle', { name });
-  $('duelPick').hidden = $('duelThemes').hidden = Boolean(duelCategory);
+  const { duelJoin } = state;
+  $('duelPick').hidden = $('duelThemes').hidden = $('duelPair').hidden = Boolean(duelCategory);
+  $('duelPairToggle').checked = duelJoin !== null;
+  $('duelPairHelp').textContent = duelJoin ? categoryName(duelJoin).split(' · ').pop() + ' + …' : t(duelJoin === null ? 'pairHelp' : 'pairFirst', { n: CONFIG.QUESTIONS_PER_PAIR });
+  document.querySelectorAll('#duelThemes [data-pick]').forEach((plate) => {
+    const { pick } = plate.dataset;
+    plate.setAttribute('aria-pressed', String(pick === duelJoin));
+    plate.disabled = duelJoin !== null && (pick === 'words' || LIVE_ONLY.includes(pick) || Boolean(duelJoin && pick !== duelJoin && !canJoin(duelJoin, pick)));
+  });
   $('duelHow').hidden = !duelCategory;
   $('duelRaid').hidden = Boolean(duelCategory);
   $('duelTheme').textContent = duelCategory ? categoryName(duelCategory) : '';
-  document.querySelectorAll('#duelThemes [data-live]').forEach((plate) => { plate.disabled = friend.status !== 'online'; });
+  document.querySelectorAll('#duelThemes [data-live]').forEach((plate) => { plate.disabled = duelJoin !== null || friend.status !== 'online'; });
   $('duelLive').disabled = friend.status !== 'online';
   $('duelLiveHelp').textContent = t(friend.status === 'online' ? 'duelLiveHelp' : 'duelLiveOff', { name });
   const isRace = LIVE_ONLY.includes(duelCategory);
@@ -3186,7 +3230,7 @@ let powerRequest = Promise.resolve();
 /** ¿Es la pregunta de todo o nada? Ahí no vale «Respuesta»: sería ganar la apuesta sin riesgo. */
 function inBetRound() {
   const { room } = state;
-  return state.current + 1 === CONFIG.QUESTIONS_PER_DUEL && !state.game.tutorial && !state.game.siege && Boolean(state.betAsked || (room && !room.players));
+  return state.current + 1 === gameLength(state.category) && !state.game.tutorial && !state.game.siege && Boolean(state.betAsked || (room && !room.players));
 }
 
 /** Hay un rival al que apurar: en una sala o de una partida grabada. */
@@ -3209,7 +3253,7 @@ function canUsePower(kind) {
   if (state.phase !== 'question' || state.used[kind]) return false;
   if (kind === 'letter' && words.gaps(round[state.lang].shown) < 2) return false; // la última la pone el jugador
   if (kind === 'hint' && round[state.lang].hint) return false; // ya la enseñó el vidente
-  if (kind === 'rush' && (!hasRival() || state.current + 1 === CONFIG.QUESTIONS_PER_DUEL)) return false;
+  if (kind === 'rush' && (!hasRival() || state.current + 1 === gameLength(state.category))) return false;
   if (online.wallet ? !online.wallet.powers[kind] : kind === 'answer') return false;
   if (kind === 'answer' && inBetRound()) return false;
   if (round.revealing || round.word || Number.isInteger(round.revealed)) return false; // con la respuesta a la vista, otro comodín se desperdiciaría
@@ -3225,7 +3269,7 @@ function usePower(kind) {
     const round = state.round[state.current];
     const isOn = { half: round.removed, time: round.extraTime, chance: round.secondChance, answer: round.revealing,
       hint: round[state.lang].hint, letter: round.lettered, rush: round.rushing }[kind];
-    if (state.phase === 'question' && kind === 'rush' && !state.used.rush && state.current + 1 === CONFIG.QUESTIONS_PER_DUEL) toast(t('rushLast'));
+    if (state.phase === 'question' && kind === 'rush' && !state.used.rush && state.current + 1 === gameLength(state.category)) toast(t('rushLast'));
     else if (state.phase === 'question' && !state.game.tutorial && state.used[kind] && !isOn) toast(t('powerupUsed'));
     else if (state.phase === 'question' && kind === 'answer' && !state.used.answer && inBetRound()) toast(t('betNoAnswer'));
     else if (state.phase === 'question' && kind === 'letter' && !state.used.letter && words.gaps(round[state.lang].shown) < 2) toast(t('wordLast'));
@@ -3311,18 +3355,47 @@ function rushed({ name, blocked, rival }, n) {
    La respuesta se escribe con fichas de letras. En cada idioma, la pregunta trae la palabra
    (shown), con «_» en lo que falta, y las fichas (bank).
    round.put: letras puestas, [{ cell, tile }] por idioma. round.word: la solución, al terminar. */
+/* Temas marcados en el inicio. Con «Unir 2 temas» se pueden marcar dos: el tercero sustituye al más antiguo. */
+const themes = {
+  joining: false,
+  picked: ['general'], // el último, al final
+
+  get inputs() { return [...document.querySelectorAll('input[name="category"]')]; },
+
+  pick(values) {
+    this.picked = this.joining ? values : values.slice(-1);
+    this.inputs.forEach((input) => { input.type = this.joining ? 'checkbox' : 'radio'; });
+    this.inputs.forEach((input) => { input.checked = this.picked.includes(input.value); });
+  },
+
+  join(on) {
+    this.joining = on;
+    this.pick(this.picked);
+  },
+
+  toggle({ value, checked }) {
+    const rest = this.picked.filter((id) => id !== value && id !== 'all');
+    if (checked) this.pick(value === 'all' ? [value] : [...rest, value].slice(-2));
+    else this.pick(rest.length ? rest : [value]); // siempre queda uno
+  },
+
+  render() {
+    $('pairHelp').textContent = this.joining && this.picked.length === 2 ? categoryName(chosenCategory()).split(' · ').pop() : t(this.joining ? 'pairPick' : 'pairHelp', { n: CONFIG.QUESTIONS_PER_PAIR });
+  }
+};
+
 const words = {
   passing: null, // pregunta en la que ya se tocó una vez «Pasar»
 
   all: categoryPlate('all', 'more'),
-  other: 'all', // lo elegido en la otra modalidad: cada una recuerda lo suyo
+  other: ['all'], // lo elegido en la otra modalidad: cada una recuerda lo suyo
 
   set(isOpen) {
     if (isOpen === state.words) return;
     state.words = isOpen;
-    const chosen = document.querySelector('input[name="category"]:checked').value;
+    const chosen = themes.picked;
     if (isOpen) $('themes').prepend(this.all);
-    document.querySelector(`input[name="category"][value="${this.other}"]`).checked = true;
+    themes.pick(this.other);
     if (!isOpen) this.all.remove();
     this.other = chosen;
   },
@@ -3792,8 +3865,8 @@ function abortDuel() {
 
 async function nextStep() {
   const { game } = state;
-  if (state.current + 1 < CONFIG.QUESTIONS_PER_DUEL) {
-    if (state.current + 2 === CONFIG.QUESTIONS_PER_DUEL && state.challenge && state.challenge.recorded && state.score) {
+  if (state.current + 1 < gameLength(state.category)) {
+    if (state.current + 2 === gameLength(state.category) && state.challenge && state.challenge.recorded && state.score) {
       state.betAsked = true;
       await new Promise((resolve) => bet.show(CONFIG.BET_MS, resolve));
       if (state.game !== game) return;
@@ -4242,6 +4315,7 @@ const live = {
     state.room = null;
     state.game = null;
     state.phase = 'idle';
+    chat.receive('', null, false);
   },
 
   leave() {
@@ -4263,6 +4337,7 @@ const live = {
         if (room.players) room.players.forEach((player, i) => { player.seat = i; });
         this.apply(room);
         emotes.receive(room);
+        if (state.game === game) chat.receive(game.id, room.chat, room.players ? room.players.length > 1 : Boolean(room.rival));
         if (room.phase === 'countdown') wait = Math.min(wait, room.starts_in + 20);
         if (room.phase === 'finished') wait *= 3;
         // Con la página oculta no se empieza un duelo; se consulta de nuevo al volver
@@ -4737,7 +4812,7 @@ function readChallenge(params) {
   const name = cleanName(params.get('retador'), 18);
   const points = params.get('puntos') || '';
   const category = params.get('categoria');
-  if (!name || !/^\d{1,4}$/.test(points) || Number(points) > MAX_SCORE || !CATEGORIES.includes(category)) return null;
+  if (!name || !/^\d{1,4}$/.test(points) || !isCategory(category) || Number(points) > maxScore(category)) return null;
   const code = params.get('duelo') || '';
   return { name, score: Number(points), category, code: /^[0-9a-f]{12}$/.test(code) ? code : null };
 }
@@ -5337,11 +5412,22 @@ const tourney = {
   /* Crear */
   openForm() {
     if (!online.nickname) { this.askName(); return; }
-    $('tourneyCategory').value = chosenCategory();
+    const [first, second = ''] = (([, isWords, names]) => names.split('+').map((name) => (isWords || '') + name))(/^(words_)?(.+)$/.exec(chosenCategory()));
+    $('tourneyCategory').value = first;
+    this.drawSecond(second);
     $('tourneyHours').value = '24';
     this.drawForm();
     $('tourneyAmount').value = this.form.amount[this.form.currency];
     if ($('tourneyDialog').showModal) $('tourneyDialog').showModal();
+  },
+
+  /** Los temas que se pueden unir al elegido. */
+  drawSecond(value = $('tourneySecond').value) {
+    const first = $('tourneyCategory').value;
+    const options = CATEGORIES.filter((id) => canJoin(first, id));
+    $('tourneySecond').replaceChildren(new Option(t('pairNone'), ''), ...options.map((id) => new Option(categoryName(id).split(' · ').pop(), id)));
+    $('tourneySecond').value = options.includes(value) ? value : '';
+    $('tourneyJoin').hidden = !options.length;
   },
 
   drawForm() {
@@ -5388,7 +5474,7 @@ const tourney = {
     if ($('tourneyCreate').disabled) return;
     const { currency, amount } = this.form;
     const request = this.act('create_tournament', {
-      p_category: $('tourneyCategory').value, p_currency: currency, p_entry: amount[currency],
+      p_category: $('tourneySecond').value ? joinThemes($('tourneyCategory').value, $('tourneySecond').value) : $('tourneyCategory').value, p_currency: currency, p_entry: amount[currency],
       p_places: Number($('tourneyPlaces').value), p_hours: Number($('tourneyHours').value), p_listed: Boolean($('tourneyListed').value)
     });
     this.drawForm();
@@ -5446,6 +5532,7 @@ function openDuelDialog(friend) {
     buildDuelThemes();
     render(); // pone los nombres
   }
+  state.duelJoin = null;
   pickDuelTheme(null);
   $('duelDialog').showModal();
   $('duelThemes').scrollTop = 0;
@@ -5464,6 +5551,15 @@ function leaveDuel(friend, category) {
 
 /** null: vuelve a la lista de temas. */
 function pickDuelTheme(category) {
+  if (category && state.duelJoin !== null) {
+    if (!state.duelJoin || !canJoin(state.duelJoin, category)) { // el primero de los dos; tocarlo otra vez lo desmarca
+      state.duelJoin = state.duelJoin === category ? '' : category;
+      renderDuelDialog();
+      return;
+    }
+    category = joinThemes(state.duelJoin, category);
+    state.duelJoin = '';
+  }
   state.duelCategory = category;
   renderDuelDialog();
   $('duelDialogTitle').focus({ preventScroll: true });
@@ -5664,6 +5760,7 @@ const back = {
     }
     this.extra = false;
     if (emotes.open) { emotes.toggle(false); this.hold(); return; }
+    if (chat.open) { chat.toggle(false); this.hold(); return; }
     if (coach.step && !(state.game && state.game.tutorial)) { coach.skip(); this.hold(); return; }
     const dialog = document.querySelector('dialog[open]');
     if (dialog) {
@@ -6051,11 +6148,12 @@ $('soundBtn').addEventListener('click', () => {
   toast(TEXT[state.lang].soundModes[sound.mode]);
 });
 
-/** Categoría marcada en el inicio. */
-function chosenCategory() {
-  const { value } = document.querySelector('input[name="category"]:checked');
-  return !state.words ? value : value === 'all' ? 'words' : 'words_' + value;
-}
+$('categoryField').addEventListener('change', (event) => {
+  const { target } = event;
+  if (target === $('pairToggle')) themes.join(target.checked);
+  else if (target.name === 'category') themes.toggle(target);
+  renderHome();
+});
 
 $('playerName').addEventListener('input', () => {
   if (state.nameError) { state.nameError = ''; renderHome(); }
@@ -6206,11 +6304,13 @@ $('earnDialog').addEventListener('close', () => {
 $('tourneyBtn').addEventListener('click', () => { sound.unlock(); tourney.openList(); });
 realm.init();
 kingdom.init();
+chat.start();
 $('tourneysRetry').addEventListener('click', () => { if (online.status === 'failed') window.location.reload(); else tourney.refresh(); });
 $('tourneyRetry').addEventListener('click', () => { if (online.status === 'failed') window.location.reload(); else tourney.refresh(); });
 $('tourneysHome').addEventListener('click', () => showScreen('home'));
 $('tourneyBack').addEventListener('click', () => tourney.openList());
 $('tourneyNew').addEventListener('click', () => tourney.openForm());
+$('tourneyCategory').addEventListener('change', () => tourney.drawSecond());
 $('tourneyCancel').addEventListener('click', () => $('tourneyDialog').close());
 $('tourneyForm').addEventListener('submit', (event) => { event.preventDefault(); tourney.create(); });
 $('tourneyAmount').addEventListener('input', () => tourney.setAmount($('tourneyAmount').value));
@@ -6230,6 +6330,7 @@ if (myCountry) $('moreCountries').before(categoryPlate(myCountry));
 $('moreCountries').addEventListener('click', () => {
   const plates = Object.keys(COUNTRIES).filter((country) => country !== myCountry).map((country) => categoryPlate(country));
   $('moreCountries').replaceWith(...plates);
+  themes.pick(themes.picked);
   plates[0].querySelector('input').focus();
 });
 const wordThemes = document.createElement('optgroup');
@@ -6242,6 +6343,7 @@ $('friendsPickName').addEventListener('click', openRanking);
 $('codeCopy').addEventListener('click', () => copyLink($('codeField'), 'codeCopied'));
 $('addForm').addEventListener('submit', (event) => { event.preventDefault(); addFriend(); });
 $('duelCancel').addEventListener('click', () => $('duelDialog').close());
+$('duelPairToggle').addEventListener('change', (event) => { state.duelJoin = event.target.checked ? '' : null; renderDuelDialog(); });
 $('duelRaid').addEventListener('click', () => {
   $('duelDialog').close();
   kingdom.raidFriend(state.duelFriend.name);

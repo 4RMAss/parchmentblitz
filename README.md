@@ -6,6 +6,10 @@ Para jugar hay que registrarse con Google; sin cuenta solo se puede hacer la pr�
 
 En «Pergamino Roto», en lugar de elegir una opción, hay que escribir la respuesta con fichas de letras (25 segundos). Es la categoría `words`, así que se juega en los mismos modos y cuenta para el ranking. Da 1 de plata por letra y 1 de oro cada 3 palabras; si el jugador completa la palabra entera antes de que aparezca una letra (a los 10 segundos), la plata es doble y gana 1 de oro más. Cada palabra tiene un tema (`questions.theme`): `words` mezcla todos y `words_pokemon` reparte solo las de Pokémon. Los temas están en `THEMES`, en `script.js`.
 
+Se pueden unir dos temas en una partida: la categoría es entonces `games+pokemon` (o `words_games+pokemon`), siempre por orden alfabético, y hay 10 preguntas, 5 de cada uno (`private.game_length` y `gameLength`). En el ranking de cada tema cuenta la mitad de los puntos; en el general, todos.
+
+Las salas privadas tienen chat antes de empezar y al terminar, nunca durante la partida ni con rivales al azar (`private.chat_room`; la pantalla está en `chat.js`). El servidor tapa insultos, enlaces y teléfonos (`private.clean_text`), borra los mensajes al día siguiente y silencia hasta el otro día a quien denuncien tres personas (`private.reports`).
+
 El enlace de amistad lleva el código del jugador y su llave (`private.profiles.friend_key`): quien lo abre con su cuenta queda como amigo sin esperar respuesta. Con el código a solas se envía una solicitud.
 
 Supervivencia y 60 segundos se juegan en solitario o con amigos. Con amigos es una sala de todos contra todos que lleva como categoría `survival`, `sprint`, `survival_words` o `sprint_words` (`private.is_race`): a todos les tocan las mismas preguntas en el mismo orden (`team_rooms.asked`), cada uno avanza a su ritmo y gana quien acierte más. Para el ranking, cada acierto vale 50 puntos y cada palabra, 100; no cuentan para emparejar rivales.
@@ -39,6 +43,7 @@ HTML, CSS y JavaScript puros, sin instalación, pero hay que servirlo como pági
 - `pantalla.js`: mantiene el juego en horizontal (gira la página si el teléfono está en vertical) y pide pantalla completa al primer toque
 - `script.js`: textos y lógica del juego
 - `conquista.js` y `reinos.js`: el mapa de «Conquista» y «Mi reino»
+- `chat.js`: chat de las salas
 - `online.js`: conexión con Supabase (cuentas, ranking y salas)
 - `supabase/schema.sql`: tablas, funciones y permisos de la base de datos
 - `privacidad.html`: política de privacidad

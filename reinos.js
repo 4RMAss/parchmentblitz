@@ -176,7 +176,7 @@ const KINGDOM_TEXT = {
     tutWordsBad: 'No pasa nada: la palabra era {word}. Si te trabas, a los 10 segundos empiezan a aparecer letras solas.',
     tutWords4: 'Los comodines ayudan: «Pista» da un dato más y «Letra» pone una letra. Toca «Pista».',
     tutWords5: 'Ahí está la pista. El reloj se congela 3 segundos cada vez que usas un comodín.',
-    tutWords6: '¡Ya sabes jugar! Son 7 palabras por partida. Elige el tema que quieras, solo o con amigos. Cada 3 palabras te dan 1 de oro.',
+    tutWords6: '¡Ya sabes jugar! Son 7 palabras por partida, o 10 si unes dos temas. Elige los que quieras, solo o con amigos. Cada 3 palabras te dan 1 de oro.',
 
     tutRealm1: 'En Conquista, tres señores luchan por este reino de 12 territorios. Tú eres el rojo.',
     tutRealm2: 'En tu turno atacas un territorio vecino. Toca {land}, el que está iluminado.',
@@ -359,7 +359,7 @@ const KINGDOM_TEXT = {
     tutWordsBad: 'No problem: the word was {word}. If you get stuck, letters start to appear on their own after 10 seconds.',
     tutWords4: 'Power-ups help: “Hint” gives one more clue and “Letter” fills in a letter. Tap “Hint”.',
     tutWords5: 'There is the hint. The clock freezes for 3 seconds each time you use a power-up.',
-    tutWords6: 'Now you know how to play! There are 7 words per game. Pick any theme, alone or with friends. Every 3 words give you 1 gold.',
+    tutWords6: 'Now you know how to play! There are 7 words per game, or 10 if you join two themes. Pick any you like, alone or with friends. Every 3 words give you 1 gold.',
 
     tutRealm1: 'In Conquest, three lords fight for this realm of 12 territories. You are the red one.',
     tutRealm2: 'On your turn you attack a neighboring territory. Tap {land}, the glowing one.',

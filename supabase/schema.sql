@@ -291,7 +291,7 @@ create unique index if not exists profiles_code_key on private.profiles (code);
 
 alter table private.questions drop constraint if exists questions_category_check;
 alter table private.questions add constraint questions_category_check
-  check (category in ('general', 'history', 'geography', 'science', 'football', 'movies', 'music', 'sports', 'myths', 'games', 'pokemon',
+  check (category in ('general', 'history', 'geography', 'science', 'football', 'movies', 'music', 'sports', 'myths', 'games', 'pokemon', 'yugioh',
     'america', 'europe', 'asia', 'africa', 'argentina', 'brazil', 'chile', 'colombia', 'cuba', 'ecuador', 'spain', 'usa', 'morocco', 'mexico',
     'peru', 'venezuela', 'words'));
 -- En 'words' («Pergamino Roto») no hay opciones: es_options y en_options solo tienen la palabra que hay que completar
@@ -471,6 +471,29 @@ alter table private.wallets add column if not exists theme  text;
 alter table private.wallets add column if not exists effect text;
 alter table private.games   add column if not exists boosted boolean not null default false; -- gastó una partida con doble de monedas
 alter table private.wallets add column if not exists avatar text; -- retrato de la tienda en lugar de la foto de Google
+-- Chat de las salas privadas. Se borra al día siguiente; lo denunciado se guarda aparte
+create table if not exists private.messages (
+  id      bigint generated always as identity primary key,
+  room    uuid not null,  -- de private.rooms, private.team_rooms o private.realms
+  user_id uuid not null references auth.users (id) on delete cascade,
+  name    text not null,
+  body    text not null,
+  at      timestamptz not null default clock_timestamp()
+);
+create index if not exists messages_room_idx on private.messages (room, id);
+create index if not exists messages_user_idx on private.messages (user_id, at);
+create table if not exists private.reports (
+  message  bigint not null,
+  reporter uuid not null references auth.users (id) on delete cascade,
+  user_id  uuid not null references auth.users (id) on delete cascade, -- quién lo escribió
+  room     uuid not null,
+  body     text not null,
+  at       timestamptz not null default now(),
+  primary key (message, reporter)
+);
+create index if not exists reports_user_idx on private.reports (user_id, at);
+alter table private.messages    enable row level security;
+alter table private.reports     enable row level security;
 alter table private.friendships enable row level security;
 alter table private.blocks      enable row level security;
 alter table private.duels       enable row level security;
@@ -848,7 +871,7 @@ returns table (id integer, kind text, goal integer) language sql immutable set s
   select 11, (array['duels', 'hits', 'wins', 'hits'])[n % 4 + 1], (array[3, 20, 2, 15])[n % 4 + 1] from d -- trivia
   union all
   select 12, (array['movies', 'myths', 'general', 'games', 'america', 'history', 'europe', 'music', 'asia', 'geography',
-    'africa', 'sports', 'science', 'football', 'pokemon'])[n % 15 + 1], 5 from d
+    'africa', 'sports', 'science', 'football', 'pokemon', 'yugioh'])[n % 16 + 1], 5 from d
   union all
   select 13, (array['words', 'whole', 'words', 'words'])[n % 4 + 1], (array[5, 2, 8, 6])[n % 4 + 1] from d -- «Pergamino Roto»
   union all
@@ -927,7 +950,8 @@ end $$;
 create or replace function private.track_hit()
 returns trigger language plpgsql set search_path = '' as $$
 begin
-  perform private.track(user_id, jsonb_build_object('hits', 1, split_part(category, '_', 1), 1, 'whole', new.whole::integer)) from private.games where id = new.game_id;
+  perform private.track(g.user_id, jsonb_build_object('hits', 1, q.category, 1, 'whole', new.whole::integer))
+  from private.games g, private.questions q where g.id = new.game_id and q.id = new.question_id;
   return null;
 end $$;
 drop trigger if exists track_hit on private.rounds;
@@ -1060,11 +1084,30 @@ end $$;
 -- Crea una partida vacía tras comprobar la categoría y los límites contra abuso
 -- Preguntas de una categoría. En «Pergamino Roto», 'words' son las palabras de todos los temas
 -- y 'words_pokemon', solo las de Pokémon
+-- Se pueden unir dos temas: 'games+pokemon' o, en «Pergamino Roto», 'words_games+pokemon'
+create or replace function private.parts(p_category text)
+returns text[] language sql immutable set search_path = '' as $$
+  select case when p_category like 'words\_%' then array(select 'words_' || x from unnest(string_to_array(substr(p_category, 7), '+')) x)
+    else string_to_array(p_category, '+') end;
+$$;
+-- 7 preguntas, o 5 de cada tema cuando son dos
+create or replace function private.game_length(p_category text)
+returns integer language sql immutable set search_path = '' as $$
+  select case when p_category like '%+%' then 10 else 7 end;
+$$;
 create or replace function private.questions_of(p_category text)
 returns setof private.questions language sql stable set search_path = '' as $$
-  select * from private.questions
-  where active and category = case when p_category like 'words\_%' then 'words' else p_category end
-    and (p_category not like 'words\_%' or theme = split_part(p_category, '_', 2));
+  select q.* from unnest(private.parts(p_category)) p join private.questions q
+    on q.active and q.category = case when p like 'words\_%' then 'words' else p end
+   and (p not like 'words\_%' or q.theme = split_part(p, '_', 2));
+$$;
+-- Cada pareja se escribe de una sola manera: por orden alfabético, sin repetir y sin mezclar trivia con palabras
+create or replace function private.valid_category(p_category text)
+returns boolean language sql stable set search_path = '' as $$
+  select coalesce(cardinality(p) = 1 or cardinality(p) = 2 and p[1] < p[2] collate "C"
+        and (p_category like 'words\_%' or p[1] <> 'words' and p[2] <> 'words' and p[2] not like 'words\_%'), false)
+    and not exists (select 1 from unnest(p) x where not exists (select 1 from private.questions_of(x)))
+  from private.parts(p_category) p;
 $$;
 
 create or replace function private.new_game(p_category text, p_ranked boolean, p_in_room boolean)
@@ -1073,7 +1116,7 @@ declare
   v_uid  uuid := auth.uid();
   v_game private.games;
 begin
-  if not exists (select 1 from private.questions_of(p_category)) then
+  if not private.valid_category(p_category) then
     raise exception 'bad_category';
   end if;
   if v_uid is not null then
@@ -1084,6 +1127,9 @@ begin
     raise exception 'rate_limit';
   end if;
 
+  -- El chat se borra al día siguiente
+  delete from private.messages where at < now() - interval '1 day';
+  delete from private.reports where at < now() - interval '90 days';
   -- Limpieza ocasional: abandonadas, salas viejas y partidas de invitados
   if random() < 0.02 then
     delete from private.games
@@ -1111,12 +1157,12 @@ end $$;
 drop trigger if exists apply_scroll on private.rounds;
 create trigger apply_scroll before insert on private.rounds for each row execute function private.apply_scroll();
 
--- Elige 7 preguntas al azar y baraja sus opciones
+-- Elige las preguntas al azar, las mismas de cada tema, y baraja sus opciones
 -- Preguntas que un jugador ya vio y cuándo, para no repetírselas enseguida
 create or replace function private.mix()
 returns text[] language sql immutable set search_path = '' as $$
   -- Los temas de «De todo un poco»
-  select array['general', 'history', 'geography', 'science', 'football', 'movies', 'music', 'sports', 'myths', 'games', 'pokemon'];
+  select array['general', 'history', 'geography', 'science', 'football', 'movies', 'music', 'sports', 'myths', 'games', 'pokemon', 'yugioh'];
 $$;
 
 create or replace function private.seen_questions(p_user uuid)
@@ -1251,17 +1297,19 @@ create or replace function private.deal_questions(p_game uuid, p_category text)
 returns void language sql volatile set search_path = '' as $$
   -- La última, la de la apuesta, sale de entre las más difíciles
   with pool as materialized (
-    select id, level from private.question_pool(p_game, p_category)
+    select part, q.id, q.level from unnest(private.parts(p_category)) part, private.question_pool(p_game, part) q
   ), hard as (
-    select id from (select id from pool order by level desc, random() limit 8) h
+    select id, part from (select id, part from pool order by level desc, random() limit 8) h
     order by random() limit 1
   ), easy as (
-    select id from pool where id not in (select id from hard)
-    order by random() limit 6
+    select id, part, row_number() over (partition by part order by random()) as k
+    from pool where id not in (select id from hard)
   )
   insert into private.rounds (game_id, n, question_id, option_order)
-  select p_game, row_number() over (order by q.last), q.id, private.new_order(p_category)
-  from (select id, false as last from easy union all select id, true from hard) q;
+  select p_game, row_number() over (order by q.last, random()), q.id, private.new_order(p_category)
+  from (select id, false as last from easy
+        where k <= private.game_length(p_category) / cardinality(private.parts(p_category)) - (part in (select part from hard))::integer
+        union all select id, true from hard) q;
 $$;
 
 -- Las mismas preguntas para los dos jugadores de una sala, contando lo que ya vio cada uno
@@ -1375,7 +1423,7 @@ begin
     if not p_again then
       p_game.rival_points[p_n + 1] := case when p_game.rival_points[p_n + 1] > 140 then p_game.rival_points[p_n + 1] - 40 else 0 end;
     end if;
-    v_bet := p_game.rival_bet * case when p_game.rival_points[7] > 0 then 1 else -1 end;
+    v_bet := p_game.rival_bet * case when p_game.rival_points[cardinality(p_game.rival_points)] > 0 then 1 else -1 end;
     p_game.rival_score := v_bet + (select sum(x) from unnest(p_game.rival_points) x);
     update private.games set rival_points = p_game.rival_points, rival_score = p_game.rival_score where id = p_game.id;
     return jsonb_build_object('blocked', false,
@@ -1412,6 +1460,7 @@ declare
   v_word  boolean;
   v_rush  jsonb;
   v_free  boolean := false; -- no se gasta
+  v_last  boolean := p_n = private.game_length(v_game.category);
 begin
   if p_kind is null or p_kind not in ('half', 'time', 'chance', 'answer', 'hint', 'letter', 'rush') then raise exception 'bad_powerup'; end if;
   select * into v_round from private.rounds where game_id = p_game and n = p_n;
@@ -1425,7 +1474,7 @@ begin
      or (p_kind = 'answer' and (v_game.user_id is null -- los invitados no tienen de dónde gastarlo
        or v_game.tournament is not null -- hay premio en juego
        -- en todo o nada sería ganar la apuesta sin riesgo
-       or (p_n = 7 and (v_game.bet is not null or exists (select 1 from private.rooms where p_game in (host, guest)))))) then
+       or (v_last and (v_game.bet is not null or exists (select 1 from private.rooms where p_game in (host, guest)))))) then
     raise exception 'powerup_unavailable';
   end if;
   if exists (select 1 from private.rounds where game_id = p_game and n <> p_n
@@ -1435,7 +1484,7 @@ begin
     raise exception 'powerup_used';
   end if;
   if p_kind = 'rush' then
-    if v_game.user_id is null or p_n = 7 then raise exception 'powerup_unavailable'; end if;
+    if v_game.user_id is null or v_last then raise exception 'powerup_unavailable'; end if;
     v_rush := private.rush(v_game, p_n, v_round.rushing);
     v_free := (v_rush ->> 'blocked')::boolean;
   end if;
@@ -1565,7 +1614,7 @@ begin
 
     update private.games
     set score = score + v_round.points,
-        bet_points = case when p_n < 7 then 0 when v_round.points > 0 then coalesce(bet, 0) else -coalesce(bet, 0) end,
+        bet_points = case when p_n < private.game_length(category) then 0 when v_round.points > 0 then coalesce(bet, 0) else -coalesce(bet, 0) end,
         finished_at = case when exists (select 1 from private.rounds where game_id = p_game and answered_at is null)
                       then null else clock_timestamp() end
     where id = p_game returning * into v_game;
@@ -1848,8 +1897,8 @@ returns void language sql volatile set search_path = '' as $$
   where game_id = p_game and n = p_n and answered_at is null;
   update private.games set finished_at = clock_timestamp(),
     bet_points = coalesce(bet, 0) * case when exists (
-      select 1 from private.rounds where game_id = p_game and n = 7 and points > 0) then 1 else -1 end
-  where id = p_game and p_n = 7;
+      select 1 from private.rounds where game_id = p_game and n = p_n and points > 0) then 1 else -1 end
+  where id = p_game and p_n = private.game_length(category);
 $$;
 
 -- Aciertos (true/false) de las preguntas ya respondidas
@@ -1926,11 +1975,13 @@ declare
   v_phase   text;
   v_seen    timestamptz;
   v_reveal  constant interval := '2.5 seconds'; -- lo que se ven las apuestas antes de la última pregunta
+  v_last    integer;
 begin
   -- Se bloquea primero la sala para que los dos jugadores no se crucen
   select * into v_room from private.rooms where host = p_game or guest = p_game for update;
   if not found then raise exception 'room_not_found'; end if;
   v_me := private.own_game(p_game);
+  v_last := private.game_length(v_room.category);
   v_now := clock_timestamp();
   v_is_host := v_room.host = p_game;
   if v_is_host then v_room.host_seen := v_now; else v_room.guest_seen := v_now; end if;
@@ -1943,7 +1994,7 @@ begin
         v_room.starts_at := v_now + interval '4 seconds';
       end if;
     elsif v_room.closed_at is null then
-      if v_room.n = 7 and v_now < v_room.starts_at - v_reveal then
+      if v_room.n = v_last and v_now < v_room.starts_at - v_reveal then
         -- Si ya apostaron los dos, no se espera más
         if not exists (select 1 from private.games where id in (v_room.host, v_room.guest) and bet is null) then
           v_room.starts_at := v_now + v_reveal;
@@ -1956,7 +2007,7 @@ begin
         v_room.closed_at := v_now;
       end if;
     elsif v_now >= v_room.closed_at + interval '3 seconds' then
-      if v_room.n = 7 then
+      if v_room.n = v_last then
         v_room.finished := true;
         if not v_room.open then -- con rival al azar ya se ganan monedas de oro
           perform private.tally(h.user_id, h.total, g.user_id, g.total)
@@ -1971,7 +2022,7 @@ begin
         v_room.n := v_room.n + 1;
         v_room.starts_at := v_now + interval '1.2 seconds';
         v_room.closed_at := null;
-        if v_room.n = 7 then -- hora de apostar; sin puntos no hay nada que elegir
+        if v_room.n = v_last then -- hora de apostar; sin puntos no hay nada que elegir
           update private.games set bet = 0 where id in (v_room.host, v_room.guest) and score = 0;
           if exists (select 1 from private.games where id in (v_room.host, v_room.guest) and bet is null) then
             v_room.starts_at := v_now + interval '9 seconds' + v_reveal;
@@ -2008,9 +2059,10 @@ begin
       select jsonb_build_object('name', p.nickname, 'code', p.code, 'avatar', private.avatar(p.user_id),
                'frame', private.frame(p.user_id), 'shield', private.shield(p.user_id), 'total', private.points(p.user_id), 'declined', d.declined)
       from private.duels d join private.profiles p on p.user_id = d.receiver where d.room_id = v_room.id limit 1) end,
+    'chat', private.chat_json(p_game),
     'starts_in', greatest(0, round(extract(epoch from v_room.starts_at - v_now) * 1000)),
     -- Para una página abierta con la versión anterior es solo una cuenta atrás más larga
-    'bet', case when v_room.n = 7 and v_now < v_room.starts_at - v_reveal then jsonb_build_object(
+    'bet', case when v_room.n = v_last and v_now < v_room.starts_at - v_reveal then jsonb_build_object(
       'left', round(extract(epoch from v_room.starts_at - v_reveal - v_now) * 1000), 'rival', v_rival.bet is not null) end,
     'question', case when v_phase in ('question', 'reveal') then private.question_json(v_mine) end,
     'me', jsonb_build_object(
@@ -2024,7 +2076,7 @@ begin
       'total', case when v_room.n < 2 and v_phase in ('lobby', 'countdown') and v_rival.user_id is not null then private.points(v_rival.user_id) end, -- solo se ve en la sala
       'score', v_rival.total, 'scroll', v_rival.scroll, 'hits', private.hits(v_rival.id),
       -- Su apuesta se ve cuando ya nadie puede cambiar la suya
-      'bet', case when v_room.n = 7 and v_now >= v_room.starts_at - v_reveal then coalesce(v_rival.bet, 0) end,
+      'bet', case when v_room.n = v_last and v_now >= v_room.starts_at - v_reveal then coalesce(v_rival.bet, 0) end,
       'answered', v_other.answered_at is not null, 'points', v_other.points,
       -- Qué eligió el rival solo se ve después de responder
       'choice', case when v_mine.answered_at is not null then v_other.choice end,
@@ -2037,18 +2089,20 @@ returns integer language plpgsql volatile security definer set search_path = '' 
 declare
   v_room private.rooms;
   v_game private.games;
+  v_last integer;
 begin
   if p_share is null or p_share not in (0, 25, 50, 100) then raise exception 'bad_bet'; end if;
   select * into v_room from private.rooms where host = p_game or guest = p_game for update;
   v_game := private.own_game(p_game);
+  v_last := private.game_length(v_game.category);
   if v_game.bet is not null then return v_game.bet; end if; -- ya no se cambia; también cubre un reintento de red
   if v_game.in_room then
-    if v_room.id is null or v_room.n <> 7 or clock_timestamp() >= v_room.starts_at - interval '2.5 seconds' then
+    if v_room.id is null or v_room.n <> v_last or clock_timestamp() >= v_room.starts_at - interval '2.5 seconds' then
       raise exception 'bet_closed';
     end if;
   elsif not v_game.ranked or v_game.tournament is not null
-     or (select count(*) from private.rounds where game_id = p_game and answered_at is not null) <> 6
-     or exists (select 1 from private.rounds where game_id = p_game and n = 7 and served_at is not null) then
+     or (select count(*) from private.rounds where game_id = p_game and answered_at is not null) <> v_last - 1
+     or exists (select 1 from private.rounds where game_id = p_game and n = v_last and served_at is not null) then
     raise exception 'bet_closed'; -- la última pregunta ya se vio
   end if;
   update private.games set bet = case p_share when 100 then score else score * p_share / 1000 * 10 end
@@ -2430,6 +2484,7 @@ returns integer language sql stable set search_path = '' as $$
   select coalesce(sum(best), 0)::int from (
     select max(score) as best from private.games
     where user_id = p_user and ranked and finished_at is not null and not private.is_race(category) and category <> 'conquest'
+      and category not like '%+%' -- esas son más largas
     group by split_part(category, '_', 1)) c;
 $$;
 
@@ -2461,6 +2516,17 @@ begin
   return jsonb_build_object('id', v_game.id);
 end $$;
 
+-- Las respuestas de una partida grabada. Si faltan para llegar a p_size, las primeras salen de p_extra
+create or replace function private.recorded_rounds(p_game uuid, p_extra uuid, p_size integer)
+returns table (n bigint, points integer, ms integer) language sql stable set search_path = '' as $$
+  select row_number() over (order by x.first desc, x.n), coalesce(x.points, 0),
+    coalesce(least(private.limit_ms(x.r), greatest(800, round(extract(epoch from x.answered_at - x.served_at) * 1000))), 10000)::integer
+  from (select r, r.n, r.points, r.answered_at, r.served_at, false as first from private.rounds r where r.game_id = p_game
+        union all
+        select r, r.n, r.points, r.answered_at, r.served_at, true from private.rounds r
+        where r.game_id = p_extra and r.n <= p_size - (select count(*) from private.rounds where game_id = p_game)) x;
+$$;
+
 -- Nadie apareció: la misma partida sigue contra una que otro jugador de nivel
 -- parecido ya terminó, con sus mismas preguntas. Si entretanto entró alguien, manda el vivo.
 create or replace function public.play_recorded(p_game uuid)
@@ -2472,11 +2538,14 @@ declare
   v_rival private.games;
   v_level integer := private.level(v_uid);
   v_other boolean := false; -- partida con otras preguntas: solo se comparan los puntos
+  v_size  integer;
+  v_extra uuid;             -- si la grabada es más corta, se completa con preguntas de otra del mismo rival
 begin
   select * into v_room from private.rooms where host = p_game or guest = p_game for update;
   v_game := private.own_game(p_game);
   if v_room.guest is not null then return jsonb_build_object('live', true); end if;
   if v_room.id is null or not v_room.open then raise exception 'room_not_found'; end if;
+  v_size := private.game_length(v_game.category);
 
   -- Entre los 5 jugadores más cercanos, una partida que no haya visto y con todas las preguntas nuevas
   select g.* into v_rival from (
@@ -2489,7 +2558,7 @@ begin
     order by abs(private.level(p.user_id) - v_level), random() limit 5) near
   join private.games g on g.user_id = near.user_id
   where g.category = v_game.category and g.ranked and g.score > 0 and g.finished_at is not null
-    and (select count(*) from private.rounds where game_id = g.id) = 7
+    and (select count(*) from private.rounds where game_id = g.id) = v_size
     and not exists (select 1 from private.rounds r join private.seen_questions(v_uid) s on s.question_id = r.question_id
       where r.game_id = g.id)
     and (v_uid is null or not exists (select 1 from private.games mine where mine.user_id = v_uid
@@ -2514,24 +2583,95 @@ begin
     join private.games g on g.user_id = near.user_id
     where g.score > 0 and g.finished_at is not null
       and (select count(*) from private.rounds where game_id = g.id) = 7
-    order by g.category = v_game.category desc, split_part(g.category, '_', 1) = split_part(v_game.category, '_', 1) desc, random() limit 1;
+    order by private.parts(g.category) && private.parts(v_game.category) desc, split_part(g.category, '_', 1) = split_part(v_game.category, '_', 1) desc, random() limit 1;
+    select g.id into v_extra from private.games g
+    where g.user_id = v_rival.user_id and g.finished_at is not null and (select count(*) from private.rounds where game_id = g.id) = 7
+    order by g.id = v_rival.id, g.category = v_rival.category desc, random() limit 1;
   else
     delete from private.rounds where game_id = p_game;
     insert into private.rounds (game_id, n, question_id, option_order)
     select p_game, n, question_id, option_order from private.rounds where game_id = v_rival.id;
   end if;
-  update private.games set rival_score = v_rival.total, rival_bet = coalesce(v_rival.bet, 0),
-    rival_points = (select array_agg(coalesce(points, 0) order by n) from private.rounds where game_id = v_rival.id)
-  where id = p_game;
+  with played as (select * from private.recorded_rounds(v_rival.id, v_extra, v_size))
+  update private.games set rival_bet = coalesce(v_rival.bet, 0), rival_points = (select array_agg(points order by n) from played),
+    rival_score = (select sum(points) from played) + v_rival.bet_points
+  where id = p_game and v_rival.id is not null returning * into v_game;
   return jsonb_build_object('id', p_game, 'ranked', true, 'saved', v_uid is not null,
     'rival', case when v_rival.id is not null then jsonb_build_object(
       'name', (select nickname from private.profiles where user_id = v_rival.user_id),
       'avatar', private.avatar(v_rival.user_id), 'frame', private.frame(v_rival.user_id), 'shield', private.shield(v_rival.user_id),
-      'score', v_rival.total, 'bet', coalesce(v_rival.bet, 0), 'bet_points', v_rival.bet_points, 'recorded', true, 'other', v_other,
+      'score', v_game.rival_score, 'bet', coalesce(v_rival.bet, 0), 'bet_points', v_rival.bet_points, 'recorded', true, 'other', v_other,
       -- Cuánto tardó en cada respuesta, para mostrarlo a su ritmo
-      'times', (select jsonb_agg(coalesce(least(private.limit_ms(r), greatest(800, round(extract(epoch from answered_at - served_at) * 1000))), 10000) order by n)
-        from private.rounds r where game_id = v_rival.id),
-      'points', (select jsonb_agg(coalesce(points, 0) order by n) from private.rounds where game_id = v_rival.id)) end);
+      'times', (select jsonb_agg(ms order by n) from private.recorded_rounds(v_rival.id, v_extra, v_size)),
+      'points', v_game.rival_points) end);
+end $$;
+
+-- ---------- Chat de las salas ----------
+-- Solo en salas privadas y mientras no se juega: antes de empezar o al terminar
+create or replace function private.chat_room(p_id uuid)
+returns uuid language sql stable set search_path = '' as $$
+  select id from private.rooms where p_id in (host, guest) and not open and (n = 0 or finished)
+  union all
+  select r.id from private.team_players p join private.team_rooms r on r.id = p.room_id where p.game_id = p_id and (r.n = 0 or r.finished)
+  union all
+  select r.id from private.realm_players p join private.realms r on r.id = p.realm where p.id = p_id and r.phase = 'lobby' and not r.open
+  limit 1;
+$$;
+
+-- Los últimos mensajes; no se ven los de quien bloqueaste o denunciaste. Sin chat, null
+create or replace function private.chat_json(p_id uuid)
+returns jsonb language sql stable set search_path = '' as $$
+  select coalesce((select jsonb_agg(jsonb_build_object('id', m.id, 'name', m.name, 'text', m.body, 'me', m.user_id = auth.uid()) order by m.id)
+    from (select * from private.messages m where m.room = r.id
+      and not exists (select 1 from private.reports x where x.room = r.id and x.reporter = auth.uid() and x.user_id = m.user_id)
+      and not exists (select 1 from private.blocks b where b.user_id = auth.uid() and b.blocked = m.user_id)
+      order by m.id desc limit 40) m), '[]'::jsonb)
+  from private.chat_room(p_id) r(id) where r.id is not null and auth.uid() is not null;
+$$;
+
+-- Tapa insultos, enlaces, correos y teléfonos
+create or replace function private.clean_text(p_text text)
+returns text language sql immutable set search_path = '' as $$
+  select regexp_replace(regexp_replace(regexp_replace(left(btrim(regexp_replace(
+      regexp_replace(coalesce(p_text, ''), '[\u0001-\u001f\u007f-\u009f\u200b-\u200c\u200e-\u200f\u202a-\u202e\u2060-\u2069\ufeff]', ' ', 'g'), '\s+', ' ', 'g')), 120),
+    '(https?:|www\.|\S+@\S+\.|\m(wa|t)\.me\M|\m[a-z0-9-]+\.(com|net|org|io|gg|ly|app|xyz|link|tv|ru)\M)\S*', '•••', 'gi'),
+    '(\+?\d[ .()-]?){7,}', '•••', 'g'),
+    '\m(put[ao]s?|putamadre|hij[oa]s? de put[ao]|hdp|ctm|csm|conchatumadre|concha (de )?(tu|su) madre|mierdas?|verga|pinga|maric[oó]n(es)?|marica|cabr[oó]n(es)?|cabrona|pendej[oa]s?|cojud[oa]s?|huev[oó]n(es)?|weon|gilipollas|co[ñn]o|cul[oe]r[oa]s?|perra|zorra|chinga\w*|joto|mongol(ic[oa])?|follar|polla|fuck\w*|motherfuck\w*|shit\w*|bitch(es)?|assholes?|cunts?|dick(head)?s?|pussy|slut|whore|nigg\w+|fag(got)?s?|retard(ed)?|kys)\M', '•••', 'gi');
+$$;
+
+create or replace function public.say(p_id uuid, p_text text)
+returns jsonb language plpgsql volatile security definer set search_path = '' as $$
+declare
+  v_uid  uuid := auth.uid();
+  v_room uuid;
+  v_text text := private.clean_text(p_text);
+begin
+  if v_uid is null then raise exception 'not_signed_in'; end if;
+  if not exists (select 1 from private.games where id = p_id and user_id = v_uid)
+     and not exists (select 1 from private.realm_players where id = p_id and user_id = v_uid) then raise exception 'room_not_found'; end if;
+  v_room := private.chat_room(p_id);
+  if v_room is null then raise exception 'chat_closed'; end if;
+  if v_text = '' then return private.chat_json(p_id); end if;
+  -- Tres personas distintas que denuncian dejan sin chat un día
+  if (select count(distinct reporter) from private.reports where user_id = v_uid and at > now() - interval '1 day') >= 3 then raise exception 'chat_muted'; end if;
+  perform pg_advisory_xact_lock(hashtext('say:' || v_uid));
+  if (select count(*) from private.messages where user_id = v_uid and at > clock_timestamp() - interval '15 seconds') >= 6 then raise exception 'slow_down'; end if;
+  insert into private.messages (room, user_id, name, body) values (v_room, v_uid, (select nickname from private.profiles where user_id = v_uid), v_text);
+  return private.chat_json(p_id);
+end $$;
+
+-- Denuncia un mensaje: queda guardado para revisarlo y ya no se ve nada más de esa persona en la sala
+create or replace function public.report_message(p_id uuid, p_message bigint)
+returns jsonb language plpgsql volatile security definer set search_path = '' as $$
+begin
+  if auth.uid() is null then raise exception 'not_signed_in'; end if;
+  if not exists (select 1 from private.games where id = p_id and user_id = auth.uid())
+     and not exists (select 1 from private.realm_players where id = p_id and user_id = auth.uid()) then raise exception 'room_not_found'; end if;
+  insert into private.reports (message, reporter, user_id, room, body)
+  select m.id, auth.uid(), m.user_id, m.room, m.body from private.messages m
+  where m.id = p_message and m.room = private.chat_room(p_id) and m.user_id <> auth.uid()
+  on conflict do nothing;
+  return private.chat_json(p_id);
 end $$;
 
 -- ---------- Duelo por equipos ----------
@@ -2746,7 +2886,7 @@ begin
         v_room.closed_at := v_now;
       end if;
     elsif v_now >= v_room.closed_at + interval '3 seconds' then
-      if v_room.n = 7 then
+      if v_room.n = private.game_length(v_room.category) then
         v_room.finished := true;
       else
         v_room.n := v_room.n + 1;
@@ -2785,6 +2925,7 @@ begin
 
   return jsonb_build_object(
     'phase', v_phase, 'code', v_room.code, 'category', v_room.category, 'melee', v_room.melee, 'n', v_room.n,
+    'chat', private.chat_json(p_game),
     'starts_in', greatest(0, round(extract(epoch from v_room.starts_at - v_now) * 1000)),
     'question', case when v_phase in ('question', 'reveal') then private.question_json(v_round) end,
     'me', jsonb_build_object('name', v_player.name, 'team', v_player.team, 'host', v_host = p_game)
@@ -3057,11 +3198,13 @@ end $$;
 create or replace function public.leaderboard(p_category text default null, p_weekly boolean default false)
 returns jsonb language sql stable security definer set search_path = '' as $$
   with board as (
-    select g.user_id, p.nickname, sum(g.score) as score,
-           row_number() over (order by sum(g.score) desc, max(g.finished_at)) as pos
+    select g.user_id, p.nickname, sum(x.score) as score,
+           row_number() over (order by sum(x.score) desc, max(g.finished_at)) as pos
     from private.games g join private.profiles p on p.user_id = g.user_id and not p.hidden
+    -- Una partida de dos temas suma la mitad en el ranking de cada uno
+    cross join lateral (select case when g.category like '%+%' and p_category = any (private.parts(g.category)) then g.score / 2 else g.score end as score) x
     where g.ranked and g.finished_at is not null and g.score > 0
-      and (p_category is null or p_category in (g.category, split_part(g.category, '_', 1)))
+      and (p_category is null or p_category in (g.category, split_part(g.category, '_', 1)) or p_category = any (private.parts(g.category)))
       and (not p_weekly or g.finished_at >= date_trunc('week', now() at time zone 'utc') at time zone 'utc')
     group by g.user_id, p.nickname
   ), shown as (
@@ -3076,16 +3219,17 @@ returns jsonb language sql stable security definer set search_path = '' as $$
 $$;
 
 -- ---------- Torneos ----------
--- Siete dificultades repartidas igual para todos, de menos a más, con preguntas distintas para cada uno
+-- Las mismas dificultades para todos, de menos a más, con preguntas distintas para cada uno
 create or replace function private.deal_tournament(p_game uuid, p_category text)
 returns void language sql volatile set search_path = '' as $$
   with pool as materialized (
-    select id, ntile(7) over (order by level, random()) as n from private.question_pool(p_game, p_category)
+    select part, q.id, ntile(private.game_length(p_category) / cardinality(private.parts(p_category))) over (partition by part order by q.level, random()) as n
+    from unnest(private.parts(p_category)) part, private.question_pool(p_game, part) q
   ), picked as (
-    select distinct on (n) n, id from pool order by n, random()
+    select distinct on (n, part) n, part, id from pool order by n, part, random()
   )
   insert into private.rounds (game_id, n, question_id, option_order)
-  select p_game, n, id, private.new_order(p_category) from picked;
+  select p_game, row_number() over (order by n, part), id, private.new_order(p_category) from picked;
 $$;
 
 -- Hasta 3 inscritos se lo lleva todo el primero; con 4 o 5 cobran dos y desde 6, tres.
@@ -3239,7 +3383,7 @@ declare
 begin
   if (p_currency in ('coins', 'silver', 'diamonds') and p_places in (4, 8, 16, 32) and p_hours in (1, 6, 24, 72)
       and p_entry between 1 and case p_currency when 'diamonds' then 1000 else 10000 end) is not true
-     or not exists (select 1 from private.questions_of(p_category)) then
+     or not private.valid_category(p_category) then
     raise exception 'bad_tournament';
   end if;
   perform pg_advisory_xact_lock(hashtext('create_tournament:' || v_uid));
@@ -3614,6 +3758,7 @@ begin
           'en', jsonb_build_object('q', en_q, 'options', (select jsonb_agg(en_options[o + 1] order by i) from unnest(v_realm.options) with ordinality as t(o, i))))
         from private.questions where id = v_realm.question) end,
     'outcome', case when v_realm.phase = 'reveal' then v_realm.outcome end, 'places', v_realm.places,
+    'chat', private.chat_json(p_id),
     'invited', case when v_realm.phase = 'lobby' and (select count(*) from private.realm_players where realm = v_realm.id) = 1 then (
       select jsonb_build_object('name', f.nickname, 'declined', d.declined)
       from private.duels d join private.profiles f on f.user_id = d.receiver where d.realm_id = v_realm.id limit 1) end,
@@ -3635,7 +3780,7 @@ declare
   v_realm uuid;
   v_me    private.realm_players;
 begin
-  if p_category <> 'mix' and (p_category = 'words' or p_category like 'words\_%' or not exists (select 1 from private.questions_of(p_category))) then
+  if p_category <> 'mix' and (p_category = 'words' or p_category like 'words\_%' or p_category like '%+%' or not private.valid_category(p_category)) then
     raise exception 'bad_category';
   end if;
   if (select count(*) from private.realm_players where user_id = v_uid and joined_at > now() - interval '1 hour') >= 30 then
@@ -3749,7 +3894,7 @@ begin
     v_wings := not exists (select 1 from private.realm_targets(v_realm.owner, v_me.seat, false) t where t = p_target);
     if v_wings then perform private.spend_power(v_me, 'wings'); end if;
     if p_theme is not null and private.realm_siege(v_realm.owner, p_target) is null then
-      if p_theme like 'words%' or not exists (select 1 from private.questions_of(p_theme)) then raise exception 'bad_category'; end if;
+      if p_theme like 'words%' or p_theme like '%+%' or not private.valid_category(p_theme) then raise exception 'bad_category'; end if;
       select * into v_me from private.realm_players where id = p_id;
       perform private.spend_power(v_me, 'topic');
     end if;
@@ -4482,7 +4627,8 @@ revoke all on function public.start_game(text, text), public.next_question(uuid)
   public.realm_attack(uuid, integer, integer, boolean, text), public.realm_answer(uuid, integer, integer, integer), public.realm_power(uuid, integer, text, integer),
   public.get_kingdom(uuid), public.list_kingdoms(), public.start_raid(uuid, integer), public.start_build(integer), public.start_place(uuid, integer[]), public.name_land(integer, text),
   public.answer_siege(uuid, integer, integer, integer, text), public.siege_power(uuid, integer, text, integer), public.leave_siege(uuid),
-  public.collect_silver(), public.use_supply(text, integer), public.set_guardian(integer, text), public.name_kingdom(text, text)
+  public.collect_silver(), public.use_supply(text, integer), public.set_guardian(integer, text), public.name_kingdom(text, text),
+  public.say(uuid, text), public.report_message(uuid, bigint)
   from public, anon, authenticated;
 grant execute on function public.next_question(uuid),
   public.answer_question(uuid, integer, integer, integer, text), public.use_powerup(uuid, integer, text, integer), public.word_letters(uuid, integer),
@@ -4507,4 +4653,5 @@ grant execute on function public.claim_game(uuid), public.get_profile(),
   public.realm_attack(uuid, integer, integer, boolean, text), public.realm_answer(uuid, integer, integer, integer), public.realm_power(uuid, integer, text, integer),
   public.get_kingdom(uuid), public.list_kingdoms(), public.start_raid(uuid, integer), public.start_build(integer), public.start_place(uuid, integer[]), public.name_land(integer, text),
   public.answer_siege(uuid, integer, integer, integer, text), public.siege_power(uuid, integer, text, integer), public.leave_siege(uuid),
-  public.collect_silver(), public.use_supply(text, integer), public.set_guardian(integer, text), public.name_kingdom(text, text) to authenticated;
+  public.collect_silver(), public.use_supply(text, integer), public.set_guardian(integer, text), public.name_kingdom(text, text),
+  public.say(uuid, text), public.report_message(uuid, bigint) to authenticated;

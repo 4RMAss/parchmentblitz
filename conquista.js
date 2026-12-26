@@ -316,7 +316,10 @@ const realm = {
   stop() {
     clearTimeout(this.timerId);
     cancelAnimationFrame(this.frameId);
-    if (this.id) store.set('room', '');
+    if (this.id) {
+      store.set('room', '');
+      chat.receive('', null, false);
+    }
     Object.assign(this, { id: '', s: null, view: null, round: '', armed: '', theme: '', picked: null, moved: false, sending: false, settleAt: 0, frameId: 0 });
     this.stage(false);
   },
@@ -391,6 +394,7 @@ const realm = {
     this.s = s;
     this.startsAt = now + s.starts_in;
     this.endsAt = now + s.ends_in;
+    chat.receive(this.id, s.chat, s.seats.length > 1);
     if (s.phase === 'lobby') {
       this.view = null;
       this.stage(false);

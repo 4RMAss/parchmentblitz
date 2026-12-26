@@ -3,7 +3,7 @@
 # contenido (styles.css?v=1a2b3c4d) y pone la versión en sw.js, para que los
 # dispositivos descarguen la actualización completa.
 cd "$(dirname "$0")" || exit 1
-for file in styles.css pantalla.js arte.js online.js conquista.js reinos.js script.js vendor/supabase.js; do
+for file in styles.css pantalla.js arte.js online.js conquista.js reinos.js chat.js script.js vendor/supabase.js; do
   hash=$(sha256sum "$file" | cut -c1-8)
   sed -i -E "s#(['\"])$file(\?v=[0-9a-f]+)?(['\"])#\1$file?v=$hash\3#" index.html sw.js
 done
