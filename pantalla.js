@@ -44,6 +44,9 @@ const stage = {
   },
 
   start() {
+    // Se mira al abrir: en el navegador la página se puede ampliar, por quien lo necesite para leer
+    const installed = this.isApp || document.referrer.startsWith('android-app://com.parchmentblitz.app') || window.matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches;
+    document.documentElement.classList.toggle('no-zoom', installed);
     this.fit();
     window.addEventListener('resize', () => this.fit());
     this.touch.addEventListener('change', () => this.fit());

@@ -50,6 +50,7 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
 input { -webkit-user-select: text; user-select: text; }
 
 html { -webkit-text-size-adjust: 100%; background: var(--wood-900); }
+html.no-zoom { touch-action: pan-x pan-y; } /* en la app se desplaza, pero no se amplía con los dedos */
 
 body {
   margin: 0;
