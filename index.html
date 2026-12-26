@@ -27,7 +27,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Lora:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'"> <!-- sin retrasar la pantalla de carga -->
-  <link rel="stylesheet" href="styles.css?v=717cb6ad">
+  <link rel="stylesheet" href="styles.css?v=b5be2e40">
 </head>
 <body>
 
@@ -160,6 +160,9 @@
     </symbol>
     <symbol id="icon-friends" viewBox="0 0 24 24">
       <circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c0-4 2.500-6.500 6.500-6.500s6.500 2.500 6.500 6.500M15.500 5a3.200 3.200 0 0 1 0 6.200M18 14.200c2.200.8 3.500 2.800 3.500 5.800"/>
+    </symbol>
+    <symbol id="icon-add-friend" viewBox="0 0 24 24">
+      <circle cx="9.500" cy="8" r="3.700"/><path d="M2.500 20c0-4 2.700-6.500 7-6.500 2 0 3.600.5 4.800 1.500M18.500 13.500v7M15 17h7"/>
     </symbol>
     <symbol id="icon-coin" viewBox="0 0 24 24">
       <circle cx="12" cy="12" r="10" fill="url(#gold)" stroke="#5d3d0c" stroke-width="1.500"/>
@@ -546,6 +549,7 @@
             </div>
           </div>
           <p class="lobby-status" id="lobbyStatus" role="status"></p>
+          <button type="button" class="add-friend named" id="lobbyFriend" hidden></button>
           <button type="button" class="btn btn-small emote-wide" data-emotes hidden><svg class="icon" aria-hidden="true"><use href="#icon-emote"/></svg><span data-i18n="emotes"></span></button>
         </div>
         <div class="side">
@@ -765,6 +769,7 @@
             </div>
             <p class="duel-detail" id="duelDetail"></p>
             <ol class="team-table" id="teamTable" hidden></ol>
+            <button type="button" class="add-friend named" id="duelFriend" hidden></button>
             <div class="talk">
             <button type="button" class="btn btn-small emote-wide chat-btn" data-chat hidden><svg class="icon" aria-hidden="true"><use href="#icon-chat"/></svg><span class="chat-label"></span><b class="chat-count" hidden></b></button>
             <button type="button" class="btn btn-small emote-wide" data-emotes hidden><svg class="icon" aria-hidden="true"><use href="#icon-emote"/></svg><span data-i18n="emotes"></span></button>
@@ -974,7 +979,17 @@
         <p class="board-message" id="friendsMessage" role="status"></p>
         <button type="button" class="btn btn-small" id="friendsRetry" data-i18n="retry" hidden></button>
         <div id="friendsBody" hidden>
-          <div class="parchment shop-group my-code">
+          <div>
+          <section class="parchment shop-group find">
+            <h3><label for="addInput" data-i18n="findTitle"></label></h3>
+            <form class="add-row" id="addForm" novalidate>
+              <input type="search" id="addInput" maxlength="12" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="search">
+              <button type="submit" class="buy" data-i18n="find"></button>
+            </form>
+            <p id="foundNote" role="status"></p>
+            <ul id="foundList" hidden></ul>
+          </section>
+          <section class="parchment shop-group my-code">
             <h3 data-i18n="myCode"></h3>
             <p class="code" id="myCode"></p>
             <div class="action-row">
@@ -983,13 +998,7 @@
             </div>
             <input class="link-field" id="codeField" type="text" readonly hidden data-i18n-aria="copyCode">
             <p class="code-help" data-i18n="codeHelp"></p>
-            <form id="addForm" novalidate>
-              <label for="addInput" data-i18n="addLabel"></label>
-              <div class="add-row">
-                <input type="text" id="addInput" maxlength="8" placeholder="#K7P2QX" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="send">
-                <button type="submit" class="buy" id="addBtn" data-i18n="add"></button>
-              </div>
-            </form>
+          </section>
           </div>
           <div id="friendsList"></div>
         </div>
@@ -1359,9 +1368,9 @@
   <script src="vendor/supabase.js?v=af329581"></script>
   <script src="arte.js?v=a4a4d70f"></script>
   <script src="online.js?v=03674522"></script>
-  <script src="conquista.js?v=802050b4"></script>
-  <script src="reinos.js?v=ef83a07f"></script>
+  <script src="conquista.js?v=d56ea90a"></script>
+  <script src="reinos.js?v=24b26094"></script>
   <script src="chat.js?v=f94ddcae"></script>
-  <script src="script.js?v=33770f7e"></script>
+  <script src="script.js?v=293166ff"></script>
 </body>
 </html>

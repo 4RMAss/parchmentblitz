@@ -1003,8 +1003,8 @@ const siege = {
     state.phase = 'loading';
     let data = null;
     await kingdom.run(async () => {
-      data = await (kind === 'attack' ? online.call('start_raid', { p_kingdom: shown.id, p_at: at }) : kind === 'build' ? online.call('start_build', { p_at: at })
-        : online.call('start_place', { p_loot: placing.loot.id, p_counts: Array.from({ length: 8 }, (_, i) => (placing.places.find((place) => place.at === i) || { count: 0 }).count) }));
+      data = await (kind === 'attack' ? online.call('start_raid', { p_kingdom: shown.id, p_at: at }, 2) : kind === 'build' ? online.call('start_build', { p_at: at }, 2)
+        : online.call('start_place', { p_loot: placing.loot.id, p_counts: Array.from({ length: 8 }, (_, i) => (placing.places.find((place) => place.at === i) || { count: 0 }).count) }, 2));
     });
     state.phase = 'idle';
     if (!data || state.screen !== 'kingdom') return;

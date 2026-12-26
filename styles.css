@@ -856,6 +856,7 @@ button.category:focus-visible { outline: 3px solid var(--ink); outline-offset: 2
   min-height: 44px; padding: 5px 8px;
   border-bottom: 1px solid rgba(141, 110, 99, .5);
 }
+.board-list.can-add li { grid-template-columns: 2.2rem auto minmax(0, 1fr) auto 42px; }
 .board-list .pos { font: 700 1rem/1 var(--display); text-align: center; }
 .board-list .nick { font-weight: 600; overflow-wrap: anywhere; line-height: 1.2; }
 .board-list .pts { font: 900 1.1rem/1 var(--display); font-variant-numeric: tabular-nums; }
@@ -1094,7 +1095,7 @@ body[data-theme="theme_night"]::before {
 .team-table b { min-width: 30px; font: 900 1rem/1 var(--display); color: var(--gold-light); }
 .team-card ul, .team-table { margin: 0; padding: 0; list-style: none; }
 .team-card li { display: flex; align-items: center; gap: 7px; min-height: 46px; padding: 4px 5px; border-top: 1px solid rgba(255, 243, 207, .25); text-align: left; font-size: .92rem; line-height: 1.15; }
-.team-card li > span:last-child, .team-table .avatar + span { min-width: 0; overflow-wrap: anywhere; }
+.team-card .avatar + span, .team-table .avatar + span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .team-card .avatar, .team-table .avatar { flex: none; width: 32px; height: 32px; font-size: .95rem; }
 .team-card li.me { border-radius: 5px; background: rgba(255, 243, 207, .16); font-weight: 700; }
 .team-card li.is-away { opacity: .6; }
@@ -1121,8 +1122,33 @@ body[data-theme="theme_night"]::before {
 .refresh { display: inline-flex; align-items: center; gap: 6px; }
 .refresh .icon { width: 1.1rem; height: 1.1rem; }
 .refresh.is-busy .icon { animation: spin .6s linear infinite; }
-.my-code form { margin-top: 18px; padding-top: 14px; border-top: 1px solid rgba(141, 110, 99, .5); text-align: left; }
-.my-code label { display: block; margin-bottom: 6px; font-weight: 700; }
+#addInput { text-transform: none; appearance: none; }
+#addInput::-webkit-search-cancel-button { filter: grayscale(1) brightness(.5); cursor: pointer; }
+#foundNote:not(:empty) { margin-top: 10px; }
+#foundList { margin-top: 8px; }
+#foundList[hidden] { display: none; }
+.add-friend {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; flex: none; min-height: 44px; padding: 6px 10px; cursor: pointer;
+  border: 2px solid var(--gold); border-radius: 6px; background: linear-gradient(var(--wood-400), var(--wood-700)); color: #fff3cf;
+  font: 700 .95rem/1.1 var(--display); box-shadow: 0 3px 0 #2a1710;
+}
+.add-friend[hidden] { display: none; }
+.add-friend .icon { width: 1.25rem; height: 1.25rem; }
+.add-friend:active:not(:disabled) { transform: translateY(3px); box-shadow: none; }
+.add-friend:disabled { cursor: default; box-shadow: none; opacity: .8; }
+.add-friend[data-bond="asked"] { background: linear-gradient(#3f7d4e, #1f4a2b); }
+.add-friend[data-bond="sent"] .icon { display: none; }
+.add-friend[data-bond="sent"]::before { content: '✓'; }
+.add-friend.named { display: flex; width: fit-content; margin: 2px auto 14px; padding-inline: 16px; }
+.add-friend.named[hidden] { display: none; }
+/* En las listas basta con el dibujo */
+:is(.board-list, .team-card, .team-table, .realm-wait, .realm-places) .add-friend { width: 42px; min-height: 38px; padding: 0; border-radius: 50%; }
+:is(.board-list, .team-card, .team-table, .realm-wait, .realm-places) .add-friend span { display: none; }
+.team-card .add-friend { width: 34px; min-height: 34px; }
+.realm-wait .add-friend { margin-left: auto; }
+.find .add-row { flex-wrap: wrap; }
+.find .add-row input { flex: 1 1 9rem; }
+.find .add-row .buy { flex: 1 0 auto; }
 .my-code .link-field { margin-top: 10px; color: #f4e4bc; }
 .add-row { display: flex; gap: 10px; }
 .add-row input { flex: 1; min-width: 0; padding: 10px 12px; border: 2px solid #8d6e63; border-radius: 6px; background: var(--paper-input); color: var(--ink); font: 700 1.1rem/1.2 var(--body); text-transform: uppercase; }
@@ -1450,7 +1476,7 @@ body.in-realm .app, body.in-realm .toast { visibility: hidden; }
 .realm-themes .icon { flex: none; width: 1.5em; height: 1.5em; }
 .realm-themes + .link-btn { margin-top: .4em; padding: .5em; font-size: 1em; }
 .realm-places { display: grid; gap: .45em; margin: .8em 0 0; padding: 0; list-style: none; }
-.realm-places li { display: grid; grid-template-columns: 1fr auto 6.5em; align-items: center; gap: .9em; padding: .5em .9em; border: 2px solid #2b1a10; border-radius: .5em; background: linear-gradient(var(--seat), var(--seat-dark)); color: #fff3cf; }
+.realm-places li { display: grid; grid-template-columns: 1fr auto 6.5em 34px; align-items: center; gap: .9em; padding: .5em .9em; border: 2px solid #2b1a10; border-radius: .5em; background: linear-gradient(var(--seat), var(--seat-dark)); color: #fff3cf; }
 .realm-places li:first-child { border-color: var(--gold); box-shadow: 0 0 .7em rgba(212, 175, 55, .8); }
 .realm-places strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .realm-places b { text-align: right; font-family: var(--display); color: var(--gold-light); }
@@ -1796,9 +1822,15 @@ html.low:not(.min-600) .home-user .avatar { display: none; } /* que quepa el nom
 .low .tourney-card .stats { margin: 0; padding-top: 8px; }
 .low .tourney-card dd { font-size: 1rem; }
 .low #friendsBody { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1fr); gap: 0 22px; align-items: start; }
-.low #friendsList .shop-group ul { grid-template-columns: minmax(0, 1fr); }
+.low :is(#friendsList .shop-group ul, #foundList) { grid-template-columns: minmax(0, 1fr); }
 .low .my-code .code { margin-bottom: 8px; font-size: 1.7rem; }
-.low .my-code form { margin-top: 12px; padding-top: 10px; }
+.low .add-friend { min-height: 38px; }
+.low .add-friend.named { margin-bottom: 10px; }
+.realm-places .add-friend.add-friend { width: 34px; min-height: 30px; margin: -4px 0; }
+.low:not(.min-768) .board { padding-inline: 12px; }
+.low:not(.min-768) .board-list li { gap: 6px; padding-inline: 2px; }
+.low:not(.min-768) .board-list.can-add li { grid-template-columns: 2.2rem auto minmax(0, 1fr) auto 34px; }
+.low:not(.min-768) .board-list .add-friend { width: 34px; min-height: 34px; }
 .low #kingdomBody { display: grid; grid-template: auto auto auto auto auto 1fr auto / minmax(0, 1fr) minmax(0, 1fr); gap: 0 22px; align-items: start; }
 .low #kingdomBody > * { grid-column: 2; }
 .low #kingdomNote, .low #kingdomMine { grid-column: 1 / -1; }

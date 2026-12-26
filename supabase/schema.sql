@@ -1387,7 +1387,8 @@ begin
     'rival_name', (select nickname from private.profiles where user_id = v_rival.user_id and not hidden),
     'rival_frame', (select private.frame(user_id) from private.profiles where user_id = v_rival.user_id and not hidden),
     'rival_shield', (select private.shield(user_id) from private.profiles where user_id = v_rival.user_id and not hidden),
-    'rival_avatar', (select private.avatar(user_id) from private.profiles where user_id = v_rival.user_id and not hidden));
+    'rival_avatar', (select private.avatar(user_id) from private.profiles where user_id = v_rival.user_id and not hidden),
+    'rival_contact', (select private.contact(user_id) from private.profiles where user_id = v_rival.user_id and not hidden));
 end $$;
 
 -- ---------- Pedir la siguiente pregunta ----------
@@ -2096,7 +2097,7 @@ begin
     'rival', case when v_rival.id is not null then jsonb_build_object(
       'name', case when v_is_host then v_room.guest_name else v_room.host_name end,
       'avatar', private.avatar(v_rival.user_id), 'frame', private.frame(v_rival.user_id), 'shield', private.shield(v_rival.user_id),
-      'online', v_seen > v_now - interval '8 seconds', 'emote', private.emote_json(v_rival),
+      'contact', private.contact(v_rival.user_id), 'online', v_seen > v_now - interval '8 seconds', 'emote', private.emote_json(v_rival),
       'total', case when v_room.n < 2 and v_phase in ('lobby', 'countdown') and v_rival.user_id is not null then private.points(v_rival.user_id) end, -- solo se ve en la sala
       'score', v_rival.total, 'scroll', v_rival.scroll, 'hits', private.hits(v_rival.id),
       -- Su apuesta se ve cuando ya nadie puede cambiar la suya
@@ -2624,7 +2625,7 @@ begin
     'rival', case when v_rival.id is not null then jsonb_build_object(
       'name', (select nickname from private.profiles where user_id = v_rival.user_id),
       'avatar', private.avatar(v_rival.user_id), 'frame', private.frame(v_rival.user_id), 'shield', private.shield(v_rival.user_id),
-      'score', v_game.rival_score, 'bet', coalesce(v_rival.bet, 0), 'bet_points', v_rival.bet_points, 'recorded', true, 'other', v_other,
+      'contact', private.contact(v_rival.user_id), 'score', v_game.rival_score, 'bet', coalesce(v_rival.bet, 0), 'bet_points', v_rival.bet_points, 'recorded', true, 'other', v_other,
       -- Cuánto tardó en cada respuesta, para mostrarlo a su ritmo
       'times', (select jsonb_agg(ms order by n) from private.recorded_rounds(v_rival.id, v_extra, v_size)),
       'points', v_game.rival_points) end);
@@ -2957,6 +2958,7 @@ begin
     'scores', jsonb_build_array(private.team_score(v_room.id, 0), private.team_score(v_room.id, 1)),
     'players', (select jsonb_agg(jsonb_build_object('name', p.name, 'team', p.team, 'me', p.game_id = p_game,
         'host', p.game_id = v_host, 'avatar', private.avatar(g.user_id), 'frame', private.frame(g.user_id), 'shield', private.shield(g.user_id),
+        'contact', private.contact(g.user_id),
         'score', case when v_race then coalesce(u.score, 0) else g.score end, -- en una carrera, los aciertos
         'answered', case when v_race then u.finished_at is not null or p.has_left else r.answered_at is not null end, 'online', p.seen > v_now - interval '8 seconds',
         'emote', private.emote_json(g)) order by p.joined_at)
@@ -2987,6 +2989,13 @@ returns boolean language sql stable set search_path = '' as $$
 $$;
 
 -- Lo que un jugador ve de otro
+-- Código con el que se le puede pedir amistad a otro jugador con cuenta. Nulo sin sesión, para uno mismo o si nos bloqueó.
+create or replace function private.contact(p_user uuid)
+returns text language sql stable set search_path = '' as $$
+  select code from private.profiles where user_id = p_user and p_user <> auth.uid()
+    and not exists (select 1 from private.blocks where user_id = p_user and blocked = auth.uid());
+$$;
+
 create or replace function private.player_json(p_user uuid)
 returns jsonb language sql stable set search_path = '' as $$
   select jsonb_build_object('code', p.code, 'name', p.nickname, 'avatar', private.avatar(p.user_id), 'frame', w.frame, 'title', w.title, 'total', private.points(p.user_id))
@@ -3025,8 +3034,9 @@ begin
               case when a = v_uid then wins_b else wins_a end as theirs
             from private.friendships where (a = v_uid or b = v_uid) and accepted) f
       join private.profiles p on p.user_id = f.other), '[]'::jsonb),
-    'requests', coalesce((select jsonb_agg(private.player_json(requested_by) order by created_at desc)
-      from private.friendships where (a = v_uid or b = v_uid) and not accepted and requested_by <> v_uid), '[]'::jsonb),
+    'requests', coalesce((select jsonb_agg(private.player_json(q.requested_by) order by q.created_at desc) from (
+      select requested_by, created_at from private.friendships
+      where (a = v_uid or b = v_uid) and not accepted and requested_by <> v_uid order by created_at desc limit 50) q), '[]'::jsonb),
     'sent', coalesce((select jsonb_agg(private.player_json(case when a = v_uid then b else a end) order by created_at desc)
       from private.friendships where (a = v_uid or b = v_uid) and not accepted and requested_by = v_uid), '[]'::jsonb),
     'blocked', coalesce((select jsonb_agg(private.player_json(blocked)) from private.blocks where user_id = v_uid), '[]'::jsonb),
@@ -3084,7 +3094,8 @@ begin
     raise exception 'friend_not_found';
   end if;
   if exists (select 1 from private.blocks where user_id = v_uid and blocked = v_other) then raise exception 'friend_blocked'; end if;
-  if (select count(*) from private.friendships where a = v_uid or b = v_uid) >= 100 then raise exception 'friends_full'; end if;
+  -- Cuentan los amigos y lo que uno pidió; las solicitudes de otros no llenan la lista
+  if (select count(*) from private.friendships where (a = v_uid or b = v_uid) and (accepted or requested_by = v_uid)) >= 100 then raise exception 'friends_full'; end if;
 
   v_open := exists (select 1 from private.profiles where user_id = v_other and friend_key = p_key)
     and (select count(*) from private.friendships where (a = v_other or b = v_other) and accepted) < 100;
@@ -3095,6 +3106,22 @@ begin
 end $$;
 
 -- accept | remove (también rechaza o cancela una solicitud) | block | unblock
+-- Busca jugadores por su nombre (o parte de él, con o sin tildes) o por su código exacto
+create or replace function public.find_players(p_text text)
+returns jsonb language plpgsql stable security definer set search_path = '' as $$
+declare
+  v_text text := translate(lower(btrim(coalesce(p_text, ''))), 'áéíóúüñ', 'aeiouun');
+  v_code uuid := private.user_by_code(p_text);
+begin
+  if auth.uid() is null then raise exception 'not_signed_in'; end if;
+  if char_length(v_text) < 2 then return '[]'::jsonb; end if;
+  return coalesce((select jsonb_agg(private.player_json(x.user_id) order by x.place, char_length(x.name), x.name) from (
+    select p.user_id, n.name, case when p.user_id = v_code then 0 else strpos(n.name, v_text) end as place
+    from private.profiles p cross join lateral (select translate(lower(p.nickname), 'áéíóúüñ', 'aeiouun') as name) n
+    where (p.user_id = v_code or not p.hidden and strpos(n.name, v_text) > 0) and private.contact(p.user_id) is not null
+    order by place, char_length(n.name), n.name limit 10) x), '[]'::jsonb);
+end $$;
+
 create or replace function public.friend_action(p_code text, p_action text)
 returns void language plpgsql volatile security definer set search_path = '' as $$
 declare
@@ -3104,6 +3131,7 @@ begin
   if v_uid is null then raise exception 'not_signed_in'; end if;
   if v_other is null or v_other = v_uid then raise exception 'friend_not_found'; end if;
   if p_action = 'accept' then
+    if (select count(*) from private.friendships where (a = v_uid or b = v_uid) and accepted) >= 100 then raise exception 'friends_full'; end if;
     update private.friendships set accepted = true
     where a = least(v_uid, v_other) and b = greatest(v_uid, v_other) and requested_by = v_other;
     if not found then raise exception 'friend_not_found'; end if;
@@ -3178,7 +3206,8 @@ declare
   v_room jsonb;
 begin
   select * into v_duel from private.duels
-  where id = p_id and receiver = v_uid and not declined and started_at is null for update;
+  where id = p_id and receiver = v_uid and not declined and done_at is null
+    and (started_at is null or not exists (select 1 from private.rounds where game_id = receiver_game and served_at is not null)) for update;
   if not found or not private.are_friends(v_uid, v_duel.sender) then raise exception 'challenge_gone'; end if;
 
   if v_duel.room_id is not null then
@@ -3200,10 +3229,14 @@ begin
   if not exists (select 1 from private.games where id = v_duel.sender_game and finished_at is not null) then
     raise exception 'challenge_gone';
   end if;
-  v_game := private.new_game(v_duel.category, false, false);
-  insert into private.rounds (game_id, n, question_id, option_order)
-  select v_game.id, n, question_id, option_order from private.rounds where game_id = v_duel.sender_game;
-  update private.duels set started_at = now(), receiver_game = v_game.id where id = p_id;
+  if v_duel.receiver_game is null then
+    v_game := private.new_game(v_duel.category, false, false);
+    insert into private.rounds (game_id, n, question_id, option_order)
+    select v_game.id, n, question_id, option_order from private.rounds where game_id = v_duel.sender_game;
+    update private.duels set started_at = now(), receiver_game = v_game.id where id = p_id;
+  else -- la respuesta se perdió por el camino y lo pide otra vez, sin haber visto ninguna pregunta
+    v_game.id := v_duel.receiver_game;
+  end if;
   return jsonb_build_object('id', v_game.id, 'live', false, 'ranked', false, 'saved', true, 'category', v_duel.category,
     'rival', private.player_json(v_duel.sender) || jsonb_build_object('score', (select score from private.games where id = v_duel.sender_game)));
 end $$;
@@ -3233,7 +3266,8 @@ returns jsonb language sql stable security definer set search_path = '' as $$
     group by g.user_id, p.nickname
   ), shown as (
     select b.pos, b.user_id = auth.uid() as mine, jsonb_build_object('pos', b.pos, 'nickname', b.nickname, 'score', b.score,
-             'avatar', private.avatar(b.user_id), 'frame', w.frame, 'title', w.title, 'total', private.points(b.user_id), 'me', coalesce(b.user_id = auth.uid(), false)) as entry
+             'avatar', private.avatar(b.user_id), 'frame', w.frame, 'title', w.title, 'total', private.points(b.user_id), 'me', coalesce(b.user_id = auth.uid(), false),
+             'contact', private.contact(b.user_id)) as entry
     from board b left join private.wallets w on w.user_id = b.user_id
     where b.pos <= 50 or b.user_id = auth.uid()
   )
@@ -3792,7 +3826,7 @@ begin
     'seats', (select jsonb_agg(jsonb_build_object('seat', p.seat, 'name', p.name, 'guard', p.user_id is null, 'away', private.is_guard(p) and p.user_id is not null,
         'host', p.id = (select id from private.realm_players where realm = p.realm and user_id is not null order by joined_at limit 1),
         'avatar', private.avatar(p.user_id), 'frame', private.frame(p.user_id), 'total', case when p.user_id is not null then private.points(p.user_id) end,
-        'hp', p.hp, 'score', p.score, 'hits', p.hits,
+        'contact', private.contact(p.user_id), 'hp', p.hp, 'score', p.score, 'hits', p.hits,
         'answered', v_realm.phase = 'question' and p.ms is not null and (not private.is_guard(p) or v_now >= v_realm.starts_at + p.ms * interval '1 millisecond')) order by p.seat)
       from private.realm_players p where p.realm = v_realm.id));
 end $$;
@@ -4383,6 +4417,18 @@ begin
     where private.can_raid(v_uid, x.id) and (select sum(villages) from private.lands where kingdom = x.id) > 0));
 end $$;
 
+-- Deshace un asalto del que el jugador no llegó a ver nada: el servidor lo empezó, pero la respuesta se perdió por el camino.
+-- Vale un minuto desde el primer intento, para que no sirva para cambiar de preguntas. Devuelve cuándo fue.
+create or replace function private.undo_siege(p_kind text, p_kingdom uuid, p_at integer, p_loot uuid default null)
+returns timestamptz language plpgsql volatile set search_path = '' as $$
+declare v_siege private.sieges;
+begin
+  delete from private.sieges where user_id = auth.uid() and kind = p_kind and kingdom = p_kingdom and (at = p_at or loot = p_loot)
+    and n = 1 and last is null and used = '{}' and finished_at is null and created_at > now() - interval '1 minute' returning * into v_siege;
+  update private.loot set villages = villages + cardinality(v_siege.spots) where id = v_siege.loot;
+  return v_siege.created_at;
+end $$;
+
 create or replace function public.start_raid(p_kingdom uuid, p_at integer)
 returns jsonb language plpgsql volatile security definer set search_path = '' as $$
 declare
@@ -4392,10 +4438,12 @@ declare
   v_land private.lands;
   v_rule record;
   v_out  jsonb;
+  v_lost timestamptz;
 begin
   perform private.sweep_sieges(v_uid, p_kingdom);
   if not private.can_raid(v_uid, p_kingdom) then raise exception 'kingdom_gone'; end if;
   perform 1 from private.kingdoms where id in (p_kingdom, v_mine) order by id for update; -- en el mismo orden que al resolverlo
+  v_lost := private.undo_siege('attack', p_kingdom, p_at);
   select * into v_king from private.kingdoms where id = p_kingdom;
   if v_king.safe_until > now() then raise exception 'kingdom_safe'; end if;
   select * into v_land from private.lands where kingdom = p_kingdom and at = p_at;
@@ -4407,7 +4455,7 @@ begin
   update private.kingdoms set safe_until = null where id = v_mine and safe_until > now(); -- quien ataca deja de estar en paz
   select * into v_rule from private.guardian_rules(v_land.guardian);
   v_out := private.start_siege(v_uid, 'attack', p_kingdom, p_at, v_land.guardian, v_rule.need, v_rule.levels, v_rule.limit_ms);
-  update private.sieges set title = v_land.title, place = case when p_at > 3 then private.origin_json(v_land.origin, v_land.origin_at) - 'mine' end
+  update private.sieges set created_at = coalesce(v_lost, created_at), title = v_land.title, place = case when p_at > 3 then private.origin_json(v_land.origin, v_land.origin_at) - 'mine' end
   where id = (v_out ->> 'id')::uuid;
   return v_out;
 end $$;
@@ -4418,15 +4466,20 @@ declare
   v_uid      uuid := auth.uid();
   v_mine     uuid := private.my_kingdom();
   v_villages integer;
+  v_lost     timestamptz;
+  v_out      jsonb;
 begin
   perform private.sweep_sieges(v_uid, v_mine);
   perform 1 from private.kingdoms where id = v_mine for update;
+  v_lost := private.undo_siege('build', v_mine, p_at);
   select villages into v_villages from private.lands where kingdom = v_mine and at = p_at;
   if coalesce(v_villages, 0) = 0 then raise exception 'land_ruins'; end if;
   if v_villages = 20 then raise exception 'land_full'; end if;
   if private.sieges_left(v_uid, 'build') = 0 then raise exception 'build_limit'; end if;
   -- 7 preguntas, 2 de ellas palabras; se levanta una aldea por acierto
-  return private.start_siege(v_uid, 'build', v_mine, p_at, null, 0, '{1,2,12,2,2,12,2}', 10000) || jsonb_build_object('villages', v_villages);
+  v_out := private.start_siege(v_uid, 'build', v_mine, p_at, null, 0, '{1,2,12,2,2,12,2}', 10000) || jsonb_build_object('villages', v_villages);
+  update private.sieges set created_at = coalesce(v_lost, created_at) where id = (v_out ->> 'id')::uuid;
+  return v_out;
 end $$;
 
 -- Coloca aldeas ganadas: una pregunta por aldea. Con acierto se queda en el territorio elegido; con fallo se pierde.
@@ -4440,9 +4493,11 @@ declare
   v_spot  integer;
   v_spots smallint[];
   v_out   jsonb;
+  v_lost  timestamptz;
 begin
   perform private.sweep_sieges(v_uid, v_mine);
   perform 1 from private.kingdoms where id = v_mine for update;
+  v_lost := private.undo_siege('place', v_mine, null, p_loot);
   select * into v_loot from private.loot where id = p_loot and kingdom = v_mine for update;
   if not found then raise exception 'loot_gone'; end if;
   if cardinality(p_counts) is distinct from 8 or array_position(p_counts, null) is not null or 0 > any (p_counts) or 20 < any (p_counts) then raise exception 'bad_target'; end if;
@@ -4457,7 +4512,7 @@ begin
   update private.loot set villages = villages - cardinality(v_spots) where id = p_loot;
   v_out := private.start_siege(v_uid, 'place', v_mine, v_spots[1], null, 0,
     array(select ('{1,2,12,2,2,12,2}'::integer[])[(i - 1) % 7 + 1] from generate_series(1, cardinality(v_spots)) i), 10000);
-  update private.sieges set loot = p_loot, spots = v_spots where id = (v_out ->> 'id')::uuid;
+  update private.sieges set loot = p_loot, spots = v_spots, created_at = coalesce(v_lost, created_at) where id = (v_out ->> 'id')::uuid;
   return v_out || jsonb_build_object('spots', v_spots);
 end $$;
 
@@ -4654,7 +4709,7 @@ revoke all on function public.start_game(text, text), public.next_question(uuid)
   public.room_state(uuid), public.send_emote(uuid, text), public.room_rematch(uuid), public.leave_room(uuid), public.get_profile(),
   public.set_nickname(text, text), public.delete_account(), public.leaderboard(text, boolean),
   public.get_missions(), public.get_shop(), public.read_notice(bigint), public.learn(jsonb), public.buy_item(text, text), public.equip_item(text),
-  public.get_friends(boolean, boolean), public.add_friend(text, text), public.step_away(), public.friend_action(text, text),
+  public.get_friends(boolean, boolean), public.add_friend(text, text), public.find_players(text), public.step_away(), public.friend_action(text, text),
   public.challenge_friend(text, text, boolean), public.accept_challenge(uuid), public.decline_challenge(uuid),
   public.get_records(), public.start_run(text, boolean), public.answer_run(uuid, integer, integer, integer, text), public.use_run_power(uuid, integer, text, integer),
   public.find_rival(text, text), public.play_recorded(uuid), public.place_bet(uuid, integer), public.create_team(text, text, boolean), public.team_info(text), public.join_team(text, text), public.switch_team(uuid),
@@ -4683,7 +4738,7 @@ grant execute on function public.start_game(text, text), public.find_rival(text,
 grant execute on function public.claim_game(uuid), public.get_profile(),
   public.set_nickname(text, text), public.delete_account(),
   public.read_notice(bigint), public.learn(jsonb), public.buy_item(text, text), public.equip_item(text),
-  public.get_friends(boolean, boolean), public.add_friend(text, text), public.step_away(), public.friend_action(text, text),
+  public.get_friends(boolean, boolean), public.add_friend(text, text), public.find_players(text), public.step_away(), public.friend_action(text, text),
   public.challenge_friend(text, text, boolean), public.accept_challenge(uuid), public.decline_challenge(uuid),
   public.create_tournament(text, text, integer, integer, integer, boolean), public.join_tournament(text),
   public.play_tournament(text), public.close_tournament(text),

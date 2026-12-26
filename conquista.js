@@ -729,7 +729,7 @@ const realm = {
     const { s } = this;
     const seats = s ? s.seats : [];
     $('realmWaitCat').textContent = s ? categoryName(s.category) : '';
-    $('realmWaitSeats').replaceChildren(...[0, 1, 2].map((seat) => {
+    refill($('realmWaitSeats'), [0, 1, 2].map((seat) => {
       const player = seats.find((p) => p.seat === seat);
       const row = document.createElement('li');
       row.dataset.seat = seat;
@@ -742,7 +742,7 @@ const realm = {
       name.textContent = player.name;
       const note = [player.host && !s.open && t('host'), player.away && t('away')].filter(Boolean).join(' · ');
       if (note) name.append(Object.assign(document.createElement('small'), { textContent: note }));
-      row.append(setAvatar(avatar, player.name, player.avatar, player.frame), name);
+      row.append(setAvatar(avatar, player.name, player.avatar, player.frame), name, friendButton(player.contact, player.name));
       return row;
     }));
     const isHost = Boolean(s && this.mineIn(seats).host);
@@ -1003,7 +1003,7 @@ const realm = {
     const [first] = s.places;
     const mine = s.places.find((p) => p.seat === s.me.seat);
     $('realmEndTitle').textContent = first.seat === s.me.seat ? t('realmWon') : t('realmLost', { name: this.name(first.seat) });
-    $('realmPlaces').replaceChildren(...s.places.map((place) => {
+    refill($('realmPlaces'), s.places.map((place) => {
       const row = document.createElement('li');
       row.dataset.seat = place.seat;
       const name = document.createElement('strong');
@@ -1012,7 +1012,8 @@ const realm = {
       lands.textContent = t(place.lands === 1 ? 'realmLand' : 'realmLands', { n: place.lands });
       const score = document.createElement('b');
       score.textContent = place.score + ' ' + t('points');
-      row.append(name, lands, score);
+      const player = s.seats.find((p) => p.seat === place.seat);
+      row.append(name, lands, score, friendButton(player.contact, player.name));
       return row;
     }));
     $('realmPrizes').replaceChildren(...[['coins', mine.coins], ['silver', mine.silver]].filter(([, n]) => n).map(([currency, n]) => {
