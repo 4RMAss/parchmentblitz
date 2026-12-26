@@ -1,0 +1,100 @@
+"""Consulta Google Play con la llave guardada en el secreto PLAY_KEY.
+
+Usa solo la biblioteca estándar y openssl, para no instalar nada de terceros
+donde está la llave. Los resultados salen como avisos de la ejecución.
+"""
+import base64
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+
+APP = 'com.parchmentblitz.app'
+API = 'https://androidpublisher.googleapis.com/androidpublisher/v3/applications/' + APP
+TOKEN_URL = 'https://oauth2.googleapis.com/token'
+
+
+def say(text, kind='notice'):
+    text = str(text).replace('%', '%25').replace('\r', '').replace('\n', '%0A')
+    print(f'::{kind} title=Google Play::{text}')
+
+
+def stop(text):
+    say(text, 'error')
+    sys.exit(1)
+
+
+def b64(data):
+    return base64.urlsafe_b64encode(data).rstrip(b'=')
+
+
+def call(url, token=None, data=None, method=None):
+    headers = {'Authorization': 'Bearer ' + token} if token else {}
+    if isinstance(data, dict):
+        data = json.dumps(data).encode()
+        headers['Content-Type'] = 'application/json'
+    request = urllib.request.Request(url, data=data, headers=headers, method=method)
+    try:
+        with urllib.request.urlopen(request, timeout=60) as response:
+            return json.loads(response.read() or b'{}')
+    except urllib.error.HTTPError as error:
+        try:
+            detail = json.loads(error.read())
+        except ValueError:
+            detail = {}
+        info = detail.get('error')
+        message = info.get('message') if isinstance(info, dict) else detail.get('error_description') or info
+        stop(f'{error.code} en {urllib.parse.urlparse(url).path}: {message}')
+
+
+def sign_in():
+    raw = os.environ.get('PLAY_KEY', '').strip()
+    if not raw:
+        stop('Falta el secreto PLAY_KEY en el repositorio.')
+    try:
+        key = json.loads(raw)
+        email, private = key['client_email'], key['private_key']
+    except (ValueError, KeyError, TypeError):
+        stop('PLAY_KEY no es el archivo JSON completo de la llave.')
+    now = int(time.time())
+    claims = {'iss': email, 'scope': 'https://www.googleapis.com/auth/androidpublisher',
+              'aud': TOKEN_URL, 'iat': now, 'exp': now + 900}
+    unsigned = b'.'.join(b64(json.dumps(part).encode()) for part in ({'alg': 'RS256', 'typ': 'JWT'}, claims))
+    with tempfile.NamedTemporaryFile() as pem:  # 0600 y se borra al salir
+        pem.write(private.encode())
+        pem.flush()
+        signature = subprocess.run(['openssl', 'dgst', '-sha256', '-sign', pem.name],
+                                   input=unsigned, capture_output=True, check=True).stdout
+    form = {'grant_type': 'urn:ietf:params:oauth:grant-type:jwt-bearer',
+            'assertion': (unsigned + b'.' + b64(signature)).decode()}
+    token = call(TOKEN_URL, data=urllib.parse.urlencode(form).encode())['access_token']
+    print('::add-mask::' + token)
+    return token
+
+
+def check(token):
+    """Solo lee: versiones de cada prueba y precio en Perú de cada paquete."""
+    edit = call(API + '/edits', token, {}, 'POST')['id']  # borrador que se descarta
+    tracks = call(f'{API}/edits/{edit}/tracks', token).get('tracks', [])
+    call(f'{API}/edits/{edit}', token, method='DELETE')
+    say('Versiones\n' + '\n'.join(
+        f"{track['track']}: {release.get('name')} {release.get('versionCodes')} {release.get('status')}"
+        for track in tracks for release in track.get('releases', [])))
+    lines = []
+    for product in call(API + '/oneTimeProducts', token).get('oneTimeProducts', []):
+        name = (product.get('listings') or [{}])[0].get('title')
+        for option in product.get('purchaseOptions', []):
+            price = next((c.get('price') for c in option.get('regionalPricingAndAvailabilityConfigs', [])
+                          if c.get('regionCode') == 'PE'), None) or {}
+            amount = int(price.get('units', 0)) + price.get('nanos', 0) / 1e9
+            lines.append(f"{product['productId']} · {name} · {price.get('currencyCode')} {amount:.2f} · {option.get('state')}")
+    say('Paquetes\n' + ('\n'.join(lines) or 'ninguno'))
+
+
+if __name__ == '__main__':
+    check(sign_in())

@@ -1,0 +1,17 @@
+# Habla con Google Play en nombre del dueño. Solo se ejecuta al subir algo a esta rama.
+name: Google Play
+on:
+  push:
+    branches: [play]
+permissions:
+  contents: read
+concurrency: play
+jobs:
+  play:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - run: git clone -q --depth 1 --branch play "https://github.com/$GITHUB_REPOSITORY" .
+      - run: python3 play.py
+        env:
+          PLAY_KEY: ${{ secrets.PLAY_KEY }}
