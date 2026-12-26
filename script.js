@@ -538,6 +538,8 @@ const TEXT = {
     bad_tournament: 'La entrada va de 1 a {n}.',
     roomCode: 'Código de la sala',
     openApp: 'Abrir en la app',
+    appReady: '¡Listo! Ya puedes volver al juego.',
+    appReturn: 'Volver al juego',
     joinRoom: 'Entrar a la sala',
     liveTitle: 'Duelo en vivo',
     liveInvite: '¡{name} te espera para un duelo en vivo de {category}!',
@@ -1195,6 +1197,8 @@ const TEXT = {
     bad_tournament: 'The entry goes from 1 to {n}.',
     roomCode: 'Room code',
     openApp: 'Open in the app',
+    appReady: 'All set! You can go back to the game.',
+    appReturn: 'Back to the game',
     joinRoom: 'Enter the room',
     liveTitle: 'Live duel',
     liveInvite: '{name} is waiting for you in a live {category} duel!',
@@ -4673,6 +4677,21 @@ async function joinByCode() {
   }
 }
 
+/** En la app, la cuenta de Google se elige en una pestaña del navegador: al terminar, esa pestaña
+    devuelve a la app el permiso recibido. La reconoce por la marca que puso signIn(). */
+function returnToApp(params) {
+  if (stage.isApp || !params.has('app') || !(params.has('code') || params.has('error'))) return false;
+  const answer = new URLSearchParams(['code', 'error'].filter((key) => params.has(key)).map((key) => [key, params.get(key)]));
+  $('appReturn').href = `intent://entrar?${answer}#Intent;scheme=parchmentblitz;package=com.parchmentblitz.app;`
+    + `S.browser_fallback_url=${encodeURIComponent(pageUrl().href)};end`;
+  $('appReturn').hidden = false; // si el navegador no deja pasar solo, basta con un toque
+  $('loadingTip').textContent = t('appReady');
+  document.querySelector('.loading-bar').hidden = true;
+  const go = () => { window.location.href = $('appReturn').href; };
+  if (document.readyState === 'complete') go(); else window.addEventListener('load', go);
+  return true;
+}
+
 /** Si el enlace se abrió en el navegador y la app está instalada, ofrece pasar a ella. */
 async function offerApp(params) {
   if (!['sala', 'amigo', 'retador', 'torneo'].some((key) => params.has(key)) || !navigator.getInstalledRelatedApps) return;
@@ -5546,7 +5565,7 @@ async function signIn() {
   // La partida del invitado se guardará en su cuenta al volver
   if (state.screen === 'results' && state.game.ranked && !state.game.saved) store.set('pending', state.game.id);
   try {
-    await online.signIn(pageUrl().href);
+    await online.signIn(pageUrl().href + (stage.isApp ? '?app=1' : ''));
   } catch {
     toast(t('signInError'));
   }
@@ -6286,6 +6305,7 @@ document.addEventListener('keydown', (event) => {
   const browserLang = (navigator.language || 'es').toLowerCase().startsWith('es') ? 'es' : 'en';
   state.lang = [params.get('idioma'), store.get('lang'), browserLang].find((lang) => lang === 'es' || lang === 'en');
   render();
+  if (returnToApp(params)) return;
   // Al volver de Google no se busca: recargar perdería la entrada
   const canUpdate = 'serviceWorker' in navigator && window.location.protocol === 'https:' && !params.has('code') && !params.has('error');
   loading.start(canUpdate && updates.start(window.location.href));

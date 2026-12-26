@@ -6,6 +6,7 @@
    Se carga antes que la página para que nada se vea un instante en vertical. */
 const stage = {
   touch: window.matchMedia('(pointer: coarse)'),
+  isApp: navigator.userAgent.includes('ParchmentBlitzApp'), // en la app de Android, que ya abre así
   turned: false, // el juego se está dibujando girado
   low: false,    // disposición apaisada: dos columnas y botones al lado
   width: 0,      // tamaño del juego, no de la pantalla
@@ -52,6 +53,8 @@ const stage = {
   async fill() {
     const root = document.documentElement;
     const lock = window.screen.orientation && window.screen.orientation.lock;
+    // Ya ocupa la pantalla y está en horizontal: pedirlo solo haría salir un aviso del navegador
+    if (this.isApp || (!this.turned && window.matchMedia('(display-mode: fullscreen)').matches)) return;
     if (!this.touch.matches || !lock || this.refused || document.fullscreenElement || !root.requestFullscreen) return;
     try {
       await root.requestFullscreen({ navigationUI: 'hide' });
