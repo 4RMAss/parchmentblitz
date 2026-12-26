@@ -539,6 +539,7 @@ create table if not exists private.realm_players (
   automatic boolean not null default false,       -- respondió un guardia en su lugar
   removed   smallint[],                           -- comodín 50:50
   spied     integer[],                            -- comodín catalejo: el número está entre estos dos
+  frozen_ms integer not null default 0,           -- reloj detenido por un comodín en la pregunta actual
   used      text[] not null default '{}',         -- comodines gastados en la partida
   seen      timestamptz not null default clock_timestamp(),
   has_left  boolean not null default false,
@@ -3574,8 +3575,8 @@ begin
   -- Los guardias aciertan más cuanto más nivel tengan los jugadores: de 5 a 7 de cada 10
   select 0.5 + 0.02 * least(10, avg(private.level_of(private.points(p.user_id)))) into v_skill
   from private.realm_players p where p.realm = p_realm and p.user_id is not null;
-  update private.realm_players p set choice = null, ms = null, removed = null, spied = null, automatic = false where p.realm = p_realm;
-  update private.realm_players p set automatic = p.user_id is not null, ms = 3000 + floor(random() * 6500)::integer,
+  update private.realm_players p set choice = null, ms = null, removed = null, spied = null, frozen_ms = 0, automatic = false where p.realm = p_realm;
+  update private.realm_players p set automatic = p.user_id is not null, ms = 4000 + floor(random() * 6500)::integer,
     choice = case when v_realm.number is null then
         case when random() < v_skill then array_position(v_realm.options, 0::smallint) - 1
           else (array_position(v_realm.options, 0::smallint) + floor(random() * 3)::integer) % 4 end
@@ -3730,9 +3731,11 @@ begin
         order by random() * case when v_realm.owner[t + 1] < 0 then 2 when private.realm_siege(v_realm.owner, t) is not null then 0.8 else 1 end desc
         limit 1), false, null);
     elsif v_realm.phase = 'question' then
+      -- Se espera a los jugadores; a los guardias, solo si no juega nadie más (lo que tardan ya está decidido)
       exit when v_now < v_realm.ends_at and exists (select 1 from private.realm_players p
         where p.realm = p_realm and p.hp > 0 and (p.ms is null and not private.is_guard(p)
-          or p.ms is not null and v_now < v_realm.starts_at + p.ms * interval '1 millisecond' and private.is_guard(p)));
+          or v_now < v_realm.starts_at + p.ms * interval '1 millisecond' and private.is_guard(p)
+            and not exists (select 1 from private.realm_players o where o.realm = p_realm and o.hp > 0 and not private.is_guard(o))));
       perform private.close_attack(p_realm);
     elsif v_realm.phase = 'reveal' then
       exit when v_now < v_realm.ends_at;
@@ -3785,7 +3788,7 @@ begin
     'invited', case when v_realm.phase = 'lobby' and (select count(*) from private.realm_players where realm = v_realm.id) = 1 then (
       select jsonb_build_object('name', f.nickname, 'declined', d.declined)
       from private.duels d join private.profiles f on f.user_id = d.receiver where d.realm_id = v_realm.id limit 1) end,
-    'me', jsonb_build_object('seat', v_me.seat, 'choice', v_me.choice, 'answered', v_me.ms is not null, 'removed', v_me.removed, 'spied', v_me.spied, 'used', v_me.used),
+    'me', jsonb_build_object('seat', v_me.seat, 'choice', v_me.choice, 'answered', v_me.ms is not null, 'removed', v_me.removed, 'spied', v_me.spied, 'frozen', v_me.frozen_ms, 'used', v_me.used),
     'seats', (select jsonb_agg(jsonb_build_object('seat', p.seat, 'name', p.name, 'guard', p.user_id is null, 'away', private.is_guard(p) and p.user_id is not null,
         'host', p.id = (select id from private.realm_players where realm = p.realm and user_id is not null order by joined_at limit 1),
         'avatar', private.avatar(p.user_id), 'frame', private.frame(p.user_id), 'total', case when p.user_id is not null then private.points(p.user_id) end,
@@ -3934,7 +3937,7 @@ declare
   v_ms    integer;
 begin
   if v_realm.phase = 'question' and v_realm.turn = p_turn and clock_timestamp() >= v_realm.starts_at then
-    v_ms := greatest(coalesce(p_elapsed_ms, 0), 0, floor(extract(epoch from clock_timestamp() - v_realm.starts_at) * 1000) - 1500);
+    v_ms := greatest(coalesce(p_elapsed_ms, 0), 0, floor(extract(epoch from clock_timestamp() - v_realm.starts_at) * 1000) - 1500 - v_me.frozen_ms);
     if v_ms < private.realm_limit(v_realm) then
       update private.realm_players set choice = p_choice, ms = v_ms where id = p_id and ms is null and hp > 0;
     end if;
@@ -3977,6 +3980,9 @@ begin
         v_low := least(v_number.high - v_width, greatest(v_number.low, v_number.answer - floor(random() * (v_width + 1))::integer));
         update private.realm_players set spied = array[v_low, v_low + v_width] where id = p_id;
       end if;
+      -- El reloj se detiene 3 segundos, como en los duelos: lo que tarda el comodín en llegar no cuenta
+      update private.realm_players set frozen_ms = 3000 where id = p_id;
+      update private.realms set ends_at = greatest(ends_at, starts_at + (private.realm_limit(v_realm) + 4200) * interval '1 millisecond') where id = v_me.realm;
     end if;
   end if;
   return private.realm_json(p_id);

@@ -23,7 +23,7 @@ const CONFIG = {
   RUSH_SECONDS: 4,       // lo que quita «Prisa»; en «Pergamino Roto», RUSH_WORD_SECONDS
   RUSH_WORD_SECONDS: 10,
   FREEZE_SECONDS: 3,     // el reloj se detiene al usar cualquier comodín
-  REVEAL_MS: 1100,      // lo que se ve la correcta antes de marcarla con el comodín
+  REVEAL_MS: 2200,      // lo que se ve la correcta antes de marcarla con el comodín (con el reloj detenido)
   LOADING_MS: 6000,     // la pantalla de carga nunca dura más que esto
   POLL_MS: 900,          // cada cuánto se consulta la sala en vivo
   MATCH_MS: 5000,       // espera mínima a un rival conectado; la máxima es 1,8 veces mayor
@@ -655,7 +655,6 @@ const TEXT = {
     powerChanceTitle: 'Doble',
     powerAnswerTitle: 'Respuesta',
     powerAnswer: 'Marca la correcta',
-    answerArmed: 'Toca otra vez para gastarlo',
     answerNoBet: 'No vale en todo o nada',
     scrolls: { scroll_shield: 'Escudo', scroll_seer: 'Vidente', scroll_fortune: 'Fortuna', scroll_flame: 'Llama', scroll_time: 'Tiempo', scroll_silver: 'Plata ×2', scroll_gold: 'Oro ×2' },
     powerRushTitle: 'Prisa',
@@ -1331,7 +1330,6 @@ const TEXT = {
     powerChanceTitle: 'Double',
     powerAnswerTitle: 'Answer',
     powerAnswer: 'Picks the right one',
-    answerArmed: 'Tap again to spend it',
     answerNoBet: 'Not in all or nothing',
     scrolls: { scroll_shield: 'Shield', scroll_seer: 'Seer', scroll_fortune: 'Fortune', scroll_flame: 'Flame', scroll_time: 'Time', scroll_silver: 'Silver ×2', scroll_gold: 'Gold ×2' },
     powerRushTitle: 'Rush',
@@ -2448,8 +2446,7 @@ function renderGame() {
     stock.textContent = online.wallet ? t('stock', { n: online.wallet.unlimited ? '∞' : online.wallet.powers[kind] }) : '';
     if (kind === 'answer') { // solo lo ve quien lo tiene
       button.hidden = Boolean(run || battle || state.game.tournament) || (!state.used.answer && !(online.wallet && online.wallet.powers.answer));
-      button.classList.toggle('is-armed', armed === round);
-      $('answerHint').textContent = t(armed === round ? 'answerArmed' : inBetRound() && !state.used.answer ? 'answerNoBet' : 'powerAnswer');
+      $('answerHint').textContent = t(inBetRound() && !state.used.answer ? 'answerNoBet' : 'powerAnswer');
     }
     if (kind === 'rush') button.hidden = !hasRival() || (!state.used.rush && !online.wallet.powers.rush);
   });
@@ -2476,7 +2473,7 @@ function renderGame() {
     button.classList.toggle('is-chosen', checking && outcome.chosen === i);
     button.classList.toggle('is-removed', removed);
     button.classList.toggle('is-revealed', !answered && !checking && round.revealed === i);
-    button.setAttribute('aria-disabled', String(answered || checking || removed || isWrong));
+    button.setAttribute('aria-disabled', String(answered || checking || removed || isWrong || Boolean(round.revealing && round.revealed !== i)));
   });
 
   const feedback = $('feedback');
@@ -3309,8 +3306,6 @@ function canUsePower(kind) {
   return !((kind === 'half' && round.secondChance) || (kind === 'chance' && (round.removed || round.halving)));
 }
 
-let armed = null; // pregunta en la que ya se tocó una vez el comodín de respuesta correcta
-
 /** Usa un comodín en la pregunta actual. */
 function usePower(kind) {
   if (!canUsePower(kind)) {
@@ -3326,13 +3321,6 @@ function usePower(kind) {
   }
   if (state.game.tutorial) { tutorial.power(kind); return; }
   const round = state.round[state.current];
-  if (kind === 'answer' && armed !== round) { // es muy caro: se pide un segundo toque para no gastarlo por error
-    armed = round;
-    setTimeout(() => { if (armed === round) { armed = null; if (state.screen === 'game') renderGame(); } }, 3000);
-    renderGame();
-    return;
-  }
-  armed = null;
   const n = state.current + 1;
   const { wallet } = online;
   state.used[kind] = true;
@@ -3358,11 +3346,12 @@ function usePower(kind) {
       round.word = result.word;
       round.revealed = result.revealed;
       if (!round.word) optionButtons[round.revealed].button.scrollIntoView({ block: 'nearest' });
-      // Se ve cuál es y se marca sola; con el tiempo casi agotado, al momento
+      // Se ve cuál es mientras el reloj sigue detenido y se marca sola; con el tiempo casi agotado, al momento
+      const pause = Math.max(clock.remaining() > 1.5 ? 900 : 0, Math.min(CONFIG.REVEAL_MS, clock.frozenUntil - performance.now() - 200));
       setTimeout(() => {
         if (state.round[state.current] !== round) return;
         if (round.word) finishQuestion(null, round.word[state.lang]); else answer(round.revealed);
-      }, clock.remaining() > 1.5 ? CONFIG.REVEAL_MS : 0);
+      }, pause);
     }
   }, (error) => {
     state.used[kind] = false;

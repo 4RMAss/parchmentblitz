@@ -618,7 +618,6 @@ button.category:focus-visible { outline: 3px solid var(--ink); outline-offset: 2
 .power.is-on strong { color: #26140a; }
 /* «Respuesta» y «Prisa», los más caros: una fila entera, o media si están los dos */
 .power-wide { grid-column: 1 / -1; display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 44px; border-color: var(--gold-light); background: linear-gradient(#5c1d2c, #2c0b14); }
-.power-wide.is-armed { background: linear-gradient(#a12a3c, #5c0f1b); }
 .power-rush { background: linear-gradient(#1f4a5c, #0b1f2a); }
 .powers.pair .power-wide { grid-column: span 3; display: block; }
 .option.is-revealed { opacity: 1; border-color: #fff0a8; background: linear-gradient(#ecd06a, #b38426); color: #26140a; text-shadow: none; box-shadow: 0 5px 0 var(--lip), 0 0 22px 5px rgba(255, 224, 120, .7); animation: revealed .55s ease-in-out infinite alternate; }
@@ -1406,6 +1405,7 @@ body.in-realm .app, body.in-realm .toast { visibility: hidden; }
 @keyframes realm-fuse { to { transform: scaleX(0); } }
 @keyframes realm-hurry { to { background: var(--fire); } }
 .realm-time.stopped i { visibility: hidden; }
+.realm-time.held i { background: linear-gradient(90deg, #7fb6d6, #d8f0fb); animation-play-state: paused; }
 .realm-question { font: 600 1.14em/1.28 var(--body); text-align: center; text-wrap: balance; overflow-wrap: anywhere; }
 .realm-options { display: grid; grid-template-columns: 1fr 1fr; gap: .65em; margin-top: .75em; }
 .realm-options .option { position: relative; gap: .5em; min-height: 3em; padding: .3em .5em; font-size: 1em; line-height: 1.15; }
@@ -1468,9 +1468,9 @@ body.in-realm .app, body.in-realm .toast { visibility: hidden; }
 .kingdom-card { background: linear-gradient(#6a2a22, #35110f); box-shadow: 0 4px 0 #1f0807, 0 6px 9px rgba(0, 0, 0, .4); }
 .kingdom-card em { margin-top: 3px; padding: 2px 12px; border: 1px solid rgba(212, 175, 55, .6); border-radius: 12px; background: rgba(0, 0, 0, .28); font-style: normal; font-weight: 600; color: var(--gold-light); }
 .kingdom-card.is-news em { border-color: #ff96a4; background: var(--crimson); color: #fff; }
-.kingdom-row { display: flex; width: 100%; align-items: center; justify-content: center; }
-.kingdom-row img { flex: none; width: min(58px, 32%); height: auto; aspect-ratio: 1; object-fit: cover; margin: 4px -4px; border: 2px solid var(--gold); border-radius: 50%; }
-.kingdom-row img:nth-child(2) { z-index: 1; width: min(76px, 42%); }
+.kingdom-art { position: relative; width: 100%; aspect-ratio: 840 / 503; background: radial-gradient(circle at 78.85% 31.9%, #2a1208 13%, transparent 13.500%); } /* el hueco del medallón */
+.kingdom-art img { position: absolute; inset: 0; width: 100%; height: 100%; }
+#cardGuard { inset: 11.400% auto auto 66.600%; width: 24.500%; height: auto; aspect-ratio: 1; border-radius: 50%; object-fit: cover; }
 
 .kingdom-note { margin: 10px 0 0; padding: 8px 12px; border: 1px solid rgba(212, 175, 55, .55); border-radius: 8px; background: rgba(0, 0, 0, .3); text-align: center; text-wrap: balance; }
 .kingdom-map { width: 100%; margin: 12px 0 4px; }
@@ -1651,9 +1651,6 @@ html.low:not(.min-600) .home-user .avatar { display: none; } /* que quepa el nom
 .low .home-modes { --art: clamp(4.7rem, calc(var(--h) * .2), 9rem); }
 .low .home-modes > .art-card { gap: 2px; padding: 0 0 7px; }
 .low .art-card span { padding: 0 7px; }
-.low .kingdom-row { min-height: var(--art); }
-.low .kingdom-row img { width: min(calc(var(--art) * .75), 32%); }
-.low .kingdom-row img:nth-child(2) { width: min(var(--art), 42%); }
 .low .is-wide .join { grid-row: 7; display: flex; align-items: center; justify-content: center; gap: 12px; margin: 0; padding: 0; border: 0; }
 .low .is-wide .join[hidden] { display: none; }
 .low .is-wide .join label { margin: 0; font-size: .95rem; }

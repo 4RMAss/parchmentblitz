@@ -7,6 +7,7 @@
 const KINGDOM_TEXT = {
   es: {
     kingdom: 'Mi reino',
+    kingdomArt: 'reino',
     kingdomCard: 'Levanta aldeas, pon guardianes y ataca otros reinos',
     kingdomVillages: '{n} aldeas',
     kingdomReady: '{n} de plata por recoger',
@@ -180,12 +181,13 @@ const KINGDOM_TEXT = {
     tutRealmWon: '¡{land} es tuyo! Con más territorios ganas más puntos.',
     tutRealmLost: 'Esta vez {land} resistió. En una partida de verdad tendrás más turnos para intentarlo.',
     tutRealm4: 'Los castillos se atacan con números: gana quien más se acerque. Un castillo aguanta 3 derrotas, ¡también el tuyo!',
-    tutRealm5: 'Tienes 4 comodines: Catalejo (dice entre qué números está), Alas (ataca lejos), Estandarte (elige el tema) y Fortaleza (refuerza un territorio).',
+    tutRealm5: 'Tienes 4 comodines: Catalejo (dice entre qué números está), Alas (ataca lejos), Estandarte (elige el tema) y Fortaleza (refuerza un territorio). En las preguntas, el reloj se detiene al usarlos.',
     tutRealm6: 'Gana quien tenga más territorios después de 15 turnos o el último castillo en pie.',
     modeTutorial: 'Ver el tutorial'
   },
   en: {
     kingdom: 'My Kingdom',
+    kingdomArt: 'kingdom',
     kingdomCard: 'Build villages, post guardians and raid other kingdoms',
     kingdomVillages: '{n} villages',
     kingdomReady: '{n} silver to collect',
@@ -359,7 +361,7 @@ const KINGDOM_TEXT = {
     tutRealmWon: '{land} is yours! More territories mean more points.',
     tutRealmLost: '{land} held this time. In a real game you will have more turns to try again.',
     tutRealm4: 'Castles are attacked with numbers: whoever gets closest wins. A castle withstands 3 defeats, and so does yours!',
-    tutRealm5: 'You have 4 power-ups: Spyglass (tells you between which numbers it is), Wings (attack far away), Banner (choose the theme) and Fortress (reinforce a territory).',
+    tutRealm5: 'You have 4 power-ups: Spyglass (tells you between which numbers it is), Wings (attack far away), Banner (choose the theme) and Fortress (reinforce a territory). During questions, the clock stops when you use one.',
     tutRealm6: 'Whoever has the most territories after 15 turns wins, or the last castle standing.',
     modeTutorial: 'See the tutorial'
   }
@@ -925,6 +927,16 @@ const kingdom = {
   /** Tarjeta del inicio. */
   drawCard() {
     const data = online.kingdom;
+    const { wallet } = online;
+    const art = `menu/${t('kingdomArt')}.webp?v=1`; // el nombre va en la ilustración; en el medallón, su guardián más fuerte
+    if ($('kingdomArt').getAttribute('src') !== art) $('kingdomArt').src = art;
+    $('cardGuard').hidden = !wallet;
+    if (wallet) {
+      const face = artUrl('guard_' + (GUARDIANS.filter((id) => wallet.owned.includes(id)).pop() || 'soldier'));
+      if ($('cardGuard').getAttribute('src') !== face) $('cardGuard').src = face;
+    }
+    $('kingdomName').classList.toggle('sr-only', !(data && data.name));
+    $('kingdomHint').hidden = Boolean(data && data.name); // quien ya le puso nombre sabe de qué va
     $('kingdomName').textContent = data && data.name ? t('kingdomNamed', { name: data.name }) : t('kingdom');
     $('kingdomStats').hidden = !data;
     if (!data) return;
@@ -949,7 +961,6 @@ const kingdom = {
   },
 
   init() {
-    ['knight', 'dragon', 'sorceress'].forEach((id, i) => { $('cardGuard' + i).src = artUrl('guard_' + id); });
     const on = (id, handler) => $(id).addEventListener('click', () => { sound.unlock(); handler(); });
     on('kingdomOpen', () => this.open());
     on('kingdomRetry', () => { this.failed = false; render(); this.load(); });

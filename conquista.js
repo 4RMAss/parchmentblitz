@@ -41,6 +41,7 @@ const REALM_TEXT = {
     realmClosest: 'Gana quien más se acerque',
     realmSend: 'Responder',
     realmWaiting: 'Respuesta enviada. Esperando a los demás…',
+    realmHeld: 'El reloj está detenido un momento',
     realmLate: 'Se acabó el tiempo',
     realmOut: 'Tu castillo cayó. Puedes mirar el final o salir.',
     realmAnswer: 'Respuesta: {n}',
@@ -115,6 +116,7 @@ const REALM_TEXT = {
     realmClosest: 'The closest answer wins',
     realmSend: 'Answer',
     realmWaiting: 'Answer sent. Waiting for the others…',
+    realmHeld: 'The clock is stopped for a moment',
     realmLate: 'Time is up',
     realmOut: 'Your castle has fallen. You can watch the end or leave.',
     realmAnswer: 'Answer: {n}',
@@ -246,6 +248,8 @@ const realm = {
   endsAt: 0,
   settleAt: 0,       // cuándo pasar de la pregunta resuelta al mapa
   shownAt: 0,        // cuándo apareció la pregunta
+  held: 0,           // con el reloj detenido por un comodín: lo que llevaba la pregunta…
+  heldUntil: 0,      // … y hasta cuándo
   round: '',         // turno y fase ya anunciados
   armed: '',         // 'wings' o 'fort'
   theme: '',         // tema elegido para el próximo ataque
@@ -408,12 +412,12 @@ const realm = {
       $('realmThemes').hidden = true;
       this.armed = '';
       if (s.phase !== 'reveal') this.settleAt = 0;
-      if (s.phase === 'question') Object.assign(this, { picked: null, moved: false, shownAt: 0, theme: '' });
+      if (s.phase === 'question') Object.assign(this, { picked: null, moved: false, shownAt: 0, held: 0, heldUntil: 0, theme: '' });
       if (s.phase === 'reveal') this.reveal(old);
       if (s.phase === 'finished') this.finish();
     }
     if (s.phase === 'question' && s.question && !this.shownAt) {
-      this.shownAt = now - Math.max(0, -s.starts_in - 1500); // al volver a la partida, el tiempo que ya pasó
+      this.shownAt = now - Math.max(0, -s.starts_in - 1500 - (s.me.frozen || 0)); // al volver a la partida, el tiempo que ya pasó
       this.nextTick = 3;
       this.fuse();
       this.value = Math.round((s.question.low + s.question.high) / 2) || 0;
@@ -540,11 +544,16 @@ const realm = {
     if (!this.canAnswer()) return;
     sound.click();
     this.sending = true;
+    this.hold(true);
+    this.draw();
     try {
       await this.call('realm_power', { p_turn: s.turn, p_kind: kind });
       if (this.s.me.used.includes(kind)) this.spent(kind);
       if (this.s.me.spied) this.setValue(this.value);
-    } catch (error) { this.fail(error); }
+    } catch (error) {
+      if (this.s.turn === s.turn) this.hold(false);
+      this.fail(error);
+    }
     this.sending = false;
     this.draw();
   },
@@ -569,7 +578,15 @@ const realm = {
     $('realmThemes').hidden = false;
   },
 
-  left() { return Math.max(0, this.s.limit - (performance.now() - this.shownAt)); },
+  elapsed() { return Math.max(this.held, performance.now() - this.shownAt); },
+  left() { return Math.max(0, this.s.limit - this.elapsed()); },
+
+  /** El reloj se detiene al usar un comodín, como en los duelos: así lo que tarda en llegar no cuenta. isOn = false: no se pudo usar. */
+  hold(isOn) {
+    this.held = isOn ? this.elapsed() : 0;
+    this.shownAt += CONFIG.FREEZE_SECONDS * (isOn ? 1000 : -1000);
+    this.heldUntil = isOn ? performance.now() + CONFIG.FREEZE_SECONDS * 1000 : 0;
+  },
 
   canAnswer() {
     const { s } = this;
@@ -579,7 +596,7 @@ const realm = {
   async answer(choice) {
     if (!this.canAnswer() || (!this.s.number && (this.s.me.removed || []).includes(choice))) return;
     const { turn } = this.s;
-    const elapsed = Math.round(performance.now() - this.shownAt);
+    const elapsed = Math.round(this.elapsed());
     this.picked = choice;
     sound.unlock();
     sound.click();
@@ -658,6 +675,8 @@ const realm = {
     this.wasTurn = false;
     this.count('');
     if (s.phase !== 'question' || !this.shownAt) return;
+    const isHeld = now < this.heldUntil;
+    if (isHeld !== this.wasHeld) { this.wasHeld = isHeld; this.draw(); }
     const left = this.left();
     if (left > 0 && left / 1000 <= this.nextTick && this.canAnswer()) { this.nextTick = Math.ceil(left / 500 - 1) / 2; sound.tick(this.nextTick % 1 === 0); }
     if (left > 0 && left < 250 && s.number && this.moved && this.canAnswer()) this.answer(this.value); // lo que estaba marcado cuenta
@@ -671,8 +690,8 @@ const realm = {
   /** La barra de tiempo se anima sola, sin que el programa la dibuje. */
   fuse() {
     const { limit } = this.s;
-    const past = -Math.round(performance.now() - this.shownAt) + 'ms';
-    $('realmTime').innerHTML = `<i style="animation-duration: ${limit}ms, 1ms; animation-delay: ${past}, ${limit - 3000 - Math.round(performance.now() - this.shownAt)}ms"></i>`;
+    const past = -Math.round(this.elapsed()) + 'ms';
+    $('realmTime').innerHTML = `<i style="animation-duration: ${limit}ms, 1ms; animation-delay: ${past}, ${limit - 3000 - Math.round(this.elapsed())}ms"></i>`;
   },
 
   draw() {
@@ -874,13 +893,15 @@ const realm = {
     $('realmPanelHead').dataset.seat = s.attacker;
     $('realmPanelTheme').textContent = s.number ? t('realmSiegeTag') : categoryName(s.theme);
     $('realmQuestion').textContent = text.q;
+    const isHeld = !revealing && performance.now() < this.heldUntil;
     $('realmTime').classList.toggle('stopped', revealing);
+    $('realmTime').classList.toggle('held', isHeld);
     $('realmOptions').hidden = s.number;
     $('realmNumber').hidden = !s.number;
     if (s.number) this.drawNumber(revealing); else this.drawOptions(text.options, revealing);
     document.querySelectorAll('#realmPanel [data-realm-power]').forEach((button) => { if (revealing || this.mine.hp === 0) button.hidden = true; });
     const answered = s.me.answered || this.picked !== null;
-    $('realmNote').textContent = revealing ? this.outcomeText() : this.mine.hp === 0 ? t('realmOut') : answered ? t('realmWaiting') : this.left() === 0 ? t('realmLate') : s.number ? t('realmClosest') : '';
+    $('realmNote').textContent = revealing ? this.outcomeText() : this.mine.hp === 0 ? t('realmOut') : answered ? t('realmWaiting') : isHeld ? t('realmHeld') : this.left() === 0 ? t('realmLate') : s.number ? t('realmClosest') : '';
     $('realmNote').classList.toggle('strong', revealing);
   },
 
