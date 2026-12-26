@@ -429,6 +429,37 @@ def court():
     p.save('corte', room=0.34, decay=1.8)
 
 
+def road():
+    """Modo historia: una marcha tranquila de camino. La flauta la canta sola, luego se suman el laúd, el tambor y la viola."""
+    e = 0.27
+    a = ('D4:2 A4:2 G4 A4 | C5:2 A4 G4 A4:2 | F4:2 G4 A4 G4 E4 | D4:4 -:2 |'
+         'D4:2 A4:2 G4 A4 | C5:2 D5 C5 A4:2 | G4 A4 C5 A4 G4 E4 | D4:4 -:2 |')
+    b = ('F5:2 E5 D5 C5:2 | D5:2 C5 A4 G4:2 | A4:2 C5:2 D5 E5 | D5:4 -:2 |'
+         'F5:2 E5 D5 C5:2 | D5 E5 D5 C5 A4:2 | G4 A4 C5 A4 G4 E4 | D4:4 -:2 |')
+    chords = 'Dm Am F Dm Dm C C Dm'.split(), 'F G Am Dm F Dm C Dm'.split()
+    p = Piece(32 * 6 * e)
+    block = 8 * 6 * e
+    for turn, (tune, part) in enumerate(((a, 0), (a, 0), (b, 1), (a, 0))):
+        at = turn * block
+        p.melody(tune, e, flute, 0.2 if turn != 2 else 0.17, at, 0.15)
+        if turn in (1, 3):
+            p.melody(tune, e, lambda f, d: lute(f, d + 0.6, 1.1), 0.36, at, -0.3)
+        if turn >= 2:
+            p.melody(a if turn == 2 else b, e, lambda f, d: viol(f / 2, d, 0.6), 0.035, at, -0.4)
+        for i, chord in enumerate(chords[part]):
+            here = at + i * 6 * e
+            notes = CHORDS[chord]
+            for j, k in ((0, 0), (1, 2), (2, 3), (3, 1), (4, 3), (5, 2)): # arpegio
+                p.add(here + j * e + rng.normal(0, 0.004), lute(hz(notes[k % len(notes)]), 1.1, 0.75), 0.42 if j == 0 else 0.2, -0.25)
+            if turn:
+                p.add(here, drum(74, 0.5), 0.34)
+                p.add(here + 3 * e, drum(74, 0.4), 0.2)
+                p.add(here + 5 * e, drum(104, 0.25), 0.12)
+            if turn >= 2:
+                p.add(here + 3 * e, jingle(0.14), 0.06, 0.35)
+    p.save('camino', room=0.3, decay=1.3)
+
+
 def torn_scroll():
     e = 0.25
     bar = 8 * e
@@ -481,6 +512,6 @@ def defeat():
 
 
 if __name__ == '__main__':
-    for piece in (menu, halls, scriptorium, camp, court, shop, duel, battle, torn_scroll, victory, defeat):
+    for piece in (menu, halls, scriptorium, camp, court, road, shop, duel, battle, torn_scroll, victory, defeat):
         if len(sys.argv) == 1 or piece.__name__ in sys.argv[1:]:
             piece()

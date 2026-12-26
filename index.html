@@ -27,7 +27,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Lora:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'"> <!-- sin retrasar la pantalla de carga -->
-  <link rel="stylesheet" href="styles.css?v=0737eee8">
+  <link rel="stylesheet" href="styles.css?v=c1aa5e10">
 </head>
 <body>
 
@@ -114,6 +114,12 @@
       <symbol id="icon-fort" viewBox="0 0 48 48"><path d="M8 42V18H5V7h6v5h6V7h6v5h2V7h6v5h6V7h6v11h-3v24H29V32a5 5 0 0 0-10 0v10z"/></symbol>
       <symbol id="icon-half" viewBox="0 0 48 48"><path d="M14 6a10 10 0 1 1 0 20 10 10 0 0 1 0-20zm0 5a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM34 24a10 10 0 1 1 0 20 10 10 0 0 1 0-20zm0 5a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM36 5l5 3-29 36-5-3z" fill-rule="evenodd"/></symbol>
       <symbol id="icon-spy" viewBox="0 0 48 48"><path d="M4 27L31 11l6 10-27 16zM33 10l5-3 7 12-5 3zM18 34l4-2 3 12h-4zM25 30l4-2 8 13h-5z"/></symbol>
+    <symbol id="icon-story" viewBox="0 0 24 24">
+      <path d="M4.500 20.500c5.500 0 9.500-1 9.500-4s-7-2.500-7-5.500 4-3.500 8-3.500"/><path d="M16 11V3l5 2.200-5 2.300"/><circle cx="4.500" cy="20.500" r="1.400"/>
+    </symbol>
+    <symbol id="icon-lock" viewBox="0 0 24 24">
+      <path d="M6 10.500h12v9.500H6zM8.500 10.500V8a3.500 3.500 0 0 1 7 0v2.500M12 14v2.500"/>
+    </symbol>
     <symbol id="icon-more" viewBox="0 0 24 24">
       <path d="M12 4.500v15M4.500 12h15"/>
     </symbol>
@@ -157,6 +163,9 @@
     <symbol id="icon-intro-duel" viewBox="0 0 120 60">
       <path d="M22 6h34v24c0 12-9 20-17 24-8-4-17-12-17-24z" fill="#1d6b46" stroke="#d4af37" stroke-width="2.500"/><path d="M64 6h34v24c0 12-9 20-17 24-8-4-17-12-17-24z" fill="#8e1b2c" stroke="#d4af37" stroke-width="2.500"/>
       <text x="60" y="35" font-family="Cinzel, Georgia, serif" font-weight="900" font-size="15" text-anchor="middle" fill="#f3dc8c" stroke="#1b110c" stroke-width="4" paint-order="stroke">VS</text>
+    </symbol>
+    <symbol id="icon-user" viewBox="0 0 24 24">
+      <circle cx="12" cy="8" r="4"/><path d="M4 20.500c.6-4.600 3.700-7 8-7s7.400 2.400 8 7"/>
     </symbol>
     <symbol id="icon-friends" viewBox="0 0 24 24">
       <circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c0-4 2.500-6.500 6.500-6.500s6.500 2.500 6.500 6.500M15.500 5a3.200 3.200 0 0 1 0 6.200M18 14.200c2.200.8 3.500 2.800 3.500 5.800"/>
@@ -282,7 +291,7 @@
             <button type="button" class="btn btn-small" id="homeRetry" data-i18n="retry" hidden></button>
             <div class="home-user" id="homeUser" hidden>
               <span class="who"><span class="avatar" id="homeAvatar" aria-hidden="true"></span><span class="who-name"><span id="homeSignedAs"></span><button type="button" class="home-rank" id="homeRank" data-ranks hidden></button></span></span>
-              <button type="button" class="link-btn" id="homeAccount" data-i18n="account"></button>
+              <button type="button" class="link-btn" id="homeAccount"><svg class="icon" aria-hidden="true"><use href="#icon-user"/></svg><span data-i18n="account"></span></button>
               <div class="purse-row">
                 <button type="button" class="purse" id="homePurse"></button>
                 <button type="button" class="earn-btn" data-earn data-i18n-aria="earnTitle" hidden>?</button>
@@ -323,6 +332,14 @@
                 <strong id="kingdomName"></strong>
                 <span id="kingdomHint" data-i18n="kingdomCard"></span>
                 <em id="kingdomStats" hidden></em>
+              </button>
+              <button type="button" class="story-card" id="storyOpen">
+                <svg class="story-strip" viewBox="0 0 640 116" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+                  <defs><linearGradient id="ages"><stop offset="0" stop-color="#6b2413"/><stop offset=".22" stop-color="#17606b"/><stop offset=".48" stop-color="#4c6a2b"/><stop offset=".7" stop-color="#54768c"/><stop offset="1" stop-color="#80573a"/></linearGradient></defs>
+                  <path d="M0 0h640v116H0z" fill="url(#ages)"/><path d="M0 94q80-14 160-4t160-2 160 0 160-4v32H0z" fill="#1b0f08" opacity=".72"/>
+                  <g fill="#1b0f08"><use href="historia/siluetas.svg?v=1#p1" x="8" y="6" width="90" height="90"/><use href="historia/siluetas.svg?v=1#z1" x="120" y="30" width="56" height="56"/><use href="historia/siluetas.svg?v=1#z2" x="200" y="34" width="58" height="58"/><use href="historia/siluetas.svg?v=1#m1" x="276" y="4" width="92" height="92"/><use href="historia/siluetas.svg?v=1#c2" x="392" y="10" width="84" height="84"/><use href="historia/siluetas.svg?v=1#s2" x="500" y="36" width="54" height="54"/><use href="historia/siluetas.svg?v=1#h" x="572" y="24" width="60" height="60"/></g>
+                </svg>
+                <span class="story-label"><strong data-i18n="story"></strong><span id="storyHint" data-i18n="storyCard"></span><em id="storyStats" hidden></em></span>
               </button>
             </div>
             <div class="join" id="joinField">
@@ -504,6 +521,23 @@
       </section>
 
       <!-- ============ MI REINO ============ -->
+      <section class="screen story" id="screen-story" hidden>
+        <div class="story-head">
+          <h2 class="duel-title" id="storyHead" tabindex="-1" data-i18n="story"></h2>
+          <p class="story-count" id="storyCount"></p>
+        </div>
+        <p class="board-message" id="storyMessage" role="status"></p>
+        <button type="button" class="btn btn-small" id="storyRetry" data-i18n="retry" hidden></button>
+        <div class="story-map" id="storyMap" role="region" data-i18n-aria="storyMap" hidden>
+          <div class="story-track" id="storyTrack">
+            <svg class="story-art" id="storyArt" aria-hidden="true"></svg>
+            <div id="storySigns"></div>
+          </div>
+        </div>
+        <p class="story-credit" data-i18n="storyCredit"></p>
+        <button type="button" class="btn" id="storyHome" data-i18n="home"></button>
+      </section>
+
       <section class="screen shop kingdom" id="screen-kingdom" hidden>
         <h2 class="duel-title" id="kingdomTitle" tabindex="-1"></h2>
         <div class="purse" id="kingdomPurse"></div>
@@ -1166,6 +1200,22 @@
     </form>
   </dialog>
 
+  <dialog class="popup story-popup" id="storyDialog" aria-labelledby="storyTitle">
+    <form class="parchment" method="dialog">
+      <span class="story-seal" id="storySeal" aria-hidden="true"><svg viewBox="0 0 512 512"><use id="storySealArt"/></svg></span>
+      <p class="story-era" id="storyEra"></p>
+      <h2 class="popup-title" id="storyTitle"></h2>
+      <p class="story-stars" id="storyStars" role="img"></p>
+      <p id="storyTale"></p>
+      <p class="mission-prize" id="storyPrize" hidden></p>
+      <ul class="siege-lines" id="storyLines"></ul>
+      <button type="button" class="btn btn-primary" id="storyPlay" autofocus></button>
+      <div class="action-row">
+        <button type="button" class="btn btn-small" id="storyRepeat" data-i18n="storyAgain" hidden></button>
+        <button type="submit" class="btn btn-small" id="storyClose" data-i18n="storyBack"></button>
+      </div>
+    </form>
+  </dialog>
   <dialog class="popup" id="siegeDialog" aria-labelledby="siegeTitle">
     <form class="parchment" method="dialog">
       <img class="guard-figure" id="siegeArt" alt="">
@@ -1377,10 +1427,11 @@
   <noscript>ParchmentBlitz necesita JavaScript para funcionar. / ParchmentBlitz needs JavaScript to run.</noscript>
   <script src="vendor/supabase.js?v=af329581"></script>
   <script src="arte.js?v=717e6dea"></script>
-  <script src="online.js?v=03674522"></script>
+  <script src="online.js?v=365a752d"></script>
   <script src="conquista.js?v=3ac7deda"></script>
-  <script src="reinos.js?v=1bd65002"></script>
+  <script src="reinos.js?v=95dceef1"></script>
+  <script src="historia.js?v=dd6b1b40"></script>
   <script src="chat.js?v=f94ddcae"></script>
-  <script src="script.js?v=a28d0678"></script>
+  <script src="script.js?v=6056552c"></script>
 </body>
 </html>

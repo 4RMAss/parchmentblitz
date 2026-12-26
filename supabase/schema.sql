@@ -657,7 +657,8 @@ insert into private.items (id, kind, coins, diamonds, silver, n_wall, n_village,
   ('dragon',    'guardian', null, 900, null, 0, 0, 25),
   ('wall',      'supply',   50,   3,   150,  1, 0, 19),
   ('village',   'supply',   60,   3,   180,  0, 1, 19),
-  ('kingdom_name', 'name',  1000, 50,  3000, 0, 0, 31) -- el primero es gratis
+  ('kingdom_name', 'name',  1000, 50,  3000, 0, 0, 31), -- el primero es gratis
+  ('title_time', 'title',   null, null, null, 0, 0, 14) -- se gana al acabar la Prehistoria en el modo historia
 on conflict (id) do update set kind = excluded.kind, coins = excluded.coins, diamonds = excluded.diamonds, silver = excluded.silver,
   n_wall = excluded.n_wall, n_village = excluded.n_village, sort = excluded.sort;
 
@@ -741,12 +742,25 @@ create table if not exists private.sieges (
   created_at   timestamptz not null default now(),
   finished_at  timestamptz
 );
+-- El modo historia usa las mismas rondas ('story'): at es el nivel del camino y no hay reino
+alter table private.sieges drop constraint if exists sieges_kind_check;
+alter table private.sieges add constraint sieges_kind_check check (kind in ('attack', 'build', 'place', 'story'));
+alter table private.sieges alter column kingdom drop not null;
+-- Mejor marca de cada jugador en cada nivel superado del modo historia
+create table if not exists private.story (
+  user_id uuid not null references auth.users (id) on delete cascade,
+  level   smallint not null,
+  stars   smallint not null check (stars between 1 and 3),
+  score   integer not null,
+  primary key (user_id, level)
+);
 create unique index if not exists sieges_spot_idx on private.sieges (user_id, kingdom, at, day) where kind = 'attack'; -- un asalto al día por territorio
 create index if not exists sieges_kingdom_idx on private.sieges (kingdom, created_at desc);
 create index if not exists sieges_user_idx    on private.sieges (user_id, created_at desc);
 alter table private.kingdoms enable row level security;
 alter table private.lands    enable row level security;
 alter table private.sieges   enable row level security;
+alter table private.story    enable row level security;
 alter table private.duels add column if not exists realm_id uuid references private.realms (id) on delete cascade; -- reto en vivo a una «Conquista»
 create index if not exists duels_realm_idx on private.duels (realm_id);
 -- Las misiones de la semana se guardan junto a las del día, con el lunes como fecha
@@ -891,7 +905,7 @@ $$;
 -- Una misión por modalidad. Al agregar una modalidad nueva, darle aquí su misión del día y la de la semana.
 -- kind: 'duels' (partidas terminadas), 'hits' (aciertos), 'wins' (ganadas), 'friend' (ganadas con amigos), 'survival' y
 -- 'sprint' (aciertos en una sola), 'whole' (palabras sin letras regaladas), 'conquest' (partidas de «Conquista»), 'lands' (territorios
--- conquistados en ellas), 'kingdom' (aciertos en «Mi reino»), 'raids' (guardianes vencidos), 'days' (días con todas las
+-- conquistados en ellas), 'story' (aciertos en el modo historia), 'kingdom' (en «Mi reino»), 'raids' (guardianes vencidos), 'days' (días con todas las
 -- misiones cumplidas) o una categoría (aciertos en ella)
 create or replace function private.missions(p_day date)
 returns table (id integer, kind text, goal integer) language sql immutable set search_path = '' as $$
@@ -905,7 +919,7 @@ returns table (id integer, kind text, goal integer) language sql immutable set s
   union all
   select 14, (array['conquest', 'lands'])[n % 2 + 1], (array[1, 3])[n % 2 + 1] from d
   union all
-  select 15, (array['survival', 'kingdom', 'kingdom', 'sprint'])[n % 4 + 1], (array[6, 5, 8, 8])[n % 4 + 1] from d;
+  select 15, (array['survival', 'story', 'kingdom', 'sprint', 'kingdom'])[n % 5 + 1], (array[6, 5, 8, 8, 5])[n % 5 + 1] from d;
 $$;
 
 -- p_week: el lunes. Empiezan el 28 de diciembre de 2026
@@ -920,7 +934,7 @@ returns table (id integer, kind text, goal integer) language sql immutable set s
   union all
   select 24, (array['raids', 'kingdom'])[n % 2 + 1], (array[4, 30])[n % 2 + 1] from w where n >= 0
   union all
-  select 25, (array['days', 'survival', 'friend'])[n % 3 + 1], (array[4, 15, 3])[n % 3 + 1] from w where n >= 0;
+  select 25, (array['days', 'story', 'survival', 'friend'])[n % 4 + 1], (array[4, 25, 15, 3])[n % 4 + 1] from w where n >= 0;
 $$;
 
 create or replace function private.mission_list(p_weekly boolean, p_start date)
@@ -1793,7 +1807,8 @@ begin
     'kingdom', (select jsonb_build_object('name', k.title, 'villages', (select sum(villages) from private.lands where kingdom = k.id), 'silver', private.kingdom_silver(k.id),
         'ruined', (select coalesce(sum(ruined), 0) from private.lands where kingdom = k.id and mend_at is null),
         'news', (select count(*) from private.sieges where kingdom = k.id and kind = 'attack' and finished_at > k.seen_at))
-      from private.kingdoms k where k.user_id = v_uid));
+      from private.kingdoms k where k.user_id = v_uid),
+    'story', (select jsonb_build_object('done', count(*), 'stars', coalesce(sum(stars), 0), 'total', cardinality(private.story_path())) from private.story where user_id = v_uid));
 end $$;
 
 create or replace function public.read_notice(p_id bigint)
@@ -2528,7 +2543,7 @@ create or replace function private.level(p_user uuid)
 returns integer language sql stable set search_path = '' as $$
   select coalesce(sum(best), 0)::int from (
     select max(score) as best from private.games
-    where user_id = p_user and ranked and finished_at is not null and not private.is_race(category) and category not in ('conquest', 'kingdom')
+    where user_id = p_user and ranked and finished_at is not null and not private.is_race(category) and category not in ('conquest', 'kingdom', 'story')
       and category not like '%+%' -- esas son más largas
     group by split_part(category, '_', 1)) c;
 $$;
@@ -3272,10 +3287,10 @@ end $$;
 -- ---------- Ranking ----------
 -- Suma los puntos de todas las partidas (o las de una categoría, si se indica).
 -- La semana empieza el lunes a las 00:00 UTC. En empate, gana quien llegó antes.
--- Modalidad de una partida, para el ranking: 'words' (Pergamino Roto), 'conquest', 'kingdom' (ataques a otros reinos) o 'trivia'
+-- Modalidad de una partida, para el ranking: 'words' (Pergamino Roto), 'conquest', 'kingdom' (ataques a otros reinos), 'story' (modo historia) o 'trivia'
 create or replace function private.mode_of(p_category text)
 returns text language sql immutable set search_path = '' as $$
-  select case when p_category in ('conquest', 'kingdom') then p_category when p_category like '%words%' then 'words' else 'trivia' end;
+  select case when p_category in ('conquest', 'kingdom', 'story') then p_category when p_category like '%words%' then 'words' else 'trivia' end;
 $$;
 
 -- p_category: null para todo, una modalidad de mode_of o un tema
@@ -4357,8 +4372,10 @@ begin
     end if;
     delete from private.lands where kingdom = v_siege.kingdom and at > 3 and villages = 0; -- una isla donde no se quedó ninguna
     perform private.station(v_siege.kingdom);
+  elsif v_siege.kind = 'story' then
+    v_siege.place := private.end_story(v_siege);
   end if;
-  update private.sieges set won = v_siege.won, broken = v_siege.broken, taken = v_siege.taken, felled = v_siege.felled, loot = v_siege.loot,
+  update private.sieges set won = v_siege.won, place = v_siege.place, broken = v_siege.broken, taken = v_siege.taken, felled = v_siege.felled, loot = v_siege.loot,
     finished_at = clock_timestamp() where id = p_id returning * into v_siege;
   return v_siege;
 end $$;
@@ -4619,7 +4636,7 @@ begin
   if v_word and not v_late and p_text <> '' and private.word_hit(v_round.question_id, p_text) is null then return jsonb_build_object('retry', true); end if;
   v_hit := not v_late and coalesce(case when v_word then private.word_hit(v_round.question_id, p_text) is not null else p_choice = v_correct end, false);
   v_siege.hits := v_siege.hits + v_hit::integer;
-  if v_siege.kind <> 'attack' and v_hit then
+  if v_siege.kind in ('build', 'place') and v_hit then
     v_room := private.land_room(coalesce(v_siege.spots[p_n], v_siege.at));
     select grown into v_was from private.lands where kingdom = v_siege.kingdom and at = coalesce(v_siege.spots[p_n], v_siege.at);
     update private.lands set villages = least(v_room, villages + 1) where kingdom = v_siege.kingdom and at = coalesce(v_siege.spots[p_n], v_siege.at) and (villages > 0 or v_siege.kind = 'place') returning villages, grown into v_land, v_grown;
@@ -4627,7 +4644,7 @@ begin
   end if;
   update private.sieges set hits = v_siege.hits, taken = v_siege.taken where id = p_id;
   if v_hit then
-    perform private.track(v_siege.user_id, jsonb_build_object('hits', 1, 'kingdom', 1, category, 1)) from private.questions where id = v_round.question_id;
+    perform private.track(v_siege.user_id, jsonb_build_object('hits', 1, case v_siege.kind when 'story' then 'story' else 'kingdom' end, 1, category, 1)) from private.questions where id = v_round.question_id;
   end if;
 
   -- Acaba con la última pregunta, si ya no puede vencer al guardián o si no caben más aldeas
@@ -4638,7 +4655,7 @@ begin
   end if;
   v_siege.last := jsonb_build_object('n', p_n, 'correct', v_correct, 'hit', v_hit, 'timed_out', v_late, 'score', v_siege.hits, 'question', v_next,
     'word', case when v_word then private.word_answer(v_round.question_id) end, 'villages', v_land, 'grew', v_grown and not v_was,
-    'end', case when v_next is null then jsonb_build_object('won', v_siege.won, 'broken', v_siege.broken, 'taken', v_siege.taken, 'felled', v_siege.felled, 'loot', v_siege.loot,
+    'end', case when v_next is not null then null when v_siege.kind = 'story' then v_siege.place else jsonb_build_object('won', v_siege.won, 'broken', v_siege.broken, 'taken', v_siege.taken, 'felled', v_siege.felled, 'loot', v_siege.loot,
       'silver', case when v_siege.kind = 'attack' then v_siege.hits + v_siege.taken else 0 end, 'coins', private.siege_gold(v_siege),
       'points', case when v_siege.kind = 'attack' then v_siege.hits * 50 + case when v_siege.won
         then 100 + 25 * (select prize from private.guardian_rules(v_siege.guardian)) else 0 end else 0 end) end);
@@ -4790,6 +4807,102 @@ begin
   return public.get_kingdom();
 exception when unique_violation then raise exception 'realm_name_taken';
 end $$;
+-- ---------- Modo historia ----------
+-- Un camino de niveles desde que se formó la Tierra. Cada nivel pregunta de su tema (questions.lesson) y cada era acaba en un reto ('*')
+-- con los temas de toda la era. Las eras nuevas se añaden al final, aquí y en STORY_ERAS (historia.js): los números de los niveles no cambian
+create or replace function private.story_path()
+returns text[] language sql immutable set search_path = '' as $$
+  select '{p1,p2,*,z1,z2,z3,*,m1,m2,m3,*,c1,c2,*,s1,s2,s3,n1,n2,*,k1,b1,b2,h1,*}'::text[];
+$$;
+
+create or replace function private.story_lessons(p_level integer)
+returns text[] language sql immutable set search_path = '' as $$
+  select case when p[p_level] = '*' then p[coalesce((select max(i) from generate_series(1, p_level - 1) i where p[i] = '*'), 0) + 1 : p_level - 1]
+    else p[p_level : p_level] end
+  from private.story_path() p;
+$$;
+
+-- Hasta qué nivel puede jugar: el que sigue al último superado. El creador, todos
+create or replace function private.story_open(p_user uuid)
+returns integer language sql stable set search_path = '' as $$
+  select least(cardinality(private.story_path()), case when exists (select 1 from private.wallets where user_id = p_user and creator) then 1000
+    else coalesce((select max(level) from private.story where user_id = p_user), 0) + 1 end);
+$$;
+
+-- Resultado de un nivel: una estrella menos por fallo. Los puntos y la plata cuentan solo por lo que mejora su marca
+create or replace function private.end_story(p_siege private.sieges)
+returns jsonb language plpgsql volatile set search_path = '' as $$
+declare
+  v_path   text[] := private.story_path();
+  v_stars  integer := case when p_siege.hits >= p_siege.need then 3 - cardinality(p_siege.asked) + p_siege.hits else 0 end;
+  v_score  integer := p_siege.hits * 50 + v_stars * 50;
+  v_old    private.story;
+  v_silver integer := 0;
+  v_coins  integer := 0;
+  v_title  text;
+begin
+  select * into v_old from private.story where user_id = p_siege.user_id and level = p_siege.at;
+  if v_stars > 0 then
+    v_silver := 2 * greatest(0, v_stars - coalesce(v_old.stars, 0));
+    v_score := greatest(0, v_score - coalesce(v_old.score, 0));
+    insert into private.story (user_id, level, stars, score) values (p_siege.user_id, p_siege.at, v_stars, v_score)
+    on conflict (user_id, level) do update set stars = greatest(story.stars, excluded.stars), score = story.score + excluded.score;
+    if v_old.level is null and v_path[p_siege.at] = '*' then -- la primera vez que supera el reto de una era
+      v_coins := case p_siege.at when 25 then 50 else 10 end; -- el 25 cierra la Prehistoria
+      if p_siege.at = 25 then v_title := 'title_time'; end if;
+    end if;
+    perform private.open_wallet(p_siege.user_id);
+    perform private.add_silver(p_siege.user_id, v_silver);
+    update private.wallets set coins = coins + v_coins, owned = case when v_title is null or v_title = any (owned) then owned else owned || v_title end
+    where user_id = p_siege.user_id;
+    if v_score > 0 then
+      insert into private.games (user_id, category, ranked, score, finished_at) values (p_siege.user_id, 'story', true, v_score, clock_timestamp());
+    end if;
+  else
+    v_score := 0;
+  end if;
+  return jsonb_build_object('won', v_stars > 0, 'stars', v_stars, 'best', greatest(v_stars, coalesce(v_old.stars, 0)), 'first', v_stars > 0 and v_old.level is null,
+    'silver', v_silver, 'coins', v_coins, 'points', v_score, 'title', v_title);
+end $$;
+
+create or replace function public.get_story()
+returns jsonb language plpgsql stable security definer set search_path = '' as $$
+declare v_uid uuid := auth.uid();
+begin
+  if v_uid is null then raise exception 'not_signed_in'; end if;
+  return jsonb_build_object('open', private.story_open(v_uid), 'total', cardinality(private.story_path()),
+    'stars', coalesce((select jsonb_object_agg(level, stars) from private.story where user_id = v_uid), '{}'::jsonb));
+end $$;
+
+-- 5 preguntas de 12 segundos, de menos a más difícil; los retos, 7 y sin las fáciles. Se supera con dos fallos como mucho
+create or replace function public.start_story(p_level integer)
+returns jsonb language plpgsql volatile security definer set search_path = '' as $$
+declare
+  v_uid   uuid := auth.uid();
+  v_boss  boolean := (private.story_path())[p_level] = '*';
+  v_id    uuid;
+  v_list  integer[];
+begin
+  if v_uid is null then raise exception 'not_signed_in'; end if;
+  if v_boss is null then raise exception 'bad_level'; end if;
+  perform private.open_wallet(v_uid);
+  perform 1 from private.wallets where user_id = v_uid for update;
+  for v_id in select id from private.sieges where user_id = v_uid and kind = 'story' and finished_at is null loop
+    perform private.close_siege(v_id);
+  end loop;
+  delete from private.sieges where user_id = v_uid and kind = 'story' and created_at < now() - interval '60 days';
+  if p_level > private.story_open(v_uid) then raise exception 'level_locked'; end if;
+  select array_agg(id order by level, k, random()) into v_list from (
+    select id, level, k from (
+      select q.id, q.level, row_number() over (partition by q.lesson order by s.at nulls first, random()) as k
+      from private.questions q left join private.seen_questions(v_uid) s on s.question_id = q.id
+      where q.active and q.lesson = any (private.story_lessons(p_level)) and (q.level > 1 or not v_boss)) x
+    order by k, random() limit case when v_boss then 7 else 5 end) y; -- en un reto, de todos los temas por igual
+  insert into private.sieges (kind, user_id, at, need, limit_ms, asked)
+  values ('story', v_uid, p_level, cardinality(v_list) - 2, 12000, v_list) returning id into v_id;
+  return jsonb_build_object('id', v_id, 'need', cardinality(v_list) - 2, 'total', cardinality(v_list), 'question', private.next_siege_question(v_id, 0));
+end $$;
+
 -- ---------- Permisos: solo lo imprescindible ----------
 revoke all on all functions in schema private from public, anon, authenticated;
 revoke all on function public.start_game(text, text), public.next_question(uuid),
@@ -4810,7 +4923,7 @@ revoke all on function public.start_game(text, text), public.next_question(uuid)
   public.get_kingdom(uuid), public.list_kingdoms(), public.start_raid(uuid, integer), public.start_build(integer), public.start_place(uuid, integer[]), public.name_land(integer, text),
   public.answer_siege(uuid, integer, integer, integer, text), public.siege_power(uuid, integer, text, integer), public.leave_siege(uuid),
   public.collect_silver(), public.use_supply(text, integer), public.repair_land(integer), public.set_guardian(integer, text), public.name_kingdom(text, text),
-  public.say(uuid, text), public.report_message(uuid, bigint)
+  public.get_story(), public.start_story(integer), public.say(uuid, text), public.report_message(uuid, bigint)
   from public, anon, authenticated;
 grant execute on function public.next_question(uuid),
   public.answer_question(uuid, integer, integer, integer, text), public.use_powerup(uuid, integer, text, integer), public.word_letters(uuid, integer),
@@ -4836,4 +4949,4 @@ grant execute on function public.claim_game(uuid), public.get_profile(),
   public.get_kingdom(uuid), public.list_kingdoms(), public.start_raid(uuid, integer), public.start_build(integer), public.start_place(uuid, integer[]), public.name_land(integer, text),
   public.answer_siege(uuid, integer, integer, integer, text), public.siege_power(uuid, integer, text, integer), public.leave_siege(uuid),
   public.collect_silver(), public.use_supply(text, integer), public.repair_land(integer), public.set_guardian(integer, text), public.name_kingdom(text, text),
-  public.say(uuid, text), public.report_message(uuid, bigint) to authenticated;
+  public.get_story(), public.start_story(integer), public.say(uuid, text), public.report_message(uuid, bigint) to authenticated;

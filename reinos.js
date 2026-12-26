@@ -1076,10 +1076,15 @@ const siege = {
     });
     state.phase = 'idle';
     if (!data || state.screen !== 'kingdom') return;
+    this.enter(data, { kind, lands: kind === 'place' ? data.spots.map((spot) => placing.places.find((place) => place.at === spot)) : [kingdom.find(shown, at)], target, guardian: data.guardian, need: data.need, total: data.total, origin: kind === 'place' ? placing.loot.from : null });
+  },
+
+  /** Empieza la ronda. También las del modo historia. */
+  enter(data, info) {
     clearTimeout(advanceId);
     clearChallenge();
     state.room = null;
-    state.game = { id: data.id, live: false, total: data.total, siege: { kind, lands: kind === 'place' ? data.spots.map((spot) => placing.places.find((place) => place.at === spot)) : [kingdom.find(shown, at)], target, guardian: data.guardian, need: data.need, total: data.total, origin: kind === 'place' ? placing.loot.from : null } };
+    state.game = { id: data.id, live: false, total: data.total, siege: info };
     resetDuel();
     state.round = [data.question];
     showScreen('game');
@@ -1123,12 +1128,14 @@ const siege = {
     }, result.question ? 1300 : CONFIG.FEEDBACK_MS); // la misma pausa que en supabase/schema.sql
   },
 
-  /** Vuelve al reino. */
+  /** Vuelve al reino o, en el modo historia, al camino. */
   close() {
     clearTimeout(advanceId);
     clock.stop();
+    const inStory = state.game && state.game.siege.kind === 'story';
     state.game = null;
     state.phase = 'idle';
+    if (inStory) return story.back();
     kingdom.other = null;
     showScreen('kingdom');
     return kingdom.load();
@@ -1145,6 +1152,7 @@ const siege = {
   },
 
   finish(info, end, hits) {
+    if (info.kind === 'story') { story.finish(info, end, hits); return; }
     const { kind, lands: [first], guardian, need, total } = info;
     const isRaid = kind === 'attack';
     const isPlace = kind === 'place';
