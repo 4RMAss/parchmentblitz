@@ -5,16 +5,16 @@
 const FILES = [
   'styles.css?v=7d726795',
   'pantalla.js?v=f1d2bf5a',
-  'arte.js?v=affbd890',
+  'arte.js?v=c7d92c6b',
   'online.js?v=365a752d',
-  'conquista.js?v=3ac7deda',
+  'conquista.js?v=20b4975a',
   'reinos.js?v=95dceef1',
   'historia.js?v=da654693',
   'chat.js?v=f94ddcae',
-  'script.js?v=f79aaaaf',
+  'script.js?v=c7c0d663',
   'vendor/supabase.js?v=af329581'
 ];
-const VERSION = '315d813b';
+const VERSION = 'ac85a539';
 const MUSIC = 'musica-1'; // música e ilustraciones: cambiar si se sustituye alguna (y su ?v=)
 
 const OFFLINE = `<!DOCTYPE html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>ParchmentBlitz</title>

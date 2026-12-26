@@ -4905,7 +4905,7 @@ const emotes = {
 
   voice(id) {
     if (!this.voices.has(id)) {
-      const loading = sound.load(`musica/reacciones/${id.slice(6)}.mp3?v=1`);
+      const loading = sound.load(`musica/reacciones/${id.slice(6)}.mp3?v=2`); // si cambian, hay que subir ?v=
       loading.catch(() => this.voices.delete(id)); // se reintentará la próxima vez
       this.voices.set(id, loading);
     }

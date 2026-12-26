@@ -234,10 +234,7 @@ const REALM_MAP = {
       ${marks}`;
   }
 };
-// Retrato de los guardias: un yelmo con el color de su señor
-[['#a32a37', '#5c121c'], ['#2d64a0', '#16365b'], ['#4b7d32', '#25471a']].forEach(([light, dark], seat) => {
-  ART['guard_' + seat] = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><path fill="${dark}" d="M0 0h64v64H0z"/><path fill="${light}" d="M30 4h5c13 1 17 9 16 17-5-6-10-8-18-8h-3z"/><path fill="#c9c3b4" stroke="#2b1a10" stroke-width="2" stroke-linejoin="round" d="M32 10c12 0 18 8 18 20 0 11-3 20-9 26H23c-6-6-9-15-9-26 0-12 6-20 18-20z"/><path fill="#2b1a10" d="M18 28l12 3v5l-12-4zM46 28l-12 3v5l12-4zM30 38h4v16h-4zM22 42h4v3h-4zM38 42h4v3h-4zM23 48h4v3h-4zM37 48h4v3h-4z"/><path fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="2" d="M21 20c2-4 5-6 9-6"/></svg>`;
-});
+const REALM_GUARDS = ['guard_knight', 'guard_viking', 'guard_archer']; // retrato de cada guardia, según su color: rojo, azul y verde
 const REALM_START = [2, 2, 0, 0, 0, 1, 1, 1, 2, -1, -1, -1];
 
 /* ---------- La partida ---------- */
@@ -868,7 +865,7 @@ const realm = {
       plate.classList.toggle('is-me', player.seat === s.me.seat);
       plate.classList.toggle('is-away', player.away);
       plate.classList.toggle('is-done', s.phase === 'question' && player.answered);
-      setAvatar(plate.querySelector('.avatar'), this.name(player.seat), player.guard ? 'guard_' + player.seat : player.avatar, player.frame);
+      setAvatar(plate.querySelector('.avatar'), this.name(player.seat), player.guard ? REALM_GUARDS[player.seat] : player.avatar, player.frame);
       plate.querySelector('strong').textContent = player.seat === s.me.seat ? t('realmYou') : this.name(player.seat);
       plate.querySelector('.towers').setAttribute('aria-label', t('realmTowers', { n: hp }));
       [...plate.querySelectorAll('.towers i')].forEach((el, i) => el.classList.toggle('gone', i >= hp));

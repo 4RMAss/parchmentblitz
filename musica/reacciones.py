@@ -2,9 +2,10 @@
 
     python3 musica/reacciones.py [nombre…]
 
-Todo se sintetiza aquí, sin grabaciones ajenas: una fuente que imita las cuerdas
-vocales pasa por los formantes de la boca (la risa del rey, el llanto…), y el
-soplo, los chasquidos y los golpes son ruido filtrado.
+Se sintetizan aquí: una fuente que imita las cuerdas vocales pasa por los
+formantes de la boca (la risa, el llanto…), y el soplo, los chasquidos y los
+golpes son ruido filtrado. Las del rey, el bufón, el caracol y el dragón no salen
+de este programa: son grabaciones aparte, recortadas y con el mismo volumen.
 """
 import os, subprocess, sys
 import numpy as np
@@ -120,12 +121,6 @@ def bell(f, length, volume=1.0):
 
 
 # ---------- Las reacciones ----------
-def king():
-    """Carcajada de barriga."""
-    ha = (271, 309, 347, 323, 300, 276, 252, 228)
-    return laugh(ha, 5.48, 'a', 0.95, voiced=0.143, air=0.101, fade=0.9, opening=0.687, jitter=0.06, wide=1.247, bright=0.826, breath=0.075)
-
-
 def scroll_laugh():
     """Risita aguda y rápida."""
     ha = (458, 523, 587, 531, 476, 420, 364)
@@ -207,37 +202,6 @@ def queen():
     return x
 
 
-def raspberry(length):
-    n = int(SR * length)
-    t = np.arange(n) / SR
-    rate = curve([(0, 44), (length * 0.4, 36), (length, 24)], n) * (1 + 0.16 * wander(n, 25))
-    p = np.cumsum(rate) / SR % 1
-    flap = np.exp(-p * 7) * np.minimum(1, p / 0.03)
-    air = band(noise(n), 250, 3800) * 0.6 + band(noise(n), 300, 900)
-    low = np.sin(2 * np.pi * np.cumsum(rate * 3) / SR)
-    return level((air * flap + 0.5 * low * flap) * np.minimum(1, t / 0.03) * np.clip((length - t) / 0.08, 0, 1))
-
-
-def jester():
-    """«¡Ña, ña, ña!», pedorreta y cascabeles."""
-    tune = ((392, 0.17), (330, 0.17), (440, 0.17), (392, 0.17), (330, 0.24))
-    n = int(SR * (sum(d for _, d in tune) + 0.1))
-    f0, loud, vowels, at = np.full(n, 330.0), np.zeros(n), [], 0.0
-    t = np.arange(n) / SR
-    for f, d in tune:
-        f0[t >= at] = f
-        loud += np.clip((t - at) / 0.03, 0, 1) * np.clip((at + d - 0.015 - t) / 0.03, 0, 1) * ((t >= at) & (t < at + d))
-        vowels += [(at, 'i'), (at + 0.06, 'ae'), (at + d - 0.02, 'ae')]
-        at += d
-    sing = voice(np.convolve(f0, np.ones(500) / 500, 'same') + 1, loud, loud * 0.2, vowels, 1.12, 0.1, 0.45)
-    x = np.zeros(int(SR * 1.95))
-    put(x, 0, level(sing, 0.75))
-    put(x, 1.02, raspberry(0.75), 0.9)
-    for k in range(7):
-        put(x, 0.08 + k * 0.17, bell(rng.uniform(4200, 5600), 0.16), 0.07)
-    return x
-
-
 def wizard():
     """«¡Ooooh!» y chispas de magia."""
     n = int(SR * 1.25)
@@ -277,26 +241,6 @@ def knight(decay=60, hiss=0.8, gap=0.075, plates=10, moan=0.45, many=30, mild=0.
     return x
 
 
-def snail():
-    """Ronquido y silbido: «jjjj… fiuuu»."""
-    x = np.zeros(int(SR * 2.4))
-    n = int(SR * 1.05)
-    rate = curve([(0, 38), (0.5, 48), (1.05, 40)], n) * (1 + 0.12 * wander(n, 20))
-    p = np.cumsum(rate) / SR % 1
-    flutter = np.exp(-p * 4.5) * np.minimum(1, p / 0.05)
-    air = noise(n) * (0.25 + flutter) + 1.5 * np.diff(flutter, prepend=0) * 60
-    swell = curve([(0, 0), (0.25, 0.6), (0.8, 1), (1.0, 0.25), (1.05, 0)], n)
-    snore = mouth(air * swell, [(0, (420, 1100, 2300)), (0.8, (560, 1350, 2500)), (1.05, (450, 1200, 2300))], 0.95, 1.6)
-    put(x, 0, level(snore))
-    n = int(SR * 0.95)
-    f = curve([(0, 1150), (0.25, 1500), (0.95, 780)], n) * (1 + 0.012 * np.sin(2 * np.pi * 6 * np.arange(n) / SR))
-    env = curve([(0, 0), (0.12, 1), (0.6, 0.7), (0.95, 0)], n)
-    whistle = np.sin(2 * np.pi * np.cumsum(f) / SR) + 0.05 * np.sin(4 * np.pi * np.cumsum(f) / SR)
-    put(x, 1.25, whistle * env, 0.24)
-    put(x, 1.25, level(band(noise(n), 900, 5000) * env), 0.16)
-    return x
-
-
 def viking(top=386, long=0.95, size=1.13, rough=0.176, opening=0.588, jitter=0.033, wide=1.27, bright=0.436, air=0.149, drive=2.27, vowel='a', horn=0.16, men=5, spread=0.2):
     """Grito de guerra de varios vikingos, con cuerno."""
     x = np.zeros(int(SR * (long + 1.1)))
@@ -317,30 +261,12 @@ def viking(top=386, long=0.95, size=1.13, rough=0.176, opening=0.588, jitter=0.0
     return x
 
 
-def dragon(top=96, long=1.2, size=0.945, rough=0.39, opening=0.5, jitter=0.09, wide=0.926, bright=0.5, air=0.15, drive=3.5, flutter=25.5, deep=0.3, flame=0.22, trill=0.82):
-    """Rugido y llamarada."""
-    n = int(SR * (long + 0.4))
-    f0 = curve([(0, top * 0.65), (long * 0.25, top), (long * 0.6, top * 0.88), (long + 0.4, top * 0.45)], n)
-    loud = curve([(0, 0), (0.12, 0.8), (long * 0.3, 1), (long * 0.8, 0.85), (long + 0.35, 0), (long + 0.4, 0)], n)
-    beat = (0.5 + 0.5 * np.sin(2 * np.pi * np.cumsum(flutter + 2 * wander(n, 8)) / SR)) ** 1.5  # la garganta retumba
-    grain = (0.55 + 0.45 * np.abs(wander(n, flutter))) * (1 - trill + trill * beat)
-    throat = voice(f0, loud * grain, loud * 3.2 * grain, [(0, (300, 750, 1700)), (long * 0.25, (640, 1150, 2300)), (long * 0.8, (560, 1000, 2100)), (long + 0.4, (280, 650, 1600))], size, rough, opening, jitter, wide, bright, air)
-    low = voice(f0 * 0.5, loud, loud * 2, [(0, (180, 520, 1200)), (long * 0.3, (320, 760, 1500)), (long + 0.4, (170, 480, 1200))], size * 0.94, 0.6, 0.5, 0.08, 1.6, bright, air)
-    x = np.zeros(int(SR * (long + 1.2)))
-    put(x, 0, np.tanh(level(throat, drive) + level(low, 1.6 * deep)))
-    m = int(SR * 1.1)
-    env = curve([(0, 0), (0.3, 1), (0.6, 0.7), (1.1, 0)], m)
-    fire = band(noise(m), 120, 1400) + 0.35 * band(noise(m), 1400, 7000) * (0.5 + np.abs(wander(m, 28)))
-    put(x, long * 0.75, level(fire * env), flame)
-    return x
-
-
-SOUNDS = dict(laugh=scroll_laugh, cry=cry, angry=angry, well=well, king=king, queen=queen, jester=jester, wizard=wizard,
-              knight=knight, snail=snail, viking=viking, dragon=dragon)
+SOUNDS = dict(laugh=scroll_laugh, cry=cry, angry=angry, well=well, queen=queen, wizard=wizard,
+              knight=knight, viking=viking)
 
 
 # La mejor toma de cada una (el azar cambia el soplo y el ritmo)
-TAKES = dict(laugh=11, cry=2, angry=11, well=13, king=2, queen=5, jester=14, wizard=2, knight=9, snail=10, viking=4, dragon=14)
+TAKES = dict(laugh=11, cry=2, angry=11, well=13, queen=5, wizard=2, knight=9, viking=4)
 
 
 def finish(x, room=0.1, rms=-15.5):
