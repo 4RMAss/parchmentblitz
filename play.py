@@ -81,7 +81,13 @@ def check(token):
     """Solo lee: versiones de cada prueba y precio en Perú de cada paquete."""
     edit = call(API + '/edits', token, {}, 'POST')['id']  # borrador que se descarta
     tracks = call(f'{API}/edits/{edit}/tracks', token).get('tracks', [])
+    listings = call(f'{API}/edits/{edit}/listings', token).get('listings', [])
+    images = {f"{page['language']} {kind}": len(call(f"{API}/edits/{edit}/listings/{page['language']}/{kind}", token).get('images', []))
+              for page in listings for kind in ('icon', 'featureGraphic', 'phoneScreenshots')}
     call(f'{API}/edits/{edit}', token, method='DELETE')
+    for page in listings:
+        say(f"Ficha {page['language']}\n{page.get('title')}\n{page.get('shortDescription')}\n{page.get('fullDescription')}")
+    say('Imágenes ' + json.dumps(images))
     say('Versiones\n' + '\n'.join(
         f"{track['track']}: {release.get('name')} {release.get('versionCodes')} {release.get('status')}"
         for track in tracks for release in track.get('releases', [])))
