@@ -26,10 +26,13 @@ En Supervivencia hay premios en oro por llegar a 5, 10, 15, 20 y 30 aciertos (`p
 
 En los torneos, cada inscrito paga una entrada en plata, oro o diamantes del juego y juega 3 partidas antes de que acabe el plazo. El servidor reparte el pozo entre los mejores cuando alguien entra al juego o mira los torneos después de terminar (`private.settle_tournaments`).
 
+En teléfonos y tabletas se juega siempre en horizontal. `pantalla.js` pone en `<html>` las clases `low` (disposición apaisada), `turned` (dibujado girado) y `min-N` (ancho del juego, en lugar de `@media`), y las medidas `--w` y `--h` (en lugar de `vw` y `vh`). Para saber dónde está algo hay que usar `stage.rect` y `stage.point`. El tutorial, las ventanas y cada pantalla nueva deben probarse a 740×340 y en un teléfono en vertical.
+
 HTML, CSS y JavaScript puros, sin instalación, pero hay que servirlo como página web (no como archivo) para entrar con Google.
 
 - `index.html`: estructura y espacios para anuncios
 - `styles.css`: diseño de madera y pergamino
+- `pantalla.js`: mantiene el juego en horizontal (gira la página si el teléfono está en vertical) y pide pantalla completa al primer toque
 - `script.js`: textos y lógica del juego
 - `conquista.js` y `reinos.js`: el mapa de «Conquista» y «Mi reino»
 - `online.js`: conexión con Supabase (cuentas, ranking y salas)
@@ -39,7 +42,8 @@ HTML, CSS y JavaScript puros, sin instalación, pero hay que servirlo como pági
 - `android/`: app de Android, que muestra esta web a pantalla completa (la clave de firma no está aquí)
 - `.well-known/assetlinks.json`: vincula la app con el dominio
 - `arte.js`: dibujos de los marcos, retratos y escudos de la tienda, y medallas de los rangos
-- `musica/`: música y voces de las reacciones, con los programas que las generan (`componer.py` y `reacciones.py`)
+- `musica/`: música y voces de las reacciones, con los programas que las generan (`componer.py` y `reacciones.py`). Cada zona tiene su pieza (`music.wanted`, en `script.js`): `batalla` en Conquista y Mi reino, `pergamino` en Pergamino Roto y `duelo` en los demás duelos
+- `reino/`: ilustraciones de «Mi reino»: guardianes (enteros y de cara), castillo, aldeas y muralla (`figureUrl`, en `arte.js`)
 - `vendor/`: biblioteca oficial de Supabase (MIT)
 
 Antes de publicar cualquier cambio en `index.html`, `.css` o `.js`, ejecuta `sh version.sh`: sin eso, los dispositivos que ya tienen el juego guardado no reciben la actualización.

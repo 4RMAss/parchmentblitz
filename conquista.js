@@ -63,7 +63,6 @@ const REALM_TEXT = {
     realmLeave: 'Si sales ahora, un guardia ocupa tu puesto y no ganas nada. ¿Salir?',
     realmStay: 'Seguir jugando',
     realmQuit: 'Salir',
-    realmTurnPhone: 'Gira tu teléfono',
     realmPowers: { wings: 'Alas', topic: 'Estandarte', fort: 'Fortaleza', half: '50:50', spy: 'Catalejo' },
     realmChooseTheme: 'Elige el tema de tu ataque',
     realmThemeSet: 'Tema: {category}. Ahora toca un territorio.',
@@ -138,7 +137,6 @@ const REALM_TEXT = {
     realmLeave: 'If you leave now, a guard takes your seat and you earn nothing. Leave?',
     realmStay: 'Keep playing',
     realmQuit: 'Leave',
-    realmTurnPhone: 'Turn your phone',
     realmPowers: { wings: 'Wings', topic: 'Banner', fort: 'Fortress', half: '50:50', spy: 'Spyglass' },
     realmChooseTheme: 'Choose the theme of your attack',
     realmThemeSet: 'Theme: {category}. Now tap a territory.',
@@ -225,7 +223,7 @@ const REALM_MAP = {
         ${small ? '' : `<text y="${isCastle ? 56 : 36}">${names[i]}</text>`}</g>`;
     }).join('');
     return `<defs>${clips}</defs><path class="shore" d="${this.coast}"/><path class="shore near" d="${this.coast}"/>${cells}<path class="outline" d="${this.coast}"/>
-      ${small ? '' : '<g class="glow"></g>'}${marks}${small ? '' : '<path class="march" d="" hidden/><g class="swords" hidden><circle r="25"/><path d="M-13 13L11-11m2-2l-1 7-6-6zM13 13L-11-11m-2-2l1 7 6-6zM-15 7l8 8M15 7l-8 8"/></g>'}`;
+      ${marks}`;
   }
 };
 // Retrato de los guardias: un yelmo con el color de su señor
@@ -240,7 +238,7 @@ const realm = {
   s: null,           // última respuesta del servidor
   view: null,        // lo que se ve en el mapa: tras un ataque cambia un poco después
   timerId: 0,
-  frameId: 0,
+  clockId: 0,
   busy: false,
   calls: 0,          // sube al enviar cada jugada y al recibir su respuesta
   lastOk: 0,
@@ -413,12 +411,15 @@ const realm = {
     if (s.phase === 'question' && s.question && !this.shownAt) {
       this.shownAt = now - Math.max(0, -s.starts_in - 1500); // al volver a la partida, el tiempo que ya pasó
       this.nextTick = 3;
+      this.fuse();
       this.value = Math.round((s.question.low + s.question.high) / 2) || 0;
       sound.click();
     }
     if (this.view === null || now >= this.settleAt) this.settle();
     this.stage(true);
-    this.draw();
+    // Si la respuesta no trae nada nuevo, la pantalla no se toca
+    const news = JSON.stringify([{ ...s, starts_in: 0, ends_in: 0 }, now < this.startsAt, now < this.settleAt, this.shownAt > 0]);
+    if (news !== this.news) { this.news = news; this.draw(); }
     if (fresh && s.phase === 'question' && s.starts_in > 500) this.horn();
   },
 
@@ -593,8 +594,8 @@ const realm = {
 
   slide(event) {
     if (!this.canAnswer()) return;
-    const box = $('realmTrack').getBoundingClientRect();
-    const part = this.turned ? (event.clientY - box.top) / box.height : (event.clientX - box.left) / box.width;
+    const box = stage.rect($('realmTrack'));
+    const part = (stage.point(event).x - box.left) / box.width;
     const { low, high } = this.s.question;
     this.moved = true;
     this.setValue(low + Math.max(0, Math.min(1, part)) * (high - low));
@@ -607,30 +608,24 @@ const realm = {
     el.hidden = !isOn;
     document.body.classList.toggle('in-realm', isOn);
     $('realmAsk').hidden = $('realmThemes').hidden = $('realmSay').hidden = true;
-    if (!isOn) { cancelAnimationFrame(this.frameId); this.frameId = 0; return; }
-    this.drawn = '';
+    clearInterval(this.clockId);
+    if (!isOn) return;
+    this.drawn = this.news = '';
     this.settled = '';
     this.fit();
-    $('realmHint').hidden = !this.turned;
-    setTimeout(() => { $('realmHint').hidden = true; }, 3400);
-    const loop = () => { this.tick(); this.frameId = requestAnimationFrame(loop); };
-    loop();
+    this.clockId = setInterval(() => this.tick(), 50);
     music.update();
   },
 
-  /** Siempre apaisado: con el teléfono en vertical, la pantalla se dibuja girada. */
+  /** Todo se mide en em. En una ventana estrecha de ordenador, el mapa queda centrado. */
   fit() {
     const el = $('realmStage');
-    const { innerWidth: w, innerHeight: h } = window;
-    this.turned = h > w;
-    const [wide, high] = this.turned ? [h, w] : [w, h];
+    const wide = stage.width;
+    const high = Math.min(stage.height, Math.round(wide * 0.72));
     el.style.width = wide + 'px';
     el.style.height = high + 'px';
+    el.style.top = Math.round((stage.height - high) / 2) + 'px';
     el.style.fontSize = Math.max(10.5, Math.min(24, high / 25, wide / 43)).toFixed(2) + 'px';
-    el.style.transform = this.turned ? `translateX(${w}px) rotate(90deg)` : '';
-    el.classList.toggle('is-turned', this.turned);
-    $('realmHint').style.transform = this.turned ? 'translate(-50%, -50%) rotate(-90deg)' : 'translate(-50%, -50%)';
-    if (this.turned === false) $('realmHint').hidden = true;
   },
 
   say(text) {
@@ -640,7 +635,7 @@ const realm = {
     this.sayId = setTimeout(() => { $('realmSay').hidden = true; }, 2600);
   },
 
-  /** Cada fotograma: la barra de tiempo y los cambios que dependen solo del reloj. */
+  /** Los cambios que dependen solo del reloj. No toca la página si no hay nada nuevo que mostrar: así va fluido en cualquier teléfono. */
   tick() {
     const { s } = this;
     if (!s || s.phase === 'lobby') return;
@@ -653,18 +648,27 @@ const realm = {
         if (turn) { sound.tone(659.25, { length: 0.3, volume: 0.2 }); sound.tone(880, { delay: 0.12, length: 0.4, volume: 0.2 }); }
         this.draw();
       }
-      $('realmCount').textContent = turn ? Math.max(0, Math.ceil((this.endsAt - now) / 1000)) : '';
+      this.count(turn ? Math.max(0, Math.ceil((this.endsAt - now) / 1000)) : '');
       return;
     }
     this.wasTurn = false;
-    $('realmCount').textContent = '';
+    this.count('');
     if (s.phase !== 'question' || !this.shownAt) return;
     const left = this.left();
-    $('realmTime').style.setProperty('--left', (left / s.limit).toFixed(4));
-    $('realmTime').classList.toggle('hurry', left < 3000);
     if (left > 0 && left / 1000 <= this.nextTick && this.canAnswer()) { this.nextTick = Math.ceil(left / 500 - 1) / 2; sound.tick(this.nextTick % 1 === 0); }
     if (left > 0 && left < 250 && s.number && this.moved && this.canAnswer()) this.answer(this.value); // lo que estaba marcado cuenta
     if (left === 0 && this.lateTurn !== s.turn) { this.lateTurn = s.turn; this.draw(); }
+  },
+
+  count(text) {
+    if (this.counted !== text) $('realmCount').textContent = this.counted = text;
+  },
+
+  /** La barra de tiempo se anima sola, sin que el programa la dibuje. */
+  fuse() {
+    const { limit } = this.s;
+    const past = -Math.round(performance.now() - this.shownAt) + 'ms';
+    $('realmTime').innerHTML = `<i style="animation-duration: ${limit}ms, 1ms; animation-delay: ${past}, ${limit - 3000 - Math.round(performance.now() - this.shownAt)}ms"></i>`;
   },
 
   draw() {
@@ -744,6 +748,7 @@ const realm = {
     if (this.drawn !== state.lang) {
       this.drawn = state.lang;
       map.innerHTML = REALM_MAP.svg(view.owner);
+      $('realmGlow').dataset.for = '';
     }
     const targets = this.targets();
     map.classList.toggle('choosing', targets.length > 0);
@@ -763,7 +768,7 @@ const realm = {
       if (seat >= 0) mark.querySelector('.castle').dataset.hp = view.seats[seat] ? view.seats[seat].hp : 3;
     });
     const shown = targets.join();
-    const glow = map.querySelector('.glow');
+    const glow = $('realmGlow');
     if (glow.dataset.for !== shown) {
       glow.dataset.for = shown;
       glow.innerHTML = targets.map((i) => `<path d="${REALM_MAP.lands[i].d}"/>`).join('');
@@ -771,9 +776,8 @@ const realm = {
 
     // La marcha del atacante, desde su territorio más cercano
     const march = s.phase === 'question' && !this.shownAt;
-    const path = map.querySelector('.march');
-    path.toggleAttribute('hidden', !march);
-    map.querySelector('.swords').toggleAttribute('hidden', !march);
+    const path = $('realmMarch').querySelector('.march');
+    $('realmMarch').toggleAttribute('hidden', !march);
     if (march) {
       const to = REALM_MAP.lands[s.target];
       const own = REALM_MAP.lands.filter((_, i) => s.owner[i] === s.attacker);
@@ -781,7 +785,7 @@ const realm = {
       const [mx, my] = [(from.x + to.x) / 2 - (to.y - from.y) * 0.18, (from.y + to.y) / 2 + (to.x - from.x) * 0.18];
       path.setAttribute('d', `M${from.x} ${from.y}Q${mx.toFixed()} ${my.toFixed()} ${to.x} ${to.y}`);
       path.dataset.seat = s.attacker;
-      map.querySelector('.swords').setAttribute('transform', `translate(${to.x} ${to.y - 6})`);
+      $('realmMarch').querySelector('.swords').setAttribute('transform', `translate(${to.x} ${to.y - 6})`);
     }
 
     // Cartel de arriba
@@ -1035,7 +1039,7 @@ const realm = {
       this.moved = true;
       this.setValue(this.value + step);
     });
-    window.addEventListener('resize', () => { if (!$('realmStage').hidden) this.fit(); });
+    window.addEventListener('stage', () => { if (!$('realmStage').hidden) this.fit(); });
     document.addEventListener('visibilitychange', () => { if (!document.hidden) this.poll(); });
   }
 };

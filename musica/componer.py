@@ -1,13 +1,14 @@
 """Compone y genera la música de ParchmentBlitz (necesita numpy y ffmpeg).
 
-    python3 musica/componer.py
+    python3 musica/componer.py                 todas
+    python3 musica/componer.py battle duel     solo esas
 
 Todo se sintetiza aquí, sin grabaciones ajenas. «menu» usa la melodía de
 Greensleeves (tradicional, siglo XVI); las demás son originales. Las piezas se
 escriben en un búfer circular: lo que resuena al final suena al principio, así
 que se repiten sin corte.
 """
-import os, re, subprocess
+import os, re, subprocess, sys
 import numpy as np
 
 SR = 44100
@@ -74,6 +75,32 @@ def jingle(length=0.16):
     noise = np.diff(rng.standard_normal(t.size + 1))
     bells = sum(np.sin(2 * np.pi * f * t + f) for f in (5300, 6900, 8200))
     return (0.35 * noise + 0.2 * bells) * np.exp(-t * 26)
+
+
+def strings(f, length):
+    """Varias cuerdas a la vez, con el arco corto y marcado."""
+    t = np.arange(int(SR * (length + 0.08))) / SR
+    env = np.minimum(1, t / 0.012) * (0.45 + 0.55 * np.exp(-t * 9)) * np.clip((length + 0.08 - t) / 0.08, 0, 1)
+    out = 0
+    for detune in (0.9965, 1.0, 1.0042):
+        phase = 2 * np.pi * f * detune * t
+        out = out + sum(np.sin(k * phase + k * k * detune) / k * np.exp(-k * f / 3600) for k in range(1, 20) if k * f < 9000)
+    return out * env / 2
+
+
+def war_drum(length=1.1):
+    """Tambor de guerra: un golpe grave con cuerpo que también se oye en un teléfono."""
+    t = np.arange(int(SR * length)) / SR
+    low = np.sin(2 * np.pi * (56 * t + 3.2 * (1 - np.exp(-t * 22)))) * np.exp(-t * 5)
+    mid = np.sin(2 * np.pi * (112 * t + 4.5 * (1 - np.exp(-t * 30)))) * np.exp(-t * 11)
+    skin = np.convolve(rng.standard_normal(t.size), np.ones(8) / 8, 'same') * np.exp(-t * 42)
+    return 0.5 * low + 1.05 * mid + 1.3 * skin
+
+
+def snare(length=0.14):
+    t = np.arange(int(SR * length)) / SR
+    noise = np.diff(np.convolve(rng.standard_normal(t.size + 1), np.ones(3) / 3, 'same'))
+    return (0.9 * noise + 0.5 * np.sin(2 * np.pi * 190 * t)) * np.exp(-t * 30)
 
 
 class Piece:
@@ -212,6 +239,90 @@ def duel():
     p.save('duelo', room=0.24, decay=1.2)
 
 
+# Tema de guerra, en re menor: lo comparten «batalla» y «pergamino»
+WAR = ('D4:3 A4:3 G4 F4 | E4:3 F4 D4:4 | F4:3 A#4:3 A4 G4 | G4:3 E4 C4:4 |'
+       'D4:3 A4:3 A4 A#4 | A#4:3 A4 G4:4 | A4:2 G4:2 F4:2 E4:2 | D4:6 -:2 |')
+WAR_BASS = 'D D A# C D G A D'.split()
+WAR_THIRDS = dict(D='F', C='E', G='A#', A='C#')
+WAR_THIRDS['A#'] = 'D'
+WAR_FIFTHS = {'D': 'A', 'C': 'G', 'G': 'D', 'A': 'E', 'A#': 'F'}
+REPLY = ('F5:4 D5:4 | E5:3 F5 G5:4 | F5:3 E5 D5:4 | A4:4 D5:4 |'
+         'F5:4 G5:2 F5:2 | E5:3 D5 C5:4 | C#5:4 E5:4 | A4:6 -:2 |')
+REPLY_BASS = 'A# C D D A# C A A'.split()
+
+
+def octave(tune, by):
+    return re.sub(r'([A-G]#?)(\d)', lambda m: m[1] + str(int(m[2]) + by), tune)
+
+
+def battle():
+    e = 0.208
+    bar = 8 * e
+    parts = [(['D'] * 4, 0), (WAR_BASS, 1), (REPLY_BASS, 2), (WAR_BASS, 3)]
+    p = Piece(28 * bar)
+    at = 0
+    for bass, force in parts:
+        for i, root in enumerate(bass):
+            here = at + i * bar
+            fifth = WAR_FIFTHS[root]
+            low, high = root + '3', root + '4'
+            for j, name in enumerate((low, low, high, low, low, fifth + '3', high, fifth + '3')):
+                p.add(here + j * e, strings(hz(name), 0.8 * e), 0.23 if j in (0, 3, 6) else 0.15, -0.25)
+                if j in (0, 4):
+                    p.add(here + j * e, strings(hz(name) / 2, 1.6 * e), 0.15, 0.2)
+            if force:
+                for name, pan in ((root + '3', -0.4), (WAR_THIRDS[root] + '4', 0.4), (fifth + '3', 0.1)):
+                    p.add(here, horn(hz(name), bar * 0.94), 0.045, pan)
+            for j, volume in ((0, .62), (3, .40), (4, .30), (6, .46)):
+                p.add(here + j * e, war_drum(), volume * (0.8 if not force else 1))
+            if force != 2:
+                for j in ((2, 5, 7) if force < 3 else (1, 2, 5, 6, 7, 7.5)):
+                    p.add(here + j * e, snare(), 0.13 if j in (2, 5) else 0.08, 0.3)
+            if i % 4 == 3:  # redoble que lleva a la frase siguiente
+                for j in range(8):
+                    p.add(here + (4 + j / 2) * e, snare(0.1), 0.05 + 0.014 * j, 0.3)
+        if force in (1, 3):
+            p.melody(WAR, e, horn, 0.165, at, 0.12)
+        if force == 2:
+            p.melody(REPLY, e, lambda f, d: viol(f, d, 1.3), 0.15, at, 0.2)
+            p.melody(octave(REPLY, -1), e, horn, 0.08, at, -0.2)
+        if force == 3:
+            p.melody(octave(WAR, 1), e, lambda f, d: viol(f, d, 1.3), 0.13, at, -0.2)
+        at += len(bass) * bar
+    p.save('batalla', room=0.30, decay=1.7, level=-18.5)
+
+
+def torn_scroll():
+    e = 0.25
+    bar = 8 * e
+    parts = [(WAR_BASS, 0), (REPLY_BASS, 1), (WAR_BASS, 2)]
+    p = Piece(24 * bar)
+    at = 0
+    for bass, force in parts:
+        for i, root in enumerate(bass):
+            here = at + i * bar
+            notes = root + '3', WAR_FIFTHS[root] + '3', root + '4', WAR_THIRDS[root] + '4'
+            for j, k in enumerate((0, 1, 2, 3, 2, 1, 2, 1)):
+                p.add(here + j * e + rng.normal(0, 0.004), lute(hz(notes[k]), 1.0, 0.95), 0.40 if j == 0 else 0.24, -0.25)
+            p.add(here, viol(hz(root + '3') / (1 if root in 'CD' else 2) , bar, 0.4), 0.055, 0.35)
+            for j, volume in ((0, .34), (1, .16), (4, .26), (5, .12)):  # late como un corazón
+                p.add(here + j * e, war_drum(0.8), volume)
+            if force:
+                p.add(here + 6 * e, drum(98, 0.3), 0.16)
+            if force == 2:
+                p.add(here + 3 * e, snare(0.1), 0.05, 0.35)
+                p.add(here + 7 * e, snare(0.1), 0.07, 0.35)
+        if force == 0:
+            p.melody(WAR, e, lambda f, d: viol(f, d, 0.8), 0.085, at, 0.15)
+        elif force == 1:
+            p.melody(REPLY, e, flute, 0.15, at, 0.2)
+        else:
+            p.melody(octave(WAR, 1), e, flute, 0.13, at, 0.2)
+            p.melody(WAR, e, horn, 0.045, at, -0.2)
+        at += len(bass) * bar
+    p.save('pergamino', room=0.32, decay=1.7, level=-19)
+
+
 def victory():
     p = Piece(5.2, loop=False)
     tunes = ('G4:1 G4:.5 G4:.5 C5:2 G4:1 C5:1 E5:6', 'E4:1 E4:.5 E4:.5 G4:2 E4:1 G4:1 C5:6', 'C4:1 C4:.5 C4:.5 E4:2 C4:1 E4:1 G4:6')
@@ -233,4 +344,6 @@ def defeat():
 
 
 if __name__ == '__main__':
-    menu(), shop(), duel(), victory(), defeat()
+    for piece in (menu, shop, duel, battle, torn_scroll, victory, defeat):
+        if len(sys.argv) == 1 or piece.__name__ in sys.argv[1:]:
+            piece()

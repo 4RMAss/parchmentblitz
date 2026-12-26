@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1">
   <title>ParchmentBlitz · Duelo de trivia contra el reloj</title>
   <meta name="description" content="Siete preguntas, diez segundos cada una. Reta a tus amigos en ParchmentBlitz.">
   <meta name="theme-color" content="#1b110c">
@@ -23,10 +23,11 @@
   <link rel="apple-touch-icon" href="iconos/icono-192.png">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%233e2723' stroke='%23d4af37' stroke-width='2'/%3E%3Cpath d='M10 7h12v2c0 4-4 5-4 7s4 3 4 7v2H10v-2c0-4 4-5 4-7s-4-3-4-7z' fill='%23d4af37'/%3E%3C/svg%3E">
 
+  <script src="pantalla.js?v=9cfed026"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Lora:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'"> <!-- sin retrasar la pantalla de carga -->
-  <link rel="stylesheet" href="styles.css?v=4c18fbe2">
+  <link rel="stylesheet" href="styles.css?v=11d5c936">
 </head>
 <body>
 
@@ -125,6 +126,7 @@
     <symbol id="icon-sprint" viewBox="0 0 24 24">
       <circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 1.5M9.5 2.5h5M12 2.5V6"/>
     </symbol>
+    <symbol id="icon-home" viewBox="0 0 24 24"><path d="M4 11.500 12 5l8 6.500M6.500 10v9h11v-9M10 19v-5h4v5"/></symbol>
     <symbol id="icon-trophy" viewBox="0 0 24 24">
       <path d="M7 4h10v5a5 5 0 0 1-10 0zM7 5.500H3.500c0 3.500 1.500 5 4 5M17 5.500h3.500c0 3.500-1.500 5-4 5M12 14v4M8 20.500h8M9.500 18h5"/>
     </symbol>
@@ -205,6 +207,9 @@
           <svg class="icon" aria-hidden="true"><use href="#icon-friends"/></svg><span data-i18n="friends"></span><span class="badge" id="friendsBadge" hidden></span>
         </button>
       </nav>
+      <button type="button" class="tool rail-home" id="railHome" hidden>
+        <svg class="icon" aria-hidden="true"><use href="#icon-home"/></svg><span data-i18n="homeShort"></span>
+      </button>
       <div class="topbar-tools">
         <button type="button" class="tool" id="soundBtn">
           <svg class="icon" aria-hidden="true"><use id="soundIcon" href="#icon-sound"/></svg>
@@ -266,22 +271,24 @@
 
             <button type="button" class="missions-btn" data-missions hidden><svg class="icon" aria-hidden="true"><use href="#icon-mission"/></svg><span data-i18n="missions"></span><span class="pips"></span></button>
 
-            <button type="button" class="words-card" id="wordsOpen" hidden>
-              <span class="cells" data-sample aria-hidden="true"></span>
-              <strong data-cat="words"></strong>
-              <span data-i18n="wordsCard"></span>
-            </button>
-            <button type="button" class="realm-card" id="realmOpen" hidden>
-              <svg class="realm-map" id="realmCardMap" viewBox="0 0 1000 580" aria-hidden="true"></svg>
-              <strong data-cat="conquest"></strong>
-              <span data-i18n="realmCard"></span>
-            </button>
-            <button type="button" class="realm-card kingdom-card" id="kingdomOpen" hidden>
-              <span class="kingdom-row" aria-hidden="true"><img id="cardGuard0" alt=""><img id="cardGuard1" alt=""><img id="cardGuard2" alt=""></span>
-              <strong id="kingdomName"></strong>
-              <span data-i18n="kingdomCard"></span>
-              <em id="kingdomStats" hidden></em>
-            </button>
+            <div class="home-modes">
+              <button type="button" class="words-card" id="wordsOpen" hidden>
+                <span class="cells" data-sample aria-hidden="true"></span>
+                <strong data-cat="words"></strong>
+                <span data-i18n="wordsCard"></span>
+              </button>
+              <button type="button" class="realm-card" id="realmOpen" hidden>
+                <svg class="realm-map" id="realmCardMap" viewBox="0 0 1000 580" aria-hidden="true"></svg>
+                <strong data-cat="conquest"></strong>
+                <span data-i18n="realmCard"></span>
+              </button>
+              <button type="button" class="realm-card kingdom-card" id="kingdomOpen" hidden>
+                <span class="kingdom-row" aria-hidden="true"><img id="cardGuard0" alt=""><img id="cardGuard1" alt=""><img id="cardGuard2" alt=""></span>
+                <strong id="kingdomName"></strong>
+                <span data-i18n="kingdomCard"></span>
+                <em id="kingdomStats" hidden></em>
+              </button>
+            </div>
             <section class="words-head" id="wordsHead" aria-labelledby="wordsTitle" hidden>
               <h2 class="popup-title" id="wordsTitle" tabindex="-1" data-cat="words"></h2>
               <div class="cells" data-sample aria-hidden="true"></div>
@@ -368,30 +375,32 @@
               </div>
             </fieldset>
 
-            <button type="submit" class="btn btn-primary" id="startBtn"></button>
-            <div class="action-row" id="roomBtns">
-              <button type="submit" class="btn btn-small" id="liveBtn" data-i18n="live"></button>
-              <button type="submit" class="btn btn-small" id="teamBtn" data-i18n="teams"></button>
-              <button type="submit" class="btn btn-small" id="meleeBtn" data-i18n="melee"></button>
-              <button type="button" class="btn btn-small" id="tourneyBtn" data-i18n="tourneys"></button>
-            </div>
-            <div class="solo" id="soloModes">
-              <p data-i18n="soloTitle"></p>
-              <div class="action-row">
-                <button type="button" class="btn btn-small" data-mode="survival" data-i18n="survival"></button>
-                <button type="button" class="btn btn-small" data-mode="sprint" data-i18n="sprint"></button>
+            <div class="home-play">
+              <button type="submit" class="btn btn-primary" id="startBtn"></button>
+              <div class="action-row" id="roomBtns">
+                <button type="submit" class="btn btn-small" id="liveBtn" data-i18n="live"></button>
+                <button type="submit" class="btn btn-small" id="teamBtn" data-i18n="teams"></button>
+                <button type="submit" class="btn btn-small" id="meleeBtn" data-i18n="melee"></button>
+                <button type="button" class="btn btn-small" id="tourneyBtn" data-i18n="tourneys"></button>
               </div>
-            </div>
-            <div class="join" id="joinField">
-              <label for="joinInput" data-i18n="joinLabel"></label>
-              <div class="add-row">
-                <input type="text" id="joinInput" maxlength="9" placeholder="K7P2QX" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go">
-                <button type="button" class="buy" id="joinBtn" data-i18n="join"></button>
+              <div class="solo" id="soloModes">
+                <p data-i18n="soloTitle"></p>
+                <div class="action-row">
+                  <button type="button" class="btn btn-small" data-mode="survival" data-i18n="survival"></button>
+                  <button type="button" class="btn btn-small" data-mode="sprint" data-i18n="sprint"></button>
+                </div>
               </div>
+              <div class="join" id="joinField">
+                <label for="joinInput" data-i18n="joinLabel"></label>
+                <div class="add-row">
+                  <input type="text" id="joinInput" maxlength="9" placeholder="K7P2QX" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go">
+                  <button type="button" class="buy" id="joinBtn" data-i18n="join"></button>
+                </div>
+              </div>
+              <button type="button" class="link-btn" id="declineBtn" data-i18n="decline" hidden></button>
+              <p class="rules" id="rulesText"></p>
+              <button type="button" class="link-btn" id="howTo" data-i18n="howTo"></button>
             </div>
-            <button type="button" class="link-btn" id="declineBtn" data-i18n="decline" hidden></button>
-            <p class="rules" id="rulesText"></p>
-            <button type="button" class="link-btn" id="howTo" data-i18n="howTo"></button>
           </form>
         </div>
       </section>
@@ -400,10 +409,12 @@
       <section class="screen lobby" id="screen-realm" hidden>
         <h2 class="duel-title" id="realmTitle" tabindex="-1" data-cat="conquest"></h2>
         <div id="realmMenu">
-          <svg class="realm-map realm-preview" id="realmPreview" viewBox="0 0 1000 580" aria-hidden="true"></svg>
-          <div class="parchment realm-how">
-            <ol id="realmHow"></ol>
-            <p data-i18n="realmPrize"></p>
+          <div class="side">
+            <svg class="realm-map realm-preview" id="realmPreview" viewBox="0 0 1000 580" aria-hidden="true"></svg>
+            <div class="parchment realm-how">
+              <ol id="realmHow"></ol>
+              <p data-i18n="realmPrize"></p>
+            </div>
           </div>
           <div class="result-actions">
             <button type="button" class="btn btn-primary" id="realmFind" data-i18n="realmFind"></button>
@@ -418,21 +429,25 @@
           </div>
         </div>
         <div id="realmWait" hidden>
-          <p class="lobby-cat" id="realmWaitCat"></p>
-          <ul class="realm-wait" id="realmWaitSeats"></ul>
-          <p class="lobby-status" id="realmStatus" role="status"></p>
-          <div class="result-actions">
-            <button type="button" class="btn btn-primary" id="realmGo" data-i18n="startTeams"></button>
-            <div class="lobby-share" id="realmShare">
-              <p class="room-code"><span data-i18n="roomCode"></span> <strong id="realmCode"></strong></p>
-              <div class="action-row">
-                <a class="btn btn-small" id="realmWhats" target="_blank" rel="noopener">WhatsApp</a>
-                <button type="button" class="btn btn-small" id="realmCopy" data-i18n="copyCode"></button>
+          <div class="side">
+            <p class="lobby-cat" id="realmWaitCat"></p>
+            <ul class="realm-wait" id="realmWaitSeats"></ul>
+          </div>
+          <div class="side">
+            <p class="lobby-status" id="realmStatus" role="status"></p>
+            <div class="result-actions">
+              <button type="button" class="btn btn-primary" id="realmGo" data-i18n="startTeams"></button>
+              <div class="lobby-share" id="realmShare">
+                <p class="room-code"><span data-i18n="roomCode"></span> <strong id="realmCode"></strong></p>
+                <div class="action-row">
+                  <a class="btn btn-small" id="realmWhats" target="_blank" rel="noopener">WhatsApp</a>
+                  <button type="button" class="btn btn-small" id="realmCopy" data-i18n="copyCode"></button>
+                </div>
+                <input class="link-field" id="realmField" type="text" readonly hidden data-i18n-aria="copyCode">
               </div>
-              <input class="link-field" id="realmField" type="text" readonly hidden data-i18n-aria="copyCode">
+              <p class="share-help" id="realmWaitHelp"></p>
+              <button type="button" class="btn btn-small" id="realmCancel" data-i18n="leave"></button>
             </div>
-            <p class="share-help" id="realmWaitHelp"></p>
-            <button type="button" class="btn btn-small" id="realmCancel" data-i18n="leave"></button>
           </div>
         </div>
       </section>
@@ -470,69 +485,77 @@
 
       <!-- ============ SALA DE DUELO EN VIVO ============ -->
       <section class="screen lobby" id="screen-lobby" hidden>
-        <h2 class="duel-title" id="lobbyTitle" tabindex="-1"></h2>
-        <p class="lobby-cat" id="lobbyCat"></p>
-        <div class="shields">
-          <div class="shield" id="lobbyMe">
-            <span class="avatar" id="lobbyMyAvatar" aria-hidden="true"></span>
-              <span class="shield-name" id="lobbyMyName"></span>
-            <span class="shield-scroll" id="lobbyMyScroll" hidden></span>
-            <span class="shield-unit" id="lobbyMyState"></span>
+        <div class="side">
+          <h2 class="duel-title" id="lobbyTitle" tabindex="-1"></h2>
+          <p class="lobby-cat" id="lobbyCat"></p>
+          <div class="shields">
+            <div class="shield" id="lobbyMe">
+              <span class="avatar" id="lobbyMyAvatar" aria-hidden="true"></span>
+                <span class="shield-name" id="lobbyMyName"></span>
+              <span class="shield-scroll" id="lobbyMyScroll" hidden></span>
+              <span class="shield-unit" id="lobbyMyState"></span>
+            </div>
+            <span class="versus" id="lobbyCount" aria-hidden="true">VS</span>
+            <div class="shield" id="lobbyRival">
+              <span class="avatar" id="lobbyRivalAvatar" aria-hidden="true"></span>
+                <span class="shield-name" id="lobbyRivalName"></span>
+              <span class="shield-scroll" id="lobbyRivalScroll" hidden></span>
+              <span class="shield-unit" id="lobbyRivalState"></span>
+            </div>
           </div>
-          <span class="versus" id="lobbyCount" aria-hidden="true">VS</span>
-          <div class="shield" id="lobbyRival">
-            <span class="avatar" id="lobbyRivalAvatar" aria-hidden="true"></span>
-              <span class="shield-name" id="lobbyRivalName"></span>
-            <span class="shield-scroll" id="lobbyRivalScroll" hidden></span>
-            <span class="shield-unit" id="lobbyRivalState"></span>
-          </div>
+          <p class="lobby-status" id="lobbyStatus" role="status"></p>
+          <button type="button" class="btn btn-small emote-wide" data-emotes hidden><svg class="icon" aria-hidden="true"><use href="#icon-emote"/></svg><span data-i18n="emotes"></span></button>
         </div>
-        <p class="lobby-status" id="lobbyStatus" role="status"></p>
-        <button type="button" class="btn btn-small emote-wide" data-emotes hidden><svg class="icon" aria-hidden="true"><use href="#icon-emote"/></svg><span data-i18n="emotes"></span></button>
-        <p class="share-help" id="matchHelp" data-i18n="matchHelp" hidden></p>
-        <div class="result-actions">
-          <div class="lobby-share" id="lobbyShare">
-            <p class="room-code"><span data-i18n="roomCode"></span> <strong id="roomCode"></strong></p>
-            <a class="btn btn-primary" id="inviteBtn" target="_blank" rel="noopener" data-i18n="invite"></a>
-            <button type="button" class="btn" id="inviteCopy" data-i18n="inviteCopy"></button>
-            <input class="link-field" id="roomField" type="text" readonly hidden data-i18n-aria="inviteCopy">
-            <p class="share-help" data-i18n="inviteHelp"></p>
+        <div class="side">
+          <p class="share-help" id="matchHelp" data-i18n="matchHelp" hidden></p>
+          <div class="result-actions">
+            <div class="lobby-share" id="lobbyShare">
+              <p class="room-code"><span data-i18n="roomCode"></span> <strong id="roomCode"></strong></p>
+              <a class="btn btn-primary" id="inviteBtn" target="_blank" rel="noopener" data-i18n="invite"></a>
+              <button type="button" class="btn" id="inviteCopy" data-i18n="inviteCopy"></button>
+              <input class="link-field" id="roomField" type="text" readonly hidden data-i18n-aria="inviteCopy">
+              <p class="share-help" data-i18n="inviteHelp"></p>
+            </div>
+            <button type="button" class="btn" id="lobbySave" data-i18n="leaveDuel" hidden></button>
+            <button type="button" class="btn btn-small" id="leaveBtn"></button>
           </div>
-          <button type="button" class="btn" id="lobbySave" data-i18n="leaveDuel" hidden></button>
-          <button type="button" class="btn btn-small" id="leaveBtn"></button>
         </div>
       </section>
 
       <!-- ============ PANTALLA DE DUELO ============ -->
       <section class="screen lobby" id="screen-team" hidden>
-        <h2 class="duel-title" id="teamTitle" tabindex="-1"></h2>
-        <p class="lobby-cat" id="teamCat"></p>
-        <div class="team-cards" id="teamCards">
-          <div class="team-card team-0">
-            <h3 id="teamName0"></h3>
-            <ul id="teamList0"></ul>
-          </div>
-          <span class="versus" id="teamCount" aria-hidden="true">VS</span>
-          <div class="team-card team-1">
-            <h3 id="teamName1"></h3>
-            <ul id="teamList1"></ul>
+        <div class="side">
+          <h2 class="duel-title" id="teamTitle" tabindex="-1"></h2>
+          <p class="lobby-cat" id="teamCat"></p>
+          <div class="team-cards" id="teamCards">
+            <div class="team-card team-0">
+              <h3 id="teamName0"></h3>
+              <ul id="teamList0"></ul>
+            </div>
+            <span class="versus" id="teamCount" aria-hidden="true">VS</span>
+            <div class="team-card team-1">
+              <h3 id="teamName1"></h3>
+              <ul id="teamList1"></ul>
+            </div>
           </div>
         </div>
-        <p class="lobby-status" id="teamStatus" role="status"></p>
-        <button type="button" class="btn btn-small emote-wide" data-emotes hidden><svg class="icon" aria-hidden="true"><use href="#icon-emote"/></svg><span data-i18n="emotes"></span></button>
-        <div class="result-actions">
-          <button type="button" class="btn btn-primary" id="teamStart" data-i18n="startTeams"></button>
-          <button type="button" class="btn btn-small" id="teamSwitch" data-i18n="switchTeam"></button>
-          <div class="lobby-share" id="teamShare">
-            <p class="room-code"><span data-i18n="roomCode"></span> <strong id="teamCode"></strong></p>
-            <div class="action-row">
-              <a class="btn btn-small" id="teamInvite" target="_blank" rel="noopener">WhatsApp</a>
-              <button type="button" class="btn btn-small" id="teamCopy" data-i18n="copyCode"></button>
+        <div class="side">
+          <p class="lobby-status" id="teamStatus" role="status"></p>
+          <button type="button" class="btn btn-small emote-wide" data-emotes hidden><svg class="icon" aria-hidden="true"><use href="#icon-emote"/></svg><span data-i18n="emotes"></span></button>
+          <div class="result-actions">
+            <button type="button" class="btn btn-primary" id="teamStart" data-i18n="startTeams"></button>
+            <button type="button" class="btn btn-small" id="teamSwitch" data-i18n="switchTeam"></button>
+            <div class="lobby-share" id="teamShare">
+              <p class="room-code"><span data-i18n="roomCode"></span> <strong id="teamCode"></strong></p>
+              <div class="action-row">
+                <a class="btn btn-small" id="teamInvite" target="_blank" rel="noopener">WhatsApp</a>
+                <button type="button" class="btn btn-small" id="teamCopy" data-i18n="copyCode"></button>
+              </div>
+              <input class="link-field" id="teamField" type="text" readonly hidden data-i18n-aria="copyCode">
+              <p class="share-help" id="teamHelp"></p>
             </div>
-            <input class="link-field" id="teamField" type="text" readonly hidden data-i18n-aria="copyCode">
-            <p class="share-help" id="teamHelp"></p>
+            <button type="button" class="btn btn-small" id="teamLeave" data-i18n="leave"></button>
           </div>
-          <button type="button" class="btn btn-small" id="teamLeave" data-i18n="leave"></button>
         </div>
       </section>
 
@@ -601,123 +624,135 @@
 
       <!-- ============ APUESTA DE LA ÚLTIMA PREGUNTA ============ -->
       <section class="screen lobby" id="screen-bet" hidden>
-        <h2 class="duel-title" id="betTitle" tabindex="-1" data-i18n="betTitle"></h2>
-        <p class="lobby-cat" data-i18n="betHelp"></p>
-        <div class="shields">
-          <div class="shield winner" id="betMe">
-            <span class="avatar" id="betMyAvatar" aria-hidden="true"></span>
-            <span class="shield-name" id="betMyName"></span>
-            <strong class="shield-score" id="betMyScore"></strong>
-            <span class="shield-unit" id="betMyState"></span>
-          </div>
-          <span class="versus counting" id="betCount" aria-hidden="true"></span>
-          <div class="shield" id="betRival">
-            <span class="avatar" id="betRivalAvatar" aria-hidden="true"></span>
-            <span class="shield-name" id="betRivalName"></span>
-            <strong class="shield-score" id="betRivalScore"></strong>
-            <span class="shield-unit" id="betRivalState"></span>
+        <div class="side">
+          <h2 class="duel-title" id="betTitle" tabindex="-1" data-i18n="betTitle"></h2>
+          <p class="lobby-cat" data-i18n="betHelp"></p>
+          <div class="shields">
+            <div class="shield winner" id="betMe">
+              <span class="avatar" id="betMyAvatar" aria-hidden="true"></span>
+              <span class="shield-name" id="betMyName"></span>
+              <strong class="shield-score" id="betMyScore"></strong>
+              <span class="shield-unit" id="betMyState"></span>
+            </div>
+            <span class="versus counting" id="betCount" aria-hidden="true"></span>
+            <div class="shield" id="betRival">
+              <span class="avatar" id="betRivalAvatar" aria-hidden="true"></span>
+              <span class="shield-name" id="betRivalName"></span>
+              <strong class="shield-score" id="betRivalScore"></strong>
+              <span class="shield-unit" id="betRivalState"></span>
+            </div>
           </div>
         </div>
-        <p class="lobby-status" id="betStatus" role="status"></p>
-        <button type="button" class="btn btn-small emote-wide" data-emotes hidden><svg class="icon" aria-hidden="true"><use href="#icon-emote"/></svg><span data-i18n="emotes"></span></button>
-        <div class="bets" id="bets">
-          <button type="button" class="btn" data-share="0"><strong>0</strong><span data-i18n="betNone"></span></button>
-          <button type="button" class="btn" data-share="25"><strong></strong><span data-i18n="betQuarter"></span></button>
-          <button type="button" class="btn" data-share="50"><strong></strong><span data-i18n="betHalf"></span></button>
-          <button type="button" class="btn btn-primary" data-share="100"><strong></strong><span data-i18n="betAll"></span></button>
+        <div class="side">
+          <p class="lobby-status" id="betStatus" role="status"></p>
+          <button type="button" class="btn btn-small emote-wide" data-emotes hidden><svg class="icon" aria-hidden="true"><use href="#icon-emote"/></svg><span data-i18n="emotes"></span></button>
+          <div class="bets" id="bets">
+            <button type="button" class="btn" data-share="0"><strong>0</strong><span data-i18n="betNone"></span></button>
+            <button type="button" class="btn" data-share="25"><strong></strong><span data-i18n="betQuarter"></span></button>
+            <button type="button" class="btn" data-share="50"><strong></strong><span data-i18n="betHalf"></span></button>
+            <button type="button" class="btn btn-primary" data-share="100"><strong></strong><span data-i18n="betAll"></span></button>
+          </div>
+          <p class="share-help" id="betNoAnswer" data-i18n="betNoAnswer" hidden></p>
+          <p class="share-help" data-i18n="betNote"></p>
         </div>
-        <p class="share-help" id="betNoAnswer" data-i18n="betNoAnswer" hidden></p>
-        <p class="share-help" data-i18n="betNote"></p>
       </section>
 
       <!-- ============ PANTALLA DE RESULTADOS ============ -->
       <section class="screen results" id="screen-run" hidden>
-        <div class="race" id="raceBox" hidden>
-          <h2 class="duel-title" id="raceTitle" role="status"></h2>
-          <p class="duel-detail" id="raceDetail"></p>
-          <ol class="team-table" id="raceTable"></ol>
-          <button type="button" class="btn btn-small emote-wide" data-emotes hidden><svg class="icon" aria-hidden="true"><use href="#icon-emote"/></svg><span data-i18n="emotes"></span></button>
+        <div class="side">
+          <div class="race" id="raceBox" hidden>
+            <h2 class="duel-title" id="raceTitle" role="status"></h2>
+            <p class="duel-detail" id="raceDetail"></p>
+            <ol class="team-table" id="raceTable"></ol>
+            <button type="button" class="btn btn-small emote-wide" data-emotes hidden><svg class="icon" aria-hidden="true"><use href="#icon-emote"/></svg><span data-i18n="emotes"></span></button>
+          </div>
+          <div class="parchment result-card">
+            <span class="wax" id="runSeal" aria-hidden="true"></span>
+            <p class="result-name" id="runMode"></p>
+            <h2 class="rank" id="runTitle" tabindex="-1"></h2>
+            <p class="run-score"><strong id="runScore"></strong> <span id="runUnit"></span></p>
+            <p class="rank-line" id="runBest"></p>
+          </div>
         </div>
-        <div class="parchment result-card">
-          <span class="wax" id="runSeal" aria-hidden="true"></span>
-          <p class="result-name" id="runMode"></p>
-          <h2 class="rank" id="runTitle" tabindex="-1"></h2>
-          <p class="run-score"><strong id="runScore"></strong> <span id="runUnit"></span></p>
-          <p class="rank-line" id="runBest"></p>
-        </div>
-        <p class="earned" id="runEarned" hidden></p>
-        <p class="goal" id="runGoal" hidden></p>
-        <button type="button" class="missions-btn" data-missions hidden><svg class="icon" aria-hidden="true"><use href="#icon-mission"/></svg><span data-i18n="missions"></span><span class="pips"></span></button>
-        <div class="result-actions">
-          <p id="runWait" hidden></p>
-          <button type="button" class="btn btn-primary" id="runAgain"></button>
-          <a class="btn" id="runShare" target="_blank" rel="noopener" data-i18n="share"></a>
-          <button type="button" class="btn btn-small" id="runHome" data-i18n="home"></button>
+        <div class="side">
+          <p class="earned" id="runEarned" hidden></p>
+          <p class="goal" id="runGoal" hidden></p>
+          <button type="button" class="missions-btn" data-missions hidden><svg class="icon" aria-hidden="true"><use href="#icon-mission"/></svg><span data-i18n="missions"></span><span class="pips"></span></button>
+          <div class="result-actions">
+            <p id="runWait" hidden></p>
+            <button type="button" class="btn btn-primary" id="runAgain"></button>
+            <a class="btn" id="runShare" target="_blank" rel="noopener" data-i18n="share"></a>
+            <button type="button" class="btn btn-small" id="runHome" data-i18n="home"></button>
+          </div>
         </div>
       </section>
 
       <section class="screen results" id="screen-results" hidden>
-        <div class="duel" id="duelBox" hidden>
-          <h2 class="duel-title" id="duelTitle" tabindex="-1"></h2>
-          <div class="shields">
-            <div class="shield" id="shieldMe">
-              <span class="avatar" id="duelMyAvatar" aria-hidden="true"></span>
-              <span class="shield-name" id="duelMyName"></span>
-              <strong class="shield-score" id="duelMyScore"></strong>
-              <span class="shield-unit" data-i18n="points"></span>
+        <div class="side">
+          <div class="duel" id="duelBox" hidden>
+            <h2 class="duel-title" id="duelTitle" tabindex="-1"></h2>
+            <div class="shields">
+              <div class="shield" id="shieldMe">
+                <span class="avatar" id="duelMyAvatar" aria-hidden="true"></span>
+                <span class="shield-name" id="duelMyName"></span>
+                <strong class="shield-score" id="duelMyScore"></strong>
+                <span class="shield-unit" data-i18n="points"></span>
+              </div>
+              <span class="versus" aria-hidden="true">VS</span>
+              <div class="shield" id="shieldRival">
+                <span class="avatar" id="duelRivalAvatar" aria-hidden="true"></span>
+                <span class="shield-name" id="duelRivalName"></span>
+                <strong class="shield-score" id="duelRivalScore"></strong>
+                <span class="shield-unit" data-i18n="points"></span>
+              </div>
             </div>
-            <span class="versus" aria-hidden="true">VS</span>
-            <div class="shield" id="shieldRival">
-              <span class="avatar" id="duelRivalAvatar" aria-hidden="true"></span>
-              <span class="shield-name" id="duelRivalName"></span>
-              <strong class="shield-score" id="duelRivalScore"></strong>
-              <span class="shield-unit" data-i18n="points"></span>
+            <p class="duel-detail" id="duelDetail"></p>
+            <ol class="team-table" id="teamTable" hidden></ol>
+            <button type="button" class="btn btn-small emote-wide" data-emotes hidden><svg class="icon" aria-hidden="true"><use href="#icon-emote"/></svg><span data-i18n="emotes"></span></button>
+          </div>
+
+          <div class="parchment result-card">
+            <span class="wax" id="rankSeal" aria-hidden="true"></span>
+            <p class="result-name" id="resultName"></p>
+            <h2 class="rank" id="rankText" tabindex="-1"></h2>
+            <p class="rank-line" id="rankLine"></p>
+            <dl class="stats">
+              <div><dt data-i18n="totalScore"></dt><dd id="resultScore"></dd></div>
+              <div><dt data-i18n="accuracy"></dt><dd id="resultAccuracy"></dd></div>
+              <div><dt data-i18n="hits"></dt><dd id="resultHits"></dd></div>
+              <div id="resultBetBox"><dt data-i18n="bet"></dt><dd id="resultBet"></dd></div>
+            </dl>
+          </div>
+
+        </div>
+        <div class="side">
+          <button type="button" class="rank-card" id="resultRank" data-ranks hidden></button>
+          <p class="earned" id="earned" hidden></p>
+          <button type="button" class="missions-btn" data-missions hidden><svg class="icon" aria-hidden="true"><use href="#icon-mission"/></svg><span data-i18n="missions"></span><span class="pips"></span></button>
+          <div class="save-box">
+            <p id="saveText"></p>
+            <div id="saveSignIn"><button type="button" class="btn-google"><svg aria-hidden="true"><use href="#icon-google"/></svg><span data-i18n="google"></span></button></div>
+            <button type="button" class="btn btn-small" id="saveRanking" data-i18n="seeRanking"></button>
+          </div>
+
+          <div class="result-actions">
+            <div class="lobby-share" id="rematchBox" hidden>
+              <p class="share-help" id="rematchText" role="status"></p>
+              <button type="button" class="btn btn-primary" id="rematchBtn"></button>
             </div>
+            <div class="lobby-share" id="shareBox">
+              <a class="btn btn-primary" id="shareBtn" target="_blank" rel="noopener" data-i18n="share"></a>
+              <p class="share-help" data-i18n="shareHelp"></p>
+              <button type="button" class="btn" id="copyBtn" data-i18n="copy"></button>
+              <input class="link-field" id="linkField" type="text" readonly hidden data-i18n-aria="copy">
+            </div>
+            <div class="action-row">
+              <button type="button" class="btn btn-small" id="againBtn"></button>
+              <button type="button" class="btn btn-small" id="homeBtn" data-i18n="home"></button>
+            </div>
+            <button type="button" class="btn btn-small" id="resultFriends" data-i18n="goFriends" hidden></button>
+            <button type="button" class="btn btn-small" id="resultShop" data-i18n="goShop"></button>
           </div>
-          <p class="duel-detail" id="duelDetail"></p>
-          <ol class="team-table" id="teamTable" hidden></ol>
-          <button type="button" class="btn btn-small emote-wide" data-emotes hidden><svg class="icon" aria-hidden="true"><use href="#icon-emote"/></svg><span data-i18n="emotes"></span></button>
-        </div>
-
-        <div class="parchment result-card">
-          <span class="wax" id="rankSeal" aria-hidden="true"></span>
-          <p class="result-name" id="resultName"></p>
-          <h2 class="rank" id="rankText" tabindex="-1"></h2>
-          <p class="rank-line" id="rankLine"></p>
-          <dl class="stats">
-            <div><dt data-i18n="totalScore"></dt><dd id="resultScore"></dd></div>
-            <div><dt data-i18n="accuracy"></dt><dd id="resultAccuracy"></dd></div>
-            <div><dt data-i18n="hits"></dt><dd id="resultHits"></dd></div>
-            <div id="resultBetBox"><dt data-i18n="bet"></dt><dd id="resultBet"></dd></div>
-          </dl>
-        </div>
-
-        <button type="button" class="rank-card" id="resultRank" data-ranks hidden></button>
-        <p class="earned" id="earned" hidden></p>
-        <button type="button" class="missions-btn" data-missions hidden><svg class="icon" aria-hidden="true"><use href="#icon-mission"/></svg><span data-i18n="missions"></span><span class="pips"></span></button>
-        <div class="save-box">
-          <p id="saveText"></p>
-          <div id="saveSignIn"><button type="button" class="btn-google"><svg aria-hidden="true"><use href="#icon-google"/></svg><span data-i18n="google"></span></button></div>
-          <button type="button" class="btn btn-small" id="saveRanking" data-i18n="seeRanking"></button>
-        </div>
-
-        <div class="result-actions">
-          <div class="lobby-share" id="rematchBox" hidden>
-            <p class="share-help" id="rematchText" role="status"></p>
-            <button type="button" class="btn btn-primary" id="rematchBtn"></button>
-          </div>
-          <div class="lobby-share" id="shareBox">
-            <a class="btn btn-primary" id="shareBtn" target="_blank" rel="noopener" data-i18n="share"></a>
-            <p class="share-help" data-i18n="shareHelp"></p>
-            <button type="button" class="btn" id="copyBtn" data-i18n="copy"></button>
-            <input class="link-field" id="linkField" type="text" readonly hidden data-i18n-aria="copy">
-          </div>
-          <div class="action-row">
-            <button type="button" class="btn btn-small" id="againBtn"></button>
-            <button type="button" class="btn btn-small" id="homeBtn" data-i18n="home"></button>
-          </div>
-          <button type="button" class="btn btn-small" id="resultFriends" data-i18n="goFriends" hidden></button>
-          <button type="button" class="btn btn-small" id="resultShop" data-i18n="goShop"></button>
         </div>
       </section>
 
@@ -1032,7 +1067,7 @@
 
   <dialog class="popup" id="siegeDialog" aria-labelledby="siegeTitle">
     <form class="parchment" method="dialog">
-      <img class="guard-face" id="siegeArt" alt="">
+      <img class="guard-figure" id="siegeArt" alt="">
       <h2 class="popup-title" id="siegeTitle"></h2>
       <p id="siegeText"></p>
       <ul class="siege-lines" id="siegeLines"></ul>
@@ -1114,6 +1149,9 @@
   <div class="realm" id="realmStage" hidden>
     <div class="realm-board">
       <svg class="realm-map" id="realmMap" viewBox="0 0 1000 580"></svg>
+      <!-- Lo que se mueve va en capas propias: el mapa no se vuelve a dibujar en cada fotograma -->
+      <svg class="realm-map glow" id="realmGlow" viewBox="0 0 1000 580" aria-hidden="true"></svg>
+      <svg class="realm-map" id="realmMarch" viewBox="0 0 1000 580" aria-hidden="true" hidden><path class="march"/><g class="swords"><circle r="25"/><path d="M-13 13L11-11m2-2l-1 7-6-6zM13 13L-11-11m-2-2l1 7 6-6zM-15 7l8 8M15 7l-8 8"/></g></svg>
       <div class="realm-seat" data-seat="0">
         <span class="avatar" aria-hidden="true"></span>
         <strong></strong>
@@ -1192,7 +1230,6 @@
     </div>
 
     <p class="realm-say" id="realmSay" role="status" hidden></p>
-    <p class="realm-hint" id="realmHint" hidden><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="15" y="6" width="18" height="36" rx="3"/><path d="M21 37h6"/></svg><span data-i18n="realmTurnPhone"></span></p>
   </div>
 
   <div class="emote-panel" id="emotePanel" role="dialog" data-i18n-aria="emotes" hidden>
@@ -1209,10 +1246,10 @@
 
   <noscript>ParchmentBlitz necesita JavaScript para funcionar. / ParchmentBlitz needs JavaScript to run.</noscript>
   <script src="vendor/supabase.js?v=af329581"></script>
-  <script src="arte.js?v=084aa313"></script>
+  <script src="arte.js?v=a4a4d70f"></script>
   <script src="online.js?v=72ae63e0"></script>
-  <script src="conquista.js?v=89dc229b"></script>
-  <script src="reinos.js?v=8f467fbd"></script>
-  <script src="script.js?v=24936139"></script>
+  <script src="conquista.js?v=22161edd"></script>
+  <script src="reinos.js?v=f29be051"></script>
+  <script src="script.js?v=a3f82418"></script>
 </body>
 </html>

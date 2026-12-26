@@ -124,6 +124,7 @@ const TEXT = {
     copyFailed: 'Copia el enlace que aparece bajo el botón',
     again: 'Jugar de nuevo',
     home: 'Volver al inicio',
+    homeShort: 'Inicio',
     shareText: '⚔️ ¡{name} te desafía en ParchmentBlitz! Supera sus {score} puntos en {category}. ¿Aceptas el duelo?',
     win: '¡{name} gana el duelo!',
     tie: '¡Duelo empatado!',
@@ -330,6 +331,7 @@ const TEXT = {
     scribe: 'El Escriba',
     coachNext: 'Entendido',
     coachSkip: 'Salir de la práctica',
+    tutHelloTouch: '¡Hola! Soy el Escriba. Sostén el teléfono de lado, que así se juega. Hagamos un duelo corto, de 3 preguntas, y te enseño cómo funciona.',
     tutHello: '¡Hola! Soy el Escriba. Juguemos un duelo corto, de 3 preguntas, y te enseño cómo funciona.',
     tutTimer: 'Tienes 10 segundos para cada pregunta. Cuando la mecha se consume, se acaba el tiempo.',
     tutAnswer: 'Toca la respuesta correcta lo antes posible. Acertar vale 100 puntos, más 10 por cada segundo que te sobre.',
@@ -768,6 +770,7 @@ const TEXT = {
     copyFailed: 'Copy the link shown below the button',
     again: 'Play again',
     home: 'Back to start',
+    homeShort: 'Home',
     shareText: '⚔️ {name} challenges you on ParchmentBlitz! Beat their {score} points in {category}. Do you accept the duel?',
     win: '{name} wins the duel!',
     tie: 'The duel is a draw!',
@@ -974,6 +977,7 @@ const TEXT = {
     scribe: 'The Scribe',
     coachNext: 'Got it',
     coachSkip: 'Leave practice',
+    tutHelloTouch: 'Hello! I am the Scribe. Hold your phone sideways, that is how we play. Let us have a short duel, just 3 questions, and I will show you how it works.',
     tutHello: 'Hello! I am the Scribe. Let us play a short duel, just 3 questions, and I will show you how it works.',
     tutTimer: 'You have 10 seconds for each question. When the fuse burns out, time is up.',
     tutAnswer: 'Tap the right answer as fast as you can. A correct answer is worth 100 points, plus 10 for every second left.',
@@ -1421,6 +1425,8 @@ const music = {
     menu: { length: 59.52, volume: 0.42 },
     tienda: { length: 37.44, volume: 0.38 },
     duelo: { length: 45.12, volume: 0.3 },
+    batalla: { length: 46.592, volume: 0.34 },
+    pergamino: { length: 48, volume: 0.31 },
     victoria: { volume: 0.5 },
     derrota: { volume: 0.55 }
   },
@@ -1432,8 +1438,11 @@ const music = {
   /** Pieza que corresponde a la pantalla actual. */
   get wanted() {
     if (!this.on || sound.muted) return '';
-    if (realm.playing) return 'duelo';
-    return { shop: 'tienda', lobby: 'duelo', team: 'duelo', game: 'duelo', bet: 'duelo' }[state.screen] || 'menu';
+    const { screen, game } = state;
+    if (realm.playing || (screen === 'game' && game && game.siege)) return 'batalla'; // Conquista y Mi reino
+    const round = screen === 'game' ? state.round[state.current] : screen === 'bet' && state.round[0];
+    if (round && round[state.lang].bank) return 'pergamino'; // Pergamino Roto
+    return { shop: 'tienda', lobby: 'duelo', team: 'duelo', game: 'duelo', bet: 'duelo' }[screen] || 'menu';
   },
 
   async load(name) {
@@ -1645,12 +1654,16 @@ function renderTheme() {
   document.body.dataset.theme = (online.wallet && online.wallet.theme) || '';
 }
 
+// En horizontal, el botón de volver también está en la barra lateral
+const HOME_BUTTONS = { ranking: 'rankHome', shop: 'shopHome', friends: 'friendsHome', tourneys: 'tourneysHome', tourney: 'tourneyBack', kingdom: 'kingdomHome', results: 'homeBtn', run: 'runHome' };
+
 function render() {
   document.documentElement.lang = state.lang;
   document.title = t('pageTitle');
   renderTheme();
   ranks.check();
   document.body.classList.toggle('at-home', state.screen === 'home');
+  $('railHome').hidden = !HOME_BUTTONS[state.screen];
 
   document.querySelectorAll('[data-i18n]').forEach((el) => { el.textContent = t(el.dataset.i18n); });
   document.querySelectorAll('[data-i18n-aria]').forEach((el) => el.setAttribute('aria-label', t(el.dataset.i18nAria)));
@@ -1771,7 +1784,11 @@ const ranks = {
   draw() {
     const { points } = this;
     $('homeRank').hidden = points === null;
-    if (points !== null) this.mark($('homeRank'), points);
+    if (points !== null) {
+      this.mark($('homeRank'), points);
+      const [level, ...title] = this.title(points).split(' · ');
+      $('homeRank').lastChild.replaceWith(level, Object.assign(document.createElement('span'), { textContent: ' · ' + title.join(' · ') }));
+    }
     ['boardRank', 'resultRank'].forEach((id) => {
       const card = $(id);
       const results = id === 'resultRank';
@@ -1997,7 +2014,12 @@ function renderHome() {
   $('homeUser').hidden = !ready || !online.nickname;
   setAvatar($('homeAvatar'), online.nickname || '', online.avatar, myFrame());
   renderPurse($('homePurse'));
-  $('homeSignedAs').textContent = online.nickname ? t('playAs', { name: online.nickname }) : '';
+  // En horizontal hay menos sitio: se ve solo el nombre
+  const [as, after] = t('playAs', { name: '\n' }).split('\n');
+  $('homeSignedAs').innerHTML = '<span class="play-as"></span>';
+  $('homeSignedAs').firstChild.textContent = as;
+  $('homeSignedAs').append((online.nickname || '') + after);
+  $('homeSignedAs').hidden = !online.nickname;
   $('nameField').hidden = !ready || mustJoin || Boolean(online.nickname);
   $('nameLabel').textContent = t(guest ? 'nameLabel' : 'nickLabel');
   $('playerName').placeholder = t(guest ? 'namePlaceholder' : 'nickPlaceholder');
@@ -2005,6 +2027,7 @@ function renderHome() {
   $('nameError').textContent = state.nameError ? t(state.nameError) : '';
   const free = ready && !mustJoin && !challenge && !invite;
   const inWords = free && state.words;
+  $('screen-home').classList.toggle('is-wide', free); // en horizontal, sin el logo y a dos columnas
   $('categoryField').hidden = !free;
   $('categoryLabel').textContent = t(inWords ? 'themeLabel' : 'categoryLabel');
   $('places').hidden = inWords;
@@ -2208,6 +2231,7 @@ function recordedRival(challenge) {
 function renderRival() {
   renderTeamBar();
   if (state.game.siege) { siege.drawBar(); return; }
+  $('rivalBar').classList.remove('is-guard');
   const { challenge } = state;
   const recorded = Boolean(challenge && challenge.recorded && !state.room);
   const rival = recorded ? recordedRival(challenge) : state.room && state.room.rival;
@@ -2619,7 +2643,9 @@ function shopItem(item) {
     if (item.kind === 'theme') chip.dataset.theme = item.id; // con sus colores
     const image = new Image();
     image.alt = '';
-    image.src = artUrl(item.kind === 'guardian' ? 'guard_' + item.id : item.id);
+    const isFigure = ['guardian', 'supply'].includes(item.kind);
+    image.src = isFigure ? figureUrl(item.id) : artUrl(item.id);
+    chip.classList.toggle('is-figure', isFigure);
     chip.append(image);
     row.append(chip);
   }
@@ -2846,7 +2872,7 @@ function showScreen(name) {
   } else if (finished && lostDuel()) music.ending('derrota');
   else music.update();
   if (['home', 'results', 'run', 'shop'].includes(name)) missions.refresh();
-  window.scrollTo(0, 0);
+  stage.top();
 }
 
 /* ---------- 8. Reloj ----------
@@ -3045,6 +3071,7 @@ function beginQuestion(left = questionSeconds(), limit = questionSeconds()) {
   clock.start(() => finishQuestion(null), left, limit);
   const round = state.round[state.current];
   words.watch(round);
+  music.update();
   $('timer').classList.toggle('rushed', Boolean(round.rushed_by) && !round.shielded);
   if (round.rushed_by) {
     sound.tick(true);
@@ -3753,7 +3780,7 @@ const coach = {
     if (state.game && state.game.tutorial) { tutorial.stop(); return; }
     this.turn++;
     if (this.step) this.next();
-    window.scrollTo(0, 0);
+    stage.top();
   },
 
   /** action: se sigue tocando la parte señalada, no el botón del bocadillo. */
@@ -3783,6 +3810,7 @@ const coach = {
   draw() {
     const { key, vars, target, action, next, last } = this.step;
     const card = $('coachCard');
+    card.style.width = '';
     $('coachText').textContent = t(key, vars);
     $('coachNext').textContent = t(next);
     $('coachNext').hidden = action;
@@ -3790,17 +3818,31 @@ const coach = {
     $('coachRing').hidden = !target;
     if (!target) {
       $('coachVeil').style.clipPath = 'none';
-      card.style.top = Math.max(10, (window.innerHeight - card.offsetHeight) / 2) + 'px';
+      Object.assign(card.style, { left: '', top: Math.max(10, (stage.height - card.offsetHeight) / 2) + 'px' });
       return;
     }
-    const rect = target.getBoundingClientRect();
+    const rect = stage.rect(target);
     const [x1, y1, x2, y2] = [rect.left - 7, rect.top - 7, rect.right + 7, rect.bottom + 7];
     $('coachVeil').style.clipPath = `polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, ${x1}px ${y1}px, ${x2}px ${y1}px, ${x2}px ${y2}px, ${x1}px ${y2}px, ${x1}px ${y1}px)`;
     Object.assign($('coachRing').style, { left: x1 + 'px', top: y1 + 'px', width: x2 - x1 + 'px', height: y2 - y1 + 'px' });
-    // Debajo de lo señalado si cabe; si no, encima, sin salirse de la pantalla
-    const below = y2 + 14;
-    const top = below + card.offsetHeight <= window.innerHeight - 10 ? below : y1 - 14 - card.offsetHeight;
-    card.style.top = Math.max(10, Math.min(top, window.innerHeight - card.offsetHeight - 10)) + 'px';
+    // Debajo de lo señalado si cabe; si no, encima o al lado, y siempre dentro de la pantalla
+    const { width, height } = stage;
+    let [wide, high] = [card.offsetWidth, card.offsetHeight];
+    const beside = Math.max(x1, width - x2) - 24;
+    if (beside < wide && beside >= 270 && Math.max(y1, height - y2) < high + 24) { // más estrecho, para que quepa al lado
+      card.style.width = beside + 'px';
+      [wide, high] = [beside, card.offsetHeight];
+    }
+    const within = (value, size, max) => Math.max(10, Math.min(value, max - size - 10));
+    const middle = within((y1 + y2 - high) / 2, high, height);
+    let [left, top] = [width / 2 - wide / 2, y2 + 14];
+    if (top + high > height - 10) {
+      if (y1 - 14 - high >= 10) top = y1 - 14 - high;
+      else if (width - x2 >= x1 && width - x2 >= wide + 20) [left, top] = [x2 + 14, middle];
+      else if (x1 >= wide + 20) [left, top] = [x1 - 14 - wide, middle];
+      else top = y1 > height - y2 ? y1 - 14 - high : top;
+    }
+    Object.assign(card.style, { left: within(left, wide, width) + 'px', top: within(top, high, height) + 'px' });
   }
 };
 
@@ -3832,7 +3874,7 @@ const tutorial = {
 
     this.put(0);
     showScreen('game');
-    await coach.say('tutHello', null);
+    await coach.say(stage.touch.matches ? 'tutHelloTouch' : 'tutHello', null);
     if (gone()) return;
     await coach.say('tutTimer', '#timer');
     if (gone()) return;
@@ -4406,15 +4448,15 @@ const emotes = {
     if (!EMOTES[id]) return; // de una versión más nueva
     const old = document.querySelector(`.emote[data-slot="${slot}"]`);
     if (old) old.remove();
-    const box = anchor && anchor.getBoundingClientRect();
+    const box = anchor && stage.rect(anchor);
     const seen = box && box.width;
     const within = (value, max) => Math.max(52, Math.min(max - 52, value));
     const el = document.createElement('div');
     el.className = 'emote ' + EMOTES[id].move;
     el.dataset.slot = slot;
     el.setAttribute('aria-hidden', 'true');
-    el.style.left = within(seen ? box.left + box.width / 2 : window.innerWidth / 2, document.documentElement.clientWidth) + 'px';
-    el.style.top = within(seen ? box.top + box.height / 2 : window.innerHeight / 2, window.innerHeight) + 'px';
+    el.style.left = within(seen ? box.left + box.width / 2 : stage.width / 2, stage.width) + 'px';
+    el.style.top = within(seen ? box.top + box.height / 2 : stage.height / 2, stage.height) + 'px';
     const image = new Image();
     image.alt = '';
     image.src = artUrl(id);
@@ -4535,7 +4577,7 @@ async function joinByCode() {
   if (state.screen !== 'home') $('joinInput').value = '';
   if (state.invite) {
     $('joinInput').value = '';
-    window.scrollTo(0, 0);
+    stage.top();
     $('startBtn').focus({ preventScroll: true });
   }
 }
@@ -4696,8 +4738,8 @@ function celebrate(effect) {
   if (!effect || document.querySelector('.sky') || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const canvas = document.createElement('canvas');
   canvas.className = 'sky';
-  const width = canvas.width = window.innerWidth;
-  const height = canvas.height = window.innerHeight;
+  const width = canvas.width = stage.width;
+  const height = canvas.height = stage.height;
   const pen = canvas.getContext('2d');
   document.body.append(canvas);
   const random = (min, max) => min + Math.random() * (max - min);
@@ -5930,6 +5972,7 @@ async function play({ isLive, isTeam, isMelee, category = chosenCategory() }) {
 
 document.querySelectorAll('[data-mode]').forEach((button) => button.addEventListener('click', () => { sound.unlock(); solo.open(button.dataset.mode); }));
 $('runAgain').addEventListener('click', () => { if (state.game.live) requestRematch(); else solo.start(state.game.run.mode, state.game.run.words); });
+$('railHome').addEventListener('click', () => $(HOME_BUTTONS[state.screen]).click());
 $('runHome').addEventListener('click', () => {
   if (state.game.live) live.leave(); else state.game = null;
   showScreen('home');
@@ -6002,7 +6045,7 @@ $('introSkip').addEventListener('click', () => $('intro').close());
 $('introPlay').addEventListener('click', () => $('intro').close());
 $('coachNext').addEventListener('click', () => coach.next());
 $('coachSkip').addEventListener('click', () => coach.skip());
-for (const type of ['resize', 'scroll']) window.addEventListener(type, () => { if (coach.step) coach.draw(); }, { passive: true });
+for (const type of ['stage', 'scroll']) window.addEventListener(type, () => { if (coach.step) coach.draw(); }, { capture: true, passive: true });
 $('intro').addEventListener('close', () => store.set('intro', '1'));
 $('howTo').addEventListener('click', () => (state.words ? tutorial.startWords() : tutorial.start()));
 

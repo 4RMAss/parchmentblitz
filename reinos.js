@@ -296,7 +296,7 @@ const KINGDOM_MAP = {
   // Centro y contorno de cada territorio, y sitio de sus 20 aldeas: caen primero las de las orillas
   lands: [
     { x: 416, y: 327, d: 'M209 452L209 444L213 437L215 430L214 422L211 416L208 409L205 402L199 397L203 387L211 380L216 370L222 361L229 352L234 343L244 338L251 329L259 322L268 315L274 307L280 298L285 288L291 279L296 269L304 262L307 251L308 240L309 229L307 218L313 209L319 199L322 189L323 177L331 170L337 161L344 152L352 144L353 133L355 122L359 111L365 102L371 97L376 92L384 90L391 92L398 93L404 89L411 86L417 83L422 85L427 84L432 85L436 87L441 91L446 90L449 95L454 97L459 107L465 116L469 126L471 137L479 145L484 156L487 167L490 177L498 185L506 192L516 198L524 205L531 214L540 221L545 231L553 239L559 248L564 258L564 269L569 279L572 290L574 300L579 310L581 321L587 330L593 339L597 350L602 359L606 370L610 380L617 388L624 397L623 403L621 409L621 415L621 421L622 428L619 433L617 439L615 445L608 445L602 447L598 452L592 455L587 460L584 465L583 471L577 476L566 474L556 472L545 468L534 468L523 468L512 467L501 468L490 472L479 473L469 478L459 480L449 485L438 487L428 491L418 495L408 499L397 497L386 496L376 491L366 487L355 488L345 486L334 487L323 486L313 481L303 477L292 477L281 473L270 473L260 471L249 475L238 476L233 474L228 474L224 471L220 468L217 464L215 460L213 455Z',
-      homes: [[-94, 37], [102, -12], [-87, -57], [31, 100], [48, -96], [94, 55], [-115, -7], [97, -79], [-18, -126], [-17, 127], [-62, -114], [73, 115], [136, 26], [-103, 94], [-146, 20], [43, -148], [-50, -154], [8, -173], [-180, 78], [-19, -202]] },
+      homes: [[-94, 37], [102, -12], [-99, -48], [31, 100], [74, -122], [94, 55], [-115, -7], [110, -66], [-18, -126], [-17, 127], [-64, -122], [73, 115], [136, 26], [-103, 94], [-146, 20], [43, -148], [-50, -154], [8, -173], [-180, 78], [-19, -202]] },
     { x: 191, y: 186, d: 'M18 258L16 249L14 239L16 229L24 222L25 212L25 203L24 193L17 185L21 177L26 169L27 160L32 151L35 142L43 137L48 129L54 122L63 119L67 110L75 106L83 102L90 96L96 89L104 84L113 81L120 75L121 65L126 58L131 50L139 45L144 38L152 33L155 24L163 24L171 25L178 20L185 16L193 17L200 14L208 14L215 16L221 21L228 26L236 29L244 31L253 28L261 32L270 29L275 22L284 20L292 21L300 25L306 32L310 39L319 41L323 48L326 56L333 59L341 61L346 69L354 72L359 79L366 85L363 93L365 102L359 111L355 122L353 133L352 144L344 152L337 161L331 170L323 177L322 189L319 199L313 209L307 218L309 229L308 240L307 251L304 262L296 269L291 279L285 288L280 298L274 307L268 315L259 322L251 329L244 338L234 343L229 352L222 361L216 370L211 380L203 387L199 397L191 394L184 389L182 381L178 375L170 373L163 367L156 373L147 372L141 367L137 362L134 355L129 349L124 344L117 340L111 337L105 333L102 325L102 317L101 309L98 302L91 297L87 290L79 287L73 282L67 278L61 273L55 268L49 263L41 262L34 261L25 263Z',
       homes: [[-23, -68], [-72, 0], [75, -15], [-86, -35], [90, 26], [38, -87], [-8, 98], [-77, -71], [39, 102], [84, -72], [119, -32], [-128, 16], [30, -127], [-13, -133], [-60, 123], [80, -121], [17, 146], [-140, 50], [-29, 149], [136, -71]] },
     { x: 639, y: 202, d: 'M454 97L462 99L470 101L476 96L484 93L492 95L499 94L507 96L514 95L521 91L529 90L537 90L545 92L552 90L559 87L567 88L575 90L579 83L583 77L589 72L596 68L604 65L612 66L618 61L624 56L630 50L633 42L641 40L648 37L654 31L657 24L666 23L673 19L673 30L679 38L676 47L673 56L673 66L670 75L676 83L681 92L688 97L694 104L703 106L709 114L718 118L727 123L732 131L735 141L734 150L738 159L744 166L748 175L756 179L763 185L772 188L780 192L781 201L782 210L785 218L789 226L798 230L804 236L806 245L810 254L805 261L800 266L793 271L786 274L783 282L777 287L771 293L770 301L762 303L755 305L748 309L740 309L733 314L727 319L719 317L710 317L703 321L696 324L691 331L688 338L681 343L675 347L667 345L659 349L656 356L650 361L649 369L644 374L638 380L631 383L626 390L624 397L617 388L610 380L606 370L602 359L597 350L593 339L587 330L581 321L579 310L574 300L572 290L569 279L564 269L564 258L559 248L553 239L545 231L540 221L531 214L524 205L516 198L506 192L498 185L490 177L487 167L484 156L479 145L471 137L469 126L465 116L459 107Z',
@@ -304,7 +304,7 @@ const KINGDOM_MAP = {
     { x: 422, y: 593, d: 'M238 476L238 483L240 490L245 497L244 505L248 512L255 515L257 523L259 530L267 533L272 540L278 546L280 554L278 562L276 570L276 578L281 585L281 594L287 600L289 607L288 615L284 623L285 631L280 637L275 644L275 652L269 658L271 666L274 673L279 680L278 688L278 696L274 703L283 704L291 708L300 712L308 716L315 721L323 726L332 728L340 732L349 731L359 730L367 726L377 727L384 721L394 720L401 715L410 712L418 717L426 722L435 723L445 724L454 726L463 721L472 718L478 710L487 708L495 708L503 706L512 705L520 702L529 700L538 698L546 703L548 695L549 687L549 679L547 672L546 663L550 656L555 650L560 643L566 638L572 634L575 626L580 620L587 615L589 608L594 602L595 594L589 588L586 581L581 574L576 567L580 560L581 552L582 544L580 535L582 528L581 520L585 513L585 505L583 498L579 491L581 483L577 476L566 474L556 472L545 468L534 468L523 468L512 467L501 468L490 472L479 473L469 478L459 480L449 485L438 487L428 491L418 495L408 499L397 497L386 496L376 491L366 487L355 488L345 486L334 487L323 486L313 481L303 477L292 477L281 473L270 473L260 471L249 475Z',
       homes: [[1, -65], [65, 26], [-73, 0], [-66, -35], [43, -67], [80, -15], [14, 101], [84, -62], [-78, -72], [103, 25], [-41, 100], [-107, 27], [-116, -11], [70, -93], [134, -7], [-118, -68], [-84, 107], [126, -54], [132, -89], [-148, -94]] }
   ],
-  house: '<path class="hut" d="M-9 9V-1H9V9z"/><path class="thatch" d="M-13 0L0-13 13 0z"/>',
+  house: `<image href="${figureUrl('house')}" x="-17" y="-20" width="34" height="33"/>`,
   rubble: '<path class="ash" d="M-9 8l3-6 5 3 4-5 6 8z"/>',
 
   /** lands: [{ villages, wall, guardian }], el castillo primero. */
@@ -319,11 +319,11 @@ const KINGDOM_MAP = {
         const inRuins = !villages;
         const homes = land.homes.map(([x, y], n) => [x, y, n]).sort((a, b) => a[1] - b[1]) // las de más abajo tapan a las otras
           .map(([x, y, n]) => `<g class="home${n < villages ? '' : ' gone'}" transform="translate(${x} ${y})">${n < villages ? this.house : this.rubble}</g>`).join('');
-        const face = `<g class="face" transform="${i ? '' : 'translate(0 22) scale(.72)'}"><circle class="plate" r="45"/><image href="${artUrl('guard_' + guardian)}" x="-42" y="-42" width="84" height="84" clip-path="url(#fiefFace)"/>${wall ? `<circle class="wall" r="54"/>` : ''}</g>`;
+        const face = `<g class="face" transform="${i ? `translate(0 ${wall ? -10 : 0})` : `translate(0 ${wall ? 16 : 22}) scale(.72)`}"><circle class="plate" r="45"/><image href="${artUrl('guard_' + guardian)}" x="-42" y="-42" width="84" height="84" clip-path="url(#fiefFace)"/>${wall ? `<image class="wall" href="${figureUrl('wall')}" x="-74" y="17" width="148" height="70"/>` : ''}</g>`;
         return `<g class="hold${inRuins ? ' ruins' : ''}" transform="translate(${land.x} ${land.y})">${homes}
-          ${i ? '' : `<g class="castle" data-hp="${inRuins ? 0 : 3}" transform="translate(0 -40) scale(1.25)">${REALM_MAP.castle}</g>`}
+          ${i ? '' : `<image class="castle" href="${figureUrl('castle')}" x="-95" y="-141" width="190" height="137"/>`}
           ${inRuins && i ? '<path class="skull" d="M-26 24l8-26 14 8 10-24 14 18 10 24z"/>' : inRuins ? '' : face}
-          <text y="${i ? 78 : 80}">${names[i]}</text></g>`;
+          <text y="${wall ? 92 : 79}">${names[i]}</text></g>`;
       }).join('')}`;
   }
 };
@@ -439,7 +439,7 @@ const kingdom = {
       this.other = await online.call('get_kingdom', { p_id: id }, 1);
       this.raids = this.other.raids;
       this.at = null;
-      window.scrollTo(0, 0);
+      stage.top();
     });
   },
 
@@ -508,7 +508,7 @@ const kingdom = {
       const button = document.createElement('button');
       button.type = 'button';
       button.disabled = isHere;
-      button.append(this.face(id), this.lines(TEXT[state.lang].guardNames[id], isHere ? t('guardHere') : where >= 0 ? t('guardBusy', { land: this.land(where) }) : TEXT[state.lang].guardRules[id]));
+      button.append(this.figure(id), this.lines(TEXT[state.lang].guardNames[id], isHere ? t('guardHere') : where >= 0 ? t('guardBusy', { land: this.land(where) }) : TEXT[state.lang].guardRules[id]));
       button.addEventListener('click', () => {
         $('guardDialog').close();
         this.run(async () => this.take(await online.call('set_guardian', { p_at: this.at, p_guardian: id === 'soldier' ? null : id })));
@@ -519,11 +519,11 @@ const kingdom = {
     $('guardShop').hidden = GUARDIANS.every((id) => online.wallet.owned.includes(id));
   },
 
-  face(guardian) {
+  figure(guardian) {
     const image = new Image();
     image.alt = '';
-    image.className = 'guard-face';
-    image.src = artUrl('guard_' + guardian);
+    image.className = 'guard-figure';
+    image.src = figureUrl(guardian);
     return image;
   },
 
@@ -598,7 +598,7 @@ const kingdom = {
     const head = document.createElement('div');
     head.className = 'land-head';
     const { guardNames, guardRules } = TEXT[state.lang];
-    if (land.villages) head.append(this.face(land.guardian));
+    if (land.villages) head.append(this.figure(land.guardian));
     head.append(this.lines(this.land(at), this.state(land)));
     const parts = [head];
     const say = (text) => parts.push(Object.assign(document.createElement('p'), { textContent: text }));
@@ -706,7 +706,7 @@ const kingdom = {
       await coach.say(key, target, options);
       if (gone()) return;
     }
-    window.scrollTo(0, 0);
+    stage.top();
   },
 
   init() {
@@ -829,9 +829,9 @@ const siege = {
     this.close();
     const good = isRaid ? end.won : end.taken > 0;
     if (good) { music.ending('victoria'); celebrate(online.wallet && online.wallet.effect); } else music.ending('derrota');
-    $('siegeArt').hidden = !isRaid;
-    if (isRaid) $('siegeArt').src = artUrl('guard_' + guardian);
-    $('siegeArt').classList.toggle('beaten', good);
+    $('siegeArt').hidden = !isRaid && !good;
+    $('siegeArt').src = figureUrl(isRaid ? guardian : 'village');
+    $('siegeArt').classList.toggle('beaten', isRaid && good);
     $('siegeTitle').textContent = t(!isRaid ? 'siegeBuilt' : good ? 'siegeWon' : 'siegeLost');
     $('siegeText').textContent = isRaid ? t(good ? 'siegeWonText' : 'siegeLostText', { guard, n: hits, need })
       : good ? t('siegeBuiltText', { n: end.taken === 1 ? t('logOne') : t('logTaken', { n: end.taken }), land }) : t('siegeBuiltNone');
@@ -851,9 +851,10 @@ const siege = {
     const isRaid = kind === 'attack';
     $('rivalBar').hidden = !isRaid;
     if (!isRaid) return;
+    $('rivalBar').classList.add('is-guard');
     $('rivalName').textContent = TEXT[state.lang].guardNames[guardian];
     $('rivalTag').hidden = true;
-    setAvatar($('rivalAvatar'), 'G', 'guard_' + guardian, '');
+    setAvatar($('rivalAvatar'), 'G', figureUrl(guardian), '');
     $('rivalState').className = 'rival-state';
     $('rivalState').textContent = t('siegeNeed', { need, total });
     $('rivalPips').replaceChildren(document.createTextNode(kingdom.land(at) + ' · ' + target));

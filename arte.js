@@ -264,32 +264,19 @@ const ART = (() => {
       <path d="M30 34Q14 24 16 4 28 18 40 22ZM70 34Q86 24 84 4 72 18 60 22Z" fill="url(#gold)"/><path d="M24 46L8 40 22 58ZM76 46L92 40 78 58Z" fill="#2f8f3f"/>
       <path d="M50 18Q76 20 76 44 74 56 68 62 66 80 50 80 34 80 32 62 26 56 24 44 24 20 50 18Z" fill="url(#green)"/><path d="M30 42l16 6q-4 8-12 5zM70 42l-16 6q4 8 12 5z" fill="#ffe14a"/><path d="M39 45v7M61 45v7" stroke-width="3"/>
       <circle cx="44" cy="65" r="2" fill="${INK}"/><circle cx="56" cy="65" r="2" fill="${INK}"/><path d="M36 71Q50 77 64 71" fill="none"/><path d="M40 73l2 6 3-5zM60 73l-2 6-3-5z" fill="#fff" stroke-width="1.500"/><path d="M50 22v14M44 26v6M56 26v6" />`),
-    // Guardianes de «Mi reino»
-    guard_soldier: portrait('wood', `<path d="M84 8L90 22 84 32 78 22Z" fill="url(#steel)"/><path d="M84 32V104" stroke="#6d421e" stroke-width="6"/><path d="M84 32V104" stroke="#a9713c" stroke-width="2.500"/><path d="M12 104Q14 76 36 70H64Q86 76 88 104Z" fill="#7d6a4a"/><path d="M30 104Q30 84 42 72H58Q70 84 70 104Z" fill="#9c1626"/><path d="M28 40Q26 74 50 78 74 74 72 40Z" fill="#8b8f94"/>${face()}${eyes()}<path d="M43 64q7 3 14 0" fill="none"/>
-      <path d="M12 42Q24 34 30 32 32 12 50 12 68 12 70 32 76 34 88 42 70 48 50 48 30 48 12 42Z" fill="url(#steel)"/><path d="M30 32q20 8 40 0" fill="none"/><path d="M50 12v23" fill="none" stroke-width="2"/>`),
-    guard_knight: portrait('red', `<path d="M6 104Q8 72 34 68H66Q92 72 94 104Z" fill="url(#iron)"/><path d="M8 86Q10 70 32 68L36 84 18 92ZM92 86Q90 70 68 68L64 84 82 92Z" fill="url(#gold)"/><path d="M50 18Q36-2 62 2 88 6 90 40 78 22 60 20Z" fill="#6a2fb0"/>
-      <path d="M26 22Q50 12 74 22L76 62 62 80 50 86 38 80 24 62Z" fill="url(#steel)"/><path d="M45 15h10v24h20v9H55v36l-5 3-5-3V48H25v-9h20Z" fill="url(#gold)"/><path d="M29 41h15v6H30ZM71 41H56v6h14Z" fill="${INK}"/><path d="M32 56v10M37 58v12M63 58v12M68 56v10" stroke-width="3"/>
-      <path d="M10 74h22v12q-2 14-11 18-9-4-11-18Z" fill="url(#blue)"/><path d="M21 76v24M12 85h18" stroke="#f0cb58" stroke-width="3"/>`),
-    guard_sorceress: portrait('green', `<path d="M18 104V28" stroke="#6d421e" stroke-width="6"/><path d="M8 24Q8 8 18 4 28 8 28 24 24 32 18 32 12 32 8 24Z" fill="none" stroke="#a9713c" stroke-width="4"/><path d="M18 8l6 9-6 11-6-11Z" fill="#7dffb0"/><circle cx="18" cy="17" r="15" fill="#7dffb0" stroke="none" opacity=".28"/>
-      <path d="M22 104Q18 78 34 68 22 48 28 28 36 6 56 6 78 10 78 36 80 54 68 68 90 78 92 104Z" fill="#3b1d63"/><path d="M34 34Q38 16 54 16 70 18 70 38 70 58 62 70 54 78 46 70 34 58 34 34Z" fill="#160a28"/><path d="M39 38Q42 26 53 26 65 27 65 40 64 58 53 66 41 58 39 38Z" fill="#d9b8a0"/>
-      <path d="M36 44Q38 22 54 22 68 24 69 44 60 32 53 31 44 32 36 44Z" fill="#d8d2e6"/><path d="M41 44l9 3q-3 5-8 2ZM64 44l-9 3q3 5 8 2Z" fill="#7dffb0" stroke-width="1.500"/><path d="M47 58q6 4 12-1" fill="none" stroke="#7a1f4a" stroke-width="3"/><path d="M34 68Q52 88 68 68" fill="none" stroke="#e3b233" stroke-width="4"/><path d="M52 76l5 6-5 7-5-7Z" fill="#d3202f" stroke-width="1.500"/><path d="M30 26Q38 8 56 8" fill="none" stroke="#7d5bb8" stroke-width="2.500"/>`),
-    guard_griffin: portrait('blue', `<path d="M58 104Q100 96 98 30 90 44 86 40 88 24 80 14 76 32 70 32 70 20 62 14 60 40 54 60Z" fill="#a9713c"/><path d="M66 78Q88 70 92 48M64 64Q80 58 82 40M62 52Q70 46 71 36" fill="none" stroke-width="2"/>
-      <path d="M12 104Q12 82 24 66 18 40 40 28L36 10 48 20 56 8 62 24Q74 36 72 56 76 84 80 104Z" fill="#f3ead6"/><path d="M24 104q4-12 10-8 4-12 12-6 6-10 13-2 8-6 14 16" fill="#c9854a"/><path d="M30 78l6 6 5-8 7 8 6-9 6 7" fill="none" stroke-width="2"/>
-      <path d="M44 40Q22 34 8 50 2 60 8 74 14 62 26 62 40 64 48 54Z" fill="url(#gold)"/><path d="M12 58q12-2 24-1" fill="none" stroke-width="2"/><circle cx="19" cy="50" r="2" fill="${INK}" stroke="none"/><path d="M42 40Q52 34 60 42 54 50 44 48Z" fill="#ffd23e"/><circle cx="51" cy="43" r="3.200" fill="${INK}" stroke="none"/><path d="M36 38Q48 28 62 36" fill="none" stroke-width="4"/>`),
-    guard_dragon: portrait('fire', `<path d="M50 104Q100 104 98 52 90 62 84 56 90 34 78 18 76 36 68 40Z" fill="#3a0b12"/><path d="M62 104Q92 84 86 58M60 88Q76 70 70 42" fill="none" stroke="#7d1a26" stroke-width="2.500"/>
-      <path d="M22 104Q28 84 44 74 34 58 40 44L74 40Q92 60 84 104Z" fill="#5a0f19"/><path d="M28 104Q34 90 48 82 56 90 54 104Z" fill="#e8a13a"/><path d="M34 94h18M39 87h14" stroke-width="2"/>
-      <path d="M52 30Q52 8 74 0 68 14 72 32ZM68 36Q76 20 96 18 86 28 84 44Z" fill="url(#gold)"/><path d="M80 48l12 2-10 8 8 6-12 2Z" fill="#7d1a26"/>
-      <path d="M76 36Q62 22 46 28 28 32 8 44 4 50 8 55L30 58 10 66Q12 76 26 78 48 82 64 74 82 64 76 36Z" fill="#8f1b28"/><path d="M8 55L30 58 40 56 30 64 10 66Q18 60 8 55Z" fill="#ffb02e" stroke-width="2"/><path d="M12 55l3 7 4-6 3 6 4-6M14 66l3-5 4 4 3-5 4 3" fill="#fff" stroke-width="1.500"/>
-      <path d="M46 40Q56 34 66 42 58 50 47 47Z" fill="#ffe14a"/><path d="M57 38v9" stroke-width="3.500"/><path d="M42 38Q54 28 70 38" fill="none" stroke-width="4"/><circle cx="14" cy="47" r="2.200" fill="${INK}" stroke="none"/><path d="M12 42Q6 34 12 26 14 34 18 32 16 22 24 16 24 28 30 30" fill="none" stroke="#fff0b0" stroke-width="2.500"/>`),
-    wall: portrait('blue', `<path d="M4 100V44h10v8h9v-8h11v8h9v-8h14v8h9v-8h11v8h9v-8h10v56Z" fill="url(#stone)"/><path d="M4 66h92M4 82h92M20 66v16M44 66v16M68 66v16M32 82v18M56 82v18M80 82v18M32 52v14M66 52v14" fill="none" stroke-width="2"/><path d="M50 14l16 5q0 20-16 28-16-8-16-28Z" fill="url(#red)"/><path d="M50 14v33M35 27h30" stroke="#f0cb58" stroke-width="3"/>`),
-    village: portrait('green', `<path d="M-2 104V78q26-12 52-8t52-4v38Z" fill="#7a9a4a"/><path d="M58 74V52h28v22Z" fill="#f1e2b6"/><path d="M52 54L72 34 92 54Z" fill="#a4532c"/><path d="M68 74V62h8v12Z" fill="#5d3216"/><path d="M12 86V56h36v30Z" fill="#fbf1d5"/><path d="M4 58L30 30 56 58Z" fill="#c0622f"/><path d="M25 86V70h11v16Z" fill="#5d3216"/><path d="M16 62h7v7h-7ZM39 62h6v7h-6Z" fill="#7fb4d6" stroke-width="2"/><path d="M42 40V28h7v19" fill="#8c8272"/>`),
     avatar_jester: portrait('gold', `<path d="M8 104Q10 76 36 72H50V104Z" fill="url(#red)"/><path d="M92 104Q90 76 64 72H50V104Z" fill="url(#blue)"/><path d="M26 74l10 12 14-10 14 10 10-12-12-6H38Z" fill="#ffd84a"/>${face('#f6dcc0')}
       <path d="M50 36Q30 34 28 46 24 26 8 34 10 8 50 14Z" fill="url(#red)"/><path d="M50 36Q70 34 72 46 76 26 92 34 90 8 50 14Z" fill="url(#blue)"/><g fill="url(#gold)"><circle cx="8" cy="38" r="5"/><circle cx="92" cy="38" r="5"/><circle cx="50" cy="36" r="4"/></g>
       ${eyes(50)}<path d="M42 43v14M58 43v14" stroke="#c3202f" stroke-width="1.500"/><path d="M38 60q12 14 24 0-12 5-24 0z" fill="#c3202f"/><circle cx="50" cy="56" r="3.500" fill="#e2434f" stroke-width="1.500"/>`)
   };
 })();
 
+/** Ilustraciones de «Mi reino», sin fondo: guardianes, 'castle', 'village', 'wall' y 'house'. Si cambian, hay que subir ?v= (los dispositivos las guardan). */
+function figureUrl(name) {
+  return `reino/${name}.webp?v=1`;
+}
+
 /** Dibujo listo para usar como imagen; '' si no existe. */
 function artUrl(id) {
+  if (String(id).startsWith('guard_')) return figureUrl(id.slice(6) + '-cara'); // cara de un guardián
   return Object.hasOwn(ART, id) ? 'data:image/svg+xml,' + encodeURIComponent(ART[id]) : '';
 }
