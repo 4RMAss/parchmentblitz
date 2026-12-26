@@ -3987,18 +3987,19 @@ returns text[] language sql immutable set search_path = '' as $$
     array['Puerto Faro', 'Lighthouse Port']])[p_at + 1 : p_at + 1];
 $$;
 
--- Lo que exige cada guardián, más cuanto más poderoso era en la época. levels: 2 media, 3 difícil; 13, palabra difícil. prize: oro por vencerlo.
--- theme: el único tema del que preguntan los especialistas; null, de todos
+-- Lo que exige cada guardián, más cuanto más poderoso era en la época. levels: 1 fácil, 2 media, 3 difícil; 13, palabra difícil. prize: oro por vencerlo.
+-- theme: el único tema del que preguntan los especialistas; null, de todos. Como no todo el mundo lo domina, un tema difícil de saber
+-- (ciencia, videojuegos) lleva preguntas más fáciles, y uno medio (música, geografía) alguna; el cine, que casi todos ven, ninguna
 drop function if exists private.guardian_rules(text); -- antes no tenía theme
 create or replace function private.guardian_rules(p_guardian text)
 returns table (need integer, levels integer[], limit_ms integer, prize integer, theme text) language sql immutable set search_path = '' as $$
   select g.need, g.levels::integer[], g.limit_ms, g.prize, g.theme from (values
     ('soldier',   3, '{2,2,2,2,2}',               10000, 1,  null),
-    ('jester',    4, '{2,2,2,2,2,2}',             10000, 2,  'games'),
-    ('bard',      4, '{2,3,2,3,2,2}',             10000, 2,  'music'),
-    ('alchemist', 4, '{2,3,2,3,3,3}',             10000, 3,  'science'),
+    ('jester',    4, '{1,1,2,1,1,2}',             10000, 2,  'games'),
+    ('bard',      4, '{1,2,3,1,2,3}',             10000, 2,  'music'),
+    ('alchemist', 4, '{1,2,1,2,1,3}',             10000, 3,  'science'),
     ('archer',    5, '{2,2,3,2,2,3,2}',           10000, 3,  'movies'),
-    ('viking',    5, '{2,3,2,3,3,2,3}',           10000, 4,  'geography'),
+    ('viking',    5, '{1,2,3,2,2,3,2}',           10000, 4,  'geography'),
     ('knight',    6, '{2,3,2,3,2,3,3,3}',         10000, 5,  null),
     ('sorceress', 6, '{3,3,3,3,3,3,3,3}',         8000,  6,  null),
     ('griffin',   7, '{3,3,3,3,3,3,3,3,3}',       10000, 8,  null),
