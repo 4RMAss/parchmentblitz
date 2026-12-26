@@ -277,12 +277,14 @@ alter table private.wallets add column if not exists silver_today integer not nu
 alter table private.wallets add column if not exists silver_day   date;
 alter table private.games   add column if not exists silver       integer not null default 0; -- premio de la partida
 
--- Amigos. El código (#K7P2QX) es público: sirve para enviar una solicitud.
+-- Amigos. El código (#K7P2QX) es público: sirve para enviar una solicitud. La llave solo va en el
+-- enlace que comparte su dueño: quien la trae queda como amigo sin esperar respuesta.
 create or replace function private.new_code()
 returns text language sql volatile set search_path = '' as $$
   select string_agg(substr('ABCDEFGHJKMNPQRSTUVWXYZ23456789', 1 + floor(random() * 31)::int, 1), '') from generate_series(1, 6);
 $$;
 alter table private.profiles add column if not exists code    text not null default private.new_code();
+alter table private.profiles add column if not exists friend_key text not null default left(replace(gen_random_uuid()::text, '-', ''), 12);
 alter table private.profiles add column if not exists seen_at timestamptz;                    -- última señal con el juego abierto
 alter table private.profiles add column if not exists busy    boolean not null default false; -- está en una partida
 create unique index if not exists profiles_code_key on private.profiles (code);
@@ -2846,6 +2848,7 @@ begin
 
   select jsonb_build_object(
     'code', (select code from private.profiles where user_id = v_uid),
+    'key', (select friend_key from private.profiles where user_id = v_uid),
     'friends', coalesce((select jsonb_agg(private.player_json(f.other) || jsonb_build_object(
         'status', case when p.seen_at is null or p.seen_at < now() - interval '35 seconds' then 'offline' when p.busy then 'playing' else 'online' end,
         'wins', f.mine, 'losses', f.theirs,
@@ -2892,12 +2895,21 @@ begin
 end $$;
 
 -- Envía una solicitud. Si la otra persona ya había enviado la suya, quedan como amigos.
-create or replace function public.add_friend(p_code text)
+-- Al salir del juego: los amigos dejan de verlo en línea enseguida, sin esperar los 35 segundos
+create or replace function public.step_away()
+returns void language sql volatile security definer set search_path = '' as $$
+  update private.profiles set seen_at = null where user_id = auth.uid();
+$$;
+
+-- Con la llave del enlace, la amistad queda hecha; sin ella, se envía una solicitud
+drop function if exists public.add_friend(text); -- antes de la llave
+create or replace function public.add_friend(p_code text, p_key text default null)
 returns text language plpgsql volatile security definer set search_path = '' as $$
 declare
   v_uid   uuid := auth.uid();
   v_other uuid := private.user_by_code(p_code);
   v_row   private.friendships;
+  v_open  boolean;
 begin
   if v_uid is null then raise exception 'not_signed_in'; end if;
   if not exists (select 1 from private.profiles where user_id = v_uid) then raise exception 'no_username'; end if;
@@ -2909,8 +2921,10 @@ begin
   if exists (select 1 from private.blocks where user_id = v_uid and blocked = v_other) then raise exception 'friend_blocked'; end if;
   if (select count(*) from private.friendships where a = v_uid or b = v_uid) >= 100 then raise exception 'friends_full'; end if;
 
-  insert into private.friendships (a, b, requested_by) values (least(v_uid, v_other), greatest(v_uid, v_other), v_uid)
-  on conflict (a, b) do update set accepted = private.friendships.accepted or private.friendships.requested_by <> v_uid
+  v_open := exists (select 1 from private.profiles where user_id = v_other and friend_key = p_key)
+    and (select count(*) from private.friendships where (a = v_other or b = v_other) and accepted) < 100;
+  insert into private.friendships (a, b, requested_by, accepted) values (least(v_uid, v_other), greatest(v_uid, v_other), v_uid, v_open)
+  on conflict (a, b) do update set accepted = private.friendships.accepted or private.friendships.requested_by <> v_uid or v_open
   returning * into v_row;
   return case when v_row.accepted then 'friends' else 'sent' end;
 end $$;
@@ -4457,7 +4471,7 @@ revoke all on function public.start_game(text, text), public.next_question(uuid)
   public.room_state(uuid), public.send_emote(uuid, text), public.room_rematch(uuid), public.leave_room(uuid), public.get_profile(),
   public.set_nickname(text, text), public.delete_account(), public.leaderboard(text, boolean),
   public.get_missions(), public.get_shop(), public.read_notice(bigint), public.buy_item(text, text), public.equip_item(text),
-  public.get_friends(boolean, boolean), public.add_friend(text), public.friend_action(text, text),
+  public.get_friends(boolean, boolean), public.add_friend(text, text), public.step_away(), public.friend_action(text, text),
   public.challenge_friend(text, text, boolean), public.accept_challenge(uuid), public.decline_challenge(uuid),
   public.get_records(), public.start_run(text, boolean), public.answer_run(uuid, integer, integer, integer, text), public.use_run_power(uuid, integer, text, integer),
   public.find_rival(text, text), public.play_recorded(uuid), public.place_bet(uuid, integer), public.create_team(text, text, boolean), public.team_info(text), public.join_team(text, text), public.switch_team(uuid),
@@ -4485,7 +4499,7 @@ grant execute on function public.start_game(text, text), public.find_rival(text,
 grant execute on function public.claim_game(uuid), public.get_profile(),
   public.set_nickname(text, text), public.delete_account(),
   public.read_notice(bigint), public.buy_item(text, text), public.equip_item(text),
-  public.get_friends(boolean, boolean), public.add_friend(text), public.friend_action(text, text),
+  public.get_friends(boolean, boolean), public.add_friend(text, text), public.step_away(), public.friend_action(text, text),
   public.challenge_friend(text, text, boolean), public.accept_challenge(uuid), public.decline_challenge(uuid),
   public.create_tournament(text, text, integer, integer, integer, boolean), public.join_tournament(text),
   public.play_tournament(text), public.close_tournament(text),

@@ -27,7 +27,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Lora:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'"> <!-- sin retrasar la pantalla de carga -->
-  <link rel="stylesheet" href="styles.css?v=26544754">
+  <link rel="stylesheet" href="styles.css?v=023cc510">
 </head>
 <body>
 
@@ -172,6 +172,9 @@
     </symbol>
     <symbol id="icon-sound" viewBox="0 0 24 24">
       <path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/>
+    </symbol>
+    <symbol id="icon-refresh" viewBox="0 0 24 24">
+      <g fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M19.5 12a7.5 7.5 0 1 1-2.4-5.5"/><path d="M19.8 3.4v4.4h-4.4"/></g>
     </symbol>
     <symbol id="icon-emote" viewBox="0 0 24 24">
       <path d="M12 3.500c5 0 9 3.400 9 7.700s-4 7.700-9 7.700c-1 0-2-.1-2.900-.4L4.500 20.500l1-3.600C4 15.500 3 13.500 3 11.200c0-4.300 4-7.700 9-7.700zM8.500 9v1M15.500 9v1M8 13c2 2.700 6 2.700 8 0"/>
@@ -561,10 +564,25 @@
       </section>
 
       <section class="screen game" id="screen-game" hidden>
+        <div class="score-bar" id="scoreBar" hidden>
+          <div class="bar-side mine">
+            <span class="avatar" id="barAvatar0" aria-hidden="true"></span>
+            <div class="bar-who"><span class="bar-name" id="barName0"></span><ol class="pips" id="barPips0" aria-hidden="true"></ol><span class="bar-state" id="barState0"></span></div>
+            <strong class="bar-score" id="barScore0"></strong>
+          </div>
+          <p class="bar-lead" role="status"><strong id="barLead"></strong><small id="barDiff"></small></p>
+          <div class="bar-side">
+            <strong class="bar-score" id="barScore1"></strong>
+            <div class="bar-who"><span class="bar-name"><span id="barName1"></span> <small id="barTag" data-i18n="recorded" hidden></small></span><ol class="pips" id="barPips1" aria-hidden="true"></ol><span class="bar-state" id="barState1" role="status"></span></div>
+            <span class="avatar" id="barAvatar1" aria-hidden="true"></span>
+          </div>
+        </div>
+
         <div class="hud">
           <div class="hud-progress">
             <span class="hud-label" id="progressText"></span>
             <ol class="pips" id="pips" aria-hidden="true"></ol>
+            <p class="bar-ready" id="barReady" role="status" hidden></p>
             <p class="goal" id="goal" hidden></p>
           </div>
           <button type="button" class="emote-btn" data-emotes data-i18n-aria="emotes" hidden><svg class="icon" aria-hidden="true"><use href="#icon-emote"/></svg></button>
@@ -575,16 +593,10 @@
         </div>
 
         <div class="rival" id="rivalBar" hidden>
-          <span class="who"><span class="avatar" id="rivalAvatar" aria-hidden="true"></span><span class="rival-name"><span id="rivalName"></span> <small id="rivalTag" data-i18n="recorded" hidden></small></span></span>
-          <span class="rival-state" id="rivalState" role="status"></span>
-          <ol class="pips" id="rivalPips" aria-hidden="true"></ol>
-          <strong class="rival-score" id="rivalScore"></strong>
-        </div>
-
-        <div class="team-bar" id="teamBar" hidden>
-          <span class="bar-side team-0"><span id="barName0"></span><strong id="barScore0"></strong></span>
-          <span class="bar-state" id="barState" role="status"></span>
-          <span class="bar-side team-1"><strong id="barScore1"></strong><span id="barName1"></span></span>
+          <span class="avatar" id="rivalAvatar" aria-hidden="true"></span>
+          <strong class="rival-name" id="rivalName"></strong>
+          <span class="rival-state" id="rivalState"></span>
+          <span class="rival-place" id="rivalPlace"></span>
         </div>
 
         <div class="timer" id="timer">
@@ -921,6 +933,7 @@
               <button type="button" class="btn btn-small" id="codeCopy" data-i18n="copyCode"></button>
             </div>
             <input class="link-field" id="codeField" type="text" readonly hidden data-i18n-aria="copyCode">
+            <p class="code-help" data-i18n="codeHelp"></p>
             <form id="addForm" novalidate>
               <label for="addInput" data-i18n="addLabel"></label>
               <div class="add-row">
@@ -1280,7 +1293,7 @@
   <script src="arte.js?v=a4a4d70f"></script>
   <script src="online.js?v=7786ccc9"></script>
   <script src="conquista.js?v=22161edd"></script>
-  <script src="reinos.js?v=ce479375"></script>
-  <script src="script.js?v=b198d6d1"></script>
+  <script src="reinos.js?v=1c9546a5"></script>
+  <script src="script.js?v=0f0fae3f"></script>
 </body>
 </html>

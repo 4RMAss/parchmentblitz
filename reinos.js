@@ -1118,14 +1118,10 @@ const siege = {
     const isRaid = kind === 'attack';
     $('rivalBar').hidden = !isRaid;
     if (!isRaid) return;
-    $('rivalBar').classList.add('is-guard');
     $('rivalName').textContent = TEXT[state.lang].guardNames[guardian];
-    $('rivalTag').hidden = true;
     setAvatar($('rivalAvatar'), 'G', figureUrl(guardian), '');
-    $('rivalState').className = 'rival-state';
     $('rivalState').textContent = t('siegeNeed', { need, total });
-    $('rivalPips').replaceChildren(document.createTextNode(this.land(state.game.siege) + ' · ' + target));
-    $('rivalScore').textContent = '';
+    $('rivalPlace').textContent = this.land(state.game.siege) + ' · ' + target;
   },
 
   /** Comentario después de cada respuesta. */
