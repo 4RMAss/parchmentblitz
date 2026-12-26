@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- La app muestra parchmentblitz.com a pantalla completa (Trusted Web Activity):
-     al publicar cambios en la web, la app se actualiza sola. -->
+<!-- La app muestra parchmentblitz.com en su propia ventana, sin navegador:
+     al publicar cambios en la web, el juego se actualiza solo. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET" />
 
@@ -8,6 +8,7 @@
         android:name=".App"
         android:allowBackup="false"
         android:appCategory="game"
+        android:enableOnBackInvokedCallback="false"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:theme="@style/Splash">
@@ -15,30 +16,40 @@
         <meta-data android:name="asset_statements" android:resource="@string/asset_statements" />
 
         <activity
-            android:name="com.google.androidbrowserhelper.trusted.LauncherActivity"
-            android:exported="true">
-            <meta-data android:name="android.support.customtabs.trusted.DEFAULT_URL" android:value="https://parchmentblitz.com/" />
-            <meta-data android:name="android.support.customtabs.trusted.SCREEN_ORIENTATION" android:value="landscape" />
-            <meta-data android:name="android.support.customtabs.trusted.DISPLAY_MODE" android:value="immersive" />
-            <meta-data android:name="android.support.customtabs.trusted.STATUS_BAR_COLOR" android:resource="@color/wood_dark" />
-            <meta-data android:name="android.support.customtabs.trusted.NAVIGATION_BAR_COLOR" android:resource="@color/wood_dark" />
-            <meta-data android:name="android.support.customtabs.trusted.SPLASH_IMAGE_DRAWABLE" android:resource="@drawable/splash" />
-            <meta-data android:name="android.support.customtabs.trusted.SPLASH_SCREEN_BACKGROUND_COLOR" android:resource="@color/wood" />
-            <meta-data android:name="android.support.customtabs.trusted.SPLASH_SCREEN_FADE_OUT_DURATION" android:value="300" />
-            <meta-data android:name="android.support.customtabs.trusted.FILE_PROVIDER_AUTHORITY" android:value="com.parchmentblitz.app.fileprovider" />
-
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-            <!-- Los enlaces de retos y salas se abren en la app -->
+            android:name=".GameActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|fontScale|keyboard|keyboardHidden|navigation|uiMode"
+            android:exported="true"
+            android:hardwareAccelerated="true"
+            android:launchMode="singleTask"
+            android:screenOrientation="sensorLandscape"
+            android:windowSoftInputMode="adjustResize">
+            <!-- Los enlaces de retos, salas y amigos se abren en la app -->
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="https" android:host="parchmentblitz.com" />
             </intent-filter>
+            <!-- Regreso del inicio de sesión con Google -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="parchmentblitz" android:host="entrar" />
+            </intent-filter>
         </activity>
+
+        <!-- Nombre de la pantalla de inicio en las versiones 1.0 y 1.1: con él, el icono
+             que cada jugador puso en su pantalla sigue funcionando al actualizar. -->
+        <activity-alias
+            android:name="com.google.androidbrowserhelper.trusted.LauncherActivity"
+            android:exported="true"
+            android:targetActivity=".GameActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
 
         <!-- Compra de diamantes: la abre el botón de la tienda del juego -->
         <activity
@@ -54,25 +65,5 @@
                 <data android:scheme="parchmentblitz" android:host="comprar" />
             </intent-filter>
         </activity>
-
-        <!-- LauncherActivity activa este componente en cada inicio: si no está
-             declarado, Android cierra la app. Abre los ajustes del sitio. -->
-        <activity
-            android:name="com.google.androidbrowserhelper.trusted.ManageDataLauncherActivity"
-            android:exported="false">
-            <meta-data android:name="android.support.customtabs.trusted.MANAGE_SPACE_URL" android:value="https://parchmentblitz.com/" />
-        </activity>
-
-        <!-- Permite volver a la app desde una notificación o ventana del navegador -->
-        <activity android:name="com.google.androidbrowserhelper.trusted.FocusActivity" android:exported="false" />
-
-        <!-- Pasa la imagen de carga al navegador -->
-        <provider
-            android:name="androidx.core.content.FileProvider"
-            android:authorities="com.parchmentblitz.app.fileprovider"
-            android:exported="false"
-            android:grantUriPermissions="true">
-            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/filepaths" />
-        </provider>
     </application>
 </manifest>

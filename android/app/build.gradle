@@ -11,8 +11,8 @@ android {
         applicationId 'com.parchmentblitz.app' // no se puede cambiar después de publicar
         minSdk 24
         targetSdk 36
-        versionCode 3   // sube de uno en uno con cada versión enviada a Google Play
-        versionName '1.1.0'
+        versionCode 4   // sube de uno en uno con cada versión enviada a Google Play
+        versionName '1.2.0'
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
@@ -39,6 +39,5 @@ android {
 }
 
 dependencies {
-    implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.8.0'
     implementation 'com.android.billingclient:billing:8.3.0' // compra de diamantes
 }
