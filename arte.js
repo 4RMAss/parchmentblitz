@@ -57,7 +57,7 @@ const SHOP_ART = new Set(Object.entries({
 
 /** Dibujo listo para usar como imagen; '' si no existe. */
 function artUrl(id) {
-  if (SHOP_ART.has(id)) return `tienda/${id}.webp?v=4`; // si cambian, hay que subir ?v=
+  if (SHOP_ART.has(id)) return `tienda/${id}.webp?v=5`; // si cambian, hay que subir ?v=
   if (String(id).startsWith('guard_')) return figureUrl(id.slice(6) + '-cara'); // cara de un guardián
   return Object.hasOwn(ART, id) ? 'data:image/svg+xml,' + encodeURIComponent(ART[id]) : '';
 }

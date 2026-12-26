@@ -5,7 +5,7 @@
 const FILES = [
   'styles.css?v=7d726795',
   'pantalla.js?v=f1d2bf5a',
-  'arte.js?v=6669467d',
+  'arte.js?v=affbd890',
   'online.js?v=365a752d',
   'conquista.js?v=3ac7deda',
   'reinos.js?v=95dceef1',
@@ -14,7 +14,7 @@ const FILES = [
   'script.js?v=f79aaaaf',
   'vendor/supabase.js?v=af329581'
 ];
-const VERSION = 'f9a6d747';
+const VERSION = '315d813b';
 const MUSIC = 'musica-1'; // música e ilustraciones: cambiar si se sustituye alguna (y su ?v=)
 
 const OFFLINE = `<!DOCTYPE html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>ParchmentBlitz</title>
