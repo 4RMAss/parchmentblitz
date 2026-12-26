@@ -640,13 +640,13 @@ alter table private.items   add column if not exists n_village integer not null 
 alter table private.wallets add column if not exists n_wall    integer not null default 1 check (n_wall >= 0); -- una de bienvenida
 alter table private.wallets add column if not exists n_village integer not null default 0 check (n_village >= 0);
 insert into private.items (id, kind, coins, diamonds, silver, n_wall, n_village, sort) values
-  ('knight',    'guardian', 500,  25,  null, 0, 0, 15),
-  ('sorceress', 'guardian', 1500, 75,  null, 0, 0, 16),
-  ('archer',    'guardian', 2000, 100, null, 0, 0, 17), -- especialistas: preguntan de un solo tema (private.guardian_rules)
-  ('bard',      'guardian', 2000, 100, null, 0, 0, 18),
-  ('alchemist', 'guardian', 2000, 100, null, 0, 0, 19),
-  ('viking',    'guardian', 2000, 100, null, 0, 0, 20),
-  ('jester',    'guardian', 2000, 100, null, 0, 0, 21),
+  ('jester',    'guardian', 500,  25,  null, 0, 0, 15), -- del más débil al más fuerte (private.guardian_rules); el soldado es gratis
+  ('bard',      'guardian', 800,  40,  null, 0, 0, 16),
+  ('alchemist', 'guardian', 1000, 50,  null, 0, 0, 17),
+  ('archer',    'guardian', 1200, 60,  null, 0, 0, 18),
+  ('viking',    'guardian', 1500, 75,  null, 0, 0, 19),
+  ('knight',    'guardian', 2000, 100, null, 0, 0, 20),
+  ('sorceress', 'guardian', 2500, 125, null, 0, 0, 21),
   ('griffin',   'guardian', 3000, 150, null, 0, 0, 22),
   ('dragon',    'guardian', null, 700, null, 0, 0, 23),
   ('wall',      'supply',   50,   3,   150,  1, 0, 19),
@@ -3987,22 +3987,22 @@ returns text[] language sql immutable set search_path = '' as $$
     array['Puerto Faro', 'Lighthouse Port']])[p_at + 1 : p_at + 1];
 $$;
 
--- Lo que exige cada guardián. levels: 2 media, 3 difícil; 13, palabra difícil. prize: oro por vencerlo.
+-- Lo que exige cada guardián, más cuanto más poderoso era en la época. levels: 2 media, 3 difícil; 13, palabra difícil. prize: oro por vencerlo.
 -- theme: el único tema del que preguntan los especialistas; null, de todos
 drop function if exists private.guardian_rules(text); -- antes no tenía theme
 create or replace function private.guardian_rules(p_guardian text)
 returns table (need integer, levels integer[], limit_ms integer, prize integer, theme text) language sql immutable set search_path = '' as $$
   select g.need, g.levels::integer[], g.limit_ms, g.prize, g.theme from (values
-    ('soldier',   3, '{2,2,2,2,2}',        10000, 1, null),
-    ('knight',    3, '{2,2,3,2,3}',        10000, 2, null),
-    ('sorceress', 3, '{3,3,3,3,3}',        8000,  3, null),
-    ('archer',    4, '{2,3,2,3,3,3}',      10000, 3, 'movies'),
-    ('bard',      4, '{2,3,2,3,3,3}',      10000, 3, 'music'),
-    ('alchemist', 4, '{2,3,2,3,3,3}',      10000, 3, 'science'),
-    ('viking',    4, '{2,3,2,3,3,3}',      10000, 3, 'geography'),
-    ('jester',    4, '{2,3,2,3,3,3}',      10000, 3, 'games'),
-    ('griffin',   4, '{3,3,3,3,3,3}',      10000, 4, null),
-    ('dragon',    5, '{3,13,3,13,3,13,3}', 10000, 8, null)) as g (id, need, levels, limit_ms, prize, theme)
+    ('soldier',   3, '{2,2,2,2,2}',               10000, 1,  null),
+    ('jester',    4, '{2,2,2,2,2,2}',             10000, 2,  'games'),
+    ('bard',      4, '{2,3,2,3,2,2}',             10000, 2,  'music'),
+    ('alchemist', 4, '{2,3,2,3,3,3}',             10000, 3,  'science'),
+    ('archer',    5, '{2,2,3,2,2,3,2}',           10000, 3,  'movies'),
+    ('viking',    5, '{2,3,2,3,3,2,3}',           10000, 4,  'geography'),
+    ('knight',    6, '{2,3,2,3,2,3,3,3}',         10000, 5,  null),
+    ('sorceress', 6, '{3,3,3,3,3,3,3,3}',         8000,  6,  null),
+    ('griffin',   7, '{3,3,3,3,3,3,3,3,3}',       10000, 8,  null),
+    ('dragon',    8, '{3,13,3,13,3,13,3,13,3,13}', 10000, 12, null)) as g (id, need, levels, limit_ms, prize, theme)
   where g.id = coalesce(p_guardian, 'soldier');
 $$;
 
