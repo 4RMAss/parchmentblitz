@@ -239,6 +239,8 @@ on conflict (id) do update set kind = excluded.kind, coins = excluded.coins, dia
 -- El creador del juego tiene todos los adornos, también los que se agreguen después.
 -- La cuenta se marca a mano: update private.wallets set creator = true where user_id = …
 alter table private.wallets add column if not exists creator boolean not null default false;
+-- Ve los paquetes en prueba sin tener la bolsa ilimitada: sirve para comprobar una compra
+alter table private.wallets add column if not exists tester boolean not null default false;
 create or replace function private.give_creator()
 returns trigger language plpgsql volatile set search_path = '' as $$
 begin
@@ -604,7 +606,7 @@ alter table private.daily     enable row level security;
 create table if not exists private.packs (
   id       text primary key,                -- el mismo id que el producto en Google Play
   diamonds integer not null check (diamonds > 0),
-  stage    text not null default 'off' check (stage in ('off', 'test', 'on')) -- 'test': solo lo ve el creador del juego
+  stage    text not null default 'off' check (stage in ('off', 'test', 'on')) -- 'test': solo lo ven el creador del juego y quien tenga tester
 );
 insert into private.packs (id, diamonds) values
   ('diamantes_100', 100), ('diamantes_300', 300), ('diamantes_700', 700), ('diamantes_1600', 1600)
@@ -1757,7 +1759,7 @@ begin
   return jsonb_build_object(
     'items', (select jsonb_agg(jsonb_build_object('id', id, 'kind', kind, 'coins', coins, 'diamonds', diamonds, 'silver', silver, 'level', level) order by sort) from private.items),
     'packs', (select jsonb_agg(p.diamonds order by p.diamonds) from private.packs p
-      where p.stage = 'on' or (p.stage = 'test' and exists (select 1 from private.wallets where user_id = v_uid and creator))),
+      where p.stage = 'on' or (p.stage = 'test' and exists (select 1 from private.wallets where user_id = v_uid and (creator or tester)))),
     'wallet', private.wallet_json(v_uid), 'bonus', v_bonus, 'gifts', v_gifts, 'saved', v_saved,
     'notices', coalesce((select jsonb_agg(jsonb_build_object('notice', id, 'es', es, 'en', en, 'level', level) order by id)
       from private.notices where user_id = v_uid and read_at is null), '[]'::jsonb),
