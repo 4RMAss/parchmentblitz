@@ -802,10 +802,16 @@ returns bigint language sql stable set search_path = '' as $$
   select coalesce(sum(score), 0) from private.games where user_id = p_user and ranked and finished_at is not null;
 $$;
 
--- Nivel: sale de los mismos puntos. Pasar del nivel n al siguiente cuesta 500 · n puntos
+-- Nivel: sale de los mismos puntos. Pasar del nivel n al siguiente cuesta 2000 · n puntos, hasta el 100
 create or replace function private.level_of(p_points bigint)
 returns integer language sql immutable set search_path = '' as $$
-  select floor((1 + sqrt(1 + p_points * 4 / 250::float8)) / 2)::integer;
+  select least(100, floor((1 + sqrt(1 + p_points * 4 / 1000::float8)) / 2))::integer;
+$$;
+
+-- El nivel más alto que tuvo: lo que abrió sigue abierto aunque cambie la escala
+create or replace function private.level_reached(p_user uuid)
+returns integer language sql stable set search_path = '' as $$
+  select greatest(private.level_of(private.points(p_user)), (select level from private.wallets where user_id = p_user));
 $$;
 
 -- Da los premios de los niveles alcanzados desde la última vez y deja el aviso. Los premios son los de levelPrize, en script.js
@@ -1810,7 +1816,7 @@ begin
   v_price := case p_currency when 'coins' then v_item.coins when 'diamonds' then v_item.diamonds when 'silver' then v_item.silver end;
   -- El cambio de nombre se paga en set_nickname, junto con el nombre nuevo
   if v_price is null or v_item.kind = 'name' then raise exception 'not_for_sale'; end if;
-  if private.level_of(private.points(v_uid)) < v_item.level then raise exception 'level_low'; end if;
+  if private.level_reached(v_uid) < v_item.level then raise exception 'level_low'; end if;
   perform private.open_wallet(v_uid);
   if exists (select 1 from private.wallets where user_id = v_uid and p_item = any (owned)) then
     raise exception 'already_owned';
@@ -3617,7 +3623,7 @@ begin
   update private.realms set ends_at = starts_at + private.realm_limit(v_realm) * interval '1 millisecond' + interval '1.2 seconds' where id = p_realm;
 
   -- Los guardias aciertan más cuanto más nivel tengan los jugadores: de 5 a 7 de cada 10
-  select 0.5 + 0.02 * least(10, avg(private.level_of(private.points(p.user_id)))) into v_skill
+  select 0.5 + 0.04 * least(5, avg(private.level_of(private.points(p.user_id)))) into v_skill
   from private.realm_players p where p.realm = p_realm and p.user_id is not null;
   update private.realm_players p set choice = null, ms = null, removed = null, spied = null, frozen_ms = 0, automatic = false where p.realm = p_realm;
   update private.realm_players p set automatic = p.user_id is not null, ms = 4000 + floor(random() * 6500)::integer,
@@ -3939,7 +3945,7 @@ create or replace function private.spend_power(p_seat private.realm_players, p_k
 returns void language plpgsql volatile set search_path = '' as $$
 begin
   if p_kind = any (p_seat.used) then raise exception 'powerup_used'; end if;
-  if private.level_of(private.points(p_seat.user_id)) < (select level from private.items where id = p_kind) then raise exception 'level_low'; end if;
+  if private.level_reached(p_seat.user_id) < (select level from private.items where id = p_kind) then raise exception 'level_low'; end if;
   perform private.open_wallet(p_seat.user_id);
   update private.wallets set n_half = n_half - (p_kind = 'half')::integer, n_spy = n_spy - (p_kind = 'spy')::integer,
     n_wings = n_wings - (p_kind = 'wings')::integer, n_topic = n_topic - (p_kind = 'topic')::integer, n_fort = n_fort - (p_kind = 'fort')::integer

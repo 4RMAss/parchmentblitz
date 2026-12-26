@@ -749,7 +749,8 @@ const TEXT = {
     levelShort: 'Nv. {n}',
     levelNext: 'Te faltan {n} puntos para el nivel {level}',
     levelNew: '¡Subiste al nivel {n}!',
-    levelsHelp: 'Cada punto del ranking te acerca al siguiente nivel, y cada nivel trae premios.',
+    levelsHelp: 'Suma puntos en el ranking y sube hasta el nivel 100. Cada nivel trae premios.',
+    levelTop: 'Llegaste al nivel más alto',
     levelTaken: 'Recibido',
     levelFirst: 'Aquí empiezas',
     levelUpText: 'Sumaste puntos en el ranking y subiste de nivel. Estos son tus premios:',
@@ -1445,7 +1446,8 @@ const TEXT = {
     levelShort: 'Lv. {n}',
     levelNext: '{n} points to go until level {level}',
     levelNew: 'You reached level {n}!',
-    levelsHelp: 'Every ranking point brings you closer to the next level, and every level brings rewards.',
+    levelsHelp: 'Earn ranking points and climb to level 100. Every level brings rewards.',
+    levelTop: 'You reached the highest level',
     levelTaken: 'Received',
     levelFirst: 'You start here',
     levelUpText: 'You added points to the ranking and leveled up. These are your rewards:',
@@ -1468,7 +1470,6 @@ const TEXT = {
     ]
   }
 };
-const LADDER = [0, 2000, 6000, 15000, 30000, 60000, 120000, 250000, 500000, 1000000]; // puntos del ranking para cada rango
 const VERDICTS = [ // Puntaje mínimo de cada valoración de una partida
   { min: 0, numeral: 'I' },
   { min: 350, numeral: 'II' },
@@ -1864,9 +1865,13 @@ function setAvatar(el, name, url, frame) {
 const myFrame = () => (online.wallet ? online.wallet.frame : null);
 const myShield = () => (online.wallet ? online.wallet.shield : null);
 
-/* Niveles: pasar del nivel n al siguiente cuesta 500 · n puntos. Los premios los da private.level_up, en el servidor */
-const levelStart = (level) => 250 * level * (level - 1); // puntos con los que empieza
-const levelOf = (points) => Math.floor((1 + Math.sqrt(1 + points * 4 / 250)) / 2);
+/* Niveles: pasar del nivel n al siguiente cuesta 2000 · n puntos. Los premios los da private.level_up, en el servidor */
+const MAX_LEVEL = 100;
+const levelStart = (level) => 1000 * level * (level - 1); // puntos con los que empieza
+const levelOf = (points) => Math.min(MAX_LEVEL, Math.floor((1 + Math.sqrt(1 + points * 4 / 1000)) / 2));
+const levelReached = (wallet) => Math.max(levelOf(wallet.points), wallet.level || 1); // el más alto que tuvo: lo que abrió sigue abierto
+const RANK_LEVELS = [1, 5, 10, 20, 30, 40, 55, 70, 85, MAX_LEVEL]; // nivel en el que empieza cada rango
+const LADDER = RANK_LEVELS.map(levelStart);
 function levelPrize(level) {
   const coins = level % 10 === 0 ? 100 : level % 5 === 0 ? 50 : 20;
   const basic = level % 10 === 0 ? 2 : level % 5 === 0 ? 1 : 0;
@@ -1951,12 +1956,12 @@ const ranks = {
       const name = document.createElement('strong');
       name.textContent = points === null ? t('levelsTitle') : newRank ? t('rankNew', { rank: this.name(rank) }) : newLevel ? t('levelNew', { n: level }) : this.title(points, 'level');
       const line = document.createElement('small');
-      line.textContent = points === null ? t('ranksGuest') : t('levelNext', { n: this.number(end - points), level: level + 1 });
+      line.textContent = points === null ? t('ranksGuest') : level === MAX_LEVEL ? t('levelTop') : t('levelNext', { n: this.number(end - points), level: level + 1 });
       const old = card.querySelector('.rank-bar');
       const bar = old || document.createElement('span');
       bar.className = 'rank-bar';
       bar.hidden = points === null;
-      bar.style.setProperty('--done', points === null ? 0 : (points - start) / (end - start));
+      bar.style.setProperty('--done', points === null ? 0 : Math.min(1, (points - start) / (end - start)));
       card.replaceChildren(this.badge(rank), name, bar, line);
       card.classList.toggle('is-new', newRank || newLevel);
     });
@@ -1987,14 +1992,15 @@ const ranks = {
     return LADDER.map((min, rank) => {
       const name = document.createElement('strong');
       name.textContent = this.name(rank);
-      return this.row(this.badge(rank), name, t('rankPoints', { n: this.number(rank === mine ? this.points : min) }), rank === mine, rank > mine && mine >= 0);
+      return this.row(this.badge(rank), name, t('level', { n: RANK_LEVELS[rank] }) + ' · ' + t('rankPoints', { n: this.number(min) }), rank === mine, rank > mine && mine >= 0);
     });
   },
 
   /** Premios de cada nivel: los que ya tiene y, al menos, los diez siguientes. */
   levelRows() {
     const mine = this.points === null ? 1 : levelOf(this.points);
-    return Array.from({ length: Math.ceil((mine + 10) / 5) * 5 }, (_, i) => {
+    const taken = this.points === null ? 0 : levelReached(online.wallet);
+    return Array.from({ length: Math.min(MAX_LEVEL, Math.ceil((Math.max(mine, taken) + 10) / 5) * 5) }, (_, i) => {
       const level = i + 1;
       const medal = document.createElement('span');
       medal.className = 'level-medal';
@@ -2004,7 +2010,8 @@ const ranks = {
       medal.append(level);
       const prize = document.createElement('div');
       prize.className = 'level-prize';
-      const row = this.row(medal, prize, level > mine ? t('rankPoints', { n: this.number(levelStart(level)) }) : level > 1 && this.points !== null ? '✓ ' + t('levelTaken') : '', level === mine && this.points !== null, level > mine);
+      const detail = [level > mine && t('rankPoints', { n: this.number(levelStart(level)) }), level > 1 && level <= taken && '✓ ' + t('levelTaken')];
+      const row = this.row(medal, prize, detail.filter(Boolean).join(' · '), level === mine && this.points !== null, level > mine);
       if (level > 1) {
         const { coins, silver, powers } = levelPrize(level);
         prize.append(money('coins', coins), money('silver', silver));
@@ -2914,7 +2921,7 @@ function shopItem(item) {
     button.disabled = state.buying;
     button.addEventListener('click', () => shopCall('equip_item', { p_item: item.id }));
     actions.append(button);
-  } else if (wallet && levelOf(wallet.points) < item.level) {
+  } else if (wallet && levelReached(wallet) < item.level) {
     const mark = document.createElement('span');
     mark.className = 'owned';
     mark.textContent = t('levelBuy', { n: item.level });

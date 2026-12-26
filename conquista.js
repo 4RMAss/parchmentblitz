@@ -537,7 +537,7 @@ const realm = {
     if (this.sending || !this.playing) return;
     if (this.armed === kind) { this.armed = ''; this.draw(); return; }
     if (s.me.used.includes(kind)) { this.say(t('realmUsedPower', { power })); return; }
-    if (item && wallet && levelOf(wallet.points) < item.level) { this.say(t('realmLevel', { power, n: item.level })); return; }
+    if (item && wallet && levelReached(wallet) < item.level) { this.say(t('realmLevel', { power, n: item.level })); return; }
     if (!wallet || !wallet.powers[kind]) { this.say(t('realmNoPower', { power })); return; }
     if (['wings', 'topic', 'fort'].includes(kind)) {
       if (!this.myTurn) { this.say(t('realmNotNow', { power })); return; }
@@ -885,7 +885,7 @@ const realm = {
     document.querySelectorAll('[data-realm-power]').forEach((button) => {
       const kind = button.dataset.realmPower;
       const item = (items || []).find(({ id }) => id === kind);
-      const locked = item && wallet && levelOf(wallet.points) < item.level;
+      const locked = item && wallet && levelReached(wallet) < item.level;
       const used = s.me.used.includes(kind);
       const inTurn = ['wings', 'topic', 'fort'].includes(kind);
       button.querySelector('span').textContent = TEXT[state.lang].realmPowers[kind];

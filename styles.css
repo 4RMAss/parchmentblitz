@@ -1193,6 +1193,7 @@ body[data-theme="theme_night"]::before {
 .avatar.is-online::after, .avatar.is-playing::after { content: ''; position: absolute; right: -3px; bottom: -3px; z-index: 1; width: 14px; height: 14px; border: 2px solid #f4e4bc; border-radius: 50%; background: #1f9d5b; }
 .avatar.is-playing::after { background: #d98a10; }
 .popup { width: min(100% - 32px, 400px); max-width: none; margin: auto; padding: 12px; border: 0; background: none; color: var(--ink); overflow: visible; }
+.upright .popup { max-height: var(--h); overflow: hidden auto; overscroll-behavior: contain; } /* un aviso largo se desplaza: su botón nunca queda fuera */
 .popup::backdrop { background: rgba(20, 11, 7, .82); }
 .popup .parchment { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 26px 20px; text-align: center; }
 .popup-title { font: 900 1.35rem/1.25 var(--display); overflow-wrap: anywhere; text-wrap: balance; }
@@ -1298,6 +1299,10 @@ body[data-theme="theme_night"]::before {
 :where(:root:not(.min-460)) .nav .icon { width: 20px; height: 20px; }
 :where(:root:not(.min-460)) .nav .badge { position: absolute; top: -5px; right: 0; }
 :where(:root:not(.min-360)) .rank-list li { grid-template-columns: 38px 1fr auto; gap: 6px; padding-inline: 4px; font-size: .88rem; }
+.upright .rank-list li { grid-template-columns: auto minmax(0, 1fr); gap: 1px 12px; } /* los puntos, debajo del nombre */
+.upright .rank-list li > :first-child { grid-row: 1 / span 3; }
+.upright .rank-list li > :not(:first-child) { grid-column: 2; }
+.upright .rank-list small { margin: 0; }
 :where(:root:not(.min-360)) .rank-list .rank-badge { width: 38px; height: 38px; }
 :where(:root:not(.min-360)) .rank-list .level-medal { width: 36px; height: 36px; font-size: .95rem; }
 :where(:root:not(.min-360)) #rankDialog .parchment { padding-inline: 12px; }
