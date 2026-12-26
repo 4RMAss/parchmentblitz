@@ -481,8 +481,7 @@ const kingdom = {
     else await this.see(item.id);
   },
 
-  /** La primera vez, se enseña. */
-  teach() { if (state.screen === 'kingdom' && !store.get('tut-kingdom')) this.tour(); },
+  teach() { if (state.screen === 'kingdom') lessons.teach('kingdom', () => this.tour(), () => state.screen !== 'kingdom'); },
 
   /* ---- Nombre ---- */
   async openName() {
@@ -935,7 +934,7 @@ const kingdom = {
 
   /** Tutorial, sobre el reino de verdad. */
   async tour() {
-    store.set('tut-kingdom', '1');
+    lessons.learn('kingdom');
     this.other = null;
     this.at = null;
     render();

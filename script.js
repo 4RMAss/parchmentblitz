@@ -3436,19 +3436,73 @@ const menu = {
     music.update();
     stage.top();
     $(name ? 'menuTitle' : from === 'words' ? 'wordsOpen' : 'triviaOpen').focus({ preventScroll: true });
-    if (name === 'words' && !store.get('tut-words')) tutorial.startWords(); // la primera vez, se enseña
+    const left = () => state.screen !== 'home' || state.menu !== name;
+    if (name === 'words') lessons.teach('words', () => tutorial.startWords(), left);
+    if (name === 'trivia') lessons.teach('intro', openIntro, left);
   },
 
-  /** La primera vez que se ve el menú, enseña dónde está cada cosa. */
+  /** En el inicio, sin nada más en pantalla: primero la presentación del juego y luego dónde está cada cosa. */
   async tour() {
     const idle = () => state.screen === 'home' && !state.menu && !state.challenge && !state.invite && state.phase !== 'loading';
-    if (store.get('tut-menu') || !loading.done || !online.nickname || !idle() || coach.step || online.gifts.length || store.get('room') || document.querySelector('dialog[open]')) return;
-    store.set('tut-menu', '1');
-    const gone = coach.begin(() => !idle());
-    await null; // que el menú termine de dibujarse
-    await coach.say('tutMenu', '#triviaOpen');
-    if (gone()) return;
-    await coach.say('tutMenuCode', '#joinField', { next: 'tutMenuGo', last: true });
+    if (!loading.done || online.status === 'loading' || state.linking || (online.user && !online.nickname) || !idle() || coach.step || online.gifts.length || store.get('room') || document.querySelector('dialog[open]')) return;
+    if (lessons.ready && !lessons.seen('intro')) { openIntro(); return; }
+    if (!online.nickname) return;
+    lessons.teach('menu', async () => {
+      lessons.learn('menu');
+      const gone = coach.begin(() => !idle());
+      await null; // que el menú termine de dibujarse
+      await coach.say('tutMenu', '#triviaOpen');
+      if (gone()) return;
+      await coach.say('tutMenuCode', '#joinField', { next: 'tutMenuGo', last: true });
+      stage.top();
+    }, () => !idle());
+  }
+};
+
+/** Qué tutoriales ya vio o saltó el jugador. Se guarda en su cuenta, para que no se repitan en otro aparato.
+    Al añadir algo a un tutorial, se pone en él y también aquí: a quien ya lo vio solo se le enseña lo nuevo. */
+const lessons = {
+  NEWS: { intro: [], menu: [], words: [], realm: [], kingdom: [] }, // lo añadido, por orden: [clave del texto, qué señala, opciones de coach.say]
+  here: {}, // los de esta visita, aunque el navegador no deje guardar nada
+
+  key: (name) => (name === 'intro' ? name : 'tut-' + name),
+  latest(name) { return 1 + this.NEWS[name].length; },
+  local(name) { return Math.max(this.here[name] || 0, Number(store.get(this.key(name))) || 0); },
+  account(name) { return (online.wallet && online.wallet.lessons && online.wallet.lessons[name]) || 0; },
+  /** Versión que vio; 0: ninguna. */
+  seen(name) { return Math.max(this.local(name), this.account(name)); },
+  /** Sin entrar, o si no se pudo leer la cuenta, no se sabe si ya lo vio: no se enseña nada. */
+  get ready() { return Boolean(online.wallet) || (CONFIG.GUESTS && !online.user); },
+
+  learn(name) {
+    const version = this.latest(name);
+    if (this.seen(name) >= version) return;
+    this.here[name] = version;
+    store.set(this.key(name), String(version));
+    this.send({ [name]: version });
+  },
+
+  /** Lleva a la cuenta lo que se vio en este aparato antes de entrar, o lo que no se pudo enviar. */
+  sync() {
+    const ahead = Object.keys(this.NEWS).filter((name) => this.local(name) > this.account(name));
+    if (ahead.length) this.send(Object.fromEntries(ahead.map((name) => [name, this.local(name)])));
+  },
+
+  send(seen) { if (online.wallet) online.call('learn', { p_lessons: seen }, 1).catch(() => {}); },
+
+  /** full: el tutorial entero, que lo da por visto al empezar. left: si el jugador ya se fue de donde se enseña. */
+  async teach(name, full, left) {
+    const seen = this.seen(name);
+    if (!this.ready || coach.step || seen >= this.latest(name)) return;
+    if (!seen) { full(); return; }
+    const news = this.NEWS[name].slice(seen - 1);
+    this.learn(name);
+    const gone = coach.begin(left);
+    await null; // que la pantalla termine de dibujarse
+    for (const [i, [key, target, options]] of news.entries()) {
+      await coach.say(key, target, { last: i === news.length - 1, ...options });
+      if (gone()) return;
+    }
     stage.top();
   }
 };
@@ -4149,7 +4203,7 @@ const tutorial = {
   async startWords() {
     const gone = this.setUp('home', TUTORIAL_WORDS, { words: true });
     if (!gone) return;
-    store.set('tut-words', '1');
+    lessons.learn('words');
     this.put(0);
     showScreen('game');
     for (const [key, target, options] of [['tutWords1', null], ['tutWords2', '#cells'], ['tutWords3', '#tiles', { next: 'tutGo' }]]) {
@@ -4183,7 +4237,7 @@ const tutorial = {
   async startRealm() {
     const gone = this.setUp('realm', TUTORIAL_REALM, { realm: true });
     if (!gone) return;
-    store.set('tut-realm', '1');
+    lessons.learn('realm');
     const target = 5; // un vecino, del señor azul
     const land = () => TEXT[state.lang].lands[target];
     realm.show([...REALM_START]);
@@ -5881,6 +5935,7 @@ async function connect(params) {
   const inviteCode = readInvite(link);
   state.friendLink = readFriend(link);
   const cupCode = roomCode(link.get('torneo'));
+  state.linking = Boolean(inviteCode || state.friendLink || cupCode); // hasta abrir lo del enlace, ni presentación ni visita guiada
   renderHome();
 
   await online.init();
@@ -5938,8 +5993,8 @@ async function connect(params) {
 }
 
 /* ---------- 13. Introducción ----------
-    La primera vez se rompe el sello y se explican las reglas. No aparece si se
-   llega por un reto, una invitación o al volver de Google. */
+    La primera vez que se entra con una cuenta se rompe el sello y se explican las
+   reglas (menu.tour). No aparece si hay un reto o una invitación. */
 const INTRO_ART = ['#icon-intro-clock', '#icon-intro-powers', '#icon-intro-duel'];
 const intro = { page: -1 }; // -1: pergamino cerrado
 
@@ -5962,7 +6017,7 @@ function renderIntro() {
 }
 
 function openIntro() {
-  if (!$('intro').showModal) return; // navegadores muy antiguos
+  if (!$('intro').showModal) { lessons.learn('intro'); return; } // navegadores muy antiguos
   intro.page = -1;
   renderIntro();
   $('intro').showModal();
@@ -5978,11 +6033,6 @@ function introNext() {
   intro.page++;
   renderIntro();
   $('introTitle').focus({ preventScroll: true });
-}
-
-function startIntro(params) {
-  if (['code', 'error', 'sala', 'retador', 'amigo', 'torneo'].some((key) => params.has(key)) || store.get('room')) return;
-  if (store.get('intro') !== '1') openIntro();
 }
 
 /** Misiones del día. El servidor lleva la cuenta y paga al cumplirlas; aquí se muestran. */
@@ -6203,7 +6253,6 @@ $('giftDialog').addEventListener('close', () => {
   showGift();
   menu.tour();
 });
-$('intro').addEventListener('close', showGift);
 $('soundBtn').addEventListener('click', () => {
   sound.toggle();
   renderSound();
@@ -6343,7 +6392,7 @@ $('introPlay').addEventListener('click', () => $('intro').close());
 $('coachNext').addEventListener('click', () => coach.next());
 $('coachSkip').addEventListener('click', () => coach.skip());
 for (const type of ['stage', 'scroll']) window.addEventListener(type, () => { if (coach.step) coach.draw(); }, { capture: true, passive: true });
-$('intro').addEventListener('close', () => store.set('intro', '1'));
+$('intro').addEventListener('close', () => { lessons.learn('intro'); showGift(); menu.tour(); });
 $('howTo').addEventListener('click', () => (state.words ? tutorial.startWords() : tutorial.start()));
 
 document.querySelectorAll('[data-earn]').forEach((button) => button.addEventListener('click', () => {
@@ -6474,7 +6523,7 @@ document.addEventListener('keydown', (event) => {
   // Al volver de Google no se busca: recargar perdería la entrada
   const canUpdate = 'serviceWorker' in navigator && window.location.protocol === 'https:' && !params.has('code') && !params.has('error');
   loading.start(canUpdate && updates.start(window.location.href));
-  loading.finished.then(() => { startIntro(params); showGift(); menu.tour(); });
+  loading.finished.then(() => { showGift(); menu.tour(); });
   offerApp(params);
-  connect(params);
+  connect(params).finally(() => { state.linking = false; menu.tour(); });
 })();

@@ -272,7 +272,7 @@ const realm = {
     if (!await readyName()) return;
     showScreen('realm');
     $('realmTitle').focus({ preventScroll: true });
-    if (!store.get('tut-realm')) tutorial.startRealm(); // la primera vez, se enseña
+    lessons.teach('realm', () => tutorial.startRealm(), () => state.screen !== 'realm');
   },
 
   async enter(call) {

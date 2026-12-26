@@ -472,6 +472,7 @@ alter table private.wallets add column if not exists saver  integer not null def
 alter table private.wallets add column if not exists theme  text;
 alter table private.wallets add column if not exists effect text;
 alter table private.games   add column if not exists boosted boolean not null default false; -- gastó una partida con doble de monedas
+alter table private.wallets add column if not exists lessons jsonb not null default '{}'; -- tutoriales vistos o saltados y su versión: { words: 1 }
 alter table private.wallets add column if not exists avatar text; -- retrato de la tienda en lugar de la foto de Google
 -- Chat de las salas privadas. Se borra al día siguiente; lo denunciado se guarda aparte
 create table if not exists private.messages (
@@ -837,7 +838,7 @@ returns jsonb language sql stable set search_path = '' as $$
     'powers', jsonb_build_object('half', n_half, 'time', n_time, 'chance', n_chance, 'answer', n_answer,
       'hint', n_hint, 'letter', n_letter, 'rush', n_rush, 'spy', n_spy, 'wings', n_wings, 'topic', n_topic, 'fort', n_fort, 'wall', n_wall, 'village', n_village),
     'unlimited', creator, 'streak', streak, 'owned', to_jsonb(owned), 'frame', frame, 'title', title, 'avatar', avatar,
-    'theme', theme, 'effect', effect, 'scroll', scroll, 'shield', shield, 'points', private.points(user_id), 'level', level, 'extras', jsonb_build_object('double', boost, 'saver', saver))
+    'theme', theme, 'effect', effect, 'scroll', scroll, 'shield', shield, 'points', private.points(user_id), 'level', level, 'extras', jsonb_build_object('double', boost, 'saver', saver), 'lessons', lessons)
   from private.wallets where user_id = p_user;
 $$;
 
@@ -1777,6 +1778,21 @@ create or replace function public.read_notice(p_id bigint)
 returns void language sql volatile security definer set search_path = '' as $$
   update private.notices set read_at = now() where id = p_id and user_id = auth.uid() and read_at is null;
 $$;
+
+-- Apunta los tutoriales que el jugador ya vio o saltó, para que no se repitan en otro aparato. Nunca baja una versión
+create or replace function public.learn(p_lessons jsonb)
+returns void language plpgsql volatile security definer set search_path = '' as $$
+declare
+  v_uid uuid := auth.uid();
+begin
+  if v_uid is null then raise exception 'not_signed_in'; end if;
+  if jsonb_typeof(p_lessons) is distinct from 'object' or octet_length(p_lessons::text) > 400 then raise exception 'bad_lessons'; end if;
+  perform private.open_wallet(v_uid);
+  update private.wallets w set lessons = w.lessons || coalesce((
+    select jsonb_object_agg(key, greatest(value::integer, (w.lessons ->> key)::integer)) from jsonb_each_text(p_lessons)
+    where key ~ '^[a-z]{1,12}$' and value ~ '^[1-9][0-9]{0,2}$'), '{}')
+  where user_id = v_uid and (select count(*) from jsonb_object_keys(w.lessons)) < 40;
+end $$;
 
 create or replace function public.buy_item(p_item text, p_currency text)
 returns jsonb language plpgsql volatile security definer set search_path = '' as $$
@@ -4631,7 +4647,7 @@ revoke all on function public.start_game(text, text), public.next_question(uuid)
   public.claim_game(uuid), public.create_room(text, text), public.room_info(text), public.join_room(text, text),
   public.room_state(uuid), public.send_emote(uuid, text), public.room_rematch(uuid), public.leave_room(uuid), public.get_profile(),
   public.set_nickname(text, text), public.delete_account(), public.leaderboard(text, boolean),
-  public.get_missions(), public.get_shop(), public.read_notice(bigint), public.buy_item(text, text), public.equip_item(text),
+  public.get_missions(), public.get_shop(), public.read_notice(bigint), public.learn(jsonb), public.buy_item(text, text), public.equip_item(text),
   public.get_friends(boolean, boolean), public.add_friend(text, text), public.step_away(), public.friend_action(text, text),
   public.challenge_friend(text, text, boolean), public.accept_challenge(uuid), public.decline_challenge(uuid),
   public.get_records(), public.start_run(text, boolean), public.answer_run(uuid, integer, integer, integer, text), public.use_run_power(uuid, integer, text, integer),
@@ -4660,7 +4676,7 @@ grant execute on function public.start_game(text, text), public.find_rival(text,
   public.create_room(text, text), public.join_room(text, text), public.create_team(text, text, boolean), public.join_team(text, text) to authenticated;
 grant execute on function public.claim_game(uuid), public.get_profile(),
   public.set_nickname(text, text), public.delete_account(),
-  public.read_notice(bigint), public.buy_item(text, text), public.equip_item(text),
+  public.read_notice(bigint), public.learn(jsonb), public.buy_item(text, text), public.equip_item(text),
   public.get_friends(boolean, boolean), public.add_friend(text, text), public.step_away(), public.friend_action(text, text),
   public.challenge_friend(text, text, boolean), public.accept_challenge(uuid), public.decline_challenge(uuid),
   public.create_tournament(text, text, integer, integer, integer, boolean), public.join_tournament(text),

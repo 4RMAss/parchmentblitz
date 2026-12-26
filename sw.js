@@ -6,14 +6,14 @@ const FILES = [
   'styles.css?v=caace64b',
   'pantalla.js?v=15533ac2',
   'arte.js?v=a4a4d70f',
-  'online.js?v=7786ccc9',
-  'conquista.js?v=5fc77714',
-  'reinos.js?v=0e4349f8',
+  'online.js?v=03674522',
+  'conquista.js?v=f3591b62',
+  'reinos.js?v=02e75384',
   'chat.js?v=f94ddcae',
-  'script.js?v=24370766',
+  'script.js?v=645f178d',
   'vendor/supabase.js?v=af329581'
 ];
-const VERSION = '4e93b985';
+const VERSION = 'ec407a0c';
 const MUSIC = 'musica-1'; // música e ilustraciones: cambiar si se sustituye alguna (y su ?v=)
 
 const OFFLINE = `<!DOCTYPE html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>ParchmentBlitz</title>

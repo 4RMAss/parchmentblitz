@@ -62,6 +62,7 @@ const online = {
     const fresh = notices.filter(({ notice }) => !this.notices.has(notice));
     fresh.forEach(({ notice }) => this.notices.add(notice));
     Object.assign(this, { items, wallet, packs, kingdom, bonus: bonus || this.bonus, gifts: this.gifts.concat(fresh, gifts || []), streakSaved: saved || this.streakSaved });
+    if (wallet) lessons.sync();
   },
 
   /** Retrato de la tienda o, si no lleva ninguno, la foto de su cuenta de Google. */
