@@ -27,7 +27,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Lora:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'"> <!-- sin retrasar la pantalla de carga -->
-  <link rel="stylesheet" href="styles.css?v=ad760ff4">
+  <link rel="stylesheet" href="styles.css?v=26544754">
 </head>
 <body>
 
@@ -462,6 +462,7 @@
           <p class="kingdom-note" id="kingdomNote" hidden></p>
           <svg class="realm-map kingdom-map" id="kingdomMap" viewBox="0 0 824 746" role="group" data-i18n-aria="kingdom"></svg>
           <button type="button" class="btn btn-small btn-primary" id="kingdomCollect" hidden></button>
+          <button type="button" class="btn btn-small btn-primary" id="kingdomLoot" hidden></button>
           <div class="parchment kingdom-panel" id="kingdomPanel" aria-live="polite"></div>
           <button type="button" class="btn btn-small" id="kingdomBack" data-i18n="backToMine" hidden></button>
           <div id="kingdomMine">
@@ -1046,6 +1047,17 @@
   </dialog>
 
   <!-- Misiones del día -->
+  <dialog class="popup" id="landNameDialog" aria-labelledby="landNameTitle">
+    <form class="parchment" id="landNameForm" novalidate>
+      <h2 class="popup-title" id="landNameTitle" data-i18n="landNameTitle"></h2>
+      <div class="realm-name"><label for="landNameInput" data-i18n="landNameLabel"></label><input type="text" id="landNameInput" maxlength="10" autocomplete="off" spellcheck="false" aria-describedby="landNameError"></div>
+      <p class="nick-error" id="landNameError" role="alert"></p>
+      <p class="popup-help" data-i18n="landNameHelp"></p>
+      <button type="submit" class="btn btn-primary" data-i18n="landNameSave"></button>
+      <button type="button" class="link-btn" id="landNameCancel" data-i18n="cancel"></button>
+    </form>
+  </dialog>
+
   <dialog class="popup" id="guardDialog" aria-labelledby="guardTitle">
     <form class="parchment" method="dialog">
       <h2 class="popup-title" id="guardTitle"></h2>
@@ -1074,7 +1086,21 @@
       <p id="siegeText"></p>
       <ul class="siege-lines" id="siegeLines"></ul>
       <p class="mission-prize" id="siegePrize"></p>
-      <button type="submit" class="btn btn-primary" data-i18n="siegeOk" autofocus></button>
+      <button type="button" class="btn btn-primary" id="siegePlace" data-i18n="placeNow" hidden></button>
+      <button type="submit" class="btn btn-primary" id="siegeOk" autofocus></button>
+    </form>
+  </dialog>
+
+  <dialog class="popup" id="placeDialog" aria-labelledby="placeTitle">
+    <form class="parchment" method="dialog">
+      <h2 class="popup-title" id="placeTitle" data-i18n="placeTitle"></h2>
+      <p id="placeHelp"></p>
+      <ul class="places" id="placeList" tabindex="-1"></ul>
+      <div class="place-foot">
+        <p id="placeLeft" role="status"></p>
+        <button type="button" class="btn btn-primary" id="placeGo"></button>
+        <button type="submit" class="link-btn" data-i18n="placeLater"></button>
+      </div>
     </form>
   </dialog>
 
@@ -1254,7 +1280,7 @@
   <script src="arte.js?v=a4a4d70f"></script>
   <script src="online.js?v=7786ccc9"></script>
   <script src="conquista.js?v=22161edd"></script>
-  <script src="reinos.js?v=d9001563"></script>
-  <script src="script.js?v=468d2c1b"></script>
+  <script src="reinos.js?v=ce479375"></script>
+  <script src="script.js?v=b198d6d1"></script>
 </body>
 </html>

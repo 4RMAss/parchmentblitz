@@ -2298,7 +2298,7 @@ function renderGame() {
   renderPips($('pips'), state.results, state.current);
   renderRival();
 
-  $('questionCat').textContent = battle ? t(battle.kind === 'attack' ? 'siegeRaid' : 'siegeBuild', { land: kingdom.land(battle.at) }) : run ? runName(run) + (run.best ? ' · ' + t('myRecord', { n: run.best }) : '')
+  $('questionCat').textContent = battle ? t(battle.kind === 'attack' ? 'siegeRaid' : 'siegeBuild', { land: siege.land(battle) }) : run ? runName(run) + (run.best ? ' · ' + t('myRecord', { n: run.best }) : '')
     : (state.game.tutorial ? t('practice') : categoryName(state.category)) + (state.stake && state.current + 1 === total ? ' · ' + t('betMine', { n: state.stake }) : '');
   $('questionText').textContent = question.q;
 
@@ -5575,7 +5575,7 @@ const back = {
     const cup = game && ['game', 'results'].includes(state.screen) && game.tournament;
     if (['game', 'bet'].includes(state.screen)) {
       this.hold();
-      if (!await ask(t(cup ? 'quitTourney' : game.siege ? (game.siege.kind === 'attack' ? 'quitRaid' : 'quitBuild') : game.run ? 'quitRun' : 'quitGame')) || state.game !== game || !['game', 'bet'].includes(state.screen)) return;
+      if (!await ask(t(cup ? 'quitTourney' : game.siege ? ({ attack: 'quitRaid', build: 'quitBuild', place: 'quitPlace' }[game.siege.kind]) : game.run ? 'quitRun' : 'quitGame')) || state.game !== game || !['game', 'bet'].includes(state.screen)) return;
     }
     if (game && game.siege) { siege.quit(); return; }
     if (game && game.live) live.leave();

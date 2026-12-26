@@ -1372,15 +1372,19 @@ body.in-realm .app, body.in-realm .toast { visibility: hidden; }
 .kingdom-map .soil { stroke-width: 3; transition: none; }
 .kingdom-map .rim { fill: none; stroke: rgba(92, 58, 28, .35); stroke-width: 18; stroke-linejoin: round; }
 .kingdom-map .outline { stroke-width: 5; }
-.kingdom-map [data-fief="0"] .soil { fill: #ddc994; }
-.kingdom-map [data-fief="1"] .soil { fill: #ecd17c; }
-.kingdom-map [data-fief="2"] .soil { fill: #a6c17f; }
-.kingdom-map [data-fief="3"] .soil { fill: #a9cbcc; }
+.kingdom-map :is([data-fief="0"], .from-0) .soil { fill: #ddc994; }
+.kingdom-map :is([data-fief="1"], .from-1) .soil { fill: #ecd17c; }
+.kingdom-map :is([data-fief="2"], .from-2) .soil { fill: #a6c17f; }
+.kingdom-map :is([data-fief="3"], .from-3) .soil { fill: #a9cbcc; }
 .kingdom-map .fief { cursor: pointer; outline: none; }
 .kingdom-map .fief.is-on .rim { stroke: #ffd23e; }
 .kingdom-map .fief:focus-visible .soil { stroke: #fff; stroke-width: 8; }
+.kingdom-map .fief[class*="from-"].is-on .soil { stroke: #ffd23e; stroke-width: 12; }
+.kingdom-map .isle-free .spot { fill: rgba(236, 209, 124, .1); stroke: rgba(236, 209, 124, .45); stroke-width: 3; stroke-dasharray: 9 9; }
 .kingdom-map .hold { pointer-events: none; }
 .kingdom-map .hold text { font-size: 31px; stroke-width: 7; }
+.kingdom-map .hold .isle-name { font-size: 29px; }
+.kingdom-map .mini .isle-name { font-size: 37px; }
 .kingdom-map .ruins .castle { filter: grayscale(1) brightness(.62); }
 .kingdom-map .ash { fill: #6d6152; stroke: #2b1a10; stroke-width: 1.5; stroke-linejoin: round; opacity: .5; }
 .kingdom-map .plate { fill: #2b1a10; stroke: var(--gold); stroke-width: 4; }
@@ -1411,12 +1415,22 @@ body.in-realm .app, body.in-realm .toast { visibility: hidden; }
 #siegeArt.beaten { filter: grayscale(.9) brightness(.8); }
 .rival.is-guard .avatar { width: 74px; height: 66px; border: 0; border-radius: 0; background: none; box-shadow: none; color: transparent; text-shadow: none; }
 .rival.is-guard .photo { object-fit: contain; }
+.places { max-height: min(46vh, 380px); margin: 10px 0 0; padding: 0; overflow-y: auto; list-style: none; text-align: left; }
+.places li { display: flex; align-items: center; gap: 8px; padding: 7px 2px; border-top: 1px solid rgba(92, 58, 28, .35); }
+.places .lines { flex: 1; min-width: 0; }
+.step { flex: none; width: 44px; height: 44px; border: 2px solid var(--gold); border-radius: 8px; background: linear-gradient(#6d4c41, #3e2723); color: var(--gold-light); font: 700 1.5rem/1 var(--body); cursor: pointer; }
+.step:disabled { filter: grayscale(.8); opacity: .45; cursor: default; }
+.step-count { flex: none; min-width: 1.6em; font: 700 1.25rem/1 var(--body); text-align: center; }
+.place-foot { display: flex; flex-direction: column; align-items: center; gap: 8px; margin-top: 8px; }
+.place-foot p { margin: 0; font-weight: 600; }
+.place-foot .btn { width: 100%; }
 .siege-lines { margin: 0; padding: 0; list-style: none; font-weight: 600; line-height: 1.5; }
 .mission-head { margin-top: 4px; font: 900 1.15rem/1.2 var(--display); }
 #weekBoard { display: grid; gap: 12px; width: 100%; }
 .mission-scroll { display: grid; justify-items: center; gap: 12px; width: 100%; max-height: calc(var(--h) - 250px); overflow: hidden auto; }
 .kingdom-panel .action-row > :only-child { grid-column: 1 / -1; }
 .kingdom .link-btn { color: var(--gold-light); }
+.kingdom .land-head .link-btn { justify-self: start; margin: 0; padding: 6px 0; color: var(--ink-soft); }
 .realm-preview .glow { pointer-events: none; stroke-width: 16; }
 .realm-preview[data-target]:not([data-target="-1"]) .land { cursor: pointer; }
 .categories.wide .category-plate { justify-content: flex-start; }
@@ -1669,14 +1683,15 @@ body.in-realm .app, body.in-realm .toast { visibility: hidden; }
 .low #friendsList .shop-group ul { grid-template-columns: minmax(0, 1fr); }
 .low .my-code .code { margin-bottom: 8px; font-size: 1.7rem; }
 .low .my-code form { margin-top: 12px; padding-top: 10px; }
-.low #kingdomBody { display: grid; grid-template: auto auto auto auto 1fr auto / minmax(0, 1fr) minmax(0, 1fr); gap: 0 22px; align-items: start; }
+.low #kingdomBody { display: grid; grid-template: auto auto auto auto auto 1fr auto / minmax(0, 1fr) minmax(0, 1fr); gap: 0 22px; align-items: start; }
 .low #kingdomBody > * { grid-column: 2; }
 .low #kingdomNote, .low #kingdomMine { grid-column: 1 / -1; }
 .low #kingdomCollect { grid-row: 2; }
-.low #kingdomPanel { grid-row: 3; }
-.low #kingdomBack { grid-row: 4; }
-.low #kingdomMap { grid-area: 2 / 1 / span 4; max-height: calc(var(--h) - 80px); margin: 8px 0 0; }
-.low #kingdomMine { grid-row: 6; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 22px; align-items: start; }
+.low #kingdomLoot { grid-row: 3; }
+.low #kingdomPanel { grid-row: 4; }
+.low #kingdomBack { grid-row: 5; }
+.low #kingdomMap { grid-area: 2 / 1 / span 5; max-height: calc(var(--h) - 80px); margin: 8px 0 0; }
+.low #kingdomMine { grid-row: 7; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 22px; align-items: start; }
 .low #kingdomMine ul { grid-template-columns: minmax(0, 1fr); }
 .low #kingdomMine .shop-note { grid-column: 1 / -1; margin-top: 10px; }
 .low .kingdom-panel { margin-top: 8px; padding: 14px 16px; }
@@ -1693,7 +1708,7 @@ body.in-realm .app, body.in-realm .toast { visibility: hidden; }
 .low .popup .parchment { gap: 9px; max-height: calc(var(--h) - 24px); padding: 14px 22px; overflow: hidden auto; }
 .low .popup .parchment > * { flex: none; }
 .low .earn-actions { flex-direction: row; }
-.low .popup .parchment > :is(.mission-scroll, .earn-list, .rank-list, .theme-list) { flex: 0 1 auto; min-height: 70px; max-height: none; }
+.low .popup .parchment > :is(.mission-scroll, .earn-list, .rank-list, .theme-list, .places) { flex: 0 1 auto; min-height: 70px; max-height: none; }
 .low .popup-title { font-size: 1.2rem; }
 .low .popup .avatar { width: 56px; height: 56px; }
 .low .popup .link-btn { padding: 5px 8px; }
@@ -1707,6 +1722,13 @@ body.in-realm .app, body.in-realm .toast { visibility: hidden; }
 .low .missions { grid-template-columns: repeat(auto-fit, minmax(10.4rem, 1fr)); gap: 7px 10px; }
 .low .missions li { gap: 5px 8px; padding: 7px 10px; font-size: .95rem; line-height: 1.25; }
 .low .guards { grid-template-columns: 1fr 1fr; }
+.low #placeDialog { width: min(calc(var(--w) - 24px), 720px); }
+.low .places { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 22px; width: 100%; margin-top: 0; }
+.low .places li { padding: 5px 0; }
+.low .place-foot { flex-direction: row; justify-content: space-between; gap: 16px; width: 100%; margin-top: 0; }
+.low .place-foot p { order: -1; flex: 1; text-align: left; }
+.low .place-foot .link-btn { order: -1; }
+.low .place-foot .btn { flex: none; width: auto; min-width: 300px; }
 .low #modeDialog .parchment { display: grid; grid-template: auto auto auto auto auto minmax(0, 1fr) / minmax(0, 1fr) 11.5rem; align-items: start; gap: 8px 18px; }
 .low #modeDialog .popup-title { grid-column: 1 / -1; }
 .low #modeDialog .mode-body { grid-area: 2 / 1 / span 5; max-height: calc(var(--h) - 92px); }
