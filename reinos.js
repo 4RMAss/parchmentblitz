@@ -37,7 +37,7 @@ const KINGDOM_TEXT = {
     landVillages: '{n} de {max} aldeas',
     landWall: 'muralla: {n} de 10',
     landNoWall: 'sin muralla',
-    guardNames: { soldier: 'Soldado', knight: 'Caballero', sorceress: 'Hechicera', archer: 'Arquero', bard: 'Juglaresa', alchemist: 'Alquimista', viking: 'Vikingo', jester: 'Bufón', griffin: 'Grifo', dragon_baby: 'Dragón bebé', dragon_elder: 'Dragón anciano', dragon: 'Dragón adulto' },
+    guardNames: { soldier: 'Soldado', raptor: 'Raptor', mammoth: 'Mamut', chief: 'Jefe de la tribu', knight: 'Caballero', sorceress: 'Hechicera', archer: 'Arquero', bard: 'Juglaresa', alchemist: 'Alquimista', viking: 'Vikingo', jester: 'Bufón', griffin: 'Grifo', dragon_baby: 'Dragón bebé', dragon_elder: 'Dragón anciano', dragon: 'Dragón adulto' },
     soldierRule: 'Hace 5 preguntas. Lo vence quien acierte 3',
     kingdomSafe: 'En paz {time}: nadie puede atacarte. La paz termina si atacas.',
     kingdomHeld: 'Hoy ya cayó un territorio: no puede caer otro en {time}.',
@@ -149,7 +149,7 @@ const KINGDOM_TEXT = {
       'A partir de 20 aldeas, las casas se vuelven caseríos y después pueblos.',
       'Una isla con 20 aldeas crece y pasa a tener sitio para 30.',
       'Cada uno tiene su guardián: lucha por ti aunque no estés conectado.',
-      'Cuanto más poderoso es el guardián, más preguntas hace y más difíciles. Del más débil al más fuerte: Soldado, Bufón, Juglaresa, Alquimista, Arquero, Vikingo, Caballero, Hechicera, Grifo y Dragón.',
+      'Cuanto más poderoso es el guardián, más preguntas hace y más difíciles. Del más débil al más fuerte: Soldado, Raptor, Mamut, Jefe de la tribu, Bufón, Juglaresa, Alquimista, Arquero, Vikingo, Caballero, Hechicera, Grifo y Dragón.',
       'Cinco solo preguntan de un tema: el Bufón de videojuegos, la Juglaresa de música, el Alquimista de ciencia, el Arquero de cine y series, y el Vikingo de geografía. Si el tema es difícil de saber, sus preguntas son más fáciles.',
       'Quien venza al guardián le quita una aldea por acierto. La muralla recibe los golpes primero.',
       'Las aldeas ganadas las repartes tú entre tus tierras. Cada una es una pregunta: con acierto se queda; con fallo vuelve destruida a su dueño.',
@@ -158,7 +158,7 @@ const KINGDOM_TEXT = {
       'Solo puedes perder 1 territorio al día. El castillo se ataca cuando no queda ninguna tierra en pie.',
       'Si te quitan aldeas, puedes recuperarlas atacando a quien las tiene.',
       'Para levantar aldeas, responde preguntas. Un territorio en ruinas necesita un pueblo de la tienda.',
-      'Camelot, el reino del rey Arturo, es el más difícil: 17 tierras con muralla, todos los guardianes y 6 dragones.',
+      'Camelot, el reino del rey Arturo, es el más difícil: 20 tierras con muralla, todos los guardianes y 6 dragones.',
       'Al día puedes atacar 10 veces, una por territorio, y construir 3 veces.'
     ],
     errors: {
@@ -178,7 +178,7 @@ const KINGDOM_TEXT = {
     tutKingdomMend: 'Si un rival gana aldeas tuyas pero falla al colocarlas, te vuelven destruidas. Toca ese territorio para repararlas gratis: tarda media hora por aldea. Con un pueblo de la tienda, se reparan al momento.',
     tutKingdomDragons: '¡Llegaron mis mayores! En la tienda hay dragones de tres edades: yo, que soy el bebé; el adulto, el más fuerte de todos, y el anciano, que hace las preguntas más difíciles del juego.',
     tutKingdom6: 'Y aquí eliges a quién atacar: a tus amigos, a otros jugadores o a los bandidos. Las aldeas que ganes las repartes en tu reino: una pregunta por cada una. También ganas oro, plata y puntos para el ranking de reinos. Si dice «En paz», hay que esperar.',
-    tutKingdom7: '¡Eso es todo! Al día puedes atacar 10 veces, una por territorio, y construir 3 veces. Empieza por los Bandidos del bosque, que son los más fáciles. El reto mayor es Camelot, el reino del rey Arturo: 17 tierras y 6 dragones.',
+    tutKingdom7: '¡Eso es todo! Al día puedes atacar 10 veces, una por territorio, y construir 3 veces. Empieza por los Bandidos del bosque, que son los más fáciles. El reto mayor es Camelot, el reino del rey Arturo: 20 tierras y 6 dragones.',
     tutKingdomGo: 'A reinar',
 
     tutWords1: '¡Hola! Aquí el pergamino está roto y faltan letras. Completemos 2 palabras de práctica.',
@@ -232,7 +232,7 @@ const KINGDOM_TEXT = {
     landVillages: '{n} of {max} villages',
     landWall: 'wall: {n} of 10',
     landNoWall: 'no wall',
-    guardNames: { soldier: 'Soldier', knight: 'Knight', sorceress: 'Sorceress', archer: 'Archer', bard: 'Bard', alchemist: 'Alchemist', viking: 'Viking', jester: 'Jester', griffin: 'Griffin', dragon_baby: 'Baby Dragon', dragon_elder: 'Elder Dragon', dragon: 'Adult Dragon' },
+    guardNames: { soldier: 'Soldier', raptor: 'Raptor', mammoth: 'Mammoth', chief: 'Tribe Chief', knight: 'Knight', sorceress: 'Sorceress', archer: 'Archer', bard: 'Bard', alchemist: 'Alchemist', viking: 'Viking', jester: 'Jester', griffin: 'Griffin', dragon_baby: 'Baby Dragon', dragon_elder: 'Elder Dragon', dragon: 'Adult Dragon' },
     soldierRule: 'Asks 5 questions. Beaten with 3 right answers',
     kingdomSafe: 'At peace for {time}: no one can attack you. Peace ends if you attack.',
     kingdomHeld: 'A territory fell today: no other can fall for {time}.',
@@ -344,7 +344,7 @@ const KINGDOM_TEXT = {
       'From 20 villages on, houses turn into hamlets and then into towns.',
       'An island with 20 villages grows and then has room for 30.',
       'Each one has its guardian, who fights for you even when you are away.',
-      'The more powerful the guardian, the more questions it asks and the harder they are. From weakest to strongest: Soldier, Jester, Bard, Alchemist, Archer, Viking, Knight, Sorceress, Griffin and Dragon.',
+      'The more powerful the guardian, the more questions it asks and the harder they are. From weakest to strongest: Soldier, Raptor, Mammoth, Tribe Chief, Jester, Bard, Alchemist, Archer, Viking, Knight, Sorceress, Griffin and Dragon.',
       'Five of them only ask about one theme: the Jester about video games, the Bard about music, the Alchemist about science, the Archer about movies and series, and the Viking about geography. The harder the theme is to know, the easier the questions.',
       'Whoever beats the guardian takes one village per right answer. The wall takes the hits first.',
       'You choose which of your lands the won villages go to. Each one is a question: right and it stays; wrong and it goes back to its owner in ruins.',
@@ -353,7 +353,7 @@ const KINGDOM_TEXT = {
       'You can only lose 1 territory a day. The castle can be attacked when no land is left standing.',
       'If someone takes your villages, you can win them back by attacking whoever holds them.',
       'To raise villages, answer questions. A territory in ruins needs a town from the shop.',
-      'Camelot, King Arthur’s kingdom, is the hardest one: 17 walled lands, every guardian and 6 dragons.',
+      'Camelot, King Arthur’s kingdom, is the hardest one: 20 walled lands, every guardian and 6 dragons.',
       'Each day you can attack 10 times, once per territory, and build 3 times.'
     ],
     errors: {
@@ -373,7 +373,7 @@ const KINGDOM_TEXT = {
     tutKingdomMend: 'If a rival wins villages from you but fails to place them, they come back in ruins. Tap that territory to repair them for free: it takes half an hour per village. With a town from the shop, they are repaired at once.',
     tutKingdomDragons: 'My elders have arrived! The shop has dragons of three ages: me, the baby; the adult, the strongest of all, and the elder, who asks the hardest questions in the game.',
     tutKingdom6: 'And here you choose whom to attack: your friends, other players or the bandits. You place the villages you win in your kingdom: one question for each. You also win gold, silver and points for the kingdom ranking. If it says “At peace”, you have to wait.',
-    tutKingdom7: 'That is all! Each day you can attack 10 times, once per territory, and build 3 times. Start with the Forest Bandits, the easiest ones. The greatest challenge is Camelot, King Arthur’s kingdom: 17 lands and 6 dragons.',
+    tutKingdom7: 'That is all! Each day you can attack 10 times, once per territory, and build 3 times. Start with the Forest Bandits, the easiest ones. The greatest challenge is Camelot, King Arthur’s kingdom: 20 lands and 6 dragons.',
     tutKingdomGo: 'Rule',
 
     tutWords1: 'Hello! Here the scroll is torn and letters are missing. Let us complete 2 practice words.',
@@ -416,7 +416,7 @@ const KINGDOM_MAP = {
   isles: [[36, 446], [772, 446], [50, 650], [748, 650]],
   wideIsles: [[10, 440], [806, 440], [16, 694], [800, 694]], // en cuanto una crece, más separadas
   minis: [[-70, 330], [895, 330], [112, 505], [713, 505], [-70, 520], [895, 520], [-70, 710], [895, 710],
-    [112, 695], [713, 695], [222, 880], [412, 880], [603, 880]], // las 13 de Camelot, más pequeñas
+    [112, 695], [713, 695], [127, 880], [317, 880], [507, 880], [698, 880], [-70, 140], [895, 140]], // las 16 de Camelot, más pequeñas
   isle: 'M85 0L80 10L80 21L78 31L72 40L65 48L57 54L47 59L39 66L33 76L23 82L11 83L0 86L-12 88L-23 84L-34 79L-44 73L-50 63L-57 54L-68 50L-78 43L-82 33L-85 22L-89 11L-90 0L-88 -11L-86 -22L-79 -32L-70 -39L-66 -49L-62 -59L-52 -66L-41 -69L-31 -72L-20 -73L-10 -74L0 -77L11 -79L21 -75L32 -75L46 -77L59 -74L68 -66L76 -56L80 -45L82 -32L85 -22L88 -11Z',
   isleHomes: [[40, -26], [-27, -39], [47, 7], [27, 35], [-40, 22], [-47, -11], [10, -45], [-10, 41], [-70, -5], [-59, -37], [38, -56], [3, -66], [-62, 27], [-3, 62], [62, -31], [70, 1], [-32, -59], [59, 33], [32, 55], [-38, 52]],
   rubble: '<path class="ash" d="M-9 8l3-6 5 3 4-5 6 8z"/>',
@@ -1060,7 +1060,7 @@ const kingdom = {
     });
   }
 };
-const GUARDIANS = ['jester', 'bard', 'alchemist', 'archer', 'viking', 'dragon_baby', 'knight', 'sorceress', 'griffin', 'dragon_elder', 'dragon']; // del más débil al más fuerte, después del soldado
+const GUARDIANS = ['raptor', 'mammoth', 'chief', 'jester', 'bard', 'alchemist', 'archer', 'viking', 'dragon_baby', 'knight', 'sorceress', 'griffin', 'dragon_elder', 'dragon']; // del más débil al más fuerte, después del soldado
 
 /* ---------- Asedios y obras: usan la pantalla de preguntas ---------- */
 const siege = {

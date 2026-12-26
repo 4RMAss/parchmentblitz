@@ -1610,7 +1610,16 @@ body.in-realm .app, body.in-realm .toast { visibility: hidden; }
 
 .story { width: 100%; }
 .story-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 2px 18px; margin-bottom: 10px; }
-.story-count { padding: 2px 14px; border: 1px solid rgba(212, 175, 55, .6); border-radius: 14px; background: rgba(0, 0, 0, .35); font: 700 1rem/1.4 var(--display); color: var(--gold-light); }
+/* Cofres de estrellas: el de cada era, en su cartel; el de toda la Prehistoria, junto al título */
+.story-chest {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; padding: 3px 14px 3px 6px; cursor: pointer;
+  border: 2px solid var(--gold); border-radius: 22px; background: linear-gradient(var(--wood-400), var(--wood-700)); font: 700 1rem/1 var(--display); color: var(--gold-light); box-shadow: 0 3px 0 #2a1710; white-space: nowrap;
+}
+.story-chest:active { transform: translateY(3px); box-shadow: none; }
+.story-chest img, .story-chest svg { flex: none; width: 34px; height: 34px; border-radius: 50%; }
+.story-chest img { box-shadow: 0 0 0 1px var(--gold); }
+.story-chest svg { padding: 5px; background: rgba(0, 0, 0, .3); fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
+.story-chest.is-open { background: linear-gradient(#ffe28a, #c9992a); color: #3b2412; }
 .story-map { border: 3px solid var(--gold); border-radius: 10px; overflow: hidden; background: #1b110c; box-shadow: 0 8px 16px rgba(0, 0, 0, .45); }
 .story-map.across { height: clamp(250px, calc(var(--h) - 210px), 460px); overflow: scroll hidden; overscroll-behavior-x: contain; scrollbar-width: thin; scrollbar-color: var(--gold) #2b1a10; }
 .story-map.across::-webkit-scrollbar { height: 14px; background: #2b1a10; }
@@ -1633,6 +1642,7 @@ body.in-realm .app, body.in-realm .toast { visibility: hidden; }
 .story-era-sign p { margin-top: 2px; font-size: .84rem; line-height: 1.2; text-wrap: balance; }
 .across .story-era-sign { width: 152px; padding: 9px 8px; }
 .across .story-era-sign h3 { font-size: 1.04rem; }
+.story-era-sign .story-chest { margin-top: 6px; font-size: .95rem; }
 /* El círculo queda centrado en el camino; las estrellas y el nombre cuelgan debajo */
 .story-node { position: absolute; width: 150px; margin: -32px 0 0 -75px; padding: 0; border: 0; background: none; color: #fff6dc; cursor: pointer; display: flex; flex-direction: column; align-items: center; }
 .story-disc {
@@ -1668,6 +1678,7 @@ body.in-realm .app, body.in-realm .toast { visibility: hidden; }
 
 .story-seal { display: grid; place-items: center; width: 104px; height: 104px; border: 4px solid var(--gold); border-radius: 50%; background: radial-gradient(circle, var(--era), #1b110c 130%); box-shadow: 0 3px 7px rgba(43, 26, 16, .5); }
 .story-seal img { width: 78px; height: 78px; object-fit: contain; }
+.story-seal.is-guard img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
 .story-era { margin: 0; font-weight: 600; color: var(--ink-soft); }
 .story-popup .story-stars { margin: -4px 0; }
 .story-popup .story-stars i { font-size: 1.9rem; }
@@ -2090,6 +2101,7 @@ body.in-realm .app, body.in-realm .toast { visibility: hidden; }
 .low .story-popup .parchment > .story-seal { grid-area: 1 / 1 / span 3; justify-self: center; align-self: end; }
 .low .story-popup .parchment > .story-stars { grid-area: 4 / 1; margin: 0; align-self: center; }
 .low .story-popup .parchment > .mission-prize { grid-area: 5 / 1; }
+.low .story-popup .story-stars[hidden] ~ .mission-prize { grid-row: 4; align-self: start; }
 .low .story-popup .parchment > .action-row { grid-column: 1 / -1; }
 .low .story-popup .parchment > .btn { grid-column: 1 / -1; margin-top: 3px; }
 .low :is(#duelDialog, #earnDialog, #rankDialog, #missionsDialog, #tourneyDialog, #modeDialog) { width: min(calc(var(--w) - 24px), 660px); }

@@ -239,9 +239,9 @@ const TEXT = {
     earnStreak: 'Llevas {n} de 7 días',
     earnToday: 'Hoy llevas {n}',
     earnWays: {
-      diamonds: [['Cumplir las 5 misiones del día', 1], ['Cumplir todas las misiones de la semana', 3], ['Entrar 7 días seguidos', 1], ['Llegar a 100 aciertos en Supervivencia (una sola vez)', 500]],
-      coins: [['Subir de nivel', '20–100'], ['Cada acierto en «Iniciar duelo»', 1], ['Cada 3 aciertos en partidas con amigos', 1], ['Cada 3 aciertos en Supervivencia o 60 segundos', 1], ['Llegar a 5, 10, 15, 20 y 30 aciertos en Supervivencia', '5–50'], ['Cada 3 palabras de Pergamino Roto', 1], ['Cada palabra de Pergamino Roto que completes sin letras regaladas', 1], ['Cada 3 aciertos en Conquista', 1], ['Ganar una Conquista', 5], ['Vencer a un guardián en Mi reino', '1–15'], ['Derribar un territorio', 10], ['Derribar un castillo', 30], ['Superar el reto de una era en el modo historia', '10–50'], ['Cada misión del día', 10], ['Cada misión de la semana', 30]],
-      silver: [['Subir de nivel', '40–200'], ['Cada acierto en salas privadas, equipos y retos con amigos', 1], ['Ganar una de esas partidas', 3], ['Cada letra que completes en Pergamino Roto', 1], ['Cada acierto en Conquista', 1], ['Ganar una Conquista', 3], ['Cada acierto y cada aldea que derribes al atacar un reino', 1], ['Cada 4 aldeas de tu reino, por día', 1], ['Cada vez que tu guardián resista', 2], ['Cada estrella nueva en el modo historia', 2], ['Cada misión del día', 10], ['Cada misión de la semana', 30]]
+      diamonds: [['Cumplir las 5 misiones del día', 1], ['Cumplir todas las misiones de la semana', 3], ['Entrar 7 días seguidos', 1], ['Todas las estrellas de una era del modo historia', 1], ['Las 75 estrellas de la Prehistoria', 4], ['Llegar a 100 aciertos en Supervivencia (una sola vez)', 500]],
+      coins: [['Subir de nivel', '20–100'], ['Cada acierto en «Iniciar duelo»', 1], ['Cada 3 aciertos en partidas con amigos', 1], ['Cada 3 aciertos en Supervivencia o 60 segundos', 1], ['Llegar a 5, 10, 15, 20 y 30 aciertos en Supervivencia', '5–50'], ['Cada 3 palabras de Pergamino Roto', 1], ['Cada palabra de Pergamino Roto que completes sin letras regaladas', 1], ['Cada 3 aciertos en Conquista', 1], ['Ganar una Conquista', 5], ['Vencer a un guardián en Mi reino', '1–15'], ['Derribar un territorio', 10], ['Derribar un castillo', 30], ['Superar el reto de una era en el modo historia', '20–100'], ['Todas las estrellas de una era del modo historia', 30], ['Cada misión del día', 10], ['Cada misión de la semana', 30]],
+      silver: [['Subir de nivel', '40–200'], ['Cada acierto en salas privadas, equipos y retos con amigos', 1], ['Ganar una de esas partidas', 3], ['Cada letra que completes en Pergamino Roto', 1], ['Cada acierto en Conquista', 1], ['Ganar una Conquista', 3], ['Cada acierto y cada aldea que derribes al atacar un reino', 1], ['Cada 4 aldeas de tu reino, por día', 1], ['Cada vez que tu guardián resista', 2], ['Cada estrella nueva en el modo historia', 4], ['Cada misión del día', 10], ['Cada misión de la semana', 30]]
     },
     earnMore: 'En los torneos, los primeros puestos se reparten el pozo. En la tienda, el «Doble de monedas» y los pergaminos de la Plata y del Oro duplican lo que ganas.',
     diamondsSoon: 'Próximamente podrás comprar diamantes.',
@@ -258,6 +258,9 @@ const TEXT = {
       time: ['+5 segundos', 'Más tiempo para responder'],
       half: ['50:50', 'Quita dos respuestas incorrectas'],
       chance: ['Doble oportunidad', 'Si fallas, eliges otra vez'],
+      raptor: ['Raptor', 'Veloz: hace 5 preguntas de dinosaurios, 1 difícil, con solo 8 segundos cada una. Lo vence quien acierte 3'],
+      mammoth: ['Mamut', 'Hace 6 preguntas de mamíferos y la era del hielo, 4 fáciles. Lo vence quien acierte 4'],
+      chief: ['Jefe de la tribu', 'Hace 6 preguntas de toda la Prehistoria, de dificultad media. Lo vence quien acierte 4'],
       jester: ['Bufón', 'Hace 6 preguntas de videojuegos, 4 fáciles. Lo vence quien acierte 4'],
       bard: ['Juglaresa', 'Hace 6 preguntas de música, 2 fáciles y 2 difíciles. La vence quien acierte 4'],
       alchemist: ['Alquimista', 'Hace 6 preguntas de ciencia y misterios, 3 fáciles y 1 difícil. Lo vence quien acierte 4'],
@@ -943,9 +946,9 @@ const TEXT = {
     earnStreak: 'Day {n} of 7',
     earnToday: 'Today: {n}',
     earnWays: {
-      diamonds: [['Complete the 5 daily missions', 1], ['Complete every weekly mission', 3], ['Come back 7 days in a row', 1], ['Reach 100 right answers in Survival (only once)', 500]],
-      coins: [['Leveling up', '20–100'], ['Each correct answer in “Start Duel”', 1], ['Every 3 correct answers in games with friends', 1], ['Every 3 correct answers in Survival or 60 seconds', 1], ['Reaching 5, 10, 15, 20 and 30 right answers in Survival', '5–50'], ['Every 3 words in Torn Scroll', 1], ['Each Torn Scroll word you complete without free letters', 1], ['Every 3 correct answers in Conquest', 1], ['Winning a Conquest', 5], ['Beating a guardian in My Kingdom', '1–15'], ['Bringing down a territory', 10], ['Bringing down a castle', 30], ['Beating the challenge of an era in Story mode', '10–50'], ['Each daily mission', 10], ['Each weekly mission', 30]],
-      silver: [['Leveling up', '40–200'], ['Each correct answer in private rooms, teams and friend challenges', 1], ['Winning one of those games', 3], ['Each letter you fill in in Torn Scroll', 1], ['Each correct answer in Conquest', 1], ['Winning a Conquest', 3], ['Each right answer and village you bring down when attacking a kingdom', 1], ['Every 4 villages of your kingdom, per day', 1], ['Each time your guardian holds', 2], ['Each new star in Story mode', 2], ['Each daily mission', 10], ['Each weekly mission', 30]]
+      diamonds: [['Complete the 5 daily missions', 1], ['Complete every weekly mission', 3], ['Come back 7 days in a row', 1], ['All the stars of an era in Story mode', 1], ['All 75 stars of Prehistory', 4], ['Reach 100 right answers in Survival (only once)', 500]],
+      coins: [['Leveling up', '20–100'], ['Each correct answer in “Start Duel”', 1], ['Every 3 correct answers in games with friends', 1], ['Every 3 correct answers in Survival or 60 seconds', 1], ['Reaching 5, 10, 15, 20 and 30 right answers in Survival', '5–50'], ['Every 3 words in Torn Scroll', 1], ['Each Torn Scroll word you complete without free letters', 1], ['Every 3 correct answers in Conquest', 1], ['Winning a Conquest', 5], ['Beating a guardian in My Kingdom', '1–15'], ['Bringing down a territory', 10], ['Bringing down a castle', 30], ['Beating the challenge of an era in Story mode', '20–100'], ['All the stars of an era in Story mode', 30], ['Each daily mission', 10], ['Each weekly mission', 30]],
+      silver: [['Leveling up', '40–200'], ['Each correct answer in private rooms, teams and friend challenges', 1], ['Winning one of those games', 3], ['Each letter you fill in in Torn Scroll', 1], ['Each correct answer in Conquest', 1], ['Winning a Conquest', 3], ['Each right answer and village you bring down when attacking a kingdom', 1], ['Every 4 villages of your kingdom, per day', 1], ['Each time your guardian holds', 2], ['Each new star in Story mode', 4], ['Each daily mission', 10], ['Each weekly mission', 30]]
     },
     earnMore: 'In tournaments, the top places share the pot. In the shop, “Double coins” and the Scrolls of Silver and Gold double what you earn.',
     diamondsSoon: 'Buying diamonds is coming soon.',
@@ -962,6 +965,9 @@ const TEXT = {
       time: ['+5 seconds', 'More time to answer'],
       half: ['50:50', 'Removes two wrong answers'],
       chance: ['Double Chance', 'If you miss, choose again'],
+      raptor: ['Raptor', 'Fast: asks 5 questions about dinosaurs, 1 of them hard, with only 8 seconds each. Beaten with 3 right answers'],
+      mammoth: ['Mammoth', 'Asks 6 questions about mammals and the ice age, 4 of them easy. Beaten with 4 right answers'],
+      chief: ['Tribe Chief', 'Asks 6 questions about all of Prehistory, of medium difficulty. Beaten with 4 right answers'],
       jester: ['Jester', 'Asks 6 questions about video games, 4 of them easy. Beaten with 4 right answers'],
       bard: ['Bard', 'Asks 6 questions about music, 2 easy and 2 hard. Beaten with 4 right answers'],
       alchemist: ['Alchemist', 'Asks 6 questions about science and mysteries, 3 easy and 1 hard. Beaten with 4 right answers'],
@@ -2934,7 +2940,8 @@ function shopItem(item) {
     : wallet && item.kind === 'extra' ? t(item.id === 'double' ? 'haveGames' : 'have', { n: wallet.extras[item.id] }) : '';
   if (detail || stock) {
     const small = document.createElement('small');
-    small.textContent = [detail, stock].filter(Boolean).join(' · ');
+    const isPrize = item.kind === 'guardian' && !CURRENCIES.some((key) => item[key]); // no se vende
+    small.textContent = isPrize ? `${detail}. ${story.wins(item.id)}` : [detail, stock].filter(Boolean).join(' · ');
     info.append(small);
   }
 
@@ -2961,6 +2968,14 @@ function shopItem(item) {
     mark.className = 'owned';
     mark.textContent = t('levelBuy', { n: item.level });
     actions.append(mark);
+  } else if (!CURRENCIES.some((key) => item[key])) { // no se vende: se gana en el modo historia
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'buy';
+    button.textContent = t('story');
+    button.setAttribute('aria-label', name + ': ' + t('story'));
+    button.addEventListener('click', () => story.open());
+    actions.append(button);
   } else {
     for (const currency of CURRENCIES.filter((key) => item[key])) {
       const button = priceButton(currency, item[currency], name);
@@ -3571,7 +3586,7 @@ const menu = {
 /** Qué tutoriales ya vio o saltó el jugador. Se guarda en su cuenta, para que no se repitan en otro aparato.
     Al añadir algo a un tutorial, se pone en él y también aquí: a quien ya lo vio solo se le enseña lo nuevo. */
 const lessons = {
-  NEWS: { intro: [], menu: [['tutMenuFriends', '#friendsNav', { next: 'tutMenuGo' }], ['tutMenuStory', '#storyOpen', { next: 'tutMenuGo' }]], words: [], realm: [], kingdom: [['tutKingdomGrow', '#kingdomMap'], ['tutKingdomMend', '#kingdomMap'], ['tutKingdomDragons']], story: [] }, // lo añadido, por orden: [clave del texto, qué señala, opciones de coach.say]
+  NEWS: { intro: [], menu: [['tutMenuFriends', '#friendsNav', { next: 'tutMenuGo' }], ['tutMenuStory', '#storyOpen', { next: 'tutMenuGo' }]], words: [], realm: [], kingdom: [['tutKingdomGrow', '#kingdomMap'], ['tutKingdomMend', '#kingdomMap'], ['tutKingdomDragons']], story: [['tutStoryPrize', '#storyCount', { next: 'tutMenuGo' }]] }, // lo añadido, por orden: [clave del texto, qué señala, opciones de coach.say]
   here: {}, // los de esta visita, aunque el navegador no deje guardar nada
 
   key: (name) => (name === 'intro' ? name : 'tut-' + name),

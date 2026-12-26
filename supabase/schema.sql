@@ -644,7 +644,10 @@ alter table private.items   add column if not exists n_village integer not null 
 alter table private.wallets add column if not exists n_wall    integer not null default 1 check (n_wall >= 0); -- una de bienvenida
 alter table private.wallets add column if not exists n_village integer not null default 0 check (n_village >= 0);
 insert into private.items (id, kind, coins, diamonds, silver, n_wall, n_village, sort) values
-  ('jester',    'guardian', 500,  25,  null, 0, 0, 15), -- del más débil al más fuerte (private.guardian_rules); el soldado es gratis
+  ('raptor',    'guardian', null, null, null, 0, 0, 12), -- del más débil al más fuerte (private.guardian_rules); el soldado es gratis.
+  ('mammoth',   'guardian', null, null, null, 0, 0, 13), -- estos tres no se venden: se ganan en el modo historia (private.end_story)
+  ('chief',     'guardian', null, null, null, 0, 0, 14),
+  ('jester',    'guardian', 500,  25,  null, 0, 0, 15),
   ('bard',      'guardian', 800,  40,  null, 0, 0, 16),
   ('alchemist', 'guardian', 1000, 50,  null, 0, 0, 17),
   ('archer',    'guardian', 1200, 60,  null, 0, 0, 18),
@@ -678,7 +681,7 @@ create table if not exists private.kingdoms (
 create unique index if not exists kingdoms_title on private.kingdoms (lower(title));
 create table if not exists private.lands (
   kingdom  uuid not null references private.kingdoms (id) on delete cascade,
-  at       smallint not null check (at between 0 and 16),                  -- 0: castillo; de 1 a 3: territorios; de 4 a 7: tierras conquistadas (Camelot, hasta el 16)
+  at       smallint not null check (at between 0 and 19),                  -- 0: castillo; de 1 a 3: territorios; de 4 a 7: tierras conquistadas (Camelot, hasta el 19)
   villages smallint not null default 15 check (villages between 0 and 50), -- 0: en ruinas; el máximo, en private.land_room
   wall     smallint not null default 0 check (wall between 0 and 10),      -- aldeas que salva todavía
   guardian text references private.items (id),                             -- null: un soldado
@@ -702,7 +705,7 @@ create table if not exists private.loot (
 );
 alter table private.loot enable row level security;
 alter table private.lands drop constraint if exists lands_at_check;
-alter table private.lands add constraint lands_at_check check (at between 0 and 16);
+alter table private.lands add constraint lands_at_check check (at between 0 and 19);
 alter table private.lands drop constraint if exists lands_villages_check;
 alter table private.lands add constraint lands_villages_check check (villages between 0 and 50);
 alter table private.lands add column if not exists grown boolean not null default false; -- tierra conquistada que llegó a 20 aldeas: es más grande
@@ -4094,6 +4097,9 @@ create or replace function private.guardian_rules(p_guardian text)
 returns table (need integer, levels integer[], limit_ms integer, prize integer, theme text) language sql immutable set search_path = '' as $$
   select g.need, g.levels::integer[], g.limit_ms, g.prize, g.theme from (values
     ('soldier',   3, '{2,2,2,2,2}',               10000, 1,  null),
+    ('raptor',    3, '{1,2,2,2,3}',               8000,  2,  'story:m'), -- preguntan de unas eras del modo historia: las letras con que empiezan sus temas
+    ('mammoth',   4, '{1,1,2,1,2,1}',             10000, 2,  'story:c'),
+    ('chief',     4, '{2,2,2,2,2,2}',             10000, 2,  'story:pzmcsnkbh'),
     ('jester',    4, '{1,1,2,1,1,2}',             10000, 2,  'games'),
     ('bard',      4, '{1,2,3,1,2,3}',             10000, 2,  'music'),
     ('alchemist', 4, '{1,2,1,2,1,3}',             10000, 3,  'science'),
@@ -4117,7 +4123,8 @@ returns integer[] language sql volatile set search_path = '' as $$
   ), pool as (
     select q.id, q.l, row_number() over (partition by q.l order by s.at nulls first, random()) as k
     from (select id, level + case when category = 'words' then 10 else 0 end as l from private.questions
-      where active and case when p_theme is null then category = 'words' or category = any (private.mix()) else category = p_theme end) q
+      where active and case when p_theme is null then category = 'words' or category = any (private.mix())
+        when p_theme like 'story:%' then lesson ~ ('^[' || substr(p_theme, 7) || ']') else category = p_theme end) q
     left join private.seen_questions(p_user) s on s.question_id = q.id
     where q.l = any (p_levels)
   )
@@ -4188,7 +4195,7 @@ create trigger new_kingdom after insert on private.profiles for each row execute
 select private.open_kingdom(user_id) from private.profiles p where not exists (select 1 from private.kingdoms where user_id = p.user_id);
 
 -- Tres reinos de bandidos y Camelot, el más difícil, para que siempre haya a quién asaltar. Se recuperan al día siguiente de caer del todo o tras una semana de paz.
--- Camelot tiene un guardián de cada clase: al añadir uno nuevo a la tienda, se le da aquí una tierra más
+-- Camelot tiene un guardián de cada clase: al añadir uno nuevo, se le da aquí una tierra más
 create or replace function private.raise_bandits()
 returns void language plpgsql volatile set search_path = '' as $$
 declare v record;
@@ -4210,7 +4217,8 @@ begin
       (4, 0, 'dragon', 'Camelot'), (4, 1, 'griffin', 'Avalón'), (4, 2, 'sorceress', 'Brocelandia'), (4, 3, 'knight', 'Tintagel'),
       (4, 4, 'dragon', 'Caerleon'), (4, 5, 'griffin', 'Astolat'), (4, 6, 'dragon_baby', 'Lyonesse'), (4, 7, 'dragon_elder', 'Corbenic'),
       (4, 8, 'dragon', 'Benwick'), (4, 9, 'sorceress', 'Orkney'), (4, 10, 'griffin', 'Camlann'), (4, 11, 'dragon', 'Badon'),
-      (4, 12, 'jester', 'Gorre'), (4, 13, 'bard', 'Cameliard'), (4, 14, 'alchemist', 'Sarras'), (4, 15, 'archer', 'Norgales'), (4, 16, 'viking', 'Logres')) as x (bandit, at, guardian, title)
+      (4, 12, 'jester', 'Gorre'), (4, 13, 'bard', 'Cameliard'), (4, 14, 'alchemist', 'Sarras'), (4, 15, 'archer', 'Norgales'), (4, 16, 'viking', 'Logres'),
+      (4, 17, 'raptor', 'Lothian'), (4, 18, 'mammoth', 'Garlot'), (4, 19, 'chief', 'Listenoise')) as x (bandit, at, guardian, title)
     where x.bandit = v.bandit;
     update private.kingdoms set fallen_at = null where id = v.id;
   end loop;
@@ -4829,7 +4837,8 @@ returns integer language sql stable set search_path = '' as $$
     else coalesce((select max(level) from private.story where user_id = p_user), 0) + 1 end);
 $$;
 
--- Resultado de un nivel: una estrella menos por fallo. Los puntos y la plata cuentan solo por lo que mejora su marca
+-- Resultado de un nivel: una estrella menos por fallo. Los puntos y la plata cuentan solo por lo que mejora su marca.
+-- Al reunir todas las estrellas de una era se abre su premio, y con las de toda la Prehistoria (los 25 primeros niveles), otro mayor
 create or replace function private.end_story(p_siege private.sieges)
 returns jsonb language plpgsql volatile set search_path = '' as $$
 declare
@@ -4839,22 +4848,42 @@ declare
   v_old    private.story;
   v_silver integer := 0;
   v_coins  integer := 0;
+  v_gems   integer := 0;
   v_title  text;
+  v_from   integer; -- primer y último nivel de la era
+  v_to     integer;
+  v_era    boolean := false;
+  v_guards text[] := '{}';
 begin
   select * into v_old from private.story where user_id = p_siege.user_id and level = p_siege.at;
   if v_stars > 0 then
-    v_silver := 2 * greatest(0, v_stars - coalesce(v_old.stars, 0));
+    v_silver := 4 * greatest(0, v_stars - coalesce(v_old.stars, 0));
     v_score := greatest(0, v_score - coalesce(v_old.score, 0));
     insert into private.story (user_id, level, stars, score) values (p_siege.user_id, p_siege.at, v_stars, v_score)
     on conflict (user_id, level) do update set stars = greatest(story.stars, excluded.stars), score = story.score + excluded.score;
     if v_old.level is null and v_path[p_siege.at] = '*' then -- la primera vez que supera el reto de una era
-      v_coins := case p_siege.at when 25 then 50 else 10 end; -- el 25 cierra la Prehistoria
+      v_coins := case p_siege.at when 25 then 100 else 20 end; -- el 25 cierra la Prehistoria
       if p_siege.at = 25 then v_title := 'title_time'; end if;
+    end if;
+    if v_stars = 3 and coalesce(v_old.stars, 0) < 3 then
+      select coalesce(max(i) filter (where i < p_siege.at), 0) + 1, min(i) filter (where i >= p_siege.at) into v_from, v_to
+      from generate_subscripts(v_path, 1) i where v_path[i] = '*';
+      select count(*) filter (where level between v_from and v_to) = v_to - v_from + 1,
+        case when count(*) filter (where level <= 25) = 25 and p_siege.at <= 25 then 4 else 0 end into v_era, v_gems
+      from private.story where user_id = p_siege.user_id and stars = 3;
+      if v_gems > 0 then v_guards := '{chief}'; end if;
+      if v_era then
+        v_coins := v_coins + 30;
+        v_gems := v_gems + 1;
+        v_guards := v_guards || case left(v_path[v_from], 1) when 'm' then '{raptor}'::text[] when 'c' then '{mammoth}' else '{}' end;
+      end if;
     end if;
     perform private.open_wallet(p_siege.user_id);
     perform private.add_silver(p_siege.user_id, v_silver);
-    update private.wallets set coins = coins + v_coins, owned = case when v_title is null or v_title = any (owned) then owned else owned || v_title end
+    update private.wallets set coins = coins + v_coins, diamonds = diamonds + v_gems,
+      owned = owned || array(select x from unnest(v_guards || v_title) x where x is not null and not (x = any (owned)))
     where user_id = p_siege.user_id;
+    if v_guards <> '{}' then perform private.open_kingdom(p_siege.user_id); end if; -- ocupan su puesto al momento
     if v_score > 0 then
       insert into private.games (user_id, category, ranked, score, finished_at) values (p_siege.user_id, 'story', true, v_score, clock_timestamp());
     end if;
@@ -4862,7 +4891,7 @@ begin
     v_score := 0;
   end if;
   return jsonb_build_object('won', v_stars > 0, 'stars', v_stars, 'best', greatest(v_stars, coalesce(v_old.stars, 0)), 'first', v_stars > 0 and v_old.level is null,
-    'silver', v_silver, 'coins', v_coins, 'points', v_score, 'title', v_title);
+    'silver', v_silver, 'coins', v_coins, 'diamonds', v_gems, 'points', v_score, 'title', v_title, 'era', v_era, 'guards', v_guards);
 end $$;
 
 create or replace function public.get_story()

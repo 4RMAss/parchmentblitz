@@ -25,6 +25,15 @@ const STORY_TEXT = {
     storyLost: 'Casi lo logras',
     storyWonText: 'Acertaste {n} de {total}.',
     storyLostText: 'Acertaste {n} y hacían falta {need}. Las preguntas cambian en cada intento: prueba otra vez.',
+    storyChest: 'Cofre de estrellas',
+    storyWins: 'Se gana con todas las estrellas: {era}.',
+    storyChestText: 'Se abre con las 3 estrellas de sus {n} niveles. Llevas {have} de {total}.',
+    storyChestOpen: '¡Abierto! Reuniste sus {total} estrellas.',
+    storyChestWon: 'Cofre abierto: {era}',
+    storyAllEras: 'Toda la Prehistoria',
+    storyGuard: 'Nuevo guardián para tu reino: {name}',
+    storyGuardPrize: '{name}, un guardián que no se vende. {rule}.',
+    storyGo: 'Ir al nivel {n}',
     storyMore: 'Repite el nivel sin fallos para ganar las 3 estrellas.',
     storyTitle: 'Nuevo título: {title}. Póntelo en la tienda.',
     storySoon: 'Pronto: la Edad Antigua',
@@ -32,6 +41,7 @@ const STORY_TEXT = {
     tutStory1: 'Este camino cuenta la historia del mundo desde que se formó la Tierra. Cada parada es un nivel con preguntas de su época.',
     tutStory2: 'Empieza por aquí. Con 3 aciertos lo superas, y cada fallo te quita una de las 3 estrellas. Puedes repetirlo cuando quieras: solo cuenta lo que mejores.',
     tutStory3: 'Cada era acaba en un reto con preguntas de todos sus temas. Da monedas de oro y abre la era siguiente.',
+    tutStoryPrize: 'Cada era tiene un cofre que se abre con todas sus estrellas. Da oro, un diamante y, en algunas, un guardián que no se vende. Aquí arriba está el mayor, el de toda la Prehistoria. Tócalos para ver su premio.',
     eraNames: ['Precámbrico', 'Era Paleozoica', 'Era Mesozoica', 'Era Cenozoica', 'Edad de Piedra', 'Edad de los Metales'],
     eraDates: ['Hace 4600 a 539 millones de años', 'Hace 539 a 252 millones de años', 'Hace 252 a 66 millones de años', 'Desde hace 66 millones de años', 'Desde hace unos 3 millones de años', 'Desde hace unos 7000 años'],
     eraBosses: ['Reto del Precámbrico', 'Reto del Paleozoico', 'Reto del Mesozoico', 'Reto del Cenozoico', 'Reto de la Edad de Piedra', 'Reto final de la Prehistoria'],
@@ -79,6 +89,15 @@ const STORY_TEXT = {
     storyLost: 'So close',
     storyWonText: 'You got {n} of {total} right.',
     storyLostText: 'You got {n} right and needed {need}. The questions change every time: try again.',
+    storyChest: 'Star chest',
+    storyWins: 'Won with all the stars: {era}.',
+    storyChestText: 'It opens with all 3 stars on its {n} levels. You have {have} of {total}.',
+    storyChestOpen: 'Open! You collected its {total} stars.',
+    storyChestWon: 'Chest open: {era}',
+    storyAllEras: 'All of Prehistory',
+    storyGuard: 'New guardian for your kingdom: {name}',
+    storyGuardPrize: '{name}, a guardian that is not for sale. {rule}.',
+    storyGo: 'Go to level {n}',
     storyMore: 'Play the level again without missing to win all 3 stars.',
     storyTitle: 'New title: {title}. Wear it from the shop.',
     storySoon: 'Coming soon: Ancient History',
@@ -86,6 +105,7 @@ const STORY_TEXT = {
     tutStory1: 'This path tells the history of the world since the Earth was formed. Each stop is a level with questions about its age.',
     tutStory2: 'Start here. 3 right answers beat it, and each miss takes away one of the 3 stars. You can replay it any time: only improvements count.',
     tutStory3: 'Every era ends in a challenge with questions on all its themes. It gives gold coins and opens the next era.',
+    tutStoryPrize: 'Every era has a chest that opens with all its stars. It gives gold, a diamond and, in some, a guardian that is not for sale. Up here is the biggest one, for all of Prehistory. Tap them to see their prize.',
     eraNames: ['Precambrian', 'Paleozoic Era', 'Mesozoic Era', 'Cenozoic Era', 'Stone Age', 'Age of Metals'],
     eraDates: ['4.6 billion to 539 million years ago', '539 to 252 million years ago', '252 to 66 million years ago', 'From 66 million years ago', 'From about 3 million years ago', 'From about 7,000 years ago'],
     eraBosses: ['Precambrian Challenge', 'Paleozoic Challenge', 'Mesozoic Challenge', 'Cenozoic Challenge', 'Stone Age Challenge', 'Final Challenge of Prehistory'],
@@ -113,12 +133,12 @@ const STORY_TEXT = {
   }
 };
 
-/* Las eras del camino, en el mismo orden que private.story_path. id: dibujo de su reto; colors: estratos de la era, de fuera adentro */
+/* Las eras del camino, en el mismo orden que private.story_path. id: dibujo de su reto; colors: estratos de la era, de fuera adentro; guard: guardián que da su cofre */
 const STORY_ERAS = [
   { id: 'p', lessons: ['p1', 'p2'], colors: ['#6b2413', '#54190f', '#3f110c'], tint: '#ffb27a' },
   { id: 'z', lessons: ['z1', 'z2', 'z3'], colors: ['#17606b', '#114a58', '#0c3745'], tint: '#9be3dc' },
-  { id: 'm', lessons: ['m1', 'm2', 'm3'], colors: ['#4c6a2b', '#3a5424', '#2a3f1c'], tint: '#d5e79a' },
-  { id: 'c', lessons: ['c1', 'c2'], colors: ['#54768c', '#425f74', '#324a5d'], tint: '#e4f2f8' },
+  { id: 'm', guard: 'raptor', lessons: ['m1', 'm2', 'm3'], colors: ['#4c6a2b', '#3a5424', '#2a3f1c'], tint: '#d5e79a' },
+  { id: 'c', guard: 'mammoth', lessons: ['c1', 'c2'], colors: ['#54768c', '#425f74', '#324a5d'], tint: '#e4f2f8' },
   { id: 's', lessons: ['s1', 's2', 's3', 'n1', 'n2'], colors: ['#80573a', '#69452d', '#523422'], tint: '#ffd9a0' },
   { id: 'h', lessons: ['k1', 'b1', 'b2', 'h1'], colors: ['#5c3f52', '#483042', '#362333'], tint: '#f3c9a0' }
 ];
@@ -187,7 +207,7 @@ const story = {
     $('storyMap').hidden = !data;
     $('storyCount').hidden = !data;
     if (!data) return;
-    $('storyCount').textContent = `★ ${this.sum} / ${STORY_LEVELS.length * 3}`;
+    this.fillChest($('storyCount'), STORY_ERAS.length);
     this.drawMap();
     if (!this.moved) { this.moved = true; this.show(this.current); }
   },
@@ -213,7 +233,7 @@ const story = {
     const size = [across, cross, current, open, this.sum, state.lang].join();
     if (size === this.size) return;
     this.size = size;
-    const [pitch, lead, tail] = across ? [158, 176, 200] : [146, 132, 120];
+    const [pitch, lead, tail] = across ? [158, 176, 200] : [146, 158, 120];
     const place = (along, side) => (across ? [along, side] : [side, along]);
     const at = (along, side) => place(along, side).map((value) => value.toFixed(1)).join(' ');
 
@@ -273,6 +293,12 @@ const story = {
     const signs = eras.map(({ start }, i) => {
       const sign = box('story-era-sign', start + lead / 2 + (across ? 6 : 14), cross / 2);
       sign.append(Object.assign(document.createElement('h3'), { textContent: text.eraNames[i] }), Object.assign(document.createElement('p'), { textContent: text.eraDates[i] }));
+      const chest = document.createElement('button');
+      chest.type = 'button';
+      chest.className = 'story-chest';
+      this.fillChest(chest, i);
+      chest.addEventListener('click', () => { if (!coach.step || coach.step.action) this.askChest(i); });
+      sign.append(chest);
       return sign;
     });
     const nodes = STORY_LEVELS.map(({ lesson }, i) => {
@@ -320,23 +346,83 @@ const story = {
     return row;
   },
 
+  /** Cofre de una era o, tras la última, el de toda la Prehistoria: sus niveles, estrellas y premio. */
+  chest(i) {
+    const levels = STORY_LEVELS.map((level, k) => ({ ...level, n: k + 1 })).filter(({ at }) => i === STORY_ERAS.length || at === i);
+    const have = levels.reduce((sum, { n }) => sum + this.stars(n), 0);
+    const total = levels.length * 3;
+    const all = i === STORY_ERAS.length;
+    return { levels, have, total, isOpen: have === total, name: all ? t('storyAllEras') : TEXT[state.lang].eraNames[i], guard: all ? 'chief' : STORY_ERAS[i].guard, coins: all ? 0 : 30, diamonds: all ? 4 : 1 };
+  },
+
+  /** Cómo se gana un guardián que no se vende. */
+  wins(guard) {
+    return t('storyWins', { era: this.chest(guard === 'chief' ? STORY_ERAS.length : STORY_ERAS.findIndex((era) => era.guard === guard)).name });
+  },
+
+  /** Botón de un cofre: la cara de su guardián, si lo tiene, y las estrellas que lleva. */
+  fillChest(button, i) {
+    const { have, total, isOpen, name, guard } = this.chest(i);
+    const face = guard ? Object.assign(new Image(), { src: artUrl('guard_' + guard), alt: '' }) : symbol('chest');
+    button.classList.toggle('is-open', isOpen);
+    button.setAttribute('aria-label', [t('storyChest'), name, `${have} / ${total}`].join('. '));
+    button.replaceChildren(face, `★ ${have} / ${total}`);
+  },
+
   /** Parte común de los avisos: el dibujo, el nivel y las estrellas. */
   fill(n, title, stars) {
     this.level = n;
     const { era, id, at } = STORY_LEVELS[n - 1];
     $('storySeal').style.setProperty('--era', era.colors[0]);
-    $('storySealArt').src = storyArt(id);
+    this.seal(null, storyArt(id));
     $('storyEra').textContent = t('storyLevel', { n }) + ' · ' + (title ? this.name(n) : TEXT[state.lang].eraNames[at]);
     $('storyTitle').textContent = title || this.name(n);
     $('storyStars').replaceChildren(...this.starRow(stars).children);
     $('storyStars').setAttribute('aria-label', t('storyStars', { n: stars }));
+    $('storyStars').hidden = false;
+    $('storyPlay').hidden = false;
+  },
+
+  /** Lo que hay en un cofre. */
+  askChest(i) {
+    if (!this.data) return;
+    const { levels, have, total, isOpen, name, guard, coins, diamonds } = this.chest(i);
+    const { items } = TEXT[state.lang];
+    const next = levels.find(({ n }) => this.stars(n) < 3);
+    this.level = next ? next.n : levels[0].n;
+    $('storySeal').style.setProperty('--era', levels[0].era.colors[0]);
+    this.seal(guard, storyArt(levels[0].era.id));
+    $('storyEra').textContent = name;
+    $('storyTitle').textContent = t('storyChest');
+    $('storyStars').hidden = true;
+    $('storyTale').textContent = t(isOpen ? 'storyChestOpen' : 'storyChestText', { n: levels.length, have, total });
+    this.drawPrize([['coins', coins], ['diamonds', diamonds]]);
+    $('storyLines').replaceChildren(...(guard ? [Object.assign(document.createElement('li'), { textContent: t('storyGuardPrize', { name: items[guard][0], rule: items[guard][1] }) })] : []));
+    $('storyDialog').classList.remove('is-end');
+    $('storyPlay').hidden = isOpen || next.n > this.data.open;
+    if (!isOpen) $('storyPlay').textContent = t('storyGo', { n: next.n });
+    $('storyPlay').onclick = () => { $('storyDialog').close(); this.show(next.n); this.ask(next.n); };
+    $('storyRepeat').hidden = true;
+    $('storyDialog').showModal();
+  },
+
+  /** El medallón del aviso: la cara de un guardián o, sin él, un dibujo del camino. */
+  seal(guard, art) {
+    $('storySeal').classList.toggle('is-guard', Boolean(guard));
+    $('storySealArt').src = guard ? artUrl('guard_' + guard) : art;
+  },
+
+  drawPrize(list) {
+    const prizes = list.filter(([, n]) => n);
+    $('storyPrize').hidden = !prizes.length;
+    $('storyPrize').replaceChildren(...prizes.map(([currency, n]) => money(currency, n)));
   },
 
   /** Aviso de un nivel antes de jugarlo. */
   ask(n) {
     const { lesson } = STORY_LEVELS[n - 1];
     this.fill(n, '', this.stars(n));
-    $('storyTale').textContent = lesson ? TEXT[state.lang].lessons[lesson][1] : t('storyBoss', { n: n === STORY_LEVELS.length ? 50 : 10 });
+    $('storyTale').textContent = lesson ? TEXT[state.lang].lessons[lesson][1] : t('storyBoss', { n: n === STORY_LEVELS.length ? 100 : 20 });
     $('storyLines').replaceChildren(Object.assign(document.createElement('li'), { textContent: t('storyRules', { total: lesson ? 5 : 7, seconds: 12, need: lesson ? 3 : 5 }) }));
     $('storyPrize').hidden = true;
     $('storyDialog').classList.remove('is-end');
@@ -371,8 +457,9 @@ const story = {
     if (wallet) {
       wallet.coins += end.coins;
       wallet.silver += end.silver;
+      wallet.diamonds += end.diamonds;
       if (Number.isFinite(wallet.points)) wallet.points += end.points;
-      if (end.title && !wallet.owned.includes(end.title)) wallet.owned.push(end.title);
+      wallet.owned.push(...[end.title, ...end.guards].filter((id) => id && !wallet.owned.includes(id)));
     }
     if (this.data && end.won) this.take({ ...this.data, open: Math.max(this.data.open, Math.min(level + 1, STORY_LEVELS.length)), stars: { ...this.data.stars, [level]: end.best } });
     this.level = level;
@@ -381,11 +468,13 @@ const story = {
     if (won) { music.ending('victoria'); celebrate(wallet && wallet.effect); } else music.ending('derrota');
     this.fill(level, t(!won ? 'storyLost' : end.stars === 3 ? 'storyPerfect' : 'storyWon'), end.stars);
     $('storyTale').textContent = t(won ? 'storyWonText' : 'storyLostText', { n: hits, total, need });
-    const lines = [end.points && t('siegePoints', { n: end.points }), end.title && t('storyTitle', { title: TEXT[state.lang].items[end.title][0] }), won && end.best < 3 && t('storyMore')].filter(Boolean);
+    if (end.guards.length) this.seal(end.guards[0]); // con el que se acaba de ganar
+    const { items } = TEXT[state.lang];
+    const chests = [end.era && STORY_LEVELS[level - 1].at, end.guards.includes('chief') && STORY_ERAS.length].filter(Number.isInteger);
+    const lines = [...chests.map((i) => t('storyChestWon', { era: this.chest(i).name })), ...end.guards.map((id) => t('storyGuard', { name: items[id][0] })),
+      end.points && t('siegePoints', { n: end.points }), end.title && t('storyTitle', { title: items[end.title][0] }), won && end.best < 3 && t('storyMore')].filter(Boolean);
     $('storyLines').replaceChildren(...lines.map((text) => Object.assign(document.createElement('li'), { textContent: text })));
-    const prizes = [['silver', end.silver], ['coins', end.coins]].filter(([, n]) => n);
-    $('storyPrize').hidden = !prizes.length;
-    $('storyPrize').replaceChildren(...prizes.map(([currency, n]) => money(currency, n)));
+    this.drawPrize([['silver', end.silver], ['coins', end.coins], ['diamonds', end.diamonds]]);
     $('storyDialog').classList.add('is-end');
     const next = won && level < STORY_LEVELS.length;
     $('storyPlay').textContent = t(next ? 'storyNext' : 'storyAgain');
@@ -410,7 +499,9 @@ const story = {
     if (gone()) return;
     await coach.say('tutStory2', `.story-node[data-level="${this.current}"]`);
     if (gone()) return;
-    await coach.say('tutStory3', `.story-node[data-level="${STORY_ERAS[0].lessons.length + 1}"]`, { next: 'tutMenuGo', last: true });
+    await coach.say('tutStory3', `.story-node[data-level="${STORY_ERAS[0].lessons.length + 1}"]`);
+    if (gone()) return;
+    await coach.say('tutStoryPrize', '#storyCount', { next: 'tutMenuGo', last: true });
     this.show(this.current);
   },
 
@@ -418,6 +509,7 @@ const story = {
     $('storyOpen').addEventListener('click', () => this.open());
     $('storyRetry').addEventListener('click', () => { this.failed = false; render(); this.load(); });
     $('storyHome').addEventListener('click', () => showScreen('home'));
+    $('storyCount').addEventListener('click', () => { if (!coach.step || coach.step.action) this.askChest(STORY_ERAS.length); });
     $('storyDialog').addEventListener('close', () => { if (state.screen === 'story' && this.data) this.node(this.level).focus({ preventScroll: true }); });
     window.addEventListener('stage', () => { if (state.screen === 'story' && this.data) { this.drawMap(); this.show(this.current); } });
     $('storyMap').addEventListener('wheel', (event) => { // con ratón, la rueda también avanza en horizontal
