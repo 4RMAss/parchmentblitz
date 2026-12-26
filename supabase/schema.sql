@@ -674,7 +674,7 @@ create unique index if not exists kingdoms_title on private.kingdoms (lower(titl
 create table if not exists private.lands (
   kingdom  uuid not null references private.kingdoms (id) on delete cascade,
   at       smallint not null check (at between 0 and 16),                  -- 0: castillo; de 1 a 3: territorios; de 4 a 7: tierras conquistadas (Camelot, hasta el 16)
-  villages smallint not null default 15 check (villages between 0 and 20), -- 0: en ruinas
+  villages smallint not null default 15 check (villages between 0 and 50), -- 0: en ruinas; el máximo, en private.land_room
   wall     smallint not null default 0 check (wall between 0 and 10),      -- aldeas que salva todavía
   guardian text references private.items (id),                             -- null: un soldado
   title    text,                                                           -- nombre que le puso su dueño; null: el de siempre
@@ -698,6 +698,9 @@ create table if not exists private.loot (
 alter table private.loot enable row level security;
 alter table private.lands drop constraint if exists lands_at_check;
 alter table private.lands add constraint lands_at_check check (at between 0 and 16);
+alter table private.lands drop constraint if exists lands_villages_check;
+alter table private.lands add constraint lands_villages_check check (villages between 0 and 50);
+alter table private.lands add column if not exists grown boolean not null default false; -- tierra conquistada que llegó a 20 aldeas: es más grande
 -- Asaltos a otros reinos y, en el propio, obras y colocación de las aldeas ganadas
 create table if not exists private.sieges (
   id           uuid primary key default gen_random_uuid(),               -- secreto del jugador
@@ -4173,7 +4176,7 @@ begin
   loop
     delete from private.lands where kingdom = v.id;
     insert into private.lands (kingdom, at, villages, wall, guardian, title, origin, origin_at)
-    select v.id, x.at, 20, case when v.bandit = 3 and x.at = 0 or v.bandit = 4 then 10 else 0 end, x.guardian, x.title,
+    select v.id, x.at, case v.bandit when 1 then 20 when 2 then 30 when 3 then 40 else private.land_room(x.at) end, case when v.bandit = 3 and x.at = 0 or v.bandit = 4 then 10 else 0 end, x.guardian, x.title,
       case when x.at > 3 then v.id end, case when x.at > 3 then x.at end from (values
       (1, 0, null, null), (1, 1, null, null), (1, 2, null, null), (1, 3, null, null),
       (2, 0, 'sorceress', null), (2, 1, null, null), (2, 2, 'knight', null), (2, 3, null, null),
@@ -4207,9 +4210,24 @@ returns boolean language sql stable set search_path = '' as $$
   select exists (select 1 from private.sieges where kingdom = p_kingdom and at = p_at and user_id = auth.uid() and kind = 'attack' and day = private.mission_day());
 $$;
 
+-- Aldeas que caben en un puesto: 50 en el castillo y los territorios; 30 en las tierras conquistadas, que crecen al llegar a 20
+create or replace function private.land_room(p_at integer)
+returns integer language sql immutable set search_path = '' as $$
+  select case when p_at < 4 then 50 else 30 end;
+$$;
+create or replace function private.grow_land()
+returns trigger language plpgsql set search_path = '' as $$
+begin
+  new.grown := new.at > 3 and (new.grown or new.villages >= 20); -- ya no encoge, aunque la ataquen
+  return new;
+end $$;
+drop trigger if exists grow_land on private.lands;
+create trigger grow_land before insert or update on private.lands for each row execute function private.grow_land();
+
 create or replace function private.land_json(p_land private.lands)
 returns jsonb language sql stable set search_path = '' as $$
   select jsonb_build_object('at', p_land.at, 'title', p_land.title, 'villages', p_land.villages, 'wall', p_land.wall, 'guardian', coalesce(p_land.guardian, 'soldier'),
+    'max', case when p_land.at > 3 and not p_land.grown then 20 else private.land_room(p_land.at) end, 'grown', p_land.grown,
     'tried', private.raided(p_land.kingdom, p_land.at));
 $$;
 
@@ -4492,7 +4510,7 @@ begin
   v_lost := private.undo_siege('build', v_mine, p_at);
   select villages into v_villages from private.lands where kingdom = v_mine and at = p_at;
   if coalesce(v_villages, 0) = 0 then raise exception 'land_ruins'; end if;
-  if v_villages = 20 then raise exception 'land_full'; end if;
+  if v_villages >= private.land_room(p_at) then raise exception 'land_full'; end if;
   if private.sieges_left(v_uid, 'build') = 0 then raise exception 'build_limit'; end if;
   -- 7 preguntas, 2 de ellas palabras; se levanta una aldea por acierto
   v_out := private.start_siege(v_uid, 'build', v_mine, p_at, null, 0, '{1,2,12,2,2,12,2}', 10000) || jsonb_build_object('villages', v_villages);
@@ -4518,12 +4536,12 @@ begin
   v_lost := private.undo_siege('place', v_mine, null, p_loot);
   select * into v_loot from private.loot where id = p_loot and kingdom = v_mine for update;
   if not found then raise exception 'loot_gone'; end if;
-  if cardinality(p_counts) is distinct from 8 or array_position(p_counts, null) is not null or 0 > any (p_counts) or 20 < any (p_counts) then raise exception 'bad_target'; end if;
+  if cardinality(p_counts) is distinct from 8 or array_position(p_counts, null) is not null or 0 > any (p_counts) or 50 < any (p_counts) then raise exception 'bad_target'; end if;
   v_spots := array(select (at - 1)::smallint from unnest(p_counts) with ordinality x (n, at), generate_series(1, n) order by at);
   if cardinality(v_spots) not between 1 and v_loot.villages then raise exception 'loot_gone'; end if;
   v_spot := private.loot_spot(v_loot);
   if exists (select 1 from unnest(p_counts) with ordinality x (n, at) left join private.lands l on l.kingdom = v_mine and l.at = x.at - 1
-    where n > 0 and (n > 20 - coalesce(l.villages, 0) or l.at is null and x.at - 1 is distinct from v_spot)) then raise exception 'land_full'; end if;
+    where n > 0 and (n > private.land_room((x.at - 1)::integer) - coalesce(l.villages, 0) or l.at is null and x.at - 1 is distinct from v_spot)) then raise exception 'land_full'; end if;
   if p_counts[v_spot + 1] > 0 then
     insert into private.lands (kingdom, at, villages, origin, origin_at) values (v_mine, v_spot, 0, v_loot.origin, v_loot.origin_at) on conflict do nothing;
   end if;
@@ -4555,6 +4573,9 @@ declare
   v_hit     boolean;
   v_next    jsonb;
   v_land    integer;
+  v_room    integer;
+  v_was     boolean;
+  v_grown   boolean;
 begin
   if (v_siege.last ->> 'n')::int = p_n then return v_siege.last; end if; -- reintento de red
   if v_siege.finished_at is not null or p_n is distinct from v_siege.n then raise exception 'not_served'; end if;
@@ -4564,7 +4585,9 @@ begin
   v_hit := not v_late and coalesce(case when v_word then private.word_hit(v_round.question_id, p_text) is not null else p_choice = v_correct end, false);
   v_siege.hits := v_siege.hits + v_hit::integer;
   if v_siege.kind <> 'attack' and v_hit then
-    update private.lands set villages = least(20, villages + 1) where kingdom = v_siege.kingdom and at = coalesce(v_siege.spots[p_n], v_siege.at) and (villages > 0 or v_siege.kind = 'place') returning villages into v_land;
+    v_room := private.land_room(coalesce(v_siege.spots[p_n], v_siege.at));
+    select grown into v_was from private.lands where kingdom = v_siege.kingdom and at = coalesce(v_siege.spots[p_n], v_siege.at);
+    update private.lands set villages = least(v_room, villages + 1) where kingdom = v_siege.kingdom and at = coalesce(v_siege.spots[p_n], v_siege.at) and (villages > 0 or v_siege.kind = 'place') returning villages, grown into v_land, v_grown;
     v_siege.taken := v_siege.taken + (v_land is not null)::integer;
   end if;
   update private.sieges set hits = v_siege.hits, taken = v_siege.taken where id = p_id;
@@ -4573,13 +4596,13 @@ begin
   end if;
 
   -- Acaba con la última pregunta, si ya no puede vencer al guardián o si no caben más aldeas
-  if p_n = cardinality(v_siege.asked) or v_siege.hits + cardinality(v_siege.asked) - p_n < v_siege.need or v_land = 20 and v_siege.kind = 'build' then
+  if p_n = cardinality(v_siege.asked) or v_siege.hits + cardinality(v_siege.asked) - p_n < v_siege.need or v_land >= v_room and v_siege.kind = 'build' then
     v_siege := private.close_siege(p_id);
   else
     v_next := private.next_siege_question(p_id, 1300);
   end if;
   v_siege.last := jsonb_build_object('n', p_n, 'correct', v_correct, 'hit', v_hit, 'timed_out', v_late, 'score', v_siege.hits, 'question', v_next,
-    'word', case when v_word then private.word_answer(v_round.question_id) end, 'villages', v_land,
+    'word', case when v_word then private.word_answer(v_round.question_id) end, 'villages', v_land, 'grew', v_grown and not v_was,
     'end', case when v_next is null then jsonb_build_object('won', v_siege.won, 'broken', v_siege.broken, 'taken', v_siege.taken, 'felled', v_siege.felled, 'loot', v_siege.loot,
       'silver', case when v_siege.kind = 'attack' then v_siege.hits + v_siege.taken else 0 end, 'coins', private.siege_gold(v_siege),
       'points', case when v_siege.kind = 'attack' then v_siege.hits * 50 + case when v_siege.won
