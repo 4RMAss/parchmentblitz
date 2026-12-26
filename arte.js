@@ -1,4 +1,4 @@
-/* Dibujos de la tienda y medallas del ranking. */
+/* Reacciones gratuitas, medallas del ranking e ilustraciones de la tienda. */
 const ART = (() => {
   const INK = '#1c0f08';
   const grad = (id, colors, x2 = 0, y2 = 1) => `<linearGradient id="${id}" x1="0" y1="0" x2="${x2}" y2="${y2}">`
@@ -15,6 +15,18 @@ const ART = (() => {
     + grad('fire', ['#fff6b0', '#ffc02e', '#ff6a12', '#c4200c'])
     + '</defs>';
 
+  /* Reacciones. Las gratuitas son caras de un rollo de pergamino: lienzo de 100×100 sin fondo, con borde de pegatina */
+  const emote = (draw) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="240" height="240" stroke-linejoin="round" stroke-linecap="round">${DEFS}
+    <defs>${grad('paper', ['#fff3cf', '#f0dcae', '#d9b877'])}${grad('rage', ['#ffc9a0', '#f08a62', '#c9482f'])}${grad('tear', ['#d9f3ff', '#58b4ea'])}
+    <filter id="sticker" x="-10%" y="-10%" width="120%" height="120%"><feMorphology in="SourceAlpha" operator="dilate" radius="2.2" result="a"/><feFlood flood-color="#fffaf0"/><feComposite in2="a" operator="in"/><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+    <g filter="url(#sticker)"><g transform="translate(4.500 5) scale(.91)" stroke="${INK}" stroke-width="2.500">${draw}</g></g></svg>`;
+  const scroll = (draw, fill = 'paper', tilt = 0) => `<g transform="rotate(${tilt} 50 50)"><path d="M24 20H76V80H24Z" fill="url(#${fill})"/>
+    <path d="M22 11H78a7 7 0 0 1 0 14H22a7 7 0 0 1 0-14zM22 75H78a7 7 0 0 1 0 14H22a7 7 0 0 1 0-14z" fill="url(#${fill})"/>
+    <g fill="#a9713c"><circle cx="21" cy="18" r="3.500"/><circle cx="79" cy="18" r="3.500"/><circle cx="21" cy="82" r="3.500"/><circle cx="79" cy="82" r="3.500"/></g>${draw}</g>`;
+  const line = (d, width = 3.5, color = INK) => `<path d="${d}" fill="none" stroke="${color}" stroke-width="${width}"/>`;
+  const drop = (x, y, size = 1, turn = 0) => `<path transform="translate(${x} ${y}) rotate(${turn}) scale(${size})" d="M0-8Q7 1 5 5 0 10-5 5-7 1 0-8Z" fill="url(#tear)" stroke-width="2"/>`;
+  const grin = (x, y, w, h) => `<path d="M${x - w} ${y}Q${x} ${y + 4} ${x + w} ${y} ${x + w - 1} ${y + h} ${x} ${y + h} ${x - w + 1} ${y + h} ${x - w} ${y}Z" fill="#5b0f16"/><path d="M${x - w * 0.55} ${y + h * 0.82}Q${x} ${y + h * 0.35} ${x + w * 0.55} ${y + h * 0.82} ${x} ${y + h * 1.12} ${x - w * 0.55} ${y + h * 0.82}Z" fill="#e8606b" stroke="none"/>`;
+
   /* Rangos del ranking: una medalla que se va adornando. Lienzo de 100×100 */
   const medal = (metal, inside, emblem, behind = '', front = '') => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="200" height="200" stroke-linejoin="round" stroke-linecap="round">${DEFS}
     <defs>${grad('bronze', ['#f3c08a', '#b06a2c', '#6d3a12', '#d99755'], 1)}${grad('violet', ['#9a5bd6', '#5b2596', '#2a0d4d'])}${grad('night', ['#3d5c9e', '#16224a', '#0a1026'])}</defs><g stroke="${INK}" stroke-width="2.400">${behind}
@@ -27,6 +39,12 @@ const ART = (() => {
   const starlet = (x, y, r) => `<path transform="translate(${x} ${y}) scale(${r})" d="M0-5l1.500 3.200 3.500.400-2.600 2.400.700 3.500L0 2.800-3.100 4.500l.700-3.500L-5-1.400l3.500-.400z" fill="#ffe27a" stroke-width="${1.6 / r}"/>`;
 
   return {
+    emote_laugh: emote(scroll(line('M33 45q6-9 12 0M55 45q6-9 12 0', 4) + grin(50, 52, 15, 19), 'paper', -7) + drop(20, 50, 0.9, 35) + drop(83, 44, 0.9, -35)),
+    emote_cry: emote(scroll(`${line('M32 37l11-5M68 37l-11-5')}<path d="M32 47q6 6 12 0v27q-6 5-12 0zM56 47q6 6 12 0v27q-6 5-12 0z" fill="url(#tear)" stroke-width="2"/>${line('M31 46q7 6 14 0M55 46q7 6 14 0', 4)}<path d="M43 66q7-10 14 0-7 5-14 0z" fill="#5b0f16"/>`) + drop(17, 64, 0.8, 20) + drop(84, 64, 0.8, -20)),
+    emote_angry: emote(`<g fill="#fff"><path d="M12 38q-9 0-8-8 1-6 7-5 3-6 8-2 4 5-1 9zM88 38q9 0 8-8-1-6-7-5-3-6-8-2-4 5 1 9z"/></g>` + scroll(`<g fill="#fff"><path d="M32 42l13 5q-1 8-7 8-7-2-6-13zM68 42l-13 5q1 8 7 8 7-2 6-13z"/></g><circle cx="40" cy="49" r="2.500" fill="${INK}"/><circle cx="60" cy="49" r="2.500" fill="${INK}"/>${line('M29 35l17 9M71 35l-17 9', 5)}<path d="M36 61h28v10H36z" fill="#fff"/>${line('M43 61v10M50 61v10M57 61v10M36 66h28', 2)}`, 'rage')),
+    emote_well: emote(scroll(`<ellipse cx="38" cy="42" rx="3.500" ry="5" fill="${INK}" stroke="none"/><circle cx="39.500" cy="40" r="1.300" fill="#fff" stroke="none"/>${line('M55 43q6-7 12 0', 4)}${line('M36 55q12 14 25 1', 4)}`, 'paper', 5)
+      + `<path d="M59 92V68l9-3q6-9 4-19 8-3 10 5 1 6-1 11h11q6 1 4 7 3 4 0 8 1 5-3 7 0 6-6 6-14 2-19-2z" fill="#f0c08e"/>${line('M83 69h10M82 77h12M82 85h8', 2)}<path d="M50 66h11v28H50z" fill="url(#red)"/>`),
+
     rank_1: medal('wood', 'stone', '<path d="M42 72h16l3 5H39z" fill="url(#iron)"/><path d="M44 48h12v24H44z" fill="#fff3cf"/><path d="M44 53q4 5 6 0t6 3" fill="none" stroke-width="1.800"/><path d="M50 26q8 9 5 15-2 4-5 4t-5-4q-3-6 5-15z" fill="url(#fire)"/>'),
     rank_2: medal('iron', 'wood', '<path d="M50 31q9 4 17 2 2 26-17 38-19-12-17-38 8 2 17-2z" fill="url(#steel)"/><path d="M50 33v36M35 46h30" stroke="#9c1626" stroke-width="5"/><path d="M50 31q9 4 17 2 2 26-17 38-19-12-17-38 8 2 17-2z" fill="none"/>'),
     rank_3: medal('bronze', 'red', '<path d="M34 72Q38 46 68 27 72 44 58 56 50 62 41 62Z" fill="#fff"/><path d="M33 74Q44 52 64 33M44 58l10-1M50 49l11-2" fill="none" stroke-width="2"/>'),
@@ -48,7 +66,7 @@ function figureUrl(name) {
 /** Ilustraciones de la tienda, en tienda/. Marcos: 1,7 veces el tamaño del retrato, que se ve por el hueco central (`.border`). Escudos: 400×480, con el centro oscuro porque encima van la foto y el nombre. */
 const SHOP_ART = new Set(Object.entries({
   avatar: 'knight king queen wizard archer viking dragon jester',
-  emote: 'laugh cry angry well king queen jester wizard knight snail viking dragon',
+  emote: 'king queen jester wizard knight snail viking dragon',
   frame: 'shield swords castle cannons dragon crown',
   scroll: 'shield seer fortune flame time silver gold',
   shield: 'viking templar oak frost lava lion dragon royal',
