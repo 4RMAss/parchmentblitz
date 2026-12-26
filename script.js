@@ -1739,6 +1739,17 @@ document.querySelectorAll('[data-sample]').forEach((el) => {
   }));
 });
 
+/** Cuadro de «Pergamino Roto»: el nombre, letra a letra, sobre la ilustración; en rojo, las que faltaban. */
+function drawWordsArt() {
+  const rows = categoryName('words').toUpperCase().split(' ');
+  const wide = Math.min(64, 412 / Math.max(...rows.map((row) => row.length)));
+  $('wordsArt').innerHTML = '<image href="menu/pergamino.webp?v=1" width="640" height="382"/>' + rows.map((row, i) => [...row].map((letter, n) => {
+    const x = 328 + (n + .5 - row.length / 2) * wide;
+    const y = 178 + i * 98;
+    return `<text x="${x}" y="${y}"${(n + i) % 4 === 3 ? ' class="found"' : ''}>${letter}</text><path d="M${x - wide * .37} ${y + 15}h${wide * .74}"/>`;
+  }).join('')).join('');
+}
+
 /** Carpa comprada en la tienda. */
 function renderTheme() {
   document.body.dataset.theme = (online.wallet && online.wallet.theme) || '';
@@ -1758,6 +1769,7 @@ function render() {
   document.querySelectorAll('[data-i18n]').forEach((el) => { el.textContent = t(el.dataset.i18n); });
   document.querySelectorAll('[data-i18n-aria]').forEach((el) => el.setAttribute('aria-label', t(el.dataset.i18nAria)));
   document.querySelectorAll('[data-cat]').forEach((el) => { el.textContent = categoryName(el.dataset.cat); });
+  drawWordsArt();
   document.querySelectorAll('optgroup').forEach((el) => { el.label = categoryName(el.dataset.group); });
   document.querySelectorAll('.lang-btn').forEach((el) => el.setAttribute('aria-pressed', String(el.dataset.lang === state.lang)));
   $('langGroup').setAttribute('aria-label', t('language'));

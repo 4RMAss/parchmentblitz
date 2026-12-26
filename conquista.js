@@ -1005,7 +1005,6 @@ const realm = {
   /** Lo enlaza script.js al arrancar. */
   init() {
     const on = (id, handler) => $(id).addEventListener('click', () => { sound.unlock(); handler(); });
-    $('realmCardMap').innerHTML = REALM_MAP.svg(REALM_START, true).replace(/lands(\d)/g, 'landc$1');
     on('realmOpen', () => this.open());
     on('realmFind', () => this.find());
     on('realmRoom', () => this.create());

@@ -672,16 +672,20 @@ button.category:focus-visible { outline: 3px solid var(--ink); outline-offset: 2
   box-shadow: 0 4px 0 #1a0508, 0 6px 9px rgba(0, 0, 0, .4);
 }
 .words-card:active { transform: translateY(4px); box-shadow: none; }
-.words-card strong { font: 900 1.2rem/1.2 var(--display); color: var(--gold-light); }
-.words-card .cells { justify-self: stretch; margin: 0 0 2px; gap: 3px; }
-.words-card .cell { width: 25px; min-width: 0; flex: 0 1 25px; height: 28px; border-bottom-width: 2px; border-color: var(--gold); color: #f9ecca; font-size: 1.1rem; }
-.words-card .cell.is-gap { background: rgba(212, 175, 55, .28); }
+.scroll-art { width: 100%; height: auto; }
+.scroll-art text { fill: #3d2010; font: 900 52px var(--display); text-anchor: middle; }
+.scroll-art .found { fill: #a3172a; }
+.scroll-art path { stroke: #4e2a14; stroke-width: 6; stroke-linecap: round; }
 /* Menú principal: un cuadro por modalidad */
 .home-modes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 14px; margin-bottom: 20px; }
 .home-modes[hidden] { display: none; }
 .home-modes > button { align-content: center; min-height: 184px; margin: 0; text-wrap: balance; }
-.realm-card.trivia-card { background: linear-gradient(#3c4386, #171a42); box-shadow: 0 4px 0 #0a0c22, 0 6px 9px rgba(0, 0, 0, .4); }
-.trivia-art { width: 100%; height: 92px; }
+/* ilustración de lado a lado y el texto, centrado, en lo que queda */
+.home-modes > .art-card { display: flex; flex-direction: column; align-items: center; padding: 0 0 10px; overflow: hidden; }
+.art-card .card-art { width: 100%; height: auto; margin-bottom: auto; }
+.art-card span { margin-bottom: auto; padding: 4px 10px 0; }
+#triviaOpen { background: linear-gradient(#4a2c1a, #2a170d); box-shadow: 0 4px 0 #170b05, 0 6px 9px rgba(0, 0, 0, .4); }
+#triviaOpen:active { box-shadow: none; }
 .in-menu :is(.home-user, .missions-btn) { display: none; }
 .menu-head { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px; margin-bottom: 14px; text-align: center; }
 .menu-head[hidden] { display: none; }
@@ -1276,7 +1280,6 @@ body[data-theme="theme_night"]::before {
 }
 .realm-card:active { transform: translateY(4px); box-shadow: none; }
 .realm-card strong { font: 900 1.2rem/1.2 var(--display); color: var(--gold-light); }
-.realm-card .realm-map { width: 100%; height: 118px; }
 .realm-preview { width: 100%; margin: 8px 0 4px; }
 .realm-how ol { display: grid; gap: 8px; margin: 0; padding-left: 1.4em; text-align: left; list-style: decimal; }
 .realm-how li::marker { font: 700 1em var(--display); color: var(--crimson); }
@@ -1646,9 +1649,8 @@ html.low:not(.min-600) .home-user .avatar { display: none; } /* que quepa el nom
 .low .home-modes > button { min-height: max(9.5rem, calc(var(--h) * .47)); gap: 6px; padding: 8px 8px 10px; font-size: .8rem; line-height: 1.25; }
 .low .home-modes strong { font-size: 1.08rem; }
 .low .home-modes { --art: clamp(4.7rem, calc(var(--h) * .2), 9rem); }
-.low .trivia-art, .low .realm-card .realm-map { height: var(--art); }
-.low .words-card .cells { gap: 2px; min-height: var(--art); align-items: center; }
-.low .words-card .cell { height: 26px; font-size: 1rem; }
+.low .home-modes > .art-card { gap: 2px; padding: 0 0 7px; }
+.low .art-card span { padding: 0 7px; }
 .low .kingdom-row { min-height: var(--art); }
 .low .kingdom-row img { width: min(calc(var(--art) * .75), 32%); }
 .low .kingdom-row img:nth-child(2) { width: min(var(--art), 42%); }

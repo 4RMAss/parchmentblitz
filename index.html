@@ -27,7 +27,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Lora:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'"> <!-- sin retrasar la pantalla de carga -->
-  <link rel="stylesheet" href="styles.css?v=caace64b">
+  <link rel="stylesheet" href="styles.css?v=aabbeb91">
 </head>
 <body>
 
@@ -293,28 +293,18 @@
             </div>
 
             <div class="home-modes" id="homeModes" hidden>
-              <button type="button" class="realm-card trivia-card" id="triviaOpen">
-                <svg class="trivia-art" viewBox="0 0 200 104" aria-hidden="true">
-                  <g stroke="#2b1a10" stroke-width="2.500" stroke-linejoin="round">
-                    <path d="M66 20q34-7 68 0v66q-34 7-68 0z" fill="#f4e4bc"/>
-                    <path d="M58 14q42-9 84 0v12q-42-9-84 0zM58 80q42 9 84 0v12q-42 9-84 0z" fill="#dcc38a"/>
-                    <circle cx="58" cy="20" r="7" fill="#b98f4c"/><circle cx="142" cy="20" r="7" fill="#b98f4c"/><circle cx="58" cy="86" r="7" fill="#b98f4c"/><circle cx="142" cy="86" r="7" fill="#b98f4c"/>
-                    <path d="M12 26h30v6L30 52l12 20v6H12v-6l12-20-12-20z" fill="#e9d9a8"/><path d="M15 72l12-13 12 13v5H15zM20 40h14l-7 11z" fill="#e39b2d" stroke-width="1.500"/>
-                    <path d="M8 20h38v8H8zM8 76h38v8H8z" fill="#d4af37"/>
-                    <path d="M154 90q2-46 36-74 6 44-28 58z" fill="#fff6db"/><path d="M152 96q6-40 32-68M168 58l14-3M163 68l13-3" fill="none"/>
-                  </g>
-                  <path d="M86 44q0-15 15-15 14 0 14 13 0 9-9 13-4 2-4 8" fill="none" stroke="#7a1420" stroke-width="7" stroke-linecap="round"/><circle cx="102" cy="75" r="4.500" fill="#7a1420"/>
-                </svg>
-                <strong data-i18n="trivia"></strong>
+              <button type="button" class="realm-card art-card" id="triviaOpen">
+                <img class="card-art" src="menu/trivia.webp?v=1" width="720" height="520" alt="">
+                <strong class="sr-only" data-i18n="trivia"></strong>
                 <span data-i18n="triviaCard"></span>
               </button>
               <button type="button" class="words-card" id="wordsOpen">
-                <span class="cells" data-sample aria-hidden="true"></span>
-                <strong data-cat="words"></strong>
+                <svg class="scroll-art" id="wordsArt" viewBox="0 0 640 382" aria-hidden="true"></svg>
+                <strong class="sr-only" data-cat="words"></strong>
                 <span data-i18n="wordsCard"></span>
               </button>
-              <button type="button" class="realm-card" id="realmOpen">
-                <svg class="realm-map" id="realmCardMap" viewBox="0 0 1000 580" aria-hidden="true"></svg>
+              <button type="button" class="realm-card art-card" id="realmOpen">
+                <img class="card-art" src="menu/conquista.webp?v=1" width="840" height="480" alt="">
                 <strong data-cat="conquest"></strong>
                 <span data-i18n="realmCard"></span>
               </button>
@@ -1369,9 +1359,9 @@
   <script src="vendor/supabase.js?v=af329581"></script>
   <script src="arte.js?v=a4a4d70f"></script>
   <script src="online.js?v=03674522"></script>
-  <script src="conquista.js?v=f3591b62"></script>
+  <script src="conquista.js?v=36db6f88"></script>
   <script src="reinos.js?v=02e75384"></script>
   <script src="chat.js?v=f94ddcae"></script>
-  <script src="script.js?v=645f178d"></script>
+  <script src="script.js?v=94e23aed"></script>
 </body>
 </html>
