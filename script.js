@@ -269,7 +269,7 @@ const TEXT = {
       dragon: ['Dragón', 'El más temible: hace 5 preguntas y 5 palabras, todas muy difíciles. Lo vence quien acierte 8'],
       kingdom_name: ['Nombre de tu reino', 'Ponle otro nombre a tu reino'],
       wall: ['Muralla', 'Aguanta 10 golpes antes de que caiga una aldea'],
-      village: ['Pueblo', 'Vuelve a levantar un territorio en ruinas, con 5 aldeas'],
+      village: ['Pueblo', 'Levanta un territorio en ruinas con 5 aldeas, o repara al momento todas las destruidas de un territorio'],
       hint: ['Pista', 'Un dato más en Pergamino Roto'],
       letter: ['Letra', 'Completa una letra en Pergamino Roto'],
       answer: ['Respuesta correcta', 'Marca la correcta por ti. Uno por partida; no vale en todo o nada'],
@@ -421,6 +421,7 @@ const TEXT = {
     survival: 'Supervivencia',
     sprint: '60 segundos',
     updating: 'Actualizando el juego…',
+    updated: 'Juego actualizado: ya tienes lo último.',
     missions: 'Misiones de hoy',
     missionPrize: 'Cada misión te da',
     missionsPrize: 'Si las cumples todas, además',
@@ -966,7 +967,7 @@ const TEXT = {
       dragon: ['Dragon', 'The most fearsome: asks 5 questions and 5 words, all very hard. Beaten with 8 right answers'],
       kingdom_name: ['Name of your kingdom', 'Give your kingdom another name'],
       wall: ['Wall', 'Takes 10 hits before a village falls'],
-      village: ['Town', 'Raises a territory in ruins again, with 5 villages'],
+      village: ['Town', 'Raises a territory in ruins with 5 villages, or repairs all the ruined villages of a territory at once'],
       hint: ['Hint', 'One more clue in Torn Scroll'],
       letter: ['Letter', 'Fills in one letter in Torn Scroll'],
       answer: ['Right answer', 'Picks the right one for you. One per game; not in all or nothing'],
@@ -1118,6 +1119,7 @@ const TEXT = {
     survival: 'Survival',
     sprint: '60 seconds',
     updating: 'Updating the game…',
+    updated: 'Game updated: you have the latest.',
     missions: 'Today’s missions',
     missionPrize: 'Each mission gives you',
     missionsPrize: 'Complete them all and also get',
@@ -3534,7 +3536,7 @@ const menu = {
 /** Qué tutoriales ya vio o saltó el jugador. Se guarda en su cuenta, para que no se repitan en otro aparato.
     Al añadir algo a un tutorial, se pone en él y también aquí: a quien ya lo vio solo se le enseña lo nuevo. */
 const lessons = {
-  NEWS: { intro: [], menu: [['tutMenuFriends', '#friendsNav', { next: 'tutMenuGo' }]], words: [], realm: [], kingdom: [['tutKingdomGrow', '#kingdomMap', { last: true, next: 'coachNext' }]] }, // lo añadido, por orden: [clave del texto, qué señala, opciones de coach.say]
+  NEWS: { intro: [], menu: [['tutMenuFriends', '#friendsNav', { next: 'tutMenuGo' }]], words: [], realm: [], kingdom: [['tutKingdomGrow', '#kingdomMap'], ['tutKingdomMend', '#kingdomMap']] }, // lo añadido, por orden: [clave del texto, qué señala, opciones de coach.say]
   here: {}, // los de esta visita, aunque el navegador no deje guardar nada
 
   key: (name) => (name === 'intro' ? name : 'tut-' + name),
@@ -6326,11 +6328,14 @@ const updates = {
     try {
       await Promise.race([this.registration.update(), wait(2500)]);
     } catch { return; /* sin conexión */ }
-    const worker = this.registration.installing;
+    const { installing, waiting, active } = this.registration; // pudo instalarse mientras se preguntaba
+    const worker = installing || waiting || (active !== navigator.serviceWorker.controller && active);
     if (!worker) return;
     if (onFound) onFound();
-    await Promise.race([wait(12000), new Promise((resolve) => {
-      worker.addEventListener('statechange', () => { if (['activated', 'redundant'].includes(worker.state)) resolve(); });
+    await Promise.race([wait(20000), new Promise((resolve) => {
+      const look = () => { if (['activated', 'redundant'].includes(worker.state)) resolve(); };
+      worker.addEventListener('statechange', look);
+      look();
     })]);
   },
 
@@ -6339,13 +6344,19 @@ const updates = {
     const sw = navigator.serviceWorker;
     let current = Boolean(sw.controller); // en la primera visita la página ya es la última
     const first = !current;
-    sw.addEventListener('controllerchange', () => { this.ready = current; current = true; });
+    sw.addEventListener('controllerchange', () => {
+      this.ready = current;
+      current = true;
+      // Con una conexión lenta llega con el juego ya abierto: se pone en cuanto no haya nada a medias
+      if (this.ready && !this.timer) this.timer = setInterval(() => this.applyIdle(), 1500);
+    });
     try {
       this.registration = await sw.register('sw.js');
     } catch { return; }
     if (first) return;
     await this.check(() => { $('loadingTip').textContent = t('updating'); });
     if (this.ready) await this.apply(url);
+    setInterval(() => { if (!document.hidden && !this.ready) this.check(); }, 600000); // por si se queda abierto
   },
 
   /** Vuelve a abrir el juego con la versión nueva; nunca dos veces seguidas. */
@@ -6353,17 +6364,23 @@ const updates = {
     const last = Number(store.get('updated')) || 0;
     if (Date.now() - last < 60000) return null;
     store.set('updated', String(Date.now()));
-    window.location.replace(url);
+    store.set('fresh', '1');
+    window.location.replace(url.split('#')[0]); // con almohadilla no se volvería a cargar
     return new Promise(() => {}); // se queda la pantalla de carga
   },
 
-  /** Al volver a la app después de un rato, si no hay nada a medias. */
+  /** La pone si el jugador está en el menú y no tiene nada a medias. */
+  applyIdle() {
+    const idle = this.ready && loading.done && state.screen === 'home' && !state.menu && state.phase === 'idle' && !document.hidden && !coach.step
+      && !state.challenge && !state.invite && !state.linking && online.status !== 'loading' && !document.querySelector('dialog[open]') && document.activeElement.tagName !== 'INPUT';
+    if (idle) this.apply(window.location.href);
+  },
+
+  /** Al volver a la app después de un rato. */
   async resume() {
     if (!this.registration || Date.now() - this.hiddenAt < 60000) return;
     if (!this.ready) await this.check();
-    const idle = state.screen === 'home' && state.phase === 'idle' && !document.hidden
-      && !document.querySelector('dialog[open]') && document.activeElement.tagName !== 'INPUT';
-    if (this.ready && idle) this.apply(window.location.href);
+    this.applyIdle();
   }
 };
 
@@ -6716,7 +6733,11 @@ document.addEventListener('keydown', (event) => {
   // Al volver de Google no se busca: recargar perdería la entrada
   const canUpdate = 'serviceWorker' in navigator && window.location.protocol === 'https:' && !params.has('code') && !params.has('error');
   loading.start(canUpdate && updates.start(window.location.href));
-  loading.finished.then(() => { showGift(); menu.tour(); });
+  loading.finished.then(() => {
+    if (store.get('fresh') === '1') { store.set('fresh', ''); toast(t('updated')); }
+    showGift();
+    menu.tour();
+  });
   offerApp(params);
   connect(params).finally(() => { state.linking = false; menu.tour(); });
 })();

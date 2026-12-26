@@ -701,6 +701,10 @@ alter table private.lands add constraint lands_at_check check (at between 0 and 
 alter table private.lands drop constraint if exists lands_villages_check;
 alter table private.lands add constraint lands_villages_check check (villages between 0 and 50);
 alter table private.lands add column if not exists grown boolean not null default false; -- tierra conquistada que llegó a 20 aldeas: es más grande
+-- Aldeas destruidas: las que ganó un rival y no logró colocar. Vuelven a su tierra y hay que repararlas
+alter table private.lands add column if not exists ruined smallint not null default 0 check (ruined between 0 and 50);
+alter table private.lands add column if not exists mend_at timestamptz; -- cuándo estarán reparadas; null: nadie las repara
+create index if not exists lands_mend_idx on private.lands (mend_at) where mend_at is not null;
 -- Asaltos a otros reinos y, en el propio, obras y colocación de las aldeas ganadas
 create table if not exists private.sieges (
   id           uuid primary key default gen_random_uuid(),               -- secreto del jugador
@@ -722,7 +726,7 @@ create table if not exists private.sieges (
   used         text[] not null default '{}',                             -- cada comodín, una vez por asalto
   last         jsonb,
   won          boolean,
-  broken       smallint not null default 0,                              -- golpes que paró la muralla
+  broken       smallint not null default 0,                              -- golpes que paró la muralla, o aldeas que volvieron destruidas a su dueño
   taken        smallint not null default 0,                              -- aldeas que perdió el territorio, o levantadas
   felled       boolean not null default false,
   title        text,                                                     -- cómo se llamaba el territorio
@@ -1783,6 +1787,7 @@ begin
     'notices', coalesce((select jsonb_agg(jsonb_build_object('notice', id, 'es', es, 'en', en, 'level', level) order by id)
       from private.notices where user_id = v_uid and read_at is null), '[]'::jsonb),
     'kingdom', (select jsonb_build_object('name', k.title, 'villages', (select sum(villages) from private.lands where kingdom = k.id), 'silver', private.kingdom_silver(k.id),
+        'ruined', (select coalesce(sum(ruined), 0) from private.lands where kingdom = k.id and mend_at is null),
         'news', (select count(*) from private.sieges where kingdom = k.id and kind = 'attack' and finished_at > k.seen_at))
       from private.kingdoms k where k.user_id = v_uid));
 end $$;
@@ -4228,6 +4233,7 @@ create or replace function private.land_json(p_land private.lands)
 returns jsonb language sql stable set search_path = '' as $$
   select jsonb_build_object('at', p_land.at, 'title', p_land.title, 'villages', p_land.villages, 'wall', p_land.wall, 'guardian', coalesce(p_land.guardian, 'soldier'),
     'max', case when p_land.at > 3 and not p_land.grown then 20 else private.land_room(p_land.at) end, 'grown', p_land.grown,
+    'ruined', p_land.ruined, 'mend', ceil(extract(epoch from p_land.mend_at - now())),
     'tried', private.raided(p_land.kingdom, p_land.at));
 $$;
 
@@ -4333,8 +4339,12 @@ begin
     end if;
     if v_siege.won then perform private.track(v_siege.user_id, '{"raids": 1}'); end if;
   elsif v_siege.kind = 'place' then -- las de las preguntas que no llegó a ver se guardan para después
-    perform 1 from private.kingdoms where id = v_siege.kingdom for update;
+    perform 1 from private.kingdoms where id = v_siege.kingdom or id = (select origin from private.loot where id = v_siege.loot) order by id for update;
     update private.loot set villages = villages + cardinality(v_siege.asked) - v_siege.n where id = v_siege.loot returning * into v_loot;
+    v_siege.broken := v_siege.n - v_siege.taken; -- las falladas vuelven destruidas a su tierra; los bandidos ya se recuperan solos
+    update private.lands l set ruined = least(50, ruined + v_siege.broken), mend_at = mend_at + private.mend_time(v_siege.broken)
+    from private.kingdoms k where k.id = l.kingdom and k.user_id is not null and l.kingdom = v_loot.origin and l.at = v_loot.origin_at and v_siege.broken > 0;
+    if not found then v_siege.broken := 0; end if;
     if v_loot.villages = 0 then
       delete from private.loot where id = v_loot.id;
       v_siege.loot := null;
@@ -4354,11 +4364,29 @@ returns integer language sql stable set search_path = '' as $$
   from private.guardian_rules(p_siege.guardian);
 $$;
 
+-- Reparar es gratis, pero tarda: media hora por aldea y 8 horas como mucho
+create or replace function private.mend_time(p_villages integer)
+returns interval language sql immutable set search_path = '' as $$
+  select least(interval '8 hours', p_villages * interval '30 minutes');
+$$;
+
+-- Termina las reparaciones a las que ya les llegó la hora
+create or replace function private.mend()
+returns void language plpgsql volatile set search_path = '' as $$
+declare v record;
+begin
+  for v in select kingdom, at from private.lands where mend_at <= now() for update skip locked loop
+    update private.lands set villages = least(private.land_room(at), villages + ruined), ruined = 0, mend_at = null where kingdom = v.kingdom and at = v.at;
+    perform private.station(v.kingdom);
+  end loop;
+end $$;
+
 -- Los que se dejaron a medias cuentan con los aciertos que llevaban
 create or replace function private.sweep_sieges(p_user uuid, p_kingdom uuid)
 returns void language plpgsql volatile set search_path = '' as $$
 declare v_id uuid;
 begin
+  perform private.mend();
   for v_id in select id from private.sieges where finished_at is null and served_at < now() - interval '2 minutes'
     and (user_id = p_user or kingdom = p_kingdom) order by created_at
   loop
@@ -4443,6 +4471,7 @@ declare
   v_me   bigint := private.points(auth.uid());
 begin
   perform private.raise_bandits();
+  perform private.mend();
   return jsonb_build_object('raids', private.sieges_left(v_uid, 'attack'), 'list', (
     select jsonb_agg(j || jsonb_build_object('friend', x.friend) order by x.safe, j -> 'tried', x.friend desc, x.bandit nulls first, x.away) from (
       select k.id, k.bandit, coalesce(k.safe_until > now(), false) as safe, private.are_friends(v_uid, k.user_id) as friend, abs(coalesce(private.points(k.user_id), 0) - v_me) as away
@@ -4656,7 +4685,18 @@ begin
   return jsonb_build_object('silver', v_silver, 'wallet', private.wallet_json(v_uid));
 end $$;
 
--- «Pueblo» levanta un territorio en ruinas con 5 aldeas; «Muralla» para los 10 golpes siguientes
+-- Empieza a reparar las aldeas destruidas de un territorio
+create or replace function public.repair_land(p_at integer)
+returns jsonb language plpgsql volatile security definer set search_path = '' as $$
+declare v_mine uuid := private.my_kingdom();
+begin
+  perform private.mend();
+  update private.lands set mend_at = coalesce(mend_at, now() + private.mend_time(ruined)) where kingdom = v_mine and at = p_at and ruined > 0;
+  if not found then raise exception 'bad_target'; end if;
+  return public.get_kingdom();
+end $$;
+
+-- «Pueblo» levanta un territorio en ruinas con 5 aldeas o repara al momento todas las destruidas; «Muralla» para los 10 golpes siguientes
 create or replace function public.use_supply(p_kind text, p_at integer)
 returns jsonb language plpgsql volatile security definer set search_path = '' as $$
 declare
@@ -4665,7 +4705,9 @@ declare
 begin
   perform 1 from private.kingdoms where id = v_mine for update;
   if p_kind = 'village' then
-    update private.lands set villages = 5, wall = 0 where kingdom = v_mine and at = p_at and villages = 0;
+    update private.lands set villages = least(private.land_room(p_at), villages + greatest(ruined, case when villages = 0 then 5 else 0 end)),
+      wall = case when villages = 0 then 0 else wall end, ruined = 0, mend_at = null
+    where kingdom = v_mine and at = p_at and (villages = 0 or ruined > 0);
   else
     update private.lands set wall = 10 where kingdom = v_mine and at = p_at and villages > 0 and wall = 0 and p_kind = 'wall';
   end if;
@@ -4761,7 +4803,7 @@ revoke all on function public.start_game(text, text), public.next_question(uuid)
   public.realm_attack(uuid, integer, integer, boolean, text), public.realm_answer(uuid, integer, integer, integer), public.realm_power(uuid, integer, text, integer),
   public.get_kingdom(uuid), public.list_kingdoms(), public.start_raid(uuid, integer), public.start_build(integer), public.start_place(uuid, integer[]), public.name_land(integer, text),
   public.answer_siege(uuid, integer, integer, integer, text), public.siege_power(uuid, integer, text, integer), public.leave_siege(uuid),
-  public.collect_silver(), public.use_supply(text, integer), public.set_guardian(integer, text), public.name_kingdom(text, text),
+  public.collect_silver(), public.use_supply(text, integer), public.repair_land(integer), public.set_guardian(integer, text), public.name_kingdom(text, text),
   public.say(uuid, text), public.report_message(uuid, bigint)
   from public, anon, authenticated;
 grant execute on function public.next_question(uuid),
@@ -4787,5 +4829,5 @@ grant execute on function public.claim_game(uuid), public.get_profile(),
   public.realm_attack(uuid, integer, integer, boolean, text), public.realm_answer(uuid, integer, integer, integer), public.realm_power(uuid, integer, text, integer),
   public.get_kingdom(uuid), public.list_kingdoms(), public.start_raid(uuid, integer), public.start_build(integer), public.start_place(uuid, integer[]), public.name_land(integer, text),
   public.answer_siege(uuid, integer, integer, integer, text), public.siege_power(uuid, integer, text, integer), public.leave_siege(uuid),
-  public.collect_silver(), public.use_supply(text, integer), public.set_guardian(integer, text), public.name_kingdom(text, text),
+  public.collect_silver(), public.use_supply(text, integer), public.repair_land(integer), public.set_guardian(integer, text), public.name_kingdom(text, text),
   public.say(uuid, text), public.report_message(uuid, bigint) to authenticated;

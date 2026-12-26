@@ -1611,6 +1611,8 @@ body.in-realm .app, body.in-realm .toast { visibility: hidden; }
 .kingdom-map .mini.grown .isle-name { font-size: 32px; }
 .kingdom-map .ruins .castle { filter: grayscale(1) brightness(.62); }
 .kingdom-map .ash { fill: #6d6152; stroke: #2b1a10; stroke-width: 1.5; stroke-linejoin: round; opacity: .5; }
+.kingdom-map .mend circle { fill: var(--crimson); stroke: #fbeecb; stroke-width: 3; }
+.kingdom-map .mend path { fill: #fbeecb; }
 .kingdom-map .plate { fill: #2b1a10; stroke: var(--gold); stroke-width: 4; }
 .kingdom-map .wall { filter: drop-shadow(0 2px 1px rgba(43, 26, 16, .6)); }
 .kingdom-map .skull { fill: #8f8471; stroke: #2b1a10; stroke-width: 3; stroke-linejoin: round; }

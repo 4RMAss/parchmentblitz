@@ -56,6 +56,12 @@ const KINGDOM_TEXT = {
     buildNone: 'Ya construiste 3 veces hoy. Mañana podrás otra vez.',
     putWall: 'Poner muralla',
     putVillage: 'Levantar un pueblo',
+    landRuined: 'destruidas: {n}',
+    ruinedText: 'Aldeas destruidas: {n}. Un rival las ganó, pero no logró quedárselas.',
+    repair: 'Reparar gratis', repairTime: 'Tarda {time}', repairNow: 'Reparar ya con un pueblo',
+    repairing: 'Reparando {villages}: faltan {time}.',
+    repairStarted: 'Reparación en marcha. Estará lista en {time}.',
+    kingdomRuined: '{n} por reparar',
     haveStock: 'tienes {n}',
     buyInShop: 'Comprar en la tienda',
     changeGuard: 'Cambiar guardián',
@@ -110,7 +116,8 @@ const KINGDOM_TEXT = {
     placeNow: 'Colocar mis aldeas',
     placeLater: 'Después',
     placeTitle: '¿Dónde pones tus aldeas?',
-    placeHelp: 'Ganaste {villages} de {land}. Cada aldea es una pregunta: si aciertas, se queda en tu reino; si fallas, se pierde.',
+    placeHelp: 'Ganaste {villages} de {land}. Cada aldea es una pregunta: si aciertas, se queda en tu reino; si fallas, {miss}.',
+    placeMissOwner: 'vuelve destruida a su dueño', placeMissMine: 'queda destruida en su tierra y tendrás que repararla', placeMissLost: 'se pierde',
     placeNew: 'Tierra nueva en una isla',
     placeFull: 'Ya no caben más',
     placeLeft: 'Te quedan {n} por repartir',
@@ -119,12 +126,13 @@ const KINGDOM_TEXT = {
     placeLess: 'Una menos en {land}',
     placeGo: 'Responder {n} preguntas',
     placeGoOne: 'Responder 1 pregunta',
-    placeBad: 'Esa aldea se perdió.',
+    placeBad: 'Esa aldea no se quedó.',
     placeDone: '¡Aldeas en su sitio!',
     placeDoneText: 'Pusiste {n} de {total} aldeas.',
     placeNone: 'No se quedó ninguna aldea',
-    placeLost: 'Se perdieron {n}. El rival conserva el terreno, pero vacío.',
-    placeLostOne: 'Se perdió 1. El rival conserva el terreno, pero vacío.',
+    placeLostOwner: 'Vuelven destruidas a su dueño: {n}. Podrá repararlas.',
+    placeLostMine: 'Quedan destruidas en su tierra: {n}. Ya puedes repararlas.',
+    placeLost: 'Se perdieron: {n}.',
     quitPlace: '¿Dejarlo aquí? Pierdes la aldea de esta pregunta; las que faltan las guardas para después.',
     siegeFelled: '¡{land} quedó en ruinas!',
     siegeBuilt: '¡Aldeas nuevas!',
@@ -144,7 +152,8 @@ const KINGDOM_TEXT = {
       'Cuanto más poderoso es el guardián, más preguntas hace y más difíciles. Del más débil al más fuerte: Soldado, Bufón, Juglaresa, Alquimista, Arquero, Vikingo, Caballero, Hechicera, Grifo y Dragón.',
       'Cinco solo preguntan de un tema: el Bufón de videojuegos, la Juglaresa de música, el Alquimista de ciencia, el Arquero de cine y series, y el Vikingo de geografía. Si el tema es difícil de saber, sus preguntas son más fáciles.',
       'Quien venza al guardián le quita una aldea por acierto. La muralla recibe los golpes primero.',
-      'Las aldeas ganadas las repartes tú entre tus tierras. Cada una es una pregunta: con acierto se queda, con fallo se pierde.',
+      'Las aldeas ganadas las repartes tú entre tus tierras. Cada una es una pregunta: con acierto se queda; con fallo vuelve destruida a su dueño.',
+      'Las aldeas destruidas se reparan gratis: tardan media hora cada una, 8 horas como mucho. Con un pueblo de la tienda se reparan al momento.',
       'También puedes ponerlas en una isla del mapa: es una tierra conquistada. Caben 4 y hay que defenderlas.',
       'Solo puedes perder 1 territorio al día. El castillo se ataca cuando no queda ninguna tierra en pie.',
       'Si te quitan aldeas, puedes recuperarlas atacando a quien las tiene.',
@@ -165,7 +174,8 @@ const KINGDOM_TEXT = {
     landGrew: '¡{land} creció! Ahora caben {n} aldeas.',
     tutKingdom3: 'El retrato es el guardián. Cuando alguien te ataca, tiene que ganarle respondiendo preguntas. Toca un territorio.',
     tutKingdom4: 'Aquí lo cuidas: levanta aldeas respondiendo preguntas, ponle nombre, una muralla u otro guardián. En la tienda hay guardianes más poderosos: hacen más preguntas y más difíciles.',
-    tutKingdom5: 'No te preocupes: solo puedes perder 1 territorio al día. Si queda en ruinas, recupera sus aldeas atacando a quien las tiene o levántalo con un pueblo de la tienda.',
+    tutKingdom5: 'No te preocupes: solo puedes perder 1 territorio al día. Si queda en ruinas, recupera sus aldeas atacando a quien las tiene o levántalo con un pueblo de la tienda. Las aldeas destruidas se reparan gratis, con un poco de espera.',
+    tutKingdomMend: 'Si un rival gana aldeas tuyas pero falla al colocarlas, te vuelven destruidas. Toca ese territorio para repararlas gratis: tarda media hora por aldea. Con un pueblo de la tienda, se reparan al momento.',
     tutKingdom6: 'Y aquí eliges a quién atacar: a tus amigos, a otros jugadores o a los bandidos. Las aldeas que ganes las repartes en tu reino: una pregunta por cada una. También ganas oro, plata y puntos para el ranking de reinos. Si dice «En paz», hay que esperar.',
     tutKingdom7: '¡Eso es todo! Al día puedes atacar 10 veces, una por territorio, y construir 3 veces. Empieza por los Bandidos del bosque, que son los más fáciles. El reto mayor es Camelot, el reino del rey Arturo: 17 tierras y 5 dragones.',
     tutKingdomGo: 'A reinar',
@@ -240,6 +250,12 @@ const KINGDOM_TEXT = {
     buildNone: 'You have built 3 times today. You can again tomorrow.',
     putWall: 'Raise a wall',
     putVillage: 'Found a town',
+    landRuined: 'in ruins: {n}',
+    ruinedText: 'Villages in ruins: {n}. A rival won them but could not keep them.',
+    repair: 'Repair for free', repairTime: 'It takes {time}', repairNow: 'Repair now with a town',
+    repairing: 'Repairing {villages}: {time} left.',
+    repairStarted: 'Repairs under way. They will be done in {time}.',
+    kingdomRuined: '{n} to repair',
     haveStock: 'you have {n}',
     buyInShop: 'Buy in the shop',
     changeGuard: 'Change guardian',
@@ -294,7 +310,8 @@ const KINGDOM_TEXT = {
     placeNow: 'Place my villages',
     placeLater: 'Later',
     placeTitle: 'Where will your villages go?',
-    placeHelp: 'You won {villages} from {land}. Each village is a question: answer right and it stays in your kingdom; miss and it is lost.',
+    placeHelp: 'You won {villages} from {land}. Each village is a question: answer right and it stays in your kingdom; miss and it {miss}.',
+    placeMissOwner: 'goes back to its owner in ruins', placeMissMine: 'is left in ruins on its land, for you to repair', placeMissLost: 'is lost',
     placeNew: 'New land on an island',
     placeFull: 'No room left',
     placeLeft: '{n} left to place',
@@ -303,12 +320,13 @@ const KINGDOM_TEXT = {
     placeLess: 'One less in {land}',
     placeGo: 'Answer {n} questions',
     placeGoOne: 'Answer 1 question',
-    placeBad: 'That village was lost.',
+    placeBad: 'That village did not stay.',
     placeDone: 'Villages in place!',
     placeDoneText: 'You placed {n} of {total} villages.',
     placeNone: 'No village stayed',
-    placeLost: '{n} were lost. Your rival keeps the land, but empty.',
-    placeLostOne: '1 was lost. Your rival keeps the land, but empty.',
+    placeLostOwner: 'Back to their owner in ruins: {n}. They can be repaired.',
+    placeLostMine: 'Left in ruins on their land: {n}. You can repair them now.',
+    placeLost: 'Lost: {n}.',
     quitPlace: 'Stop here? You lose the village of this question; the remaining ones are saved for later.',
     siegeFelled: '{land} is in ruins!',
     siegeBuilt: 'New villages!',
@@ -328,7 +346,8 @@ const KINGDOM_TEXT = {
       'The more powerful the guardian, the more questions it asks and the harder they are. From weakest to strongest: Soldier, Jester, Bard, Alchemist, Archer, Viking, Knight, Sorceress, Griffin and Dragon.',
       'Five of them only ask about one theme: the Jester about video games, the Bard about music, the Alchemist about science, the Archer about movies and series, and the Viking about geography. The harder the theme is to know, the easier the questions.',
       'Whoever beats the guardian takes one village per right answer. The wall takes the hits first.',
-      'You choose which of your lands the won villages go to. Each one is a question: right and it stays, wrong and it is lost.',
+      'You choose which of your lands the won villages go to. Each one is a question: right and it stays; wrong and it goes back to its owner in ruins.',
+      'Ruined villages are repaired for free: half an hour each, 8 hours at most. With a town from the shop they are repaired at once.',
       'You can also put them on an island of the map as a conquered land. There is room for 4, and they need defending.',
       'You can only lose 1 territory a day. The castle can be attacked when no land is left standing.',
       'If someone takes your villages, you can win them back by attacking whoever holds them.',
@@ -349,7 +368,8 @@ const KINGDOM_TEXT = {
     landGrew: '{land} has grown! It now holds {n} villages.',
     tutKingdom3: 'The portrait is the guardian. Whoever attacks you has to beat it by answering questions. Tap a territory.',
     tutKingdom4: 'Here you look after it: raise villages by answering questions, give it a name, a wall or another guardian. The shop has more powerful guardians: they ask more questions, and harder ones.',
-    tutKingdom5: 'Do not worry: you can only lose 1 territory a day. If it ends up in ruins, win its villages back from whoever holds them or raise it with a town from the shop.',
+    tutKingdom5: 'Do not worry: you can only lose 1 territory a day. If it ends up in ruins, win its villages back from whoever holds them or raise it with a town from the shop. Ruined villages are repaired for free, with a short wait.',
+    tutKingdomMend: 'If a rival wins villages from you but fails to place them, they come back in ruins. Tap that territory to repair them for free: it takes half an hour per village. With a town from the shop, they are repaired at once.',
     tutKingdom6: 'And here you choose whom to attack: your friends, other players or the bandits. You place the villages you win in your kingdom: one question for each. You also win gold, silver and points for the kingdom ranking. If it says “At peace”, you have to wait.',
     tutKingdom7: 'That is all! Each day you can attack 10 times, once per territory, and build 3 times. Start with the Forest Bandits, the easiest ones. The greatest challenge is Camelot, King Arthur’s kingdom: 17 lands and 5 dragons.',
     tutKingdomGo: 'Rule',
@@ -399,11 +419,15 @@ const KINGDOM_MAP = {
   isleHomes: [[40, -26], [-27, -39], [47, 7], [27, 35], [-40, 22], [-47, -11], [10, -45], [-10, 41], [-70, -5], [-59, -37], [38, -56], [3, -66], [-62, 27], [-3, 62], [62, -31], [70, 1], [-32, -59], [59, 33], [32, 55], [-38, 52]],
   rubble: '<path class="ash" d="M-9 8l3-6 5 3 4-5 6 8z"/>',
   house: `<image href="${figureUrl('house')}" x="-17" y="-20" width="34" height="33"/>`,
+  ruin: `<image href="${figureUrl('ruin')}" x="-17" y="-20" width="34" height="33"/>`,
   hamlet: `<image href="${figureUrl('hamlet')}" x="-23" y="-24" width="46" height="39"/>`,
   town: `<image href="${figureUrl('town')}" x="-28" y="-30" width="56" height="45"/>`,
 
   /** Hay sitio para 20 casas. Las aldeas de más no se amontonan: hacen crecer las que ya están, de la 21 a la 40 a caserío y luego a pueblo. */
-  home(villages, i) { return i >= villages ? this.rubble : i < villages - 40 ? this.town : i < villages - 20 ? this.hamlet : this.house; },
+  home(villages, i, ruined = 0) { return i >= villages ? i < villages + ruined ? this.ruin : this.rubble : i < villages - 40 ? this.town : i < villages - 20 ? this.hamlet : this.house; },
+
+  /** Avisa de que hay aldeas por reparar. */
+  mend: '<g class="mend"><circle r="21"/><path d="M-11 -8l6-5 13 7 3 6-5 3-4-4-10 13-4-3 9-13z"/></g>',
 
   /** La vista se ensancha si hay islas, y más si alguna creció. */
   view(hasIsles, isBig, isWide) { return isBig ? '-160 0 1145 985' : isWide ? '-114 0 1044 838' : hasIsles ? '-62 0 934 746' : '0 0 824 746'; },
@@ -431,14 +455,14 @@ const KINGDOM_MAP = {
       ${this.lands.map((land, i) => `<g class="fief" data-fief="${i}" role="button" tabindex="0"><path class="soil" d="${land.d}"/><path class="rim" d="${land.d}" clip-path="url(#fief${i})"/></g>`).join('')}
       <path class="outline" d="${this.coast}"/>
       ${this.lands.map((land, i) => {
-        const { villages, wall, guardian } = lands[i];
+        const { villages, wall, guardian, ruined = 0 } = lands[i];
         const inRuins = !villages;
         const homes = land.homes.map(([x, y], n) => [x, y, n]).sort((a, b) => a[1] - b[1]) // las de más abajo tapan a las otras
-          .map(([x, y, n]) => `<g class="home${n < villages ? '' : ' gone'}" transform="translate(${x} ${y})">${this.home(villages, n)}</g>`).join('');
+          .map(([x, y, n]) => `<g class="home${n < villages + ruined ? '' : ' gone'}" transform="translate(${x} ${y})">${this.home(villages, n, ruined)}</g>`).join('');
         const face = this.face(guardian, wall, i ? `translate(0 ${wall ? -10 : 0})` : `translate(0 ${wall ? 16 : 22}) scale(.72)`);
         return `<g class="hold${inRuins ? ' ruins' : ''}" transform="translate(${land.x} ${land.y})">${homes}
           ${i ? '' : `<image class="castle" href="${figureUrl('castle')}" x="-95" y="-141" width="190" height="137"/>`}
-          ${inRuins && i ? '<path class="skull" d="M-26 24l8-26 14 8 10-24 14 18 10 24z"/>' : inRuins ? '' : face}
+          ${inRuins && i ? '<path class="skull" d="M-26 24l8-26 14 8 10-24 14 18 10 24z"/>' : inRuins ? '' : face}${isMine && ruined ? `<g transform="translate(${i ? '36 -34' : '32 2'})">${this.mend}</g>` : ''}
           <text class="land-name" data-at="${i}" y="${wall ? 92 : 79}"></text></g>`;
       }).join('')}
       ${(isBig ? this.minis : isWide ? this.wideIsles : this.isles).map((place, i) => { const land = colonies.find((one) => one.at === i + 4); return land || isMine ? this.colony(place, land, i, isBig) : ''; }).join('')}`;
@@ -556,7 +580,10 @@ const kingdom = {
     this.mine = mine;
     this.raids = mine.raids;
     if (mine.wallet) online.wallet = mine.wallet;
-    online.kingdom = { name: mine.realm, villages: this.villages(mine), silver: mine.silver, news: 0 };
+    online.kingdom = { name: mine.realm, villages: this.villages(mine), silver: mine.silver, news: 0, ruined: mine.lands.reduce((sum, land) => sum + (land.mend ? 0 : land.ruined), 0) };
+    clearTimeout(this.mendId); // al acabar una reparación, se ve
+    const next = Math.min(...mine.lands.map((land) => land.mend || Infinity));
+    if (next < 3600) this.mendId = setTimeout(() => { if (state.screen === 'kingdom') this.load(); }, (next + 1) * 1000);
   },
 
   /** Hace una llamada y pinta el resultado; los errores se explican. */
@@ -615,6 +642,15 @@ const kingdom = {
   },
 
   /** Muralla o pueblo; si no tiene, a la tienda. */
+  async repair() {
+    const { at } = this;
+    await this.run(async () => {
+      this.take(await online.call('repair_land', { p_at: at }));
+      toast(t('repairStarted', { time: this.time(this.find(this.mine, at).mend) }));
+      sound.success();
+    });
+  },
+
   async supply(kind) {
     if (!online.wallet.unlimited && !online.wallet.powers[kind]) { this.shop('supply'); return; }
     const { at } = this;
@@ -660,6 +696,9 @@ const kingdom = {
   },
 
   /* ---- Colocar las aldeas ganadas ---- */
+  /** A quién vuelven las que no se logren colocar. */
+  owner(from) { return from.mine ? 'Mine' : from.name ? 'Owner' : 'Lost'; },
+
   /** Abre el reparto de unas aldeas guardadas; sin id, las más antiguas. */
   openPlaces(id) {
     if (!this.mine) return;
@@ -683,7 +722,7 @@ const kingdom = {
     const { loot, places } = this.placing;
     const used = places.reduce((sum, { count }) => sum + count, 0);
     const left = loot.villages - used;
-    $('placeHelp').textContent = t('placeHelp', { villages: this.count(loot.villages), land: this.land(loot) });
+    $('placeHelp').textContent = t('placeHelp', { villages: this.count(loot.villages), land: this.land(loot), miss: t('placeMiss' + this.owner(loot.from)) });
     $('placeLeft').textContent = left ? t('placeLeft', { n: left }) : t('placeAll');
     $('placeGo').textContent = used === 1 ? t('placeGoOne') : t('placeGo', { n: used });
     $('placeGo').disabled = !used || this.busy;
@@ -791,7 +830,7 @@ const kingdom = {
 
     const { lands, colonies } = shown;
     const map = $('kingdomMap');
-    const key = [state.lang, shown.id, ...this.all(shown).map((land) => [land.at, land.villages, land.grown, land.wall > 0, land.guardian, land.title, land.from && this.who(land.from)])].join();
+    const key = [state.lang, shown.id, ...this.all(shown).map((land) => [land.at, land.villages, land.ruined, land.grown, land.wall > 0, land.guardian, land.title, land.from && this.who(land.from)])].join();
     if (map.dataset.key !== key) {
       map.dataset.key = key;
       const isBig = shown.bandit === 4; // Camelot
@@ -834,7 +873,9 @@ const kingdom = {
   /** Las que caben: en una isla, 30 aunque todavía no haya crecido. */
   room(at) { return at > 3 ? 30 : 50; },
 
-  state({ villages, wall, max }) { return villages ? t('landVillages', { n: villages, max }) + ' · ' + (wall ? t('landWall', { n: wall }) : t('landNoWall')) : t('landRuins'); },
+  state({ villages, wall, max, ruined }) {
+    return [villages ? t('landVillages', { n: villages, max }) : t('landRuins'), ruined && t('landRuined', { n: ruined }), villages && (wall ? t('landWall', { n: wall }) : t('landNoWall'))].filter(Boolean).join(' · ');
+  },
 
   drawPanel() {
     const { shown, other, at } = this;
@@ -885,12 +926,17 @@ const kingdom = {
       parts.push(this.button(t('lostBack'), t('raidsLeft', { n: this.raids }), () => this.see(taken.kingdom, taken.spot), { off: !this.raids }));
     }
     const stockOf = (kind) => (this.stock(kind) ? t('haveStock', { n: this.stock(kind) }) : t('buyInShop'));
-    if (!land.villages) {
-      parts.push(this.button(t('putVillage'), stockOf('village'), () => this.supply('village'), { primary: true }));
-      return;
-    }
+    if (land.ruined) {
+      if (land.mend) say(t('repairing', { villages: this.count(land.ruined), time: this.time(land.mend) }));
+      else {
+        say(t('ruinedText', { n: land.ruined }));
+        parts.push(this.button(t('repair'), t('repairTime', { time: this.time(Math.min(480, land.ruined * 30) * 60) }), () => this.repair(), { primary: true }));
+      }
+      parts.push(this.button(t('repairNow'), stockOf('village'), () => this.supply('village')));
+    } else if (!land.villages) parts.push(this.button(t('putVillage'), stockOf('village'), () => this.supply('village'), { primary: true }));
+    if (!land.villages) return;
     const isFull = land.villages >= this.room(this.at);
-    parts.push(this.button(t('build'), isFull ? t('buildFull') : builds ? t('buildHelp', { n: builds }) : t('buildNone'), () => siege.start('build'), { primary: true, off: isFull || !builds }));
+    parts.push(this.button(t('build'), isFull ? t('buildFull') : builds ? t('buildHelp', { n: builds }) : t('buildNone'), () => siege.start('build'), { primary: !land.ruined || Boolean(land.mend), off: isFull || !builds }));
     const row = document.createElement('div');
     row.className = 'action-row';
     if (!land.wall) row.append(this.button(t('putWall'), stockOf('wall'), () => this.supply('wall')));
@@ -960,7 +1006,7 @@ const kingdom = {
     $('kingdomName').textContent = data && data.name ? t('kingdomNamed', { name: data.name }) : t('kingdom');
     $('kingdomStats').hidden = !data;
     if (!data) return;
-    $('kingdomStats').textContent = data.news ? t('kingdomNews', { n: data.news }) : t('kingdomVillages', { n: data.villages }) + (data.silver ? ' · ' + t('kingdomReady', { n: data.silver }) : '');
+    $('kingdomStats').textContent = data.news ? t('kingdomNews', { n: data.news }) : t('kingdomVillages', { n: data.villages }) + (data.ruined ? ' · ' + t('kingdomRuined', { n: data.ruined }) : data.silver ? ' · ' + t('kingdomReady', { n: data.silver }) : '');
     $('kingdomOpen').classList.toggle('is-news', data.news > 0);
   },
 
@@ -1031,7 +1077,7 @@ const siege = {
     clearTimeout(advanceId);
     clearChallenge();
     state.room = null;
-    state.game = { id: data.id, live: false, total: data.total, siege: { kind, lands: kind === 'place' ? data.spots.map((spot) => placing.places.find((place) => place.at === spot)) : [kingdom.find(shown, at)], target, guardian: data.guardian, need: data.need, total: data.total } };
+    state.game = { id: data.id, live: false, total: data.total, siege: { kind, lands: kind === 'place' ? data.spots.map((spot) => placing.places.find((place) => place.at === spot)) : [kingdom.find(shown, at)], target, guardian: data.guardian, need: data.need, total: data.total, origin: kind === 'place' ? placing.loot.from : null } };
     resetDuel();
     state.round = [data.question];
     showScreen('game');
@@ -1118,8 +1164,8 @@ const siege = {
     $('siegeText').textContent = isRaid ? t(good ? 'siegeWonText' : 'siegeLostText', { guard, n: hits, need })
       : isPlace ? t('placeDoneText', { n: end.taken, total }) : good ? t('siegeBuiltText', { n: kingdom.count(end.taken), land }) : t('siegeBuiltNone');
     const missed = isPlace ? total - end.taken : 0;
-    const lines = [...(info.grew || []), end.broken && t('siegeBroken', { n: end.broken }), isRaid && end.taken && t('siegeGained', { villages: kingdom.count(end.taken) }),
-      end.felled && t(first.from ? 'siegeFreed' : 'siegeFelled', { land }), missed && t(missed === 1 ? 'placeLostOne' : 'placeLost', { n: missed }), end.points && t('siegePoints', { n: end.points })].filter(Boolean);
+    const lines = [...(info.grew || []), isRaid && end.broken && t('siegeBroken', { n: end.broken }), isRaid && end.taken && t('siegeGained', { villages: kingdom.count(end.taken) }),
+      end.felled && t(first.from ? 'siegeFreed' : 'siegeFelled', { land }), missed && t('placeLost' + (end.broken ? kingdom.owner(info.origin) : ''), { n: missed }), end.points && t('siegePoints', { n: end.points })].filter(Boolean);
     $('siegeLines').hidden = !lines.length;
     $('siegeLines').replaceChildren(...lines.map((text) => Object.assign(document.createElement('li'), { textContent: text })));
     const won = [['silver', end.silver], ['coins', end.coins]].filter(([, n]) => n);
