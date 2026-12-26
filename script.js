@@ -4156,6 +4156,15 @@ const coach = {
     });
   },
 
+  /** Guardián que habla, según lo que se enseña. */
+  guide() {
+    const { game, menu: open, screen } = state;
+    if (screen === 'kingdom') return 'dragon';
+    if (game && game.realm || screen === 'realm') return 'viking';
+    if (screen === 'home' ? open === 'words' : game && game.words) return 'sorceress';
+    return screen === 'home' && !open ? 'soldier' : 'knight';
+  },
+
   next() {
     const { done } = this.step;
     this.hide();
@@ -4170,8 +4179,13 @@ const coach = {
 
   draw() {
     const { key, vars, target, action, next, last } = this.step;
-    const card = $('coachCard');
-    card.style.width = '';
+    const guide = this.guide();
+    if ($('coachGuide').dataset.guide !== guide) {
+      $('coachGuide').dataset.guide = guide;
+      $('coachGuide').src = figureUrl(guide);
+      $('coachFace').src = figureUrl(guide + '-cara');
+    }
+    $('coachName').textContent = TEXT[state.lang].guardNames[guide];
     $('coachText').textContent = t(key, vars);
     $('coachNext').textContent = t(next);
     $('coachNext').hidden = action;
@@ -4179,19 +4193,32 @@ const coach = {
     $('coachSkip').textContent = t(state.game && state.game.tutorial ? 'coachSkip' : 'coachSkipTour');
     $('coachRing').hidden = !target;
     if (!target) {
+      const card = $('coachCard');
+      card.classList.remove('is-tight');
       $('coachVeil').style.clipPath = 'none';
-      Object.assign(card.style, { left: '', top: Math.max(10, (stage.height - card.offsetHeight) / 2) + 'px' });
+      card.style.width = '';
+      if (card.offsetHeight > stage.height - 20) card.classList.add('is-tight');
+      Object.assign(card.style, { left: (stage.width - card.offsetWidth) / 2 + 'px', top: Math.max(10, (stage.height - card.offsetHeight) / 2) + 'px' });
       return;
     }
     const rect = target.getBoundingClientRect();
-    const [x1, y1, x2, y2] = [rect.left - 7, rect.top - 7, rect.right + 7, rect.bottom + 7];
+    const spot = [rect.left - 7, rect.top - 7, rect.right + 7, rect.bottom + 7];
+    const [x1, y1, x2, y2] = spot;
     $('coachVeil').style.clipPath = `polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, ${x1}px ${y1}px, ${x2}px ${y1}px, ${x2}px ${y2}px, ${x1}px ${y2}px, ${x1}px ${y1}px)`;
     Object.assign($('coachRing').style, { left: x1 + 'px', top: y1 + 'px', width: x2 - x1 + 'px', height: y2 - y1 + 'px' });
-    // Debajo de lo señalado si cabe; si no, encima o al lado, y siempre dentro de la pantalla
+    if (!this.place(spot, false)) this.place(spot, true);
+  },
+
+  /** Debajo de lo señalado si cabe; si no, encima o al lado, y siempre dentro de la pantalla. isTight: del guardián, solo la cara.
+      Devuelve si quedó sin tapar lo señalado. */
+  place([x1, y1, x2, y2], isTight) {
+    const card = $('coachCard');
+    card.classList.toggle('is-tight', isTight);
+    card.style.width = '';
     const { width, height } = stage;
     let [wide, high] = [card.offsetWidth, card.offsetHeight];
     const beside = Math.max(x1, width - x2) - 24;
-    if (beside < wide && beside >= 270 && Math.max(y1, height - y2) < high + 24) { // más estrecho, para que quepa al lado
+    if (beside < wide && beside >= (isTight ? 270 : 370) && Math.max(y1, height - y2) < high + 24) { // más estrecho, para que quepa al lado
       card.style.width = beside + 'px';
       [wide, high] = [beside, card.offsetHeight];
     }
@@ -4204,7 +4231,9 @@ const coach = {
       else if (x1 >= wide + 20) [left, top] = [x1 - 14 - wide, middle];
       else top = y1 > height - y2 ? y1 - 14 - high : top;
     }
-    Object.assign(card.style, { left: within(left, wide, width) + 'px', top: within(top, high, height) + 'px' });
+    [left, top] = [within(left, wide, width), within(top, high, height)];
+    Object.assign(card.style, { left: left + 'px', top: top + 'px' });
+    return high <= height - 20 && (top >= y2 || top + high <= y1 || left >= x2 || left + wide <= x1);
   }
 };
 
@@ -6181,7 +6210,7 @@ function renderIntro() {
   $('introTitle').textContent = page < 0 ? 'ParchmentBlitz' : pages[page][0];
   $('introText').textContent = page < 0 ? '' : pages[page][1];
   $('introArt').dataset.page = page;
-  $('introArt').innerHTML = page < 0 ? '' : `<svg><use href="${INTRO_ART[page]}"/></svg>`;
+  $('introArt').innerHTML = page < 0 ? '' : `<img src="${figureUrl(page ? 'knight' : 'soldier')}" alt=""><svg><use href="${INTRO_ART[page]}"/></svg>`;
   $('introSeal').setAttribute('aria-label', t('introOpen'));
   $('introNext').textContent = t(page < 0 ? 'introOpen' : page < pages.length - 1 ? 'introNext' : 'introPractice');
   $('introPlay').hidden = page < pages.length - 1;

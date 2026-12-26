@@ -1240,7 +1240,9 @@ body[data-theme="theme_night"]::before {
 .is-open .intro-page { clip-path: inset(-12px); }
 .intro-page .rank { font-size: clamp(1.5rem, calc(var(--w) * 0.07), 2.1rem); outline: none; }
 .intro-page p { text-wrap: balance; }
-.intro-art svg { width: 210px; height: 105px; max-width: 100%; }
+.intro-art { display: flex; align-items: flex-end; justify-content: center; gap: 10px; }
+.intro-art img { width: auto; height: 128px; }
+.intro-art svg { flex: 0 1 180px; min-width: 0; height: 96px; }
 .intro-art:empty { display: none; }
 .intro:not(.is-open) .intro-page .rank { opacity: 0; }
 .intro-seal {
@@ -1258,10 +1260,20 @@ body[data-theme="theme_night"]::before {
 .coach { position: fixed; inset: 0; z-index: 40; pointer-events: none; }
 .coach-veil { position: absolute; inset: 0; background: rgba(12, 6, 3, .78); pointer-events: auto; }
 .coach-ring { position: absolute; border: 3px solid var(--gold-light); border-radius: 12px; box-shadow: 0 0 18px 3px rgba(243, 220, 140, .5); }
-.coach-card {
-  position: absolute; left: max(14px, calc(50% - 210px)); width: min(calc(100% - 28px), 420px); padding: 20px 20px 10px;
+.coach-card { /* el guardián se asoma por encima del pergamino; en horizontal, a su lado */
+  position: absolute; display: flex; flex-direction: column; width: min(calc(100% - 28px), 420px);
   text-align: center; font-size: 1.08rem; pointer-events: auto;
 }
+.coach-guide { flex: none; align-self: flex-start; width: auto; height: 132px; margin: 0 0 -26px 14px; filter: drop-shadow(0 3px 4px rgba(12, 6, 3, .6)); animation: guide-in .35s ease-out; }
+.coach-talk { padding: 18px 20px 10px; }
+.coach-name { display: flex; align-items: center; justify-content: center; gap: 8px; margin-bottom: 6px; font: 700 1.05rem/1.2 var(--display); color: var(--crimson); }
+.coach-name img { display: none; border: 2px solid var(--gold); border-radius: 50%; }
+.coach-card.is-tight .coach-guide { display: none; }
+.coach-card.is-tight .coach-name { position: absolute; z-index: 1; top: -12px; left: -8px; margin: 0; }
+.coach-card.is-tight .coach-name img { display: block; width: 52px; height: 52px; box-shadow: 0 2px 5px rgba(12, 6, 3, .6); }
+.coach-card.is-tight .coach-name span { display: none; }
+.coach-card.is-tight p { padding-inline: 18px; }
+@keyframes guide-in { from { transform: translateY(26px); opacity: 0; } }
 .coach-card p { margin-bottom: 14px; font-weight: 600; text-wrap: balance; outline: none; }
 .coach-card .btn { min-height: 50px; }
 .coach-card .link-btn { margin-top: 6px; }
@@ -2004,7 +2016,10 @@ html.low:not(.min-600) .home-user .avatar { display: none; } /* que quepa el nom
 .low .intro-page .rank { align-self: end; grid-column: 2; font-size: 1.5rem; }
 .low .intro-page p { align-self: start; grid-column: 2; }
 .low .intro-seal { width: 88px; height: 88px; }
-.low .coach-card { left: calc(50% - 190px); width: 380px; padding: 14px 18px 6px; font-size: 1rem; }
+.low .coach-card { flex-direction: row; align-items: flex-end; width: 470px; font-size: 1rem; }
+.low .coach-card.is-tight { width: 380px; }
+.low .coach-guide { align-self: flex-end; width: 112px; height: 150px; margin: 0 -16px 0 0; object-fit: contain; object-position: bottom; }
+.low .coach-talk { flex: 1; min-width: 0; padding: 12px 18px 6px; }
 .low .coach-card p { margin-bottom: 10px; }
 .low .coach-card .btn { min-height: 42px; }
 .low .coach-card .link-btn { margin-top: 10px; }

@@ -27,7 +27,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Lora:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'"> <!-- sin retrasar la pantalla de carga -->
-  <link rel="stylesheet" href="styles.css?v=ea6a1218">
+  <link rel="stylesheet" href="styles.css?v=1863565f">
 </head>
 <body>
 
@@ -1026,10 +1026,14 @@
   <div class="coach" id="coach" hidden>
     <div class="coach-veil" id="coachVeil"></div>
     <div class="coach-ring" id="coachRing"></div>
-    <div class="parchment coach-card" id="coachCard" role="dialog" aria-labelledby="coachText">
-      <p id="coachText" tabindex="-1"></p>
-      <button type="button" class="btn btn-primary" id="coachNext"></button>
-      <button type="button" class="link-btn" id="coachSkip" data-i18n="coachSkip"></button>
+    <div class="coach-card" id="coachCard" role="dialog" aria-labelledby="coachText">
+      <img class="coach-guide" id="coachGuide" alt="">
+      <div class="parchment coach-talk">
+        <strong class="coach-name"><img id="coachFace" alt=""><span id="coachName"></span></strong>
+        <p id="coachText" tabindex="-1"></p>
+        <button type="button" class="btn btn-primary" id="coachNext"></button>
+        <button type="button" class="link-btn" id="coachSkip" data-i18n="coachSkip"></button>
+      </div>
     </div>
   </div>
 
@@ -1377,6 +1381,6 @@
   <script src="conquista.js?v=3ac7deda"></script>
   <script src="reinos.js?v=7ccfde10"></script>
   <script src="chat.js?v=f94ddcae"></script>
-  <script src="script.js?v=638eb1fa"></script>
+  <script src="script.js?v=653ca8fb"></script>
 </body>
 </html>
