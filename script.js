@@ -96,7 +96,9 @@ const TEXT = {
     wordsCard: 'Escribe la respuesta letra a letra',
     wordsHelp: 'Aquí no hay opciones: la respuesta es una palabra con todas las casillas vacías. Toca las fichas para escribirla; si te equivocas, cambia las letras mientras quede tiempo. A los 10 segundos empiezan a aparecer letras solas.',
     wordsPrize: 'Con tu cuenta ganas 1 de plata por cada letra que completes y 1 de oro por cada 3 palabras. Si completas tú toda la palabra, antes de que aparezca una letra, la plata vale el doble y ganas 1 de oro más. Los duelos también cuentan para el ranking.',
-    wordsBack: 'Volver a las preguntas de siempre',
+    menuBack: 'Menú',
+    trivia: 'Trivia',
+    triviaCard: 'Duelos, salas y torneos con el tema que elijas',
     pairTitle: 'Unir 2 temas',
     pairHelp: '{n} preguntas: 5 de cada tema.',
     pairPick: 'Toca otro tema para unirlo.',
@@ -359,6 +361,7 @@ const TEXT = {
     scribe: 'El Escriba',
     coachNext: 'Entendido',
     coachSkip: 'Salir de la práctica',
+    coachSkipTour: 'Saltar',
     tutHelloTouch: '¡Hola! Soy el Escriba. Sostén el teléfono de lado, que así se juega. Hagamos un duelo corto, de 3 preguntas, y te enseño cómo funciona.',
     tutHello: '¡Hola! Soy el Escriba. Juguemos un duelo corto, de 3 preguntas, y te enseño cómo funciona.',
     tutTimer: 'Tienes 10 segundos para cada pregunta. Cuando la mecha se consume, se acaba el tiempo.',
@@ -371,8 +374,11 @@ const TEXT = {
     tutFrozen: 'Se tacharon dos respuestas falsas. Además, con cualquier comodín el reloj se congela 3 segundos.',
     tutBet: 'Antes de la última pregunta apuestas parte de tus puntos. Si aciertas, los ganas; si fallas, los pierdes. Elige una cantidad.',
     tutLoan: 'Te presto 100 puntos para probar la apuesta. Si aciertas la última pregunta, ganas lo que apuestes; si fallas, lo pierdes. Elige una cantidad.',
-    tutEnd: '¡Ya sabes jugar! Terminaste {mine} a {rival}. Los duelos de verdad tienen 7 preguntas, o 10 si unes dos temas. Con tu cuenta, cada acierto te da 1 moneda para la tienda. Prueba también Pergamino Roto, Conquista y Mi reino: cada uno tiene su tutorial.',
+    tutEnd: '¡Ya sabes jugar! Terminaste {mine} a {rival}. Los duelos de verdad tienen 7 preguntas, o 10 si unes dos temas. Con tu cuenta, cada acierto te da 1 moneda para la tienda. Ahora entra en «Trivia» y elige un tema. Pergamino Roto, Conquista y Mi reino tienen su propio tutorial.',
     tutPlay: 'Ir a jugar',
+    tutMenu: 'Las preguntas están en «Trivia»: eliges el tema y juegas un duelo, una sala con amigos, un torneo o un modo rápido. Los otros cuadros son las demás modalidades.',
+    tutMenuCode: '¿Un amigo te dio un código? Escríbelo aquí. Sirve para las salas de cualquier modalidad y para los torneos.',
+    tutMenuGo: 'Entendido',
     introOpen: 'Romper el sello',
     intro: [
       ['Vence al reloj', 'Responde 7 preguntas con 10 segundos para cada una, o une dos temas y serán 10. Cuanto más rápido aciertes, más puntos ganas.'],
@@ -761,7 +767,9 @@ const TEXT = {
     wordsCard: 'Spell the answer letter by letter',
     wordsHelp: 'There are no options here: the answer is a word with every space empty. Tap the tiles to spell it; if you get it wrong, change the letters while there is time left. After 10 seconds, letters start to appear on their own.',
     wordsPrize: 'With your account you earn 1 silver for each letter you fill in and 1 gold for every 3 words. If you fill in the whole word yourself, before any letter appears, you get double silver and 1 extra gold. Duels also count for the ranking.',
-    wordsBack: 'Back to the usual questions',
+    menuBack: 'Menu',
+    trivia: 'Trivia',
+    triviaCard: 'Duels, rooms and tournaments on the theme you choose',
     pairTitle: 'Join 2 themes',
     pairHelp: '{n} questions: 5 from each theme.',
     pairPick: 'Tap another theme to join it.',
@@ -1024,6 +1032,7 @@ const TEXT = {
     scribe: 'The Scribe',
     coachNext: 'Got it',
     coachSkip: 'Leave practice',
+    coachSkipTour: 'Skip',
     tutHelloTouch: 'Hello! I am the Scribe. Hold your phone sideways, that is how we play. Let us have a short duel, just 3 questions, and I will show you how it works.',
     tutHello: 'Hello! I am the Scribe. Let us play a short duel, just 3 questions, and I will show you how it works.',
     tutTimer: 'You have 10 seconds for each question. When the fuse burns out, time is up.',
@@ -1036,8 +1045,11 @@ const TEXT = {
     tutFrozen: 'Two wrong answers are crossed out. Any power-up also freezes the clock for 3 seconds.',
     tutBet: 'Before the last question you bet some of your points. Get it right to win them; miss it and you lose them. Pick an amount.',
     tutLoan: 'I will lend you 100 points to try the bet. Get the last question right to win your bet; miss it and you lose it. Pick an amount.',
-    tutEnd: 'Now you know how to play! You finished {mine} to {rival}. Real duels have 7 questions, or 10 if you join two themes. With your account, each correct answer earns you 1 coin for the shop. Try Torn Scroll, Conquest and My Kingdom too: each one has its own tutorial.',
+    tutEnd: 'Now you know how to play! You finished {mine} to {rival}. Real duels have 7 questions, or 10 if you join two themes. With your account, each correct answer earns you 1 coin for the shop. Now open “Trivia” and choose a theme. Torn Scroll, Conquest and My Kingdom have their own tutorials.',
     tutPlay: 'Go play',
+    tutMenu: 'The questions are in “Trivia”: choose a theme and play a duel, a room with friends, a tournament or a quick mode. The other cards are the rest of the game modes.',
+    tutMenuCode: 'Did a friend give you a code? Type it here. It works for the rooms of any mode and for tournaments.',
+    tutMenuGo: 'Got it',
     introOpen: 'Break the seal',
     intro: [
       ['Beat the clock', 'Answer 7 questions with 10 seconds for each, or join two themes for 10. The faster you get them right, the more points you earn.'],
@@ -1447,7 +1459,8 @@ const state = {
   screen: 'home',
   name: '',
   category: 'general',
-  words: false,        // está abierto el apartado «Pergamino Roto» del inicio
+  menu: '',            // modalidad abierta en el inicio: 'trivia', 'words' o '' (menú principal)
+  get words() { return this.menu === 'words'; },
   challenge: null,     // reto por enlace: { name, score, category, code }
   friendLink: null,    // enlace de un amigo por atender: { code, key }
   invite: null,        // invitación a una sala en vivo: { code, name, category }
@@ -1477,19 +1490,25 @@ const state = {
   buying: false
 };
 
-/* Música: una pieza por zona del juego. Se genera con musica/componer.py. */
+/* Música: una pieza por zona del juego y otra para el menú de cada modalidad. Se genera con musica/componer.py. */
 const music = {
   on: store.get('music') !== '0',
   PAD: 0.1, // el archivo repite 0,1 s a cada lado para que el bucle no se note
   TRACKS: {
     menu: { length: 59.52, volume: 0.42 },
     tienda: { length: 37.44, volume: 0.38 },
+    salon: { length: 48, volume: 0.36 },
+    letras: { length: 57.6, volume: 0.36 },
+    campamento: { length: 53.76, volume: 0.36 },
+    corte: { length: 51.2, volume: 0.36 },
     duelo: { length: 45.12, volume: 0.3 },
     batalla: { length: 46.592, volume: 0.34 },
     pergamino: { length: 48, volume: 0.31 },
     victoria: { volume: 0.5 },
     derrota: { volume: 0.55 }
   },
+  PLACES: { shop: 'tienda', lobby: 'duelo', team: 'duelo', game: 'duelo', bet: 'duelo', tourneys: 'salon', tourney: 'salon', realm: 'campamento', kingdom: 'corte' },
+  MENUS: { trivia: 'salon', words: 'letras' }, // menú de cada modalidad
   buffers: new Map(),
   current: '',      // pieza elegida
   playing: null,    // { source, gain }
@@ -1502,7 +1521,8 @@ const music = {
     if (realm.playing || (screen === 'game' && game && game.siege)) return 'batalla'; // Conquista y Mi reino
     const round = screen === 'game' ? state.round[state.current] : screen === 'bet' && state.round[0];
     if (round && round[state.lang].bank) return 'pergamino'; // Pergamino Roto
-    return { shop: 'tienda', lobby: 'duelo', team: 'duelo', game: 'duelo', bet: 'duelo' }[screen] || 'menu';
+    const place = this.PLACES[screen];
+    return place || (['home', 'results', 'run'].includes(screen) && this.MENUS[state.menu]) || 'menu';
   },
 
   async load(name) {
@@ -1723,7 +1743,7 @@ function render() {
   renderTheme();
   ranks.check();
   document.body.classList.toggle('at-home', state.screen === 'home');
-  $('railHome').hidden = !HOME_BUTTONS[state.screen];
+  $('railHome').hidden = !HOME_BUTTONS[state.screen] && !state.menu;
 
   document.querySelectorAll('[data-i18n]').forEach((el) => { el.textContent = t(el.dataset.i18n); });
   document.querySelectorAll('[data-i18n-aria]').forEach((el) => el.setAttribute('aria-label', t(el.dataset.i18nAria)));
@@ -2108,12 +2128,17 @@ function renderHome() {
   $('playerName').setAttribute('aria-invalid', String(Boolean(state.nameError)));
   $('nameError').textContent = state.nameError ? t(state.nameError) : '';
   const free = ready && !mustJoin && !challenge && !invite;
+  const atMain = free && !state.menu;
   const inWords = free && state.words;
   $('screen-home').classList.toggle('is-wide', free); // en horizontal, sin el logo y a dos columnas
-  $('categoryField').hidden = !free;
+  $('screen-home').classList.toggle('in-menu', free && !atMain);
+  $('menuHead').hidden = !free || atMain;
+  $('menuTitle').textContent = inWords ? categoryName('words') : t('trivia');
+  $('categoryField').hidden = !free || atMain;
+  $('homePlay').hidden = atMain;
   $('categoryLabel').textContent = t(inWords ? 'themeLabel' : 'categoryLabel');
   $('places').hidden = inWords;
-  $('wordsOpen').hidden = $('realmOpen').hidden = $('kingdomOpen').hidden = !free || inWords;
+  $('homeModes').hidden = !atMain;
   $('kingdomOpen').disabled = loading;
   kingdom.drawCard();
   $('realmOpen').disabled = loading;
@@ -2129,7 +2154,7 @@ function renderHome() {
   $('teamBtn').disabled = loading;
   $('meleeBtn').disabled = loading;
   $('tourneyBtn').disabled = loading;
-  $('joinField').hidden = !free;
+  $('joinField').hidden = !atMain;
   $('declineBtn').hidden = !challenge && !invite;
   $('rulesText').hidden = mustJoin && !challenge && !invite;
   $('rulesText').textContent = invite && invite.realm ? TEXT[state.lang].realmHow[4] + ' ' + t('realmRoomHelp') : invite && invite.team ? teamRules(invite.category, invite.melee) : invite ? t('rulesLive', { n: gameLength(invite.category) })
@@ -2141,6 +2166,7 @@ function renderHome() {
   $('challengeText').textContent = invite ? t(invite.realm ? 'realmInvite' : invite.melee ? 'meleeInvite' : invite.team ? 'teamInvite' : 'liveInvite', { name: invite.name, category: categoryName(invite.category) })
     : challenge ? t('challenge', { name: challenge.name, score: challenge.score, category: categoryName(challenge.category) }) : '';
   showGift();
+  menu.tour();
 }
 
 /** Pergamino que lleva un jugador. */
@@ -3384,28 +3410,52 @@ const themes = {
   }
 };
 
+/* Inicio: el menú principal tiene un cuadro por modalidad. Trivia y Pergamino Roto se abren ahí mismo. */
+const menu = {
+  /** name: 'trivia', 'words' o '' (menú principal). */
+  set(name) {
+    const wasWords = state.words;
+    state.menu = name;
+    if (state.words !== wasWords) words.swap(state.words);
+  },
+
+  open(name) {
+    const from = state.menu;
+    this.set(name);
+    render();
+    music.update();
+    stage.top();
+    $(name ? 'menuTitle' : from === 'words' ? 'wordsOpen' : 'triviaOpen').focus({ preventScroll: true });
+    if (name === 'words' && !store.get('tut-words')) tutorial.startWords(); // la primera vez, se enseña
+  },
+
+  /** La primera vez que se ve el menú, enseña dónde está cada cosa. */
+  async tour() {
+    const idle = () => state.screen === 'home' && !state.menu && !state.challenge && !state.invite && state.phase !== 'loading';
+    if (store.get('tut-menu') || !loading.done || !online.nickname || !idle() || coach.step || online.gifts.length || store.get('room') || document.querySelector('dialog[open]')) return;
+    store.set('tut-menu', '1');
+    const gone = coach.begin(() => !idle());
+    await null; // que el menú termine de dibujarse
+    await coach.say('tutMenu', '#triviaOpen');
+    if (gone()) return;
+    await coach.say('tutMenuCode', '#joinField', { next: 'tutMenuGo', last: true });
+    stage.top();
+  }
+};
+
 const words = {
   passing: null, // pregunta en la que ya se tocó una vez «Pasar»
 
   all: categoryPlate('all', 'more'),
   other: ['all'], // lo elegido en la otra modalidad: cada una recuerda lo suyo
 
-  set(isOpen) {
-    if (isOpen === state.words) return;
-    state.words = isOpen;
+  /** Al entrar en esta modalidad o salir de ella, cambia los temas del selector. */
+  swap(isOpen) {
     const chosen = themes.picked;
     if (isOpen) $('themes').prepend(this.all);
     themes.pick(this.other);
     if (!isOpen) this.all.remove();
     this.other = chosen;
-  },
-
-  open(isOpen) {
-    this.set(isOpen);
-    render();
-    if (isOpen) $('wordsTitle').focus({ preventScroll: true });
-    (isOpen ? $('wordsHead') : $('wordsOpen')).scrollIntoView({ block: 'center' });
-    if (isOpen && !store.get('tut-words')) tutorial.startWords(); // la primera vez, se enseña
   },
 
   gaps(text) { return text.split('_').length - 1; },
@@ -3943,7 +3993,7 @@ const coach = {
     return () => turn !== this.turn || left();
   },
 
-  /** «Salir de la práctica» o el botón atrás. */
+  /** «Salir de la práctica», «Saltar» o el botón atrás. */
   skip() {
     if (state.game && state.game.tutorial) { tutorial.stop(); return; }
     this.turn++;
@@ -3983,6 +4033,7 @@ const coach = {
     $('coachNext').textContent = t(next);
     $('coachNext').hidden = action;
     $('coachSkip').hidden = last;
+    $('coachSkip').textContent = t(state.game && state.game.tutorial ? 'coachSkip' : 'coachSkipTour');
     $('coachRing').hidden = !target;
     if (!target) {
       $('coachVeil').style.clipPath = 'none';
@@ -4710,10 +4761,10 @@ async function loadInvite(code) {
       clearChallenge();
       tourney.open(code, cup);
     } else if (land) {
-      words.set(false);
+      menu.set('');
       state.invite = { code, name: land.host, category: land.category, realm: true };
     } else if (info) {
-      words.set(false);
+      menu.set('');
       state.invite = { code, name: info.host, category: info.category, team: !room, melee: Boolean(info.melee) };
     } else {
       clearChallenge();
@@ -5737,7 +5788,7 @@ const back = {
   returning: false,
 
   sync() {
-    const inner = state.screen !== 'home' || state.words;
+    const inner = state.screen !== 'home' || state.menu;
     if (inner && !this.extra) this.hold();
     else if (!inner && this.extra) {
       this.extra = false;
@@ -5765,10 +5816,10 @@ const back = {
     const dialog = document.querySelector('dialog[open]');
     if (dialog) {
       dialog.close(dialog.id === 'callDialog' ? 'declined' : '');
-      if (state.screen !== 'home' || state.words) this.hold();
+      if (state.screen !== 'home' || state.menu) this.hold();
       return;
     }
-    if (state.screen === 'home') { words.open(false); return; }
+    if (state.screen === 'home') { menu.open(''); return; }
     if (state.game && state.game.tutorial) { tutorial.stop(); return; }
     const { game } = state;
     if (state.screen === 'tourney') { tourney.openList(); return; }
@@ -6140,6 +6191,7 @@ $('giftDialog').addEventListener('close', () => {
   const { notice } = online.gifts.shift() || {};
   if (notice) online.call('read_notice', { p_id: notice }, 1).catch(() => {}); // si falla, volverá a salir
   showGift();
+  menu.tour();
 });
 $('intro').addEventListener('close', showGift);
 $('soundBtn').addEventListener('click', () => {
@@ -6204,13 +6256,14 @@ async function play({ isLive, isTeam, isMelee, category = chosenCategory() }) {
 
 document.querySelectorAll('[data-mode]').forEach((button) => button.addEventListener('click', () => { sound.unlock(); solo.open(button.dataset.mode); }));
 $('runAgain').addEventListener('click', () => { if (state.game.live) requestRematch(); else solo.start(state.game.run.mode, state.game.run.words); });
-$('railHome').addEventListener('click', () => $(HOME_BUTTONS[state.screen]).click());
+$('railHome').addEventListener('click', () => $(HOME_BUTTONS[state.screen] || 'menuBack').click());
 $('runHome').addEventListener('click', () => {
   if (state.game.live) live.leave(); else state.game = null;
   showScreen('home');
 });
-$('wordsOpen').addEventListener('click', () => words.open(true));
-$('wordsClose').addEventListener('click', () => words.open(false));
+$('triviaOpen').addEventListener('click', () => { sound.unlock(); menu.open('trivia'); });
+$('wordsOpen').addEventListener('click', () => { sound.unlock(); menu.open('words'); });
+$('menuBack').addEventListener('click', () => menu.open(''));
 $('tiles').addEventListener('click', (event) => words.place([...$('tiles').children].indexOf(event.target)));
 $('cells').addEventListener('click', (event) => words.remove([...$('cells').children].indexOf(event.target)));
 $('wordUndo').addEventListener('click', () => words.remove());
@@ -6411,7 +6464,7 @@ document.addEventListener('keydown', (event) => {
   // Al volver de Google no se busca: recargar perdería la entrada
   const canUpdate = 'serviceWorker' in navigator && window.location.protocol === 'https:' && !params.has('code') && !params.has('error');
   loading.start(canUpdate && updates.start(window.location.href));
-  loading.finished.then(() => { startIntro(params); showGift(); });
+  loading.finished.then(() => { startIntro(params); showGift(); menu.tour(); });
   offerApp(params);
   connect(params);
 })();

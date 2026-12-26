@@ -52,7 +52,7 @@ HTML, CSS y JavaScript puros, sin instalación, pero hay que servirlo como pági
 - `supabase/functions/comprar/`: comprueba la firma de Google de cada compra de diamantes y los entrega una sola vez
 - `.well-known/assetlinks.json`: vincula la app con el dominio
 - `arte.js`: dibujos de los marcos, retratos y escudos de la tienda, y medallas de los rangos
-- `musica/`: música y voces de las reacciones, con los programas que las generan (`componer.py` y `reacciones.py`). Cada zona tiene su pieza (`music.wanted`, en `script.js`): `batalla` en Conquista y Mi reino, `pergamino` en Pergamino Roto y `duelo` en los demás duelos
+- `musica/`: música y voces de las reacciones, con los programas que las generan (`componer.py` y `reacciones.py`). Cada zona tiene su pieza (`music.wanted`, en `script.js`): `salon` en el menú de Trivia y los torneos, `letras` en el de Pergamino Roto, `campamento` en el de Conquista, `corte` en Mi reino, `batalla` en las partidas de Conquista y los ataques de Mi reino, `pergamino` en Pergamino Roto y `duelo` en los demás duelos
 - `reino/`: ilustraciones de «Mi reino»: guardianes (enteros y de cara), castillo, aldeas y muralla (`figureUrl`, en `arte.js`)
 - `vendor/`: biblioteca oficial de Supabase (MIT)
 

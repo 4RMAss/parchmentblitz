@@ -4,7 +4,8 @@
     python3 musica/componer.py battle duel     solo esas
 
 Todo se sintetiza aquí, sin grabaciones ajenas. «menu» usa la melodía de
-Greensleeves (tradicional, siglo XVI); las demás son originales. Las piezas se
+Greensleeves (tradicional, siglo XVI); las demás son originales. «salon», «letras»,
+«campamento» y «corte» suenan en los menús de Trivia, Pergamino Roto, Conquista y Mi reino. Las piezas se
 escriben en un búfer circular: lo que resuena al final suena al principio, así
 que se repiten sin corte.
 """
@@ -97,6 +98,14 @@ def war_drum(length=1.1):
     return 0.5 * low + 1.05 * mid + 1.3 * skin
 
 
+def bell(f, length):
+    """Campanilla de mano."""
+    t = np.arange(int(SR * max(length, 2.2))) / SR
+    out = sum(amp * np.sin(2 * np.pi * f * ratio * t) * np.exp(-t * fall)
+              for ratio, amp, fall in ((1, 1, 1.6), (2.002, .5, 2.6), (2.41, .22, 4), (3.01, .25, 4.5), (4.53, .12, 8)))
+    return out * np.minimum(1, t / 0.003) * np.minimum(1, (t[-1] - t) / 0.1)
+
+
 def snare(length=0.14):
     t = np.arange(int(SR * length)) / SR
     noise = np.diff(np.convolve(rng.standard_normal(t.size + 1), np.ones(3) / 3, 'same'))
@@ -161,7 +170,8 @@ class Piece:
 
 CHORDS = dict(Am=('A2', 'E3', 'A3', 'C4', 'E4'), G=('G2', 'D3', 'G3', 'B3', 'D4'), E=('E2', 'B2', 'G#3', 'B3', 'E4'),
               C=('C3', 'G3', 'C4', 'E4', 'G4'), F=('F2', 'C3', 'F3', 'A3', 'C4'), D=('D3', 'A3', 'D4', 'A4', 'D4'),
-              Dm=('D3', 'A3', 'D4', 'F4', 'A4'))
+              Dm=('D3', 'A3', 'D4', 'F4', 'A4'), Df=('D3', 'A3', 'D4', 'F#4', 'A4'),
+              Em=('E2', 'B2', 'E3', 'G3', 'B3'), Bm=('B2', 'F#3', 'B3', 'D4', 'F#4'))
 
 
 def menu():
@@ -185,6 +195,62 @@ def menu():
             if turn:
                 p.add(at, viol(hz(notes[0]), 3 * e, 0.4), 0.05, 0.3)
     p.save('menu', room=0.34, decay=1.9)
+
+
+def halls():
+    """Menú de Trivia: una danza alegre de salón."""
+    e = 0.25
+    a = ('A4:2 C5 D5 E5:2 D5 C5 | B4:2 G4 A4 B4:2 D5:2 | C5:2 A4 B4 C5 D5 E5:2 | D5:2 B4:2 G4:4 |'
+         'A4:2 C5 D5 E5:2 G5:2 | F#5:2 E5 D5 E5:4 | C5 D5 E5:2 D5 C5 B4:2 | A4:6 -:2 |')
+    b = ('E5:2 G5 F#5 E5:2 D5:2 | E5:2 C5:2 A4:4 | D5:2 F#5 E5 D5:2 C5:2 | D5:2 B4:2 G4:4 |'
+         'E5:2 G5 F#5 E5:2 D5:2 | C5:2 D5 E5 F#5:2 G5:2 | E5 D5 C5:2 B4:2 G4:2 | A4:6 -:2 |')
+    chords = 'Am Am G G Am C G G Am C Df Am C G Am Am'.split(), 'C G Am Am Df Df G G C G Am Df C G Am Am'.split()
+    p = Piece(24 * 8 * e)
+    block = 8 * 8 * e
+    for turn, (tune, part) in enumerate(((a, 0), (b, 1), (a, 0))):
+        at = turn * block
+        if turn != 1:
+            p.melody(tune, e, lambda f, d: lute(f, d + 0.5, 1.25), 0.58 if turn == 0 else 0.36, at, 0.15)
+        if turn:
+            p.melody(tune, e, flute, 0.19, at, 0.2)
+        if turn == 2:
+            p.melody(b, e, lambda f, d: viol(f / 2, d, 0.7), 0.04, at, -0.35)
+        for i, chord in enumerate(chords[part]):
+            here = at + i * 4 * e
+            notes = CHORDS[chord]
+            p.add(here, lute(hz(notes[0]), 1.3, 0.8), 0.5, -0.25)
+            for j, k in ((1, 2), (2, 3), (3, 4)):
+                p.add(here + j * e + rng.normal(0, 0.004), lute(hz(notes[k]), 0.8, 0.9), 0.2, -0.3)
+            p.add(here, drum(92, 0.35), 0.32 if i % 2 == 0 else 0.2)
+            p.add(here + 3 * e, drum(118, 0.25), 0.14)
+            for j in (2, 3) if turn else (2,):
+                p.add(here + j * e, jingle(0.12), 0.085 if j == 2 else 0.05, 0.35)
+    p.save('salon', room=0.24, decay=1.1)
+
+
+def scriptorium():
+    """Menú de Pergamino Roto: campanillas y laúd, como entre libros."""
+    e = 0.3
+    tune = ('E5:3 F#5 G5:2 | F#5:4 D5:2 | E5:3 D5 B4:2 | C5:4 -:2 | A4:3 B4 C5:2 | B4:4 G4:2 | A4:3 G4 F#4:2 | B4:6 |'
+            'E5:3 F#5 G5:2 | A5:4 F#5:2 | G5:3 F#5 E5:2 | D5:4 B4:2 | C5:3 B4 A4:2 | B4:3 A4 G4:2 | F#4:3 G4 A4 F#4 | E4:6 |')
+    chords = 'Em Df Em C Am G Df Bm Em Df Em G Am Em Bm Em'.split()
+    p = Piece(32 * 6 * e)
+    half = 16 * 6 * e
+    p.melody(tune, e, bell, 0.2, 0, 0.2)
+    p.melody(tune, e, flute, 0.17, half, 0.15)
+    p.melody(tune, e, lambda f, d: viol(f / 2, d, 0.6), 0.05, half, -0.35)
+    for turn in range(2):
+        for i, chord in enumerate(chords):
+            here = turn * half + i * 6 * e
+            notes = CHORDS[chord]
+            for j, k in enumerate((0, 2, 3, 4, 3, 2)):
+                p.add(here + j * e + rng.normal(0, 0.005), lute(hz(notes[k]), 1.7, 0.8), 0.42 if j == 0 else 0.24, -0.25)
+            p.add(here, viol(hz(notes[0]) * (1 if notes[0][-1] == '3' else 2), 6 * e, 0.35), 0.045, 0.35)
+            if turn and i % 2:
+                p.add(here + 4 * e, bell(hz(notes[2]) * 4, 2.2), 0.045, 0.45)
+            if i % 8 == 0:
+                p.add(here, bell(hz('E4'), 3), 0.09, -0.4)
+    p.save('letras', room=0.4, decay=2.0, level=-20)
 
 
 def shop():
@@ -292,6 +358,77 @@ def battle():
     p.save('batalla', room=0.30, decay=1.7, level=-18.5)
 
 
+def camp():
+    """Menú de Conquista: el campamento antes de la batalla, con el mismo tema de guerra más lento."""
+    e = 0.28
+    bar = 8 * e
+    call = ('D4:3 D4 A4:4 | G4:2 F4:2 E4:2 D4:2 | C4:3 C4 G4:4 | F4:2 E4:2 D4:4 |'
+            'F4:3 F4 A#4:4 | A4:2 G4:2 F4:2 D4:2 | E4:3 F4 G4:2 E4:2 | D4:6 -:2 |')
+    p = Piece(24 * bar)
+    at = 0
+    for bass, force in (('D D C D A# D C D'.split(), 0), (WAR_BASS, 1), (WAR_BASS, 2)):
+        for i, root in enumerate(bass):
+            here = at + i * bar
+            fifth = WAR_FIFTHS[root]
+            for name, pan in ((root + '3', 0.35), (fifth + '3', -0.35)):
+                p.add(here, viol(hz(name) / (1 if root in 'CD' else 2), bar, 0.4), 0.06, pan)
+            for j, volume in ((0, .56), (3, .22), (4, .40), (7, .18)):  # el paso de la tropa
+                p.add(here + j * e, war_drum(), volume)
+            for j, volume in ((2, .05), (6, .06), (6.5, .035)) if force else ((6, .04),):
+                p.add(here + j * e, snare(), volume, 0.3)
+            if force == 2:
+                for j, k in enumerate((root + '3', fifth + '3', root + '4', WAR_THIRDS[root] + '4')):
+                    p.add(here + 2 * j * e, lute(hz(k), 1.2, 0.95), 0.3, -0.2)
+            if i % 4 == 3:
+                for j in range(4):
+                    p.add(here + (6 + j / 2) * e, snare(0.1), 0.03 + 0.012 * j, 0.3)
+        if force == 0:
+            p.melody(call, e, horn, 0.12, at, 0.15)
+        elif force == 1:
+            p.melody(WAR, e, lambda f, d: viol(f, d, 0.9), 0.12, at, -0.15)
+        else:
+            p.melody(octave(WAR, 1), e, flute, 0.15, at, 0.2)
+            p.melody(WAR, e, horn, 0.06, at, -0.2)
+        at += 8 * bar
+    p.save('campamento', room=0.36, decay=1.9)
+
+
+def court():
+    """Menú de Mi reino: una pavana, la danza lenta de la corte."""
+    e = 51.2 / (24 * 8)
+    a = ('G4:4 C5:3 D5 | E5:4 D5:3 C5 | D5:4 B4:2 G4:2 | C5:6 -:2 |'
+         'E5:4 F5:3 E5 | D5:4 C5:2 B4:2 | A4:3 B4 C5:2 A4:2 | G4:6 -:2 |')
+    b = ('E5:4 G5:3 F5 | E5:4 D5:3 C5 | F5:3 E5 D5:4 | E5:6 -:2 |'
+         'A5:4 G5:3 F5 | E5:4 D5:2 E5:2 | D5:3 C5 B4:2 D5:2 | C5:6 -:2 |')
+    chords = 'C C C G G G C C C F G G F F G G'.split(), 'C C Am G F G C C F C C G G G C C'.split()
+    p = Piece(24 * 8 * e)
+    block = 8 * 8 * e
+    for turn, (tune, part) in enumerate(((a, 0), (b, 1), (a, 0))):
+        at = turn * block
+        if turn == 0:
+            p.melody(tune, e, lambda f, d: viol(f, d, 0.9), 0.1, at, 0.15)
+        elif turn == 1:
+            p.melody(tune, e, flute, 0.2, at, 0.2)
+        else:
+            p.melody(tune, e, horn, 0.11, at, 0.1)
+            p.melody(octave(tune, 1), e, flute, 0.07, at, 0.3)
+        for i, chord in enumerate(chords[part]):
+            here = at + i * 4 * e
+            notes = CHORDS[chord]
+            for j, k in enumerate((0, 2, 3, 2)):
+                p.add(here + j * e + rng.normal(0, 0.005), lute(hz(notes[k]), 1.3, 0.95), 0.44 if j == 0 else 0.26, -0.25)
+            if turn:
+                for k, pan in ((1, -0.4), (2, 0.4)):
+                    p.add(here, viol(hz(notes[k]), 4 * e, 0.4), 0.03, pan)
+            if i % 2 == 0:  # larga, corta, corta
+                p.add(here, drum(74, 0.6), 0.4)
+            else:
+                p.add(here, drum(96, 0.35), 0.24)
+                p.add(here + 2 * e, drum(96, 0.35), 0.2)
+                p.add(here + 2 * e, jingle(0.14), 0.05, 0.35)
+    p.save('corte', room=0.34, decay=1.8)
+
+
 def torn_scroll():
     e = 0.25
     bar = 8 * e
@@ -344,6 +481,6 @@ def defeat():
 
 
 if __name__ == '__main__':
-    for piece in (menu, shop, duel, battle, torn_scroll, victory, defeat):
+    for piece in (menu, halls, scriptorium, camp, court, shop, duel, battle, torn_scroll, victory, defeat):
         if len(sys.argv) == 1 or piece.__name__ in sys.argv[1:]:
             piece()
