@@ -256,6 +256,12 @@ main { flex: 1; display: flex; flex-direction: column; justify-content: center; 
 }
 .logo span { display: block; }
 .tagline { margin-top: 8px; max-width: 30ch; color: #e6cf9f; font-size: 1.05rem; text-shadow: 0 1px 3px #000; text-wrap: balance; }
+/* En un teléfono en vertical, con el jugador ya dentro, el logo deja sitio al menú */
+:root:not(.low):not(.min-600) .is-wide .hero { flex-direction: row; justify-content: center; gap: 10px; }
+:root:not(.low):not(.min-600) .is-wide .emblem { width: 46px; height: 46px; flex: none; }
+:root:not(.low):not(.min-600) .is-wide .logo { margin: 0; font-size: clamp(1.4rem, calc(var(--w) * .077), 2.2rem); white-space: nowrap; }
+:root:not(.low):not(.min-600) .is-wide .logo span { display: inline; }
+:root:not(.low):not(.min-600) .is-wide .tagline { display: none; }
 
 .home-panel { min-width: 0; }
 .field { margin-bottom: 18px; }
@@ -562,7 +568,6 @@ button.category:focus-visible { outline: 3px solid var(--ink); outline-offset: 2
   position: fixed; left: 8px; right: 8px; top: 8px; z-index: 30; display: flex; flex-direction: column; gap: 8px; max-width: 560px; height: min(calc(var(--h) - 16px), 520px); margin-inline: auto; padding: 10px 12px;
   border: 2px solid var(--gold); border-radius: 10px; background: linear-gradient(var(--wood-500), var(--wood-700)); box-shadow: 0 0 0 3px #1b110c, 0 8px 30px rgba(0, 0, 0, .75); color: #fbeecb;
 }
-.turned .chat-panel { right: auto; width: 56%; } /* con el juego girado, el teclado sale por la derecha */
 .chat-close { flex: none; width: 44px; height: 44px; margin: 0 -8px 0 -4px; border: 0; background: none; color: inherit; font-size: 1.2rem; cursor: pointer; }
 .chat-form { display: flex; gap: 8px; }
 .chat-form input { flex: 1; min-width: 0; min-height: 44px; padding: 6px 12px; border: 2px solid var(--edge); border-radius: 6px; background: #f4e4bc; color: var(--ink); font: 500 1rem/1.3 inherit; font-family: inherit; }
@@ -620,7 +625,7 @@ button.category:focus-visible { outline: 3px solid var(--ink); outline-offset: 2
 /* «Respuesta» y «Prisa», los más caros: una fila entera, o media si están los dos */
 .power-wide { grid-column: 1 / -1; display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 44px; border-color: var(--gold-light); background: linear-gradient(#5c1d2c, #2c0b14); }
 .power-rush { background: linear-gradient(#1f4a5c, #0b1f2a); }
-.powers.pair .power-wide { grid-column: span 3; display: block; }
+.powers.both .power-wide { grid-column: span 3; display: block; }
 .option.is-revealed { opacity: 1; border-color: #fff0a8; background: linear-gradient(#ecd06a, #b38426); color: #26140a; text-shadow: none; box-shadow: 0 5px 0 var(--lip), 0 0 22px 5px rgba(255, 224, 120, .7); animation: revealed .55s ease-in-out infinite alternate; }
 @keyframes revealed { to { transform: scale(1.025); box-shadow: 0 5px 0 var(--lip), 0 0 30px 9px rgba(255, 224, 120, .9); } }
 .option.is-removed { opacity: .22; text-decoration: line-through; cursor: default; }
@@ -777,6 +782,9 @@ button.category:focus-visible { outline: 3px solid var(--ink); outline-offset: 2
 .who-name { display: grid; justify-items: start; min-width: 0; }
 .home-rank { display: inline-flex; align-items: center; gap: 5px; min-height: 34px; padding: 2px 12px 2px 8px; border: 2px solid var(--edge); border-radius: 999px; background: var(--paper-veil); color: var(--ink-soft); font: 600 .95rem/1.1 var(--body); cursor: pointer; }
 .home-rank[hidden] { display: none; }
+:root:not(.min-460) .home-rank span { display: none; }
+:root:not(.min-460) .home-user .play-as { display: none; }
+:root:not(.min-460) .home-user .link-btn { padding: 6px 12px; font-size: .86rem; }
 .rank-card {
   display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 2px 12px;
   width: 100%; margin: 16px 0 0; padding: 10px 14px; text-align: left; cursor: pointer;
@@ -852,6 +860,10 @@ button.category:focus-visible { outline: 3px solid var(--ink); outline-offset: 2
 .board-modes .solid { fill: currentColor; stroke: none; }
 .board-modes button[aria-pressed="true"] { border-color: var(--wood-900); background: var(--wood-500); color: #fbeecb; }
 .board-modes + .board-tabs { margin-top: 10px; }
+/* Con poco ancho, tres arriba y dos abajo */
+:is(:root:not(.min-460), .low:not(.min-768)) .board-modes { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+:is(:root:not(.min-460), .low:not(.min-768)) .board-modes button { grid-column: span 2; }
+:is(:root:not(.min-460), .low:not(.min-768)) .board-modes button:nth-child(n + 4) { grid-column: span 3; flex-direction: row; gap: 7px; min-height: 40px; }
 .board select[hidden] { display: none; }
 .board-modes button:focus-visible, .board-tabs button:focus-visible, .board select:focus-visible { outline: 3px solid var(--wood-900); outline-offset: -4px; }
 .board select {
@@ -859,6 +871,8 @@ button.category:focus-visible { outline: 3px solid var(--ink); outline-offset: 2
   border: 2px solid var(--edge); border-radius: 5px;
   background: var(--paper-input); color: var(--ink); font-weight: 600;
 }
+:root:not(.min-460) .board { padding-inline: 14px; }
+:root:not(.min-460) .board-list li { gap: 8px; padding-inline: 4px; }
 .board-help { margin-top: 8px; font-size: .92rem; color: var(--ink-soft); text-align: center; }
 .board-message:not(:empty) { padding: 30px 0; text-align: center; font-weight: 600; }
 .board-list { margin-top: 12px; }
@@ -1497,6 +1511,65 @@ body.in-realm .app, body.in-realm .toast { visibility: hidden; }
 .realm-prizes .money { width: 1.3em; height: 1.3em; }
 .realm-prizes:empty { display: none; }
 .realm .realm-say { position: absolute; left: 10.9em; right: 17.5em; bottom: .3em; width: fit-content; margin-inline: auto; padding: .4em .8em; pointer-events: none; font-size: .95em; border: 2px solid var(--gold); border-radius: .5em; background: #2c1a12; text-align: center; box-shadow: 0 .3em .9em rgba(0, 0, 0, .7); }
+/* En vertical, la partida entera cabe en la pantalla: hay 10 segundos y no se puede ir a buscar la cuarta respuesta */
+.upright .score-bar { margin-bottom: 8px; }
+.upright .bar-lead { padding-block: 1px; }
+.upright .timer { margin: 7px 0 9px; }
+.upright .timer-num { width: 46px; height: 46px; }
+.upright .question-card { padding: 10px 18px 6px; }
+.upright .question { min-height: 3.2em; }
+.upright .is-word .question { min-height: 2.6em; }
+.upright .powers { gap: 9px; margin-top: 12px; }
+.upright .options { gap: 10px; margin-top: 13px; }
+.upright .option { min-height: 49px; padding-block: 5px; }
+.upright .bar-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.upright .is-versus .hud .pips { display: none; } /* ya están en el marcador */
+.upright .is-versus .hud { align-items: center; }
+.upright .is-versus .hud .emote-btn { width: 38px; height: 38px; }
+.upright .powers.both span:not(.stock) { display: none; }
+.upright .powers.both .power { min-height: 38px; }
+.upright.short body.at-game .topbar { display: none; }
+.upright.short .at-game .app { gap: 0; padding-top: 6px; }
+.upright.short .is-versus .question-cat { display: none; }
+.upright.short .is-versus .hud .emote-btn { width: 32px; height: 32px; }
+.upright.short .cells { margin-block: 5px 7px; }
+.upright.short .cell { height: 42px; }
+.upright.short .word-actions .btn { min-height: 40px; }
+.upright.short .bar-state { margin-top: 0; }
+.upright.short .bar-side { padding-block: 3px; }
+.upright.short .bar-side .pips { flex-wrap: nowrap; gap: 2px; margin-top: 2px; }
+.upright.short .bar-side .pips li { width: 7px; height: 7px; }
+.upright.short .timer-num { width: 42px; height: 42px; font-size: 1.2rem; }
+.upright.short .is-versus .timer { margin: 4px 0 7px; }
+.upright.short .is-versus .powers { gap: 7px 9px; margin-top: 9px; }
+.upright.short .question { min-height: 2.6em; }
+.upright.short .power span:not(.stock) { display: none; }
+.upright.short .power, .upright.short .power-wide { min-height: 36px; }
+.upright.short .options { gap: 8px; margin-top: 11px; }
+.upright.short .option { min-height: 44px; line-height: 1.15; }
+.upright.short .option-key { width: 30px; height: 30px; }
+.upright.short .tiles { row-gap: 9px; }
+.upright.short .tile { height: 46px; }
+.upright.short .word-board, .upright.short .word-actions { margin-top: 11px; }
+
+/* En vertical: señores arriba, el mapa de pie y los comodines abajo */
+.realm.tall { flex-direction: column; }
+.tall .realm-board { min-height: 0; }
+.tall .realm-board .realm-map { top: 6.4em; height: calc(100% - 6.7em); }
+.tall .realm-seat { top: .3em; bottom: auto; width: calc((100% - 1.2em) / 3); }
+.tall .realm-seat[data-seat="0"] { left: .3em; }
+.tall .realm-seat[data-seat="2"] { left: calc((100% - 1.2em) / 3 + .6em); }
+.tall .realm-seat .avatar { width: 2.1em; height: 2.1em; }
+.tall .realm-banner { left: .4em; top: 3.7em; }
+.tall .realm-side { flex-direction: row; align-items: stretch; width: auto; padding: .45em .5em calc(.45em + env(safe-area-inset-bottom, 0px)); border: 0; border-top: 3px solid #1b110c; }
+.tall .realm-side p { align-self: center; width: 4.6em; }
+.tall .realm-power { flex: 1; }
+.tall .realm-exit { margin: 0; padding-inline: .8em; }
+.tall .realm-panel { left: 50%; width: calc(100% - .8em); }
+.tall .realm-help { flex: none; }
+.tall .realm-themes { grid-template-columns: 1fr 1fr; }
+.tall .realm-places li { grid-template-columns: 1fr auto 4.6em 34px; gap: .6em; padding-inline: .7em; }
+.realm.tall .realm-say { left: .5em; right: .5em; bottom: 6em; }
 @media (prefers-reduced-motion: reduce) {
   .glow, .realm-map .march, .realm-map .is-hit > *, .realm-panel { animation: none; }
 }
@@ -1584,11 +1657,10 @@ body.in-realm .app, body.in-realm .toast { visibility: hidden; }
 
 /* =========================================================
    En horizontal: teléfonos, tabletas y ventanas bajas.
-   pantalla.js pone .low y, si hay que girar el juego, .turned
+   pantalla.js pone .low
    ========================================================= */
 :root.low { overflow: hidden; font-size: clamp(13px, calc(var(--h) * .04), 20px); }
 .low body { position: fixed; left: 0; top: 0; width: var(--w); height: var(--h); min-height: 0; overflow: hidden; line-height: 1.35; }
-.turned body { transform: translateX(var(--h)) rotate(90deg); transform-origin: 0 0; }
 
 /* La barra pasa a un lado y el contenido se desplaza dentro de su hueco */
 .low .app {
@@ -1847,9 +1919,6 @@ html.low:not(.min-600) .home-user .avatar { display: none; } /* que quepa el nom
 .low .add-friend.named { margin-bottom: 10px; }
 .realm-places .add-friend.add-friend { width: 34px; min-height: 30px; margin: -4px 0; }
 .low:not(.min-768) .board { padding-inline: 12px; }
-.low:not(.min-768) .board-modes { grid-template-columns: repeat(6, minmax(0, 1fr)); }
-.low:not(.min-768) .board-modes button { grid-column: span 2; min-height: 48px; }
-.low:not(.min-768) .board-modes button:nth-child(n + 4) { grid-column: span 3; flex-direction: row; gap: 6px; min-height: 36px; }
 .low:not(.min-768) .board-list li { gap: 6px; padding-inline: 2px; }
 .low:not(.min-768) .board-list.can-add li { grid-template-columns: 2.2rem auto minmax(0, 1fr) auto 34px; }
 .low:not(.min-768) .board-list .add-friend { width: 34px; min-height: 34px; }
@@ -1872,7 +1941,6 @@ html.low:not(.min-600) .home-user .avatar { display: none; } /* que quepa el nom
 
 /* Ventanas: el pergamino se desplaza por dentro y su papel queda quieto */
 .low .popup { left: 50%; top: 50%; right: auto; bottom: auto; width: min(calc(var(--w) - 24px), 540px); max-height: none; margin: 0; padding: 8px; translate: -50% -50%; }
-.turned .popup { rotate: 90deg; }
 .low .popup::before { content: ""; position: absolute; inset: 8px; z-index: -1; border: 3px solid var(--edge); border-radius: 4px; background: var(--sheet); box-shadow: inset 0 0 34px rgba(92, 55, 24, .6), inset 0 0 8px rgba(62, 39, 35, .55); filter: url(#ragged); }
 .low .popup .parchment::before { content: none; }
 .low .popup .parchment { gap: 9px; max-height: calc(var(--h) - 24px); padding: 14px 22px; overflow: hidden auto; }
@@ -1918,7 +1986,6 @@ html.low:not(.min-600) .home-user .avatar { display: none; } /* que quepa el nom
 .low .loading-bar { margin-top: 6px; }
 .low .loading-tip { max-width: 440px; }
 .low .intro { left: 50%; top: 50%; width: var(--w); height: var(--h); padding: 12px 20px; translate: -50% -50%; }
-.turned .intro { rotate: 90deg; }
 .low .intro[open] { gap: 12px; }
 .low .intro-scroll { width: min(100%, 620px); min-height: 0; }
 .low .intro-page { display: grid; grid-template: auto 1fr / 190px minmax(0, 1fr); align-items: center; gap: 4px 20px; min-height: calc(var(--h) * .5); padding: 16px 24px; font-size: 1.05rem; }

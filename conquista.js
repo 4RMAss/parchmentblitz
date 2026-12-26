@@ -210,21 +210,27 @@ const REALM_MAP = {
     <g class="tower t3"><path class="stone" d="M-15 14v-44h30v44z"/><path class="roof" d="M-20-30L0-64 20-30z"/><path class="ruin" d="M-15-30v-6l6 5 5-10 6 8 5-7 8 6v4z"/><path class="slit" d="M0-18v10"/><path class="roof" d="M0-64v-14l15 5-15 5"/></g>
     <path class="gate" d="M-9 30V17a9 9 0 0 1 18 0v13z"/>`,
 
+  /* En vertical el mapa se dibuja de pie, con los nombres y castillos derechos */
+  upright: 'translate(580 0) rotate(90)',
+  place: ({ x, y }, tall) => (tall ? { x: 580 - y, y: x } : { x, y }),
+
   /** Mapa completo o, para las tarjetas, solo el reparto inicial. */
-  svg(owner, small) {
+  svg(owner, small, tall) {
     const names = small ? [] : TEXT[state.lang].lands;
     const clips = this.lands.map((land, i) => `<clipPath id="land${small ? 's' : ''}${i}"><path d="${land.d}"/></clipPath>`).join('');
     const cells = this.lands.map((land, i) => `<g class="land" data-land="${i}" data-seat="${owner[i]}">
       <path class="soil" d="${land.d}"/><path class="band" d="${land.d}" clip-path="url(#land${small ? 's' : ''}${i})"/></g>`).join('');
     const marks = this.lands.map((land, i) => {
       const isCastle = this.castles.includes(i);
-      return `<g class="mark" data-mark="${i}" data-seat="${owner[i]}" transform="translate(${land.x} ${land.y})">
-        <g class="ink">${small ? '' : this.ink[i]}</g>
+      const { x, y } = this.place(land, tall);
+      const lines = small ? [] : tall ? names[i].split(' ') : [names[i]];
+      return `<g class="mark" data-mark="${i}" data-seat="${owner[i]}" transform="translate(${x} ${y})">
+        <g class="ink"${tall ? ' transform="scale(.7)"' : ''}>${small ? '' : this.ink[i]}</g>
         ${isCastle ? `<g class="castle" data-hp="3" transform="translate(0 ${small ? 14 : 4}) scale(${small ? 1.5 : 1})">${this.castle}</g>` : `<g class="flag"${small ? ' transform="scale(1.7)"' : ''}><path class="pole" d="M-15 12v-50"/><path class="cloth" d="M-15-38h36l-7 13 7 13h-36z"/><g transform="translate(-1 -25)">${this.emblems.map((d, k) => `<path class="emblem e${k}" d="${d}"/>`).join('')}</g></g>`}
         <path class="fort" d="M24 14v-20h5v-5h4v5h4v-5h4v5h4v-5h4v5h5v20z"/>
-        ${small ? '' : `<text y="${isCastle ? 56 : 36}">${names[i]}</text>`}</g>`;
+        ${lines.map((line, k) => `<text y="${(isCastle ? 56 : 36) + k * 22}">${line}</text>`).join('')}</g>`;
     }).join('');
-    return `<defs>${clips}</defs><path class="shore" d="${this.coast}"/><path class="shore near" d="${this.coast}"/>${cells}<path class="outline" d="${this.coast}"/>
+    return `<defs>${clips}</defs><g${tall ? ` transform="${this.upright}"` : ''}><path class="shore" d="${this.coast}"/><path class="shore near" d="${this.coast}"/>${cells}<path class="outline" d="${this.coast}"/></g>
       ${marks}`;
   }
 };
@@ -615,8 +621,8 @@ const realm = {
 
   slide(event) {
     if (!this.canAnswer()) return;
-    const box = stage.rect($('realmTrack'));
-    const part = (stage.point(event).x - box.left) / box.width;
+    const box = $('realmTrack').getBoundingClientRect();
+    const part = (event.clientX - box.left) / box.width;
     const { low, high } = this.s.question;
     this.moved = true;
     this.setValue(low + Math.max(0, Math.min(1, part)) * (high - low));
@@ -638,15 +644,23 @@ const realm = {
     music.update();
   },
 
-  /** Todo se mide en em. En una ventana estrecha de ordenador, el mapa queda centrado. */
+  /** Todo se mide en em. En vertical, el mapa se pone de pie; en una ventana casi cuadrada queda centrado. */
   fit() {
     const el = $('realmStage');
     const wide = stage.width;
-    const high = Math.min(stage.height, Math.round(wide * 0.72));
+    const tall = stage.height > wide * 1.15;
+    if (tall !== this.tall) {
+      this.tall = tall;
+      el.classList.toggle('tall', tall);
+      ['realmMap', 'realmGlow', 'realmMarch'].forEach((id) => $(id).setAttribute('viewBox', tall ? '0 0 580 1000' : '0 0 1000 580'));
+      this.drawn = '';
+      if (this.s && this.view) this.drawMap();
+    }
+    const high = tall ? stage.height : Math.min(stage.height, Math.round(wide * 0.72));
     el.style.width = wide + 'px';
     el.style.height = high + 'px';
     el.style.top = Math.round((stage.height - high) / 2) + 'px';
-    el.style.fontSize = Math.max(10.5, Math.min(24, high / 25, wide / 43)).toFixed(2) + 'px';
+    el.style.fontSize = Math.max(10.5, Math.min(24, high / (tall ? 46 : 25), wide / (tall ? 26 : 43))).toFixed(2) + 'px';
   },
 
   say(text) {
@@ -770,7 +784,7 @@ const realm = {
     const map = $('realmMap');
     if (this.drawn !== state.lang) {
       this.drawn = state.lang;
-      map.innerHTML = REALM_MAP.svg(view.owner);
+      map.innerHTML = REALM_MAP.svg(view.owner, false, this.tall);
       $('realmGlow').dataset.for = '';
     }
     const targets = this.targets();
@@ -794,7 +808,7 @@ const realm = {
     const glow = $('realmGlow');
     if (glow.dataset.for !== shown) {
       glow.dataset.for = shown;
-      glow.innerHTML = targets.map((i) => `<path d="${REALM_MAP.lands[i].d}"/>`).join('');
+      glow.innerHTML = `<g${this.tall ? ` transform="${REALM_MAP.upright}"` : ''}>${targets.map((i) => `<path d="${REALM_MAP.lands[i].d}"/>`).join('')}</g>`;
     }
 
     // La marcha del atacante, desde su territorio más cercano
@@ -802,8 +816,9 @@ const realm = {
     const path = $('realmMarch').querySelector('.march');
     $('realmMarch').toggleAttribute('hidden', !march);
     if (march) {
-      const to = REALM_MAP.lands[s.target];
-      const own = REALM_MAP.lands.filter((_, i) => s.owner[i] === s.attacker);
+      const lands = REALM_MAP.lands.map((land) => REALM_MAP.place(land, this.tall));
+      const to = lands[s.target];
+      const own = lands.filter((_, i) => s.owner[i] === s.attacker);
       const from = own.reduce((best, land) => (Math.hypot(land.x - to.x, land.y - to.y) < Math.hypot(best.x - to.x, best.y - to.y) ? land : best));
       const [mx, my] = [(from.x + to.x) / 2 - (to.y - from.y) * 0.18, (from.y + to.y) / 2 + (to.x - from.x) * 0.18];
       path.setAttribute('d', `M${from.x} ${from.y}Q${mx.toFixed()} ${my.toFixed()} ${to.x} ${to.y}`);

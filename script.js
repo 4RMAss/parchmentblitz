@@ -1805,6 +1805,7 @@ function render() {
   renderTheme();
   ranks.check();
   document.body.classList.toggle('at-home', state.screen === 'home');
+  document.body.classList.toggle('at-game', state.screen === 'game');
   $('railHome').hidden = !HOME_BUTTONS[state.screen] && !state.menu;
 
   document.querySelectorAll('[data-i18n]').forEach((el) => { el.textContent = t(el.dataset.i18n); });
@@ -2494,7 +2495,7 @@ function renderGame() {
     }
     if (kind === 'rush') button.hidden = !hasRival() || (!state.used.rush && !online.wallet.powers.rush);
   });
-  $('powers').classList.toggle('pair', !document.querySelector('.power-wide[hidden]')); // los dos anchos comparten fila
+  $('powers').classList.toggle('both', !document.querySelector('.power-wide[hidden]')); // los dos anchos comparten fila
 
   $('options').hidden = isWord;
   $('cells').hidden = !isWord;
@@ -4173,7 +4174,7 @@ const coach = {
       Object.assign(card.style, { left: '', top: Math.max(10, (stage.height - card.offsetHeight) / 2) + 'px' });
       return;
     }
-    const rect = stage.rect(target);
+    const rect = target.getBoundingClientRect();
     const [x1, y1, x2, y2] = [rect.left - 7, rect.top - 7, rect.right + 7, rect.bottom + 7];
     $('coachVeil').style.clipPath = `polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, ${x1}px ${y1}px, ${x2}px ${y1}px, ${x2}px ${y2}px, ${x1}px ${y2}px, ${x1}px ${y1}px)`;
     Object.assign($('coachRing').style, { left: x1 + 'px', top: y1 + 'px', width: x2 - x1 + 'px', height: y2 - y1 + 'px' });
@@ -4803,7 +4804,7 @@ const emotes = {
     if (!EMOTES[id]) return; // de una versión más nueva
     const old = document.querySelector(`.emote[data-slot="${slot}"]`);
     if (old) old.remove();
-    const box = anchor && stage.rect(anchor);
+    const box = anchor && anchor.getBoundingClientRect();
     const seen = box && box.width;
     const within = (value, max) => Math.max(52, Math.min(max - 52, value));
     const el = document.createElement('div');

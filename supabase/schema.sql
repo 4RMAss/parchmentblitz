@@ -673,7 +673,7 @@ create table if not exists private.kingdoms (
 create unique index if not exists kingdoms_title on private.kingdoms (lower(title));
 create table if not exists private.lands (
   kingdom  uuid not null references private.kingdoms (id) on delete cascade,
-  at       smallint not null check (at between 0 and 11),                  -- 0: castillo; de 1 a 3: territorios; de 4 a 7: tierras conquistadas (Camelot, hasta el 11)
+  at       smallint not null check (at between 0 and 16),                  -- 0: castillo; de 1 a 3: territorios; de 4 a 7: tierras conquistadas (Camelot, hasta el 16)
   villages smallint not null default 15 check (villages between 0 and 20), -- 0: en ruinas
   wall     smallint not null default 0 check (wall between 0 and 10),      -- aldeas que salva todavía
   guardian text references private.items (id),                             -- null: un soldado
@@ -696,6 +696,8 @@ create table if not exists private.loot (
   constraint loot_origin_key unique (kingdom, origin, origin_at)
 );
 alter table private.loot enable row level security;
+alter table private.lands drop constraint if exists lands_at_check;
+alter table private.lands add constraint lands_at_check check (at between 0 and 16);
 -- Asaltos a otros reinos y, en el propio, obras y colocación de las aldeas ganadas
 create table if not exists private.sieges (
   id           uuid primary key default gen_random_uuid(),               -- secreto del jugador
@@ -4150,7 +4152,8 @@ drop trigger if exists new_kingdom on private.profiles;
 create trigger new_kingdom after insert on private.profiles for each row execute function private.new_kingdom();
 select private.open_kingdom(user_id) from private.profiles p where not exists (select 1 from private.kingdoms where user_id = p.user_id);
 
--- Tres reinos de bandidos y Camelot, el más difícil, para que siempre haya a quién asaltar. Se recuperan al día siguiente de caer del todo o tras una semana de paz
+-- Tres reinos de bandidos y Camelot, el más difícil, para que siempre haya a quién asaltar. Se recuperan al día siguiente de caer del todo o tras una semana de paz.
+-- Camelot tiene un guardián de cada clase: al añadir uno nuevo a la tienda, se le da aquí una tierra más
 create or replace function private.raise_bandits()
 returns void language plpgsql volatile set search_path = '' as $$
 declare v record;
@@ -4171,7 +4174,8 @@ begin
       (3, 0, 'dragon', null), (3, 1, 'knight', null), (3, 2, 'sorceress', null), (3, 3, 'griffin', null),
       (4, 0, 'dragon', 'Camelot'), (4, 1, 'griffin', 'Avalón'), (4, 2, 'sorceress', 'Brocelandia'), (4, 3, 'knight', 'Tintagel'),
       (4, 4, 'dragon', 'Caerleon'), (4, 5, 'griffin', 'Astolat'), (4, 6, 'sorceress', 'Lyonesse'), (4, 7, 'dragon', 'Corbenic'),
-      (4, 8, 'dragon', 'Benwick'), (4, 9, 'sorceress', 'Orkney'), (4, 10, 'griffin', 'Camlann'), (4, 11, 'dragon', 'Badon')) as x (bandit, at, guardian, title)
+      (4, 8, 'dragon', 'Benwick'), (4, 9, 'sorceress', 'Orkney'), (4, 10, 'griffin', 'Camlann'), (4, 11, 'dragon', 'Badon'),
+      (4, 12, 'jester', 'Gorre'), (4, 13, 'bard', 'Cameliard'), (4, 14, 'alchemist', 'Sarras'), (4, 15, 'archer', 'Norgales'), (4, 16, 'viking', 'Logres')) as x (bandit, at, guardian, title)
     where x.bandit = v.bandit;
     update private.kingdoms set fallen_at = null where id = v.id;
   end loop;

@@ -147,7 +147,7 @@ const KINGDOM_TEXT = {
       'Solo puedes perder 1 territorio al día. El castillo se ataca cuando no queda ninguna tierra en pie.',
       'Si te quitan aldeas, puedes recuperarlas atacando a quien las tiene.',
       'Para levantar aldeas, responde preguntas. Un territorio en ruinas necesita un pueblo de la tienda.',
-      'Camelot, el reino del rey Arturo, es el más difícil: 12 tierras con muralla y 5 dragones.',
+      'Camelot, el reino del rey Arturo, es el más difícil: 17 tierras con muralla, todos los guardianes y 5 dragones.',
       'Al día puedes atacar 10 veces, una por territorio, y construir 3 veces.'
     ],
     errors: {
@@ -163,7 +163,7 @@ const KINGDOM_TEXT = {
     tutKingdom4: 'Aquí lo cuidas: levanta aldeas respondiendo preguntas, ponle nombre, una muralla u otro guardián. En la tienda hay guardianes más poderosos: hacen más preguntas y más difíciles.',
     tutKingdom5: 'No te preocupes: solo puedes perder 1 territorio al día. Si queda en ruinas, recupera sus aldeas atacando a quien las tiene o levántalo con un pueblo de la tienda.',
     tutKingdom6: 'Y aquí eliges a quién atacar: a tus amigos, a otros jugadores o a los bandidos. Las aldeas que ganes las repartes en tu reino: una pregunta por cada una. También ganas oro, plata y puntos para el ranking de reinos. Si dice «En paz», hay que esperar.',
-    tutKingdom7: '¡Eso es todo! Al día puedes atacar 10 veces, una por territorio, y construir 3 veces. Empieza por los Bandidos del bosque, que son los más fáciles. El reto mayor es Camelot, el reino del rey Arturo: 12 tierras y 5 dragones.',
+    tutKingdom7: '¡Eso es todo! Al día puedes atacar 10 veces, una por territorio, y construir 3 veces. Empieza por los Bandidos del bosque, que son los más fáciles. El reto mayor es Camelot, el reino del rey Arturo: 17 tierras y 5 dragones.',
     tutKingdomGo: 'A reinar',
 
     tutWords1: '¡Hola! Aquí el pergamino está roto y faltan letras. Completemos 2 palabras de práctica.',
@@ -327,7 +327,7 @@ const KINGDOM_TEXT = {
       'You can only lose 1 territory a day. The castle can be attacked when no land is left standing.',
       'If someone takes your villages, you can win them back by attacking whoever holds them.',
       'To raise villages, answer questions. A territory in ruins needs a town from the shop.',
-      'Camelot, King Arthur’s kingdom, is the hardest one: 12 walled lands and 5 dragons.',
+      'Camelot, King Arthur’s kingdom, is the hardest one: 17 walled lands, every guardian and 5 dragons.',
       'Each day you can attack 10 times, once per territory, and build 3 times.'
     ],
     errors: {
@@ -343,7 +343,7 @@ const KINGDOM_TEXT = {
     tutKingdom4: 'Here you look after it: raise villages by answering questions, give it a name, a wall or another guardian. The shop has more powerful guardians: they ask more questions, and harder ones.',
     tutKingdom5: 'Do not worry: you can only lose 1 territory a day. If it ends up in ruins, win its villages back from whoever holds them or raise it with a town from the shop.',
     tutKingdom6: 'And here you choose whom to attack: your friends, other players or the bandits. You place the villages you win in your kingdom: one question for each. You also win gold, silver and points for the kingdom ranking. If it says “At peace”, you have to wait.',
-    tutKingdom7: 'That is all! Each day you can attack 10 times, once per territory, and build 3 times. Start with the Forest Bandits, the easiest ones. The greatest challenge is Camelot, King Arthur’s kingdom: 12 lands and 5 dragons.',
+    tutKingdom7: 'That is all! Each day you can attack 10 times, once per territory, and build 3 times. Start with the Forest Bandits, the easiest ones. The greatest challenge is Camelot, King Arthur’s kingdom: 17 lands and 5 dragons.',
     tutKingdomGo: 'Rule',
 
     tutWords1: 'Hello! Here the scroll is torn and letters are missing. Let us complete 2 practice words.',
@@ -384,14 +384,15 @@ const KINGDOM_MAP = {
   ],
   // Tierras conquistadas: hasta 4 islas, con el contorno y las aldeas alrededor de su centro
   isles: [[36, 446], [772, 446], [50, 650], [748, 650]],
-  minis: [[20, 392], [825, 392], [168, 625], [690, 625], [20, 545], [825, 545], [20, 698], [825, 698]], // las 8 de Camelot, más pequeñas
+  minis: [[20, 392], [825, 392], [168, 625], [690, 625], [20, 545], [825, 545], [20, 698], [825, 698],
+    [20, 851], [221, 851], [422, 851], [624, 851], [825, 851]], // las 13 de Camelot, más pequeñas
   isle: 'M85 0L80 10L80 21L78 31L72 40L65 48L57 54L47 59L39 66L33 76L23 82L11 83L0 86L-12 88L-23 84L-34 79L-44 73L-50 63L-57 54L-68 50L-78 43L-82 33L-85 22L-89 11L-90 0L-88 -11L-86 -22L-79 -32L-70 -39L-66 -49L-62 -59L-52 -66L-41 -69L-31 -72L-20 -73L-10 -74L0 -77L11 -79L21 -75L32 -75L46 -77L59 -74L68 -66L76 -56L80 -45L82 -32L85 -22L88 -11Z',
   isleHomes: [[40, -26], [-27, -39], [47, 7], [27, 35], [-40, 22], [-47, -11], [10, -45], [-10, 41], [-70, -5], [-59, -37], [38, -56], [3, -66], [-62, 27], [-3, 62], [62, -31], [70, 1], [-32, -59], [59, 33], [32, 55], [-38, 52]],
   house: `<image href="${figureUrl('house')}" x="-17" y="-20" width="34" height="33"/>`,
   rubble: '<path class="ash" d="M-9 8l3-6 5 3 4-5 6 8z"/>',
 
   /** La vista se ensancha si hay islas. */
-  view(hasIsles, isBig) { return isBig ? '-62 0 972 778' : hasIsles ? '-62 0 934 746' : '0 0 824 746'; },
+  view(hasIsles, isBig) { return isBig ? '-62 0 972 931' : hasIsles ? '-62 0 934 746' : '0 0 824 746'; },
 
   face(guardian, wall, transform) {
     return `<g class="face" transform="${transform}"><circle class="plate" r="45"/><image href="${artUrl('guard_' + guardian)}" x="-42" y="-42" width="84" height="84" clip-path="url(#fiefFace)"/>${wall ? `<image class="wall" href="${figureUrl('wall')}" x="-74" y="17" width="148" height="70"/>` : ''}</g>`;
