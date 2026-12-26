@@ -3,18 +3,18 @@
 // (ver «updates» en script.js): nunca se mezclan archivos de dos versiones.
 // version.sh actualiza estas líneas:
 const FILES = [
-  'styles.css?v=5636808b',
+  'styles.css?v=7d726795',
   'pantalla.js?v=f1d2bf5a',
-  'arte.js?v=717e6dea',
+  'arte.js?v=822ccf6f',
   'online.js?v=365a752d',
   'conquista.js?v=3ac7deda',
   'reinos.js?v=95dceef1',
   'historia.js?v=da654693',
   'chat.js?v=f94ddcae',
-  'script.js?v=6056552c',
+  'script.js?v=f79aaaaf',
   'vendor/supabase.js?v=af329581'
 ];
-const VERSION = '9175e713';
+const VERSION = '9d55fc07';
 const MUSIC = 'musica-1'; // música e ilustraciones: cambiar si se sustituye alguna (y su ?v=)
 
 const OFFLINE = `<!DOCTYPE html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>ParchmentBlitz</title>
@@ -73,7 +73,7 @@ self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.method !== 'GET' || new URL(request.url).origin !== self.location.origin) return;
   if (request.mode === 'navigate') event.respondWith(openPage(request));
-  else if (/^\/(musica|reino|historia)\//.test(new URL(request.url).pathname)) event.respondWith(playSaved(request));
+  else if (/^\/(musica|reino|historia|tienda)\//.test(new URL(request.url).pathname)) event.respondWith(playSaved(request));
   else if (['script', 'style'].includes(request.destination)) {
     event.respondWith(caches.match(request).then((saved) => saved || fresh(request)));
   }

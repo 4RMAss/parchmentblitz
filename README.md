@@ -58,7 +58,8 @@ HTML, CSS y JavaScript puros, sin instalación, pero hay que servirlo como pági
 - `android/`: app de Android. `GameActivity` muestra esta web en su propia ventana, sin navegador; solo el inicio de sesión con Google pasa por una pestaña, que vuelve con `parchmentblitz://entrar` (la clave de firma no está aquí)
 - `supabase/functions/comprar/`: comprueba la firma de Google de cada compra de diamantes y los entrega una sola vez
 - `.well-known/assetlinks.json`: vincula la app con el dominio
-- `arte.js`: dibujos de los marcos, retratos y escudos de la tienda, y medallas de los rangos
+- `arte.js`: medallas de los rangos y dirección de cada ilustración (`artUrl`, `figureUrl`)
+- `tienda/`: ilustraciones de la tienda: retratos, reacciones, marcos, escudos, carpas y pergaminos
 - `musica/`: música y voces de las reacciones, con los programas que las generan (`componer.py` y `reacciones.py`). Cada zona tiene su pieza (`music.wanted`, en `script.js`): `salon` en el menú de Trivia y los torneos, `letras` en el de Pergamino Roto, `campamento` en el de Conquista, `corte` en Mi reino, `camino` en el modo historia, `batalla` en las partidas de Conquista y los ataques de Mi reino, `pergamino` en Pergamino Roto y `duelo` en los demás duelos
 - `reino/`: ilustraciones de «Mi reino»: guardianes (enteros y de cara), castillo, aldeas y muralla (`figureUrl`, en `arte.js`)
 - `menu/`: ilustraciones de los cuadros del inicio; el nombre del pergamino lo escribe `drawWordsArt` (`script.js`) y en el medallón de «Mi reino» va el guardián más fuerte del jugador (`kingdom.drawCard`)

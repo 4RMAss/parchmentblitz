@@ -4808,7 +4808,8 @@ const emotes = {
       button.hidden = !available;
       button.setAttribute('aria-expanded', String(this.open));
     });
-    if (available && sound.ready) Object.keys(EMOTES).forEach((id) => this.voice(id).catch(() => {})); // listas para cuando lleguen
+    if (available && !this.images) this.images = Object.keys(EMOTES).map((id) => Object.assign(new Image(), { src: artUrl(id) })); // listas para cuando lleguen
+    if (available && sound.ready) Object.keys(EMOTES).forEach((id) => this.voice(id).catch(() => {}));
     if (this.open) { if (available) this.renderMute(); else this.toggle(false); }
   },
 
