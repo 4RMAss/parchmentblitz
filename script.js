@@ -699,7 +699,17 @@ const TEXT = {
     rate_limit: 'Has jugado muchas partidas seguidas. Descansa un rato y vuelve.',
     signInError: 'No se pudo entrar. Inténtalo de nuevo.',
     boardTitle: 'Ranking global',
-    boardHelp: 'Cada partida suma sus puntos.',
+    boardModes: 'Modalidad',
+    boardMode: { // tablas del ranking: [nombre, qué suma]
+      all: ['General', 'La suma de todas las modalidades.'],
+      trivia: ['Trivia', 'Lo que suman tus partidas de preguntas.'],
+      words: ['Pergamino Roto', 'Lo que suman tus palabras completadas.'],
+      conquest: ['Conquista', 'Lo que suman tus partidas en el mapa.'],
+      kingdom: ['Mi reino', 'Lo que suman los ataques a otros reinos. Bajo cada nombre, lo que tiene hoy el suyo.']
+    },
+    boardLands: ['1 tierra', '{n} tierras'],
+    boardVillages: ['1 aldea', '{n} aldeas'],
+    boardRuins: 'En ruinas',
     week: 'Esta semana',
     allTime: 'Histórico',
     allCategories: 'Todas las categorías',
@@ -714,8 +724,8 @@ const TEXT = {
     nickLabel: 'Nombre de usuario',
     nickPlaceholder: 'Elige tu nombre de usuario',
     nickSave: 'Guardar nombre',
-    nickChange: 'Cambiar nombre de usuario',
-    photoChange: 'Cambiar foto de perfil',
+    nickChange: 'Cambiar nombre',
+    photoChange: 'Cambiar foto',
     nickHint: 'Piénsalo bien: cada cambio se paga. Elige con qué moneda.',
     nickFirst: 'Elígelo con calma: es gratis, pero cambiarlo después cuesta muchas monedas.',
     nickConfirm: '¿Pasar a llamarte «{name}» por {price}?',
@@ -1385,7 +1395,17 @@ const TEXT = {
     rate_limit: 'You have played many games in a row. Take a break and come back.',
     signInError: 'Could not sign in. Please try again.',
     boardTitle: 'Global ranking',
-    boardHelp: 'Every game adds its points.',
+    boardModes: 'Game mode',
+    boardMode: {
+      all: ['Overall', 'Every mode added together.'],
+      trivia: ['Trivia', 'What your question games add up to.'],
+      words: ['Torn Scroll', 'What the words you complete add up to.'],
+      conquest: ['Conquest', 'What your games on the map add up to.'],
+      kingdom: ['My kingdom', 'What attacks on other kingdoms add up to. Below each name, what theirs has today.']
+    },
+    boardLands: ['1 land', '{n} lands'],
+    boardVillages: ['1 village', '{n} villages'],
+    boardRuins: 'In ruins',
     week: 'This week',
     allTime: 'All time',
     allCategories: 'All categories',
@@ -1400,8 +1420,8 @@ const TEXT = {
     nickLabel: 'Username',
     nickPlaceholder: 'Choose your username',
     nickSave: 'Save username',
-    nickChange: 'Change username',
-    photoChange: 'Change profile picture',
+    nickChange: 'Change name',
+    photoChange: 'Change picture',
     nickHint: 'Think it over: every change has a price. Choose how to pay.',
     nickFirst: 'Take your time: it is free now, but changing it later costs a lot of coins.',
     nickConfirm: 'Change your name to “{name}” for {price}?',
@@ -1509,7 +1529,7 @@ const state = {
   outcome: null,       // { type: 'good'|'bad'|'timeout', chosen, points, second }
   nameError: '',       // clave de TEXT
   copyFallback: false,
-  board: { status: 'loading', data: null, weekly: true, category: 'all' },
+  board: { status: 'loading', data: null, weekly: true, mode: 'all', category: 'all' }, // mode: all | trivia | words | conquest | kingdom
   editingNick: false,
   nickError: '',       // clave de TEXT
   earned: null,        // { coins, silver, diamonds } ganados en la partida
@@ -2702,7 +2722,14 @@ function renderRematch() {
 }
 
 function renderRanking() {
-  const { status, data, weekly, category } = state.board;
+  const { status, data, weekly, mode, category } = state.board;
+  const modes = TEXT[state.lang].boardMode;
+  [...$('boardModes').children].forEach((button) => {
+    button.setAttribute('aria-pressed', String(button.dataset.mode === mode));
+    button.lastChild.textContent = modes[button.dataset.mode][0];
+  });
+  $('boardHelp').textContent = modes[mode][1];
+  $('boardCategory').hidden = mode !== 'trivia';
   $('weekBtn').setAttribute('aria-pressed', String(weekly));
   $('allTimeBtn').setAttribute('aria-pressed', String(!weekly));
   $('boardCategory').value = category;
@@ -2728,10 +2755,13 @@ function renderRanking() {
     avatar.className = 'avatar';
     avatar.setAttribute('aria-hidden', 'true');
     item.children[0].after(setAvatar(avatar, row.nickname, row.avatar, row.frame));
-    const names = [Number.isFinite(row.total) && ranks.title(row.total), row.title && TEXT[state.lang].items[row.title] && TEXT[state.lang].items[row.title][0]].filter(Boolean);
+    const count = (n, [one, many]) => n === 1 ? one : many.replace('{n}', n);
+    const { boardLands, boardVillages } = TEXT[state.lang];
+    const names = mode === 'kingdom' ? [!row.kingdom ? '' : !row.kingdom.lands ? t('boardRuins') : count(row.kingdom.lands, boardLands), row.kingdom && row.kingdom.lands && count(row.kingdom.villages, boardVillages)].filter(Boolean)
+      : [Number.isFinite(row.total) && ranks.title(row.total), row.title && TEXT[state.lang].items[row.title] && TEXT[state.lang].items[row.title][0]].filter(Boolean);
     if (names.length) {
       const title = document.createElement('small');
-      title.append(...(Number.isFinite(row.total) ? [ranks.badge(ranks.of(row.total)), ' '] : []), names.join(' · '));
+      title.append(...(Number.isFinite(row.total) && mode !== 'kingdom' ? [ranks.badge(ranks.of(row.total)), ' '] : []), names.join(' · '));
       item.querySelector('.nick').append(title);
     }
     item.append(friendButton(row.contact, row.nickname));
@@ -5020,12 +5050,12 @@ let boardRequest = 0;
 
 async function loadBoard() {
   const request = ++boardRequest;
-  const { weekly, category } = state.board;
+  const { weekly, mode, category } = state.board;
   Object.assign(state.board, { status: 'loading', data: null });
   if (state.screen === 'ranking') renderRanking();
   let result;
   try {
-    const data = await online.call('leaderboard', { p_category: category === 'all' ? null : category, p_weekly: weekly }, 1);
+    const data = await online.call('leaderboard', { p_category: mode === 'trivia' && category !== 'all' ? category : mode === 'all' ? null : mode, p_weekly: weekly }, 1);
     result = { status: 'ready', data };
   } catch {
     result = { status: 'error', data: null };
@@ -6573,7 +6603,7 @@ function categoryOption(category) {
   option.value = option.dataset.cat = category;
   return option;
 }
-$('boardCategory').lastElementChild.before(...Object.keys(COUNTRIES).map(categoryOption));
+$('boardCategory').append(...Object.keys(COUNTRIES).map(categoryOption));
 if (myCountry) $('moreCountries').before(categoryPlate(myCountry));
 $('moreCountries').addEventListener('click', () => {
   const plates = Object.keys(COUNTRIES).filter((country) => country !== myCountry).map((country) => categoryPlate(country));
@@ -6626,6 +6656,16 @@ $('homeRetry').addEventListener('click', () => window.location.reload());
 $('saveRanking').addEventListener('click', openRanking);
 $('rankHome').addEventListener('click', () => showScreen('home'));
 $('boardRetry').addEventListener('click', loadBoard);
+$('boardModes').append(...Object.entries({ all: 'trophy', trivia: 'general', words: 'scroll', conquest: 'conquest', kingdom: 'fort' }).map(([mode, icon]) => {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.dataset.mode = mode;
+  const image = symbol(icon);
+  image.setAttribute('class', ['conquest', 'fort'].includes(icon) ? 'icon solid' : 'icon');
+  button.append(image, document.createElement('span'));
+  button.addEventListener('click', () => { state.board.mode = mode; loadBoard(); });
+  return button;
+}));
 $('weekBtn').addEventListener('click', () => { state.board.weekly = true; loadBoard(); });
 $('allTimeBtn').addEventListener('click', () => { state.board.weekly = false; loadBoard(); });
 $('boardCategory').addEventListener('change', (event) => { state.board.category = event.target.value; loadBoard(); });

@@ -28,6 +28,8 @@ Al repartir (`private.question_pool`) salen primero las preguntas que ningún ju
 
 Los pergaminos de la tienda (`scroll_*`) dan una habilidad en cada duelo: se guarda en la partida al crearla (`games.scroll`) y un disparador la aplica a sus preguntas (`private.apply_scroll`). El comodín «Prisa» (`private.rush`) quita tiempo a la pregunta siguiente del rival. Las carpas (`theme_*`) solo cambian el aspecto. En los torneos no valen ni los pergaminos ni «Prisa».
 
+El ranking tiene una tabla por modalidad (`private.mode_of`): general, trivia (con un filtro por tema), Pergamino Roto, Conquista y «Mi reino», cada una con la semana y el histórico. Todas salen de `private.games`: los ataques a otros reinos se guardan como partidas de la categoría `kingdom`, y en su tabla se ven además las tierras y aldeas que tiene hoy cada jugador.
+
 El rango (de Aprendiz a Leyenda) sale de todos los puntos que el jugador ha sumado en el ranking: el servidor los envía (`private.points`) y la escalera está en `LADDER`, en `script.js`. El nivel sale de los mismos puntos: pasar del nivel n al siguiente cuesta 500 · n (`private.level_of` y `levelOf`). Los premios de cada nivel los da `private.level_up` al cargar la tienda y dejan un aviso en `private.notices`; `levelPrize`, en `script.js`, tiene que coincidir. Los escudos (`shield_*`) son adornos que se ven en la sala, en la apuesta y en el resultado de los duelos.
 
 En Supervivencia hay premios en oro por llegar a 5, 10, 15, 20 y 30 aciertos (`private.goal_prize`; las mismas metas están en `GOALS`, en `script.js`) y 500 diamantes por llegar a 100, una sola vez por jugador (`private.grand_prize`). La ventana «Cómo ganar más» de la portada sale de `earnWays`: hay que actualizarla si cambia algún premio.

@@ -2508,7 +2508,7 @@ create or replace function private.level(p_user uuid)
 returns integer language sql stable set search_path = '' as $$
   select coalesce(sum(best), 0)::int from (
     select max(score) as best from private.games
-    where user_id = p_user and ranked and finished_at is not null and not private.is_race(category) and category <> 'conquest'
+    where user_id = p_user and ranked and finished_at is not null and not private.is_race(category) and category not in ('conquest', 'kingdom')
       and category not like '%+%' -- esas son más largas
     group by split_part(category, '_', 1)) c;
 $$;
@@ -3252,6 +3252,13 @@ end $$;
 -- ---------- Ranking ----------
 -- Suma los puntos de todas las partidas (o las de una categoría, si se indica).
 -- La semana empieza el lunes a las 00:00 UTC. En empate, gana quien llegó antes.
+-- Modalidad de una partida, para el ranking: 'words' (Pergamino Roto), 'conquest', 'kingdom' (ataques a otros reinos) o 'trivia'
+create or replace function private.mode_of(p_category text)
+returns text language sql immutable set search_path = '' as $$
+  select case when p_category in ('conquest', 'kingdom') then p_category when p_category like '%words%' then 'words' else 'trivia' end;
+$$;
+
+-- p_category: null para todo, una modalidad de mode_of o un tema
 create or replace function public.leaderboard(p_category text default null, p_weekly boolean default false)
 returns jsonb language sql stable security definer set search_path = '' as $$
   with board as (
@@ -3261,13 +3268,14 @@ returns jsonb language sql stable security definer set search_path = '' as $$
     -- Una partida de dos temas suma la mitad en el ranking de cada uno
     cross join lateral (select case when g.category like '%+%' and p_category = any (private.parts(g.category)) then g.score / 2 else g.score end as score) x
     where g.ranked and g.finished_at is not null and g.score > 0
-      and (p_category is null or p_category in (g.category, split_part(g.category, '_', 1)) or p_category = any (private.parts(g.category)))
+      and (p_category is null or p_category in (private.mode_of(g.category), g.category, split_part(g.category, '_', 1)) or p_category = any (private.parts(g.category)))
       and (not p_weekly or g.finished_at >= date_trunc('week', now() at time zone 'utc') at time zone 'utc')
     group by g.user_id, p.nickname
   ), shown as (
     select b.pos, b.user_id = auth.uid() as mine, jsonb_build_object('pos', b.pos, 'nickname', b.nickname, 'score', b.score,
              'avatar', private.avatar(b.user_id), 'frame', w.frame, 'title', w.title, 'total', private.points(b.user_id), 'me', coalesce(b.user_id = auth.uid(), false),
-             'contact', private.contact(b.user_id)) as entry
+             'contact', private.contact(b.user_id), 'kingdom', case when p_category = 'kingdom' then (select jsonb_build_object('lands', count(*), 'villages', sum(l.villages))
+               from private.kingdoms k join private.lands l on l.kingdom = k.id and l.villages > 0 where k.user_id = b.user_id) end) as entry
     from board b left join private.wallets w on w.user_id = b.user_id
     where b.pos <= 50 or b.user_id = auth.uid()
   )
@@ -4289,7 +4297,7 @@ begin
       perform private.add_silver(v_king.user_id, 2);
     end if;
     if v_siege.hits > 0 then
-      insert into private.games (user_id, category, ranked, score, finished_at) values (v_siege.user_id, 'conquest', true,
+      insert into private.games (user_id, category, ranked, score, finished_at) values (v_siege.user_id, 'kingdom', true,
         v_siege.hits * 50 + case when v_siege.won then 100 + 25 * v_prize else 0 end, clock_timestamp());
       perform private.open_wallet(v_siege.user_id);
       perform private.add_silver(v_siege.user_id, v_siege.hits + v_siege.taken);

@@ -27,7 +27,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Lora:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'"> <!-- sin retrasar la pantalla de carga -->
-  <link rel="stylesheet" href="styles.css?v=b5be2e40">
+  <link rel="stylesheet" href="styles.css?v=b47ddc4a">
 </head>
 <body>
 
@@ -164,6 +164,13 @@
     <symbol id="icon-add-friend" viewBox="0 0 24 24">
       <circle cx="9.500" cy="8" r="3.700"/><path d="M2.500 20c0-4 2.700-6.500 7-6.500 2 0 3.600.5 4.800 1.500M18.500 13.500v7M15 17h7"/>
     </symbol>
+    <symbol id="icon-scroll" viewBox="0 0 24 24">
+      <path d="M6 3.500h11.500v14M6 3.500A2.500 2.500 0 0 0 3.500 6v2H8.500V6A2.500 2.500 0 0 0 6 3.500zM8.500 8v10a2.500 2.500 0 0 0 2.500 2.500h7.500a2.500 2.500 0 0 0 2.500-3H13.500a2.500 2.500 0 0 1-2.500 3M12 8h2.500M12 12h2.500"/>
+    </symbol>
+    <symbol id="icon-edit" viewBox="0 0 24 24"><path d="M4 20l1-4.500 11-11 3.500 3.500-11 11zM13.500 7l3.500 3.500"/></symbol>
+    <symbol id="icon-photo" viewBox="0 0 24 24"><path d="M4 4h16v16H4zM12 7.500a2.700 2.700 0 1 1 0 5.400 2.700 2.700 0 0 1 0-5.400M7 20c0-3 2-4.700 5-4.700s5 1.700 5 4.700"/></symbol>
+    <symbol id="icon-exit" viewBox="0 0 24 24"><path d="M10 4H4.500v16H10M9.500 12h11M16.500 8l4 4-4 4"/></symbol>
+    <symbol id="icon-trash" viewBox="0 0 24 24"><path d="M4.500 6.500h15M9 6.500V4h6v2.500M6.500 6.500l1 14h9l1-14M10 10.500v6M14 10.500v6"/></symbol>
     <symbol id="icon-coin" viewBox="0 0 24 24">
       <circle cx="12" cy="12" r="10" fill="url(#gold)" stroke="#5d3d0c" stroke-width="1.500"/>
       <circle cx="12" cy="12" r="7" fill="none" stroke="#7a5414" stroke-width="1.200"/>
@@ -840,10 +847,10 @@
           <div id="accountUser" hidden>
             <p id="signedAs"></p>
             <div class="account-links">
-              <button type="button" id="nickChange" data-i18n="nickChange"></button>
-              <button type="button" id="photoChange" data-i18n="photoChange"></button>
-              <button type="button" id="signOut" data-i18n="signOut"></button>
-              <button type="button" id="deleteAccount" data-i18n="deleteAccount"></button>
+              <button type="button" class="btn btn-small" id="nickChange"><svg class="icon" aria-hidden="true"><use href="#icon-edit"/></svg><span data-i18n="nickChange"></span></button>
+              <button type="button" class="btn btn-small" id="photoChange"><svg class="icon" aria-hidden="true"><use href="#icon-photo"/></svg><span data-i18n="photoChange"></span></button>
+              <button type="button" class="btn btn-small" id="signOut"><svg class="icon" aria-hidden="true"><use href="#icon-exit"/></svg><span data-i18n="signOut"></span></button>
+              <button type="button" class="btn btn-small btn-danger" id="deleteAccount"><svg class="icon" aria-hidden="true"><use href="#icon-trash"/></svg><span data-i18n="deleteAccount"></span></button>
             </div>
           </div>
         </div>
@@ -852,6 +859,7 @@
 
         <div class="parchment board">
           <h2 class="board-title" id="boardTitle" tabindex="-1" data-i18n="boardTitle"></h2>
+          <div class="board-modes" id="boardModes" role="group" data-i18n-aria="boardModes"></div>
           <div class="board-tabs">
             <button type="button" id="weekBtn" data-i18n="week"></button>
             <button type="button" id="allTimeBtn" data-i18n="allTime"></button>
@@ -875,10 +883,8 @@
             <option value="europe" data-cat="europe"></option>
             <option value="asia" data-cat="asia"></option>
             <option value="africa" data-cat="africa"></option>
-            <option value="words" data-cat="words"></option>
-            <option value="conquest" data-cat="conquest"></option>
           </select>
-          <p class="board-help" id="boardHelp" data-i18n="boardHelp"></p>
+          <p class="board-help" id="boardHelp"></p>
           <p class="board-message" id="boardMessage" role="status"></p>
           <button type="button" class="btn btn-small" id="boardRetry" data-i18n="retry" hidden></button>
           <ol class="board-list" id="boardList"></ol>
@@ -1369,8 +1375,8 @@
   <script src="arte.js?v=a4a4d70f"></script>
   <script src="online.js?v=03674522"></script>
   <script src="conquista.js?v=d56ea90a"></script>
-  <script src="reinos.js?v=24b26094"></script>
+  <script src="reinos.js?v=b4b48439"></script>
   <script src="chat.js?v=f94ddcae"></script>
-  <script src="script.js?v=293166ff"></script>
+  <script src="script.js?v=179086db"></script>
 </body>
 </html>
