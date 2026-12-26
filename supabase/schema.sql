@@ -293,7 +293,7 @@ create unique index if not exists profiles_code_key on private.profiles (code);
 
 alter table private.questions drop constraint if exists questions_category_check;
 alter table private.questions add constraint questions_category_check
-  check (category in ('general', 'history', 'geography', 'science', 'football', 'movies', 'music', 'sports', 'myths', 'games', 'pokemon', 'yugioh',
+  check (category in ('general', 'history', 'geography', 'science', 'football', 'movies', 'music', 'sports', 'myths', 'games', 'pokemon', 'yugioh', 'digimon',
     'america', 'europe', 'asia', 'africa', 'argentina', 'brazil', 'chile', 'colombia', 'cuba', 'ecuador', 'spain', 'usa', 'morocco', 'mexico',
     'peru', 'venezuela', 'words'));
 -- En 'words' («Pergamino Roto») no hay opciones: es_options y en_options solo tienen la palabra que hay que completar
@@ -873,7 +873,7 @@ returns table (id integer, kind text, goal integer) language sql immutable set s
   select 11, (array['duels', 'hits', 'wins', 'hits'])[n % 4 + 1], (array[3, 20, 2, 15])[n % 4 + 1] from d -- trivia
   union all
   select 12, (array['movies', 'myths', 'general', 'games', 'america', 'history', 'europe', 'music', 'asia', 'geography',
-    'africa', 'sports', 'science', 'football', 'pokemon', 'yugioh'])[n % 16 + 1], 5 from d
+    'africa', 'sports', 'science', 'football', 'pokemon', 'yugioh', 'digimon'])[n % 17 + 1], 5 from d
   union all
   select 13, (array['words', 'whole', 'words', 'words'])[n % 4 + 1], (array[5, 2, 8, 6])[n % 4 + 1] from d -- «Pergamino Roto»
   union all
@@ -1164,7 +1164,7 @@ create trigger apply_scroll before insert on private.rounds for each row execute
 create or replace function private.mix()
 returns text[] language sql immutable set search_path = '' as $$
   -- Los temas de «De todo un poco»
-  select array['general', 'history', 'geography', 'science', 'football', 'movies', 'music', 'sports', 'myths', 'games', 'pokemon', 'yugioh'];
+  select array['general', 'history', 'geography', 'science', 'football', 'movies', 'music', 'sports', 'myths', 'games', 'pokemon', 'yugioh', 'digimon'];
 $$;
 
 create or replace function private.seen_questions(p_user uuid)
