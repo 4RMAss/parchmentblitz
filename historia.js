@@ -355,6 +355,20 @@ const story = {
     return { levels, have, total, isOpen: have === total, name: all ? t('storyAllEras') : TEXT[state.lang].eraNames[i], guard: all ? 'chief' : STORY_ERAS[i].guard, coins: all ? 0 : 30, diamonds: all ? 4 : 1 };
   },
 
+  /** La cuenta atrás de un nivel: el paisaje de su era y su dibujo en movimiento. */
+  ready({ level, need, total }) {
+    const { id, era, at } = STORY_LEVELS[level - 1];
+    return {
+      scene: era.id,
+      place: { p2: 'sea', z3: 'forest', s1: 'plain', s3: 'river', n1: 'field', n2: 'field' }[id] || '',
+      art: storyArt(id),
+      life: id,
+      kicker: t('storyLevel', { n: level }) + ' · ' + TEXT[state.lang].eraNames[at],
+      title: this.name(level),
+      note: t('siegeNeed', { need, total })
+    };
+  },
+
   /** Cómo se gana un guardián que no se vende. */
   wins(guard) {
     return t('storyWins', { era: this.chest(guard === 'chief' ? STORY_ERAS.length : STORY_ERAS.findIndex((era) => era.guard === guard)).name });

@@ -27,7 +27,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Lora:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'"> <!-- sin retrasar la pantalla de carga -->
-  <link rel="stylesheet" href="styles.css?v=7729d811">
+  <link rel="stylesheet" href="styles.css?v=79823362">
 </head>
 <body>
 
@@ -1424,16 +1424,47 @@
   </div>
   <p class="sr-only" id="emoteSaid" role="status"></p>
 
+  <!-- Cuenta atrás antes de jugar (cuenta.js) -->
+  <div class="ready" id="ready" hidden>
+    <div class="ready-scene" id="readyScene" aria-hidden="true">
+      <div class="ready-sky"></div>
+      <svg class="ready-roof" id="readyRoof" viewBox="0 0 1200 220" preserveAspectRatio="xMidYMax slice"></svg>
+      <svg class="ready-ground" id="readyFar" viewBox="0 0 1200 220" preserveAspectRatio="xMidYMax slice"></svg>
+      <div class="ready-floor" id="readyFloor" hidden></div>
+      <svg class="ready-ground is-near" id="readyNear" viewBox="0 0 1200 220" preserveAspectRatio="xMidYMax slice"></svg>
+      <div class="ready-dust" id="readyDust"></div>
+    </div>
+    <div class="ready-head" role="status">
+      <p class="ready-kicker" id="readyKicker"></p>
+      <h2 class="ready-title" id="readyTitle"></h2>
+    </div>
+    <div class="ready-body" id="readyBody" aria-hidden="true">
+      <div class="ready-art" id="readyArt">
+        <svg class="ready-prop" id="readyProp"></svg>
+        <span class="ready-burst" id="readySparks"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+        <span class="ready-medal" id="readyMedal"></span>
+      </div>
+      <div class="ready-wave" id="readyWave" hidden></div>
+      <div class="ready-count">
+        <span class="ready-ring" id="readyRing"></span>
+        <span class="ready-burst" id="readyBurst"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+        <span class="ready-plate" id="readyPlate"><b class="ready-num" id="readyNum"></b></span>
+      </div>
+    </div>
+    <p class="ready-note" id="readyNote"></p>
+  </div>
   <div class="toast" id="toast" role="status"></div>
 
   <noscript>ParchmentBlitz necesita JavaScript para funcionar. / ParchmentBlitz needs JavaScript to run.</noscript>
   <script src="vendor/supabase.js?v=af329581"></script>
   <script src="arte.js?v=c7d92c6b"></script>
   <script src="online.js?v=365a752d"></script>
-  <script src="conquista.js?v=20b4975a"></script>
-  <script src="reinos.js?v=5877dc96"></script>
-  <script src="historia.js?v=ea167970"></script>
+  <script src="vivo.js?v=eb5a3d37"></script>
+  <script src="cuenta.js?v=65d7b5fe"></script>
+  <script src="conquista.js?v=9c98a552"></script>
+  <script src="reinos.js?v=0665323b"></script>
+  <script src="historia.js?v=452ad333"></script>
   <script src="chat.js?v=f94ddcae"></script>
-  <script src="script.js?v=660a33cc"></script>
+  <script src="script.js?v=e94996b7"></script>
 </body>
 </html>

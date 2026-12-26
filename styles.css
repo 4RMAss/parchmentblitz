@@ -1342,6 +1342,136 @@ body[data-theme="theme_night"]::before {
 }
 
 /* =========================================================
+   Cuenta atrás (cuenta.js). Cada escenario pone sus colores, el soporte del
+   número y lo que flota en el aire
+   ========================================================= */
+.ready {
+  --num: min(calc(var(--h) * .36), calc(var(--w) * .34)); --sky: radial-gradient(ellipse at 50% 42%, #6b4a35, #2b1a11 75%); --far: #2a1810; --near: #150b07; --glow: #ffd873; --floor: #3a2417;
+  --ground-bits: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='72'%3E%3Cg fill='%23000' fill-opacity='.28'%3E%3Cellipse cx='30' cy='12' rx='11' ry='3'/%3E%3Cellipse cx='92' cy='30' rx='17' ry='4'/%3E%3Cellipse cx='150' cy='9' rx='7' ry='2.4'/%3E%3Cellipse cx='206' cy='22' rx='13' ry='3.4'/%3E%3Cellipse cx='52' cy='52' rx='22' ry='5'/%3E%3Cellipse cx='172' cy='58' rx='26' ry='6'/%3E%3C/g%3E%3Cg fill='%23fff' fill-opacity='.16'%3E%3Cellipse cx='62' cy='8' rx='9' ry='2'/%3E%3Cellipse cx='128' cy='42' rx='15' ry='3'/%3E%3Cellipse cx='222' cy='44' rx='12' ry='2.6'/%3E%3C/g%3E%3C/svg%3E");
+  --water: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='24'%3E%3Cpath d='M0 12Q30-4 60 12T120 12T180 12T240 12V24H0Z' fill='%231f7f8c'/%3E%3Cpath d='M0 12Q30-4 60 12T120 12T180 12T240 12' fill='none' stroke='%23c8f4f2' stroke-width='3'/%3E%3C/svg%3E");
+  position: fixed; left: 0; top: 0; z-index: 39; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; justify-items: center; gap: 6px; width: var(--w); height: var(--h); overflow: hidden;
+  padding: calc(var(--h) * .055) 16px; text-align: center; color: #fff3cf; background: #1b110c;
+}
+.in-realm .ready { z-index: 55; }
+.ready.is-go { pointer-events: none; animation: ready-out .42s ease-in forwards; }
+@keyframes ready-out { 30% { opacity: 1; } to { opacity: 0; transform: scale(1.12); } }
+.ready-scene, .ready-sky, .ready-dust { position: absolute; inset: 0; }
+.ready-scene { inset: -10px; }
+.ready-sky { background: var(--sky); }
+.ready-ground, .ready-roof { position: absolute; left: 0; bottom: 0; width: 100%; height: 42%; }
+.ready-ground { width: calc(100% + 640px); overflow: visible; }
+.is-panning .ready-ground { animation: ready-pan calc(var(--pan) * 4) linear infinite var(--way); }
+.is-panning .ready-ground.is-near { animation-duration: calc(var(--pan) * 1.2); }
+@keyframes ready-pan { to { transform: translateX(-640px); } }
+.ready-roof { display: none; top: 0; bottom: auto; transform: scale(-1); }
+.ready .far { fill: var(--far); }
+.ready .near { fill: var(--near); }
+.ready-dust { overflow: hidden; }
+.ready-dust i { position: absolute; left: var(--x); bottom: -20px; width: calc(9px * var(--size)); height: calc(9px * var(--size)); border-radius: 50%; background: var(--glow); opacity: 0; animation: ready-rise var(--time) linear var(--late) infinite; }
+@keyframes ready-rise { 10% { opacity: .85; } 70% { opacity: .5; } to { opacity: 0; transform: translate(24px, calc(var(--h) * -.85)); } }
+.ready-head, .ready-body, .ready-note { position: relative; margin: 0; }
+.ready-kicker { margin: 0; font: 600 1.05rem/1.3 var(--body); text-shadow: 0 1px 4px #000; }
+.ready-title { margin: 2px 0 0; font: 900 1.7rem/1.15 var(--display); color: var(--gold-light); text-shadow: 0 2px 6px #000, 0 0 2px #000; text-wrap: balance; }
+.ready-note { align-self: end; padding: 5px 18px; border: 1px solid rgba(212, 175, 55, .6); border-radius: 18px; background: rgba(0, 0, 0, .55); font: 600 1.05rem/1.3 var(--body); }
+.ready-body { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--h) * .03); width: 100%; min-height: 0; }
+.ready-floor { position: absolute; left: 0; right: 0; bottom: 0; overflow: hidden; border-top: 3px solid var(--edge-line, rgba(0, 0, 0, .55)); background: linear-gradient(var(--floor), var(--near)); }
+.ready-floor::before { content: ""; position: absolute; left: 0; top: 0; width: calc(100% + 240px); height: 72px; background: var(--ground-bits) repeat-x; }
+.is-panning .ready-floor::before { animation: ready-tile calc(var(--pan) * .36) linear infinite; }
+@keyframes ready-tile { to { transform: translateX(-240px); } }
+.ready-wave { position: absolute; left: -100vw; width: 300vw; height: 100vh; pointer-events: none; }
+.ready-wave::before, .ready-floor[data-kind=water]::before { content: ""; position: absolute; left: 0; top: 0; width: calc(100% + 240px); height: 100%; background: var(--water) repeat-x, linear-gradient(transparent 22px, var(--floor) 22px, #0a2c36 80%); }
+.ready-wave::before { opacity: .9; animation: ready-tile 1.5s linear infinite; }
+.ready-floor[data-kind=water] { border: 0; background: none; }
+.ready-art { position: relative; width: min(calc(var(--w) * .7), calc(var(--h) * .42)); height: calc(var(--h) * .24); }
+.ready-canvas { position: absolute; left: -60%; top: -60%; width: 220%; height: 220%; }
+.ready-still { position: absolute; }
+.ready-prop { position: absolute; overflow: visible; }
+.ready-art .ready-burst { position: absolute; font-size: 14px; }
+.ready-art .ready-burst i { left: -.3em; top: -.3em; width: .6em; height: .6em; }
+.ready-medal { position: absolute; inset: 0; margin: auto; display: grid; place-items: center; width: calc(var(--h) * .2); height: calc(var(--h) * .2); border: 4px solid var(--gold); border-radius: 50%; background: radial-gradient(circle at 40% 32%, #7a5545, #24140c 75%); color: var(--gold-light); box-shadow: 0 6px 14px rgba(0, 0, 0, .6); }
+.ready-medal .icon { width: 56%; height: 56%; }
+.ready-medal .emblem { width: 82%; height: 82%; filter: none; }
+.ready-count { position: relative; display: grid; place-items: center; width: 1.45em; height: 1.45em; flex: none; font-size: var(--num); }
+.ready-count > * { grid-area: 1 / 1; }
+.ready-plate { position: relative; display: grid; place-items: center; width: 100%; height: 100%; }
+.ready-plate::before, .ready-plate::after { content: ""; position: absolute; inset: 0; }
+.ready-num { position: relative; font: 900 1em/1 var(--display); }
+.ready-ring { width: 100%; height: 100%; border: .04em solid var(--glow); border-radius: 50%; opacity: 0; }
+.ready-burst { position: relative; width: 0; height: 0; }
+.ready-burst i { position: absolute; left: -.05em; top: -.05em; width: .1em; height: .1em; border-radius: 50%; background: var(--glow); opacity: 0; }
+@media (orientation: landscape) {
+  .ready { --num: calc(var(--h) * .36); padding-block: calc(var(--h) * .05); }
+  .ready-body { flex-direction: row; gap: calc(var(--w) * .06); }
+  .ready-art { width: calc(var(--w) * .36); height: calc(var(--h) * .52); }
+  .ready-medal { width: calc(var(--h) * .4); height: calc(var(--h) * .4); }
+}
+@media (min-width: 900px) and (min-height: 600px) {
+  .ready-kicker, .ready-note { font-size: 1.4rem; }
+  .ready-title { font-size: 2.6rem; }
+}
+
+/* Madera y oro: las modalidades de siempre */
+.ready[data-scene=duel] .ready-plate::before { border: .045em solid var(--gold); border-radius: 50%; background: radial-gradient(circle at 40% 30%, #a3283a, #5a0f1c 72%); box-shadow: 0 .05em .14em rgba(0, 0, 0, .7), inset 0 0 0 .025em rgba(0, 0, 0, .35), inset 0 0 .2em rgba(0, 0, 0, .6); }
+.ready[data-scene=duel] .ready-plate::after { inset: .11em; border: .012em dashed rgba(243, 220, 140, .7); border-radius: 50%; }
+.ready[data-scene=duel] .ready-num { color: #ffe9a8; text-shadow: 0 .03em 0 #6b4310, 0 .06em .1em #000; }
+
+/* Precámbrico: lava */
+.ready[data-scene=p] { --floor: #4a160c; --sky: radial-gradient(ellipse at 50% 108%, #ff8a2a, #b5300f 32%, #54190f 62%, #240a07); --far: #3a0f0a; --near: #150504; --glow: #ffb13b; }
+.ready[data-scene=p] .ready-plate::before { border: .05em solid #ff7a22; border-radius: 48% 52% 50% 50% / 52% 48% 53% 47%; background: radial-gradient(circle, #5a1509, #1c0705 72%); box-shadow: 0 0 .22em #ff6a1f, inset 0 0 .16em #ff5a14; }
+.ready[data-scene=p] .ready-num { background: linear-gradient(#fff6c2 12%, #ffb937 48%, #f0541c 78%, #b5210c); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 0 .06em #ff6a1f); }
+
+/* Paleozoico: el fondo del mar */
+.ready[data-scene=z] { --floor: #1b6270; --edge-line: rgba(200, 250, 245, .35); --sky: linear-gradient(105deg, transparent 32%, rgba(190, 245, 240, .16) 37% 43%, transparent 50% 61%, rgba(190, 245, 240, .12) 66% 70%, transparent 76%), linear-gradient(#2f97a0, #125766 45%, #07303c); --far: #0c4552; --near: #052028; --glow: #c9fbf6; }
+.ready:is([data-scene=z], [data-place=sea]):not([data-place=forest]) .ready-dust i { border: 2px solid rgba(214, 252, 248, .85); background: rgba(214, 252, 248, .18); width: calc(17px * var(--size)); height: calc(17px * var(--size)); }
+.ready[data-scene=z] .ready-plate::before { border: .025em solid rgba(225, 255, 252, .85); border-radius: 50%; background: radial-gradient(circle at 31% 26%, rgba(255, 255, 255, .9) 0 5%, rgba(255, 255, 255, .28) 12%, rgba(120, 220, 224, .25) 45%, rgba(12, 70, 84, .55)); box-shadow: inset 0 0 .22em rgba(225, 255, 252, .55); }
+.ready[data-scene=z] .ready-num { color: #f2fffd; text-shadow: 0 .03em .08em #053039, 0 0 .02em #053039; }
+
+/* Mesozoico: pisadas en la selva */
+.ready[data-scene=m] { --floor: #6f7a35; --sky: linear-gradient(rgba(24, 38, 14, .8), transparent 34%), radial-gradient(ellipse at 50% 40%, #f3d98a, #a3b04c 34%, #4c6a2b 66%, #23351a); --far: #2f4a1f; --near: #121d0c; --glow: #e8d27a; }
+.ready[data-scene=m] .ready-plate::before { inset: -.16em -.1em 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cg stroke='%231a0f07' stroke-width='3' stroke-linejoin='round' fill='%234a2e18'%3E%3Cpath d='M50 98C38 98 31 90 28 79C22 68 12 58 6 41C3 31 1 24 3 17C11 20 18 27 23 36C27 42 32 47 36 49C36 34 40 14 50 1C60 14 64 34 64 49C68 47 73 42 77 36C82 27 89 20 97 17C99 24 97 31 94 41C88 58 78 68 72 79C69 90 62 98 50 98Z'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat; filter: drop-shadow(0 .03em 0 rgba(255, 240, 180, .35)); }
+.ready[data-scene=m] .ready-num { top: .1em; font-size: .88em; color: #ffeeb0; text-shadow: 0 .03em 0 #1d1008, 0 0 .1em #1d1008; }
+
+/* Cenozoico: la era del hielo */
+.ready[data-scene=c] { --floor: #eaf5fb; --edge-line: #8fb4c9; --sky: linear-gradient(#26415a, #5c86a3 48%, #cfe6f1); --far: #7ea3ba; --near: #2c4a60; --glow: #ffffff; }
+.ready[data-scene=c] .ready-dust i { bottom: auto; top: -20px; animation-name: ready-snow; }
+@keyframes ready-snow { 8%, 80% { opacity: .95; } to { opacity: 0; transform: translate(-46px, calc(var(--h) * .95)); } }
+.ready[data-scene=c] .ready-plate::before { border: .03em solid rgba(255, 255, 255, .9); border-radius: .16em .24em .14em .26em; background: linear-gradient(135deg, rgba(255, 255, 255, .85), rgba(170, 217, 240, .55) 32%, rgba(92, 152, 190, .75) 66%, rgba(214, 240, 252, .8)); box-shadow: 0 .06em .16em rgba(10, 30, 48, .55), inset 0 0 .16em #fff; rotate: -3deg; }
+.ready[data-scene=c] .ready-num { color: #123a58; text-shadow: 0 .02em 0 rgba(255, 255, 255, .85); }
+.ready[data-scene=c] .ready-burst i { border-radius: 0; clip-path: polygon(50% 0, 100% 100%, 0 70%); }
+.ready[data-scene=c] .ready-title { color: #fff; }
+
+/* Edad de Piedra: pintura en la cueva */
+.ready[data-scene=s] { --floor: #6b4329; --sky: radial-gradient(ellipse at 50% 46%, #d99a52, #8d5a35 36%, #4a2d1b 70%, #1f120a); --far: #3a2214; --near: #160c06; --glow: #ffb45a; }
+.ready[data-scene=s] .ready-roof { display: block; height: 30%; }
+.ready[data-scene=s] .ready-sky { animation: ready-torch 1.1s ease-in-out infinite alternate; }
+@keyframes ready-torch { 0% { filter: brightness(.86); } 35% { filter: brightness(1.08); } 60% { filter: brightness(.94); } to { filter: brightness(1.12); } }
+.ready[data-scene=s] .ready-plate::before { inset: -.18em -.1em 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cg fill='none' stroke='%23a83a1a' stroke-linecap='round' stroke-width='14'%3E%3Cpath d='M27 50L21 20M43 42L40 9M59 42L62 10M75 50L84 24M20 76L8 52'/%3E%3C/g%3E%3Cpath fill='%23a83a1a' d='M20 46C32 34 70 34 82 46C89 64 84 88 67 96C56 100 44 100 34 95C19 87 13 66 20 46Z'/%3E%3C/svg%3E") center / contain no-repeat; filter: drop-shadow(0 0 .03em rgba(168, 58, 26, .8)); rotate: -4deg; }
+.ready[data-scene=s] .ready-num { top: .17em; font-size: .86em; color: #f6d9a6; text-shadow: .02em .02em 0 #5a1a0a, -.012em .01em .05em #5a1a0a; }
+.ready[data-scene=s] .ready-burst i { background: #a83a1a; }
+
+/* …y fuera de ella: el río de las canoas y los primeros campos */
+.ready[data-place=river] { --sky: linear-gradient(#7c3a26, #d9803f 26%, #f3c987 52%, #9cc3b5); --far: #5b6f4c; --near: #20352a; --floor: #1f7f8c; }
+.ready[data-place=field] { --sky: linear-gradient(#24587c, #6fb0c8 30%, #e6e6b8 56%, #f3d98a); --far: #8d9a45; --near: #7a5a1c; --floor: #c39a3f; }
+.ready[data-place=plain] { --sky: linear-gradient(#7c3a26, #d9803f 34%, #f3c987 70%, #e7d3a0); --far: #8a5a3c; --near: #33200f; }
+.ready[data-place=sea] { --sky: radial-gradient(ellipse at 50% 112%, rgba(255, 138, 42, .85), rgba(181, 48, 15, .35) 34%, transparent 58%), linear-gradient(105deg, transparent 40%, rgba(190, 245, 240, .14) 46% 52%, transparent 60%), linear-gradient(#23758a, #0f4356 60%, #0a2733); --far: #0f3441; --near: #071a22; }
+.ready[data-place=forest] { --sky: linear-gradient(rgba(10, 38, 34, .75), transparent 34%), radial-gradient(ellipse at 50% 40%, #e2f0c0, #7fb59a 38%, #2f6b5c 72%, #173a33); --far: #2c5f50; --near: #0d2621; }
+.ready[data-scene=s][data-place]:not([data-place='']) .ready-roof { display: none; }
+.ready[data-scene=s][data-place]:not([data-place='']) .ready-sky { animation: none; }
+.ready:not([data-place='']) :is(.ready-title, .ready-kicker) { text-shadow: 0 1px 3px #000, 0 0 10px rgba(0, 0, 0, .75); }
+
+/* Edad de los Metales: cobre, bronce y hierro */
+.ready[data-scene=h] { --floor: #4a2f3d; --sky: radial-gradient(ellipse at 50% 100%, #ff9a3c, #a5452a 26%, #553448 58%, #231726); --far: #3b2434; --near: #170d15; --glow: #ffd27a; }
+.ready[data-scene=h] .ready-plate { --metal: #ffd2b0, #c8703c 40%, #7d3a1b 62%, #e59a68; }
+.ready[data-scene=h] .ready-plate[data-n="2"] { --metal: #fff0b8, #c9973a 40%, #77511a 62%, #e8c56e; }
+.ready[data-scene=h] .ready-plate[data-n="1"] { --metal: #f4f8fb, #98a3ad 40%, #4d565f 62%, #c9d2d9; }
+.ready[data-scene=h] .ready-plate::before { border-radius: 50%; background: linear-gradient(140deg, var(--metal)); box-shadow: 0 .06em .16em rgba(0, 0, 0, .75), inset 0 0 0 .05em rgba(0, 0, 0, .28), inset 0 .03em .05em rgba(255, 255, 255, .6); }
+.ready[data-scene=h] .ready-num { color: #26150c; text-shadow: 0 .02em 0 rgba(255, 255, 255, .55); }
+.ready[data-scene=h] .ready-burst i { width: .16em; height: .045em; border-radius: .03em; }
+
+.ready.is-go .ready-num { font-size: .48em; } /* «¡Ya!» ocupa más que un número */
+.ready.is-go:is([data-scene=m], [data-scene=s]) .ready-num { top: .3em; font-size: .4em; }
+
+/* =========================================================
    Conquista
    ========================================================= */
 .realm-card {

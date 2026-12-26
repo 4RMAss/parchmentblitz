@@ -1429,19 +1429,26 @@ end $$;
 
 -- ---------- Pedir la siguiente pregunta ----------
 -- El reloj del servidor empieza aquí. Repetir la llamada no lo reinicia.
+-- Lo que dura la cuenta atrás de quien no pasa por una sala. La primera pregunta ya viaja con ella, pero su tiempo
+-- empieza a contar cuando termina: las funciones que empiezan una partida lo dicen en starts_in
+create or replace function private.ready_ms()
+returns integer language sql immutable set search_path = '' as $$ select 3000; $$;
+
 create or replace function public.next_question(p_game uuid)
 returns jsonb language plpgsql volatile security definer set search_path = '' as $$
 declare
   v_game  private.games := private.own_game(p_game);
   v_round private.rounds;
+  v_wait  integer;
 begin
   if v_game.in_room then raise exception 'game_not_found'; end if; -- en vivo las reparte la sala
   select * into v_round from private.rounds
   where game_id = p_game and answered_at is null order by n limit 1;
   if not found then raise exception 'game_finished'; end if;
-  update private.rounds set served_at = coalesce(served_at, clock_timestamp())
+  update private.rounds set served_at = coalesce(served_at, clock_timestamp() + case when n = 1 then private.ready_ms() else 0 end * interval '1 millisecond')
   where game_id = p_game and n = v_round.n returning * into v_round;
-  return private.question_json(v_round);
+  v_wait := greatest(0, round(extract(epoch from v_round.served_at - clock_timestamp()) * 1000));
+  return private.question_json(v_round) || jsonb_build_object('starts_in', v_wait);
 end $$;
 
 -- ---------- Comodines: cada uno, una vez por partida ----------
@@ -2382,7 +2389,7 @@ begin
   v_run := private.new_run(v_uid, p_mode, coalesce(p_words, false));
   return jsonb_build_object('id', v_run.id, 'left', v_run.left_ms, 'best', private.record(p_mode || case when v_run.words then '_words' else '' end),
     'grand', case when p_mode = 'survival' then private.grand_prize(v_uid) else 0 end,
-    'question', private.next_run_question(v_run.id, 0));
+    'question', private.next_run_question(v_run.id, private.ready_ms()), 'starts_in', private.ready_ms());
 end $$;
 
 -- Pista o letra en una partida en solitario: una vez cada una. Los invitados no las gastan.
@@ -4434,7 +4441,7 @@ begin
   insert into private.sieges (kind, user_id, kingdom, at, guardian, need, limit_ms, asked)
   values (p_kind, p_user, p_kingdom, p_at, p_guardian, p_need, p_limit, v_list) returning id into v_id;
   return jsonb_build_object('id', v_id, 'guardian', coalesce(p_guardian, 'soldier'), 'need', p_need, 'total', cardinality(v_list),
-    'question', private.next_siege_question(v_id, 0));
+    'question', private.next_siege_question(v_id, private.ready_ms()), 'starts_in', private.ready_ms());
 end $$;
 
 create or replace function private.my_kingdom()
@@ -4929,7 +4936,7 @@ begin
     order by k, random() limit case when v_boss then 7 else 5 end) y; -- en un reto, de todos los temas por igual
   insert into private.sieges (kind, user_id, at, need, limit_ms, asked)
   values ('story', v_uid, p_level, cardinality(v_list) - 2, 12000, v_list) returning id into v_id;
-  return jsonb_build_object('id', v_id, 'need', cardinality(v_list) - 2, 'total', cardinality(v_list), 'question', private.next_siege_question(v_id, 0));
+  return jsonb_build_object('id', v_id, 'need', cardinality(v_list) - 2, 'total', cardinality(v_list), 'question', private.next_siege_question(v_id, private.ready_ms()), 'starts_in', private.ready_ms());
 end $$;
 
 -- ---------- Permisos: solo lo imprescindible ----------

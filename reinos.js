@@ -1080,15 +1080,15 @@ const siege = {
   },
 
   /** Empieza la ronda. También las del modo historia. */
-  enter(data, info) {
+  async enter(data, info) {
     clearTimeout(advanceId);
     clearChallenge();
     state.room = null;
     state.game = { id: data.id, live: false, total: data.total, siege: info };
     resetDuel();
     state.round = [data.question];
-    showScreen('game');
-    this.ask();
+    state.phase = 'loading';
+    if (await countIn(data.starts_in, starter.siege(info))) this.ask();
   },
 
   /** Territorio de la pregunta en curso: al colocar aldeas, cada una va al suyo. */

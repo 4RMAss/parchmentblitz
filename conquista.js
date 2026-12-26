@@ -428,6 +428,10 @@ const realm = {
     }
     if (this.view === null || now >= this.settleAt) this.settle();
     this.stage(true);
+    if (fresh && s.turn === 1 && s.phase === 'choose' && s.starts_in > 1500) {
+      const { id } = this;
+      starter.run(s.starts_in, { icon: 'conquest', title: categoryName('conquest'), note: t('realmStart', { castle: this.land(REALM_MAP.castles[s.me.seat]) }) }, () => this.id === id);
+    }
     // Si la respuesta no trae nada nuevo, la pantalla no se toca
     const news = JSON.stringify([{ ...s, starts_in: 0, ends_in: 0 }, now < this.startsAt, now < this.settleAt, this.shownAt > 0]);
     if (news !== this.news) { this.news = news; this.draw(); }

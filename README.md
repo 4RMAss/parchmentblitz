@@ -49,6 +49,8 @@ HTML, CSS y JavaScript puros, sin instalación, pero hay que servirlo como pági
 - `pantalla.js`: elige la disposición según la postura y pide pantalla completa al primer toque si el teléfono está acostado
 - `script.js`: textos y lógica del juego
 - `conquista.js` y `reinos.js`: el mapa de «Conquista» y «Mi reino»
+- `vivo.js`: da movimiento a los dibujos de la cuenta atrás sin más archivos que el propio dibujo: lo reparte en una malla (WebGL) y dobla cada parte por su articulación. Lo que se mueve en cada dibujo está en `LIFE` (patas, alas, colas, ruedas, el suelo que corre y el objeto que lo acompaña: el martillo, el remo…). Un dibujo sin entrada en `LIFE` solo respira; sin WebGL, o si el teléfono pide menos movimiento, sale quieto
+- `cuenta.js`: la cuenta atrás antes de la primera pregunta, con un escenario por era en el modo historia y otro de madera y oro en las demás modalidades (las salas en vivo cuentan en su sala de espera). Dura lo que dice el servidor en `starts_in` (`private.ready_ms`), y el tiempo de la pregunta empieza a contar cuando termina. Una era nueva necesita aquí su horizonte (`READY_GROUND`) y sus sonidos (`starter.SOUNDS`), y en `styles.css` sus colores (`.ready[data-scene=…]`)
 - `historia.js` y `historia/`: el camino del «Modo historia» y sus dibujos
 - `chat.js`: chat de las salas
 - `online.js`: conexión con Supabase (cuentas, ranking y salas)

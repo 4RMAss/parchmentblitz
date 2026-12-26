@@ -1523,7 +1523,7 @@ function chosenCategory() {
 /** También de un tema de Pergamino Roto ('words_pokemon') o de un modo rápido ('survival_words'). */
 const categoryName = (id) => id.split('_').map((part) => part.split('+').map((name) => TEXT[state.lang].categories[name] || t(name)).join(' + ')).join(' · ');
 
-for (const lang of ['es', 'en']) Object.assign(TEXT[lang], REALM_TEXT[lang], KINGDOM_TEXT[lang], STORY_TEXT[lang], CHAT_TEXT[lang]); // los de «Conquista», «Mi reino», el modo historia y el chat están en sus archivos
+for (const lang of ['es', 'en']) Object.assign(TEXT[lang], READY_TEXT[lang], REALM_TEXT[lang], KINGDOM_TEXT[lang], STORY_TEXT[lang], CHAT_TEXT[lang]); // los de «Conquista», «Mi reino», el modo historia y el chat están en sus archivos
 
 /* ---------- 5. Estado ---------- */
 const state = {
@@ -3282,26 +3282,35 @@ async function playRecorded() {
   if (state.game !== game || recorded.live) return; // canceló o entró un rival
   const { room } = state;
   live.stop();
-  if (recorded.rival) { // se presenta al rival antes de empezar
-    const intro = { ...room, phase: 'countdown', n: 1, starts_in: 3000, rival: { ...recorded.rival, online: true } };
+  startDuel(async () => {
+    state.challenge = recorded.rival && { ...recorded.rival, category: state.category, code: null };
+    return { ...recorded, alone: !recorded.rival };
+  }, 'home', recorded.rival && (async (ms) => { // la cuenta atrás es la de la sala, que presenta al rival
+    if (state.screen !== 'lobby') { state.game = null; return false; } // salió mientras se pedía la pregunta
+    const intro = { ...room, phase: 'countdown', n: 1, starts_in: ms, rival: { ...recorded.rival, online: true } };
     state.room = intro;
     live.countdown(intro);
     renderLobby();
-    await new Promise((resolve) => setTimeout(resolve, 3000));
+    await new Promise((resolve) => setTimeout(resolve, ms));
     clearInterval(live.countId);
-    if (state.room !== intro) return;
+    if (state.room !== intro) return false;
     state.room = null;
-    if (state.screen !== 'lobby') return;
-  }
-  startDuel(async () => {
-    state.challenge = recorded.rival && { ...recorded.rival, category: state.category, code: null };
-    if (!recorded.rival) toast(t('noRival'));
-    return recorded;
-  }, 'home');
+    if (state.screen !== 'lobby') return false;
+    showScreen('game');
+    return true;
+  }));
 }
 
-/** request: de dónde sale la partida, si no es una nueva; origin: pantalla a la que se vuelve si falla. */
-async function startDuel(request, origin = 'friends') {
+/** Enseña la partida debajo de la cuenta atrás. Da false si el jugador se fue antes de que terminara. */
+function countIn(ms, look) {
+  const { game } = state;
+  const counted = starter.run(ms, look, () => state.game === game && state.screen === 'game');
+  showScreen('game');
+  return counted;
+}
+
+/** request: de dónde sale la partida, si no es una nueva; origin: pantalla a la que se vuelve si falla; count: otra cuenta atrás. */
+async function startDuel(request, origin = 'friends', count = null) {
   if (state.phase === 'loading') return;
   clearTimeout(advanceId);
   state.phase = 'loading';
@@ -3335,8 +3344,7 @@ async function startDuel(request, origin = 'friends') {
   resetDuel();
   if (game.hits) Object.assign(state, { results: game.hits, score: game.score, current: game.hits.length }); // torneo: sigue donde quedó
   state.round[state.current] = first;
-  showScreen('game');
-  beginQuestion();
+  if (await (count ? count(first.starts_in || 0) : countIn(first.starts_in, starter.duel(game)))) beginQuestion();
 }
 
 function resetDuel() {
@@ -3908,8 +3916,7 @@ const solo = {
     state.game = { id: data.id, live: false, run: { id: data.id, mode, words: isWords, best: this.best(this.key(mode, isWords), data.best), left: data.left, grand: data.grand } };
     resetDuel();
     state.round = [data.question];
-    showScreen('game');
-    this.ask();
+    if (await countIn(data.starts_in, starter.solo(state.game.run))) this.ask();
   },
 
   ask() {
