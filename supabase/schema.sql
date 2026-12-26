@@ -642,8 +642,13 @@ alter table private.wallets add column if not exists n_village integer not null 
 insert into private.items (id, kind, coins, diamonds, silver, n_wall, n_village, sort) values
   ('knight',    'guardian', 500,  25,  null, 0, 0, 15),
   ('sorceress', 'guardian', 1500, 75,  null, 0, 0, 16),
-  ('griffin',   'guardian', 3000, 150, null, 0, 0, 17),
-  ('dragon',    'guardian', null, 700, null, 0, 0, 18),
+  ('archer',    'guardian', 2000, 100, null, 0, 0, 17), -- especialistas: preguntan de un solo tema (private.guardian_rules)
+  ('bard',      'guardian', 2000, 100, null, 0, 0, 18),
+  ('alchemist', 'guardian', 2000, 100, null, 0, 0, 19),
+  ('viking',    'guardian', 2000, 100, null, 0, 0, 20),
+  ('jester',    'guardian', 2000, 100, null, 0, 0, 21),
+  ('griffin',   'guardian', 3000, 150, null, 0, 0, 22),
+  ('dragon',    'guardian', null, 700, null, 0, 0, 23),
   ('wall',      'supply',   50,   3,   150,  1, 0, 19),
   ('village',   'supply',   60,   3,   180,  0, 1, 19),
   ('kingdom_name', 'name',  1000, 50,  3000, 0, 0, 31) -- el primero es gratis
@@ -3982,27 +3987,35 @@ returns text[] language sql immutable set search_path = '' as $$
     array['Puerto Faro', 'Lighthouse Port']])[p_at + 1 : p_at + 1];
 $$;
 
--- Lo que exige cada guardián. levels: 2 media, 3 difícil; 13, palabra difícil. prize: oro por vencerlo
+-- Lo que exige cada guardián. levels: 2 media, 3 difícil; 13, palabra difícil. prize: oro por vencerlo.
+-- theme: el único tema del que preguntan los especialistas; null, de todos
+drop function if exists private.guardian_rules(text); -- antes no tenía theme
 create or replace function private.guardian_rules(p_guardian text)
-returns table (need integer, levels integer[], limit_ms integer, prize integer) language sql immutable set search_path = '' as $$
-  select g.need, g.levels::integer[], g.limit_ms, g.prize from (values
-    ('soldier',   3, '{2,2,2,2,2}',        10000, 1),
-    ('knight',    3, '{2,2,3,2,3}',        10000, 2),
-    ('sorceress', 3, '{3,3,3,3,3}',        8000,  3),
-    ('griffin',   4, '{3,3,3,3,3,3}',      10000, 4),
-    ('dragon',    5, '{3,13,3,13,3,13,3}', 10000, 8)) as g (id, need, levels, limit_ms, prize)
+returns table (need integer, levels integer[], limit_ms integer, prize integer, theme text) language sql immutable set search_path = '' as $$
+  select g.need, g.levels::integer[], g.limit_ms, g.prize, g.theme from (values
+    ('soldier',   3, '{2,2,2,2,2}',        10000, 1, null),
+    ('knight',    3, '{2,2,3,2,3}',        10000, 2, null),
+    ('sorceress', 3, '{3,3,3,3,3}',        8000,  3, null),
+    ('archer',    4, '{2,3,2,3,3,3}',      10000, 3, 'movies'),
+    ('bard',      4, '{2,3,2,3,3,3}',      10000, 3, 'music'),
+    ('alchemist', 4, '{2,3,2,3,3,3}',      10000, 3, 'science'),
+    ('viking',    4, '{2,3,2,3,3,3}',      10000, 3, 'geography'),
+    ('jester',    4, '{2,3,2,3,3,3}',      10000, 3, 'games'),
+    ('griffin',   4, '{3,3,3,3,3,3}',      10000, 4, null),
+    ('dragon',    5, '{3,13,3,13,3,13,3}', 10000, 8, null)) as g (id, need, levels, limit_ms, prize, theme)
   where g.id = coalesce(p_guardian, 'soldier');
 $$;
 
 -- Una pregunta por cada nivel pedido: primero las que nunca vio y luego las que hace más tiempo que vio
-create or replace function private.siege_questions(p_user uuid, p_levels integer[])
+drop function if exists private.siege_questions(uuid, integer[]); -- antes no tenía p_theme
+create or replace function private.siege_questions(p_user uuid, p_levels integer[], p_theme text)
 returns integer[] language sql volatile set search_path = '' as $$
   with want as (
     select l, i, row_number() over (partition by l order by i) as k from unnest(p_levels) with ordinality as t(l, i)
   ), pool as (
     select q.id, q.l, row_number() over (partition by q.l order by s.at nulls first, random()) as k
     from (select id, level + case when category = 'words' then 10 else 0 end as l from private.questions
-      where active and (category = 'words' or category = any (private.mix()))) q
+      where active and case when p_theme is null then category = 'words' or category = any (private.mix()) else category = p_theme end) q
     left join private.seen_questions(p_user) s on s.question_id = q.id
     where q.l = any (p_levels)
   )
@@ -4264,7 +4277,7 @@ create or replace function private.start_siege(p_user uuid, p_kind text, p_kingd
 returns jsonb language plpgsql volatile set search_path = '' as $$
 declare
   v_id   uuid;
-  v_list integer[] := private.siege_questions(p_user, p_levels);
+  v_list integer[] := private.siege_questions(p_user, p_levels, (select theme from private.guardian_rules(p_guardian)));
 begin
   insert into private.sieges (kind, user_id, kingdom, at, guardian, need, limit_ms, asked)
   values (p_kind, p_user, p_kingdom, p_at, p_guardian, p_need, p_limit, v_list) returning id into v_id;

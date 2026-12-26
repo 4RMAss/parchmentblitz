@@ -36,11 +36,16 @@ const KINGDOM_TEXT = {
     landVillages: '{n} de 20 aldeas',
     landWall: 'muralla: {n} de 10',
     landNoWall: 'sin muralla',
-    guardNames: { soldier: 'Soldado', knight: 'Caballero', sorceress: 'Hechicera', griffin: 'Grifo', dragon: 'Dragón' },
+    guardNames: { soldier: 'Soldado', knight: 'Caballero', sorceress: 'Hechicera', archer: 'Arquero', bard: 'Juglaresa', alchemist: 'Alquimista', viking: 'Vikingo', jester: 'Bufón', griffin: 'Grifo', dragon: 'Dragón' },
     guardRules: {
       soldier: 'Lo vence quien acierte 3 de 5 preguntas.',
       knight: 'Lo vence quien acierte 3 de 5, dos de ellas difíciles.',
       sorceress: 'La vence quien acierte 3 de 5 difíciles, con solo 8 segundos.',
+      archer: 'Solo pregunta de cine y series. Lo vence quien acierte 4 de 6, casi todas difíciles.',
+      bard: 'Solo pregunta de música. La vence quien acierte 4 de 6, casi todas difíciles.',
+      alchemist: 'Solo pregunta de ciencia y misterios. Lo vence quien acierte 4 de 6, casi todas difíciles.',
+      viking: 'Solo pregunta de geografía. Lo vence quien acierte 4 de 6, casi todas difíciles.',
+      jester: 'Solo pregunta de videojuegos. Lo vence quien acierte 4 de 6, casi todas difíciles.',
       griffin: 'Lo vence quien acierte 4 de 6 difíciles.',
       dragon: 'Lo vence quien acierte 5 de 7: 4 preguntas y 3 palabras, todas muy difíciles.'
     },
@@ -144,6 +149,7 @@ const KINGDOM_TEXT = {
     kingdomRules: [
       'Tu reino tiene un castillo y 3 territorios. En cada uno caben 20 aldeas.',
       'Cada uno tiene su guardián: lucha por ti aunque no estés conectado.',
+      'Los guardianes especialistas solo preguntan de un tema: el Arquero de cine y series, la Juglaresa de música, el Alquimista de ciencia, el Vikingo de geografía y el Bufón de videojuegos.',
       'Quien venza al guardián le quita una aldea por acierto. La muralla recibe los golpes primero.',
       'Las aldeas ganadas las repartes tú entre tus tierras. Cada una es una pregunta: con acierto se queda, con fallo se pierde.',
       'También puedes ponerlas en una isla del mapa: es una tierra conquistada. Caben 4 y hay que defenderlas.',
@@ -163,7 +169,7 @@ const KINGDOM_TEXT = {
     tutKingdom1: 'Este es tu reino: un castillo y 3 territorios. Es tuyo para siempre y sigue aquí aunque cierres el juego.',
     tutKingdom2: 'Las casitas son tus aldeas. Caben 20 en cada territorio y dan plata todos los días.',
     tutKingdom3: 'El retrato es el guardián. Cuando alguien te ataca, tiene que ganarle respondiendo preguntas. Toca un territorio.',
-    tutKingdom4: 'Aquí lo cuidas: levanta aldeas respondiendo preguntas, ponle nombre, una muralla u otro guardián. En la tienda hay guardianes mucho más fuertes.',
+    tutKingdom4: 'Aquí lo cuidas: levanta aldeas respondiendo preguntas, ponle nombre, una muralla u otro guardián. En la tienda hay guardianes más fuertes y especialistas, que solo preguntan de un tema.',
     tutKingdom5: 'No te preocupes: solo puedes perder 1 territorio al día. Si queda en ruinas, recupera sus aldeas atacando a quien las tiene o levántalo con un pueblo de la tienda.',
     tutKingdom6: 'Y aquí eliges a quién atacar: a tus amigos, a otros jugadores o a los bandidos. Las aldeas que ganes las repartes en tu reino: una pregunta por cada una. También ganas oro, plata y puntos. Si dice «En paz», hay que esperar.',
     tutKingdom7: '¡Eso es todo! Al día puedes atacar 10 veces, una por territorio, y construir 3 veces. Empieza por los Bandidos del bosque, que son los más fáciles. El reto mayor es Camelot, el reino del rey Arturo: 12 tierras y 5 dragones.',
@@ -219,11 +225,16 @@ const KINGDOM_TEXT = {
     landVillages: '{n} of 20 villages',
     landWall: 'wall: {n} of 10',
     landNoWall: 'no wall',
-    guardNames: { soldier: 'Soldier', knight: 'Knight', sorceress: 'Sorceress', griffin: 'Griffin', dragon: 'Dragon' },
+    guardNames: { soldier: 'Soldier', knight: 'Knight', sorceress: 'Sorceress', archer: 'Archer', bard: 'Bard', alchemist: 'Alchemist', viking: 'Viking', jester: 'Jester', griffin: 'Griffin', dragon: 'Dragon' },
     guardRules: {
       soldier: 'Beaten with 3 right answers out of 5.',
       knight: 'Beaten with 3 out of 5, two of them hard.',
       sorceress: 'Beaten with 3 out of 5 hard ones, with only 8 seconds each.',
+      archer: 'Only asks about movies and series. Beaten with 4 out of 6, mostly hard ones.',
+      bard: 'Only asks about music. Beaten with 4 out of 6, mostly hard ones.',
+      alchemist: 'Only asks about science and mysteries. Beaten with 4 out of 6, mostly hard ones.',
+      viking: 'Only asks about geography. Beaten with 4 out of 6, mostly hard ones.',
+      jester: 'Only asks about video games. Beaten with 4 out of 6, mostly hard ones.',
       griffin: 'Beaten with 4 out of 6 hard ones.',
       dragon: 'Beaten with 5 out of 7: 4 questions and 3 words, all very hard.'
     },
@@ -327,6 +338,7 @@ const KINGDOM_TEXT = {
     kingdomRules: [
       'Your kingdom has a castle and 3 territories. Each one holds up to 20 villages.',
       'Each one has its guardian, who fights for you even when you are away.',
+      'Specialist guardians only ask about one theme: the Archer about movies and series, the Bard about music, the Alchemist about science, the Viking about geography and the Jester about video games.',
       'Whoever beats the guardian takes one village per right answer. The wall takes the hits first.',
       'You choose which of your lands the won villages go to. Each one is a question: right and it stays, wrong and it is lost.',
       'You can also put them on an island of the map as a conquered land. There is room for 4, and they need defending.',
@@ -346,7 +358,7 @@ const KINGDOM_TEXT = {
     tutKingdom1: 'This is your kingdom: a castle and 3 territories. It is yours forever and stays here even when you close the game.',
     tutKingdom2: 'The little houses are your villages. Each territory holds 20, and they give you silver every day.',
     tutKingdom3: 'The portrait is the guardian. Whoever attacks you has to beat it by answering questions. Tap a territory.',
-    tutKingdom4: 'Here you look after it: raise villages by answering questions, give it a name, a wall or another guardian. The shop has much stronger guardians.',
+    tutKingdom4: 'Here you look after it: raise villages by answering questions, give it a name, a wall or another guardian. The shop has stronger guardians and specialists, who only ask about one theme.',
     tutKingdom5: 'Do not worry: you can only lose 1 territory a day. If it ends up in ruins, win its villages back from whoever holds them or raise it with a town from the shop.',
     tutKingdom6: 'And here you choose whom to attack: your friends, other players or the bandits. You place the villages you win in your kingdom: one question for each. You also win gold, silver and points. If it says “At peace”, you have to wait.',
     tutKingdom7: 'That is all! Each day you can attack 10 times, once per territory, and build 3 times. Start with the Forest Bandits, the easiest ones. The greatest challenge is Camelot, King Arthur’s kingdom: 12 lands and 5 dragons.',
@@ -987,7 +999,7 @@ const kingdom = {
     });
   }
 };
-const GUARDIANS = ['knight', 'sorceress', 'griffin', 'dragon']; // del más débil al más fuerte, después del soldado
+const GUARDIANS = ['knight', 'sorceress', 'archer', 'bard', 'alchemist', 'viking', 'jester', 'griffin', 'dragon']; // del más débil al más fuerte, después del soldado
 
 /* ---------- Asedios y obras: usan la pantalla de preguntas ---------- */
 const siege = {
