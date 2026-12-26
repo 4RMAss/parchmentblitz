@@ -3,7 +3,7 @@
 // la pública, así que nadie puede inventarse una compra. Cada una se entrega una sola vez.
 const PACKAGE = 'com.parchmentblitz.app';
 // Play Console → Monetizar con Play → Configuración de monetización → Licencias. No es secreta.
-const PLAY_KEY = '';
+const PLAY_KEY = 'MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAxRz5XQ+Dq/Zm2fQFdwqz8EOJWn/iAZ2DG0qlm4HJ9Sz8Gsjpb/PXO7psHVqVndp3w0UoF+2YT1ObV57Eltrtc6LgC2kljpmKcIPmSFcdPHbnlMFHaorLGjQgn8mmoVxsu4rrinrzepzzO0oE06xft1jj38MB0dpX7NTAzH6entyUcskGKtWH4tB7eG85ZZxxCbDPQOmkGdeH3k5DyVgBCrI0P9AHBxlgFNDuUaXX+DknuniZ4by8zSU8EgYLiUA1Kpl9aoKf8LiRIRHEMqi/uvBmQauOMjQFQIm6s/XryJhgDxxX76LQ4e7f+j3SM581mIBBeiXNlW/HfJHvSWTEkQIDAQAB';
 
 const bytes = (base64: string) => Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
 const reply = (status: number, body: unknown) =>
