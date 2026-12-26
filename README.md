@@ -49,7 +49,7 @@ HTML, CSS y JavaScript puros, sin instalación, pero hay que servirlo como pági
 - `pantalla.js`: elige la disposición según la postura y pide pantalla completa al primer toque si el teléfono está acostado
 - `script.js`: textos y lógica del juego
 - `conquista.js` y `reinos.js`: el mapa de «Conquista» y «Mi reino»
-- `historia.js` y `historia/`: el camino del «Modo historia» y sus siluetas (de [game-icons.net](https://game-icons.net), por Lorc, Delapouite y Cathelineau, licencia [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/))
+- `historia.js` y `historia/`: el camino del «Modo historia» y sus dibujos
 - `chat.js`: chat de las salas
 - `online.js`: conexión con Supabase (cuentas, ranking y salas)
 - `supabase/schema.sql`: tablas, funciones y permisos de la base de datos

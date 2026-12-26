@@ -113,7 +113,7 @@ const STORY_TEXT = {
   }
 };
 
-/* Las eras del camino, en el mismo orden que private.story_path. id: silueta de su reto; colors: estratos de la era, de fuera adentro */
+/* Las eras del camino, en el mismo orden que private.story_path. id: dibujo de su reto; colors: estratos de la era, de fuera adentro */
 const STORY_ERAS = [
   { id: 'p', lessons: ['p1', 'p2'], colors: ['#6b2413', '#54190f', '#3f110c'], tint: '#ffb27a' },
   { id: 'z', lessons: ['z1', 'z2', 'z3'], colors: ['#17606b', '#114a58', '#0c3745'], tint: '#9be3dc' },
@@ -123,7 +123,7 @@ const STORY_ERAS = [
   { id: 'h', lessons: ['k1', 'b1', 'b2', 'h1'], colors: ['#5c3f52', '#483042', '#362333'], tint: '#f3c9a0' }
 ];
 const STORY_LEVELS = STORY_ERAS.flatMap((era, at) => [...era.lessons, ''].map((lesson) => ({ era, at, lesson, id: lesson || era.id })));
-const STORY_ART = 'historia/siluetas.svg?v=1#';
+const storyArt = (id) => `historia/${id}.webp?v=1`;
 
 const story = {
   owner: '',      // de quién es lo guardado
@@ -202,7 +202,7 @@ const story = {
   },
   node(n) { return $('storyTrack').querySelector(`[data-level="${n}"]`); },
 
-  /** El camino va hacia abajo en vertical y hacia la derecha en horizontal; cada era es una capa de roca con la silueta de cada nivel. */
+  /** El camino va hacia abajo en vertical y hacia la derecha en horizontal; cada era es una capa de roca con el dibujo de cada nivel. */
   drawMap() {
     const across = stage.width > stage.height;
     const map = $('storyMap');
@@ -255,10 +255,11 @@ const story = {
         return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(1.4 + (k * 7 % 5) * 0.7).toFixed(1)}"/>`;
       }).join('');
       return `${i ? layer(first - 5, i * 1.7, 'rgba(12, 6, 3, .55)') : ''}${era.colors.map((fill, k) => layer(first + k * span * 0.36, i * 1.7 + k * 2.1, fill)).join('')}<g fill="${era.tint}" opacity=".16">${specks}</g>`;
-    }).join('') + `<path class="story-way" d="${curve(points)}"/><path class="story-way is-done" d="${curve(points.slice(0, open))}"/>` + STORY_LEVELS.map(({ era, id }, i) => {
+    }).join('') + `<path class="story-way" d="${curve(points)}"/><path class="story-way is-done" d="${curve(points.slice(0, open))}"/>` + STORY_LEVELS.map(({ id }, i) => {
       const [a, side] = points[i];
       const [x, y] = place(a, side < cross / 2 ? cross * (across ? 0.77 : 0.74) : cross * (across ? 0.24 : 0.26));
-      return `<use href="${STORY_ART}${id}" x="${(x - icon / 2).toFixed(1)}" y="${(y - icon / 2).toFixed(1)}" width="${icon.toFixed(1)}" height="${icon.toFixed(1)}" fill="${era.tint}" opacity="${i < open ? 0.62 : 0.2}"/>`;
+      const wide = Math.min(146, icon * 1.35);
+      return `<image class="story-pic${i < open ? '' : ' is-locked'}" href="${storyArt(id)}" x="${(x - wide / 2).toFixed(1)}" y="${(y - icon / 2).toFixed(1)}" width="${wide.toFixed(1)}" height="${icon.toFixed(1)}"/>`;
     }).join('');
 
     const text = TEXT[state.lang];
@@ -319,13 +320,12 @@ const story = {
     return row;
   },
 
-  /** Parte común de los avisos: la silueta, el nivel y las estrellas. */
+  /** Parte común de los avisos: el dibujo, el nivel y las estrellas. */
   fill(n, title, stars) {
     this.level = n;
     const { era, id, at } = STORY_LEVELS[n - 1];
     $('storySeal').style.setProperty('--era', era.colors[0]);
-    $('storySeal').style.setProperty('--tint', era.tint);
-    $('storySealArt').setAttribute('href', STORY_ART + id);
+    $('storySealArt').src = storyArt(id);
     $('storyEra').textContent = t('storyLevel', { n }) + ' · ' + (title ? this.name(n) : TEXT[state.lang].eraNames[at]);
     $('storyTitle').textContent = title || this.name(n);
     $('storyStars').replaceChildren(...this.starRow(stars).children);
