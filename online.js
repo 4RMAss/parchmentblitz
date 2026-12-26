@@ -58,10 +58,10 @@ const online = {
   },
 
   async loadShop() {
-    const { items, wallet, bonus, gifts, saved, kingdom = null, notices = [] } = await this.call('get_shop', {}, 1);
+    const { items, wallet, packs, bonus, gifts, saved, kingdom = null, notices = [] } = await this.call('get_shop', {}, 1);
     const fresh = notices.filter(({ notice }) => !this.notices.has(notice));
     fresh.forEach(({ notice }) => this.notices.add(notice));
-    Object.assign(this, { items, wallet, kingdom, bonus: bonus || this.bonus, gifts: this.gifts.concat(fresh, gifts || []), streakSaved: saved || this.streakSaved });
+    Object.assign(this, { items, wallet, packs, kingdom, bonus: bonus || this.bonus, gifts: this.gifts.concat(fresh, gifts || []), streakSaved: saved || this.streakSaved });
   },
 
   /** Retrato de la tienda o, si no lleva ninguno, la foto de su cuenta de Google. */

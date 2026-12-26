@@ -24,6 +24,8 @@ El rango (de Aprendiz a Leyenda) sale de todos los puntos que el jugador ha suma
 
 En Supervivencia hay premios en oro por llegar a 5, 10, 15, 20 y 30 aciertos (`private.goal_prize`; las mismas metas están en `GOALS`, en `script.js`) y 500 diamantes por llegar a 100, una sola vez por jugador (`private.grand_prize`). La ventana «Cómo ganar más» de la portada sale de `earnWays`: hay que actualizarla si cambia algún premio.
 
+Los diamantes se compran en la app de Android (`StoreActivity`), con Google Play. Los paquetes están en `private.packs`: con `stage` en `off` no se ofrecen, en `test` solo los ve el creador del juego y en `on`, todos. La app envía la compra firmada a la función `comprar`, que la comprueba con la clave pública de la app (`PLAY_KEY`), y solo después de entregarla la da por consumida.
+
 En los torneos, cada inscrito paga una entrada en plata, oro o diamantes del juego y juega 3 partidas antes de que acabe el plazo. El servidor reparte el pozo entre los mejores cuando alguien entra al juego o mira los torneos después de terminar (`private.settle_tournaments`).
 
 En teléfonos y tabletas se juega siempre en horizontal. `pantalla.js` pone en `<html>` las clases `low` (disposición apaisada), `turned` (dibujado girado) y `min-N` (ancho del juego, en lugar de `@media`), y las medidas `--w` y `--h` (en lugar de `vw` y `vh`). Para saber dónde está algo hay que usar `stage.rect` y `stage.point`. El tutorial, las ventanas y cada pantalla nueva deben probarse a 740×340 y en un teléfono en vertical.
@@ -40,6 +42,7 @@ HTML, CSS y JavaScript puros, sin instalación, pero hay que servirlo como pági
 - `privacidad.html`: política de privacidad
 - `manifest.webmanifest`, `sw.js`, `iconos/`: instalación como app
 - `android/`: app de Android, que muestra esta web a pantalla completa (la clave de firma no está aquí)
+- `supabase/functions/comprar/`: comprueba la firma de Google de cada compra de diamantes y los entrega una sola vez
 - `.well-known/assetlinks.json`: vincula la app con el dominio
 - `arte.js`: dibujos de los marcos, retratos y escudos de la tienda, y medallas de los rangos
 - `musica/`: música y voces de las reacciones, con los programas que las generan (`componer.py` y `reacciones.py`). Cada zona tiene su pieza (`music.wanted`, en `script.js`): `batalla` en Conquista y Mi reino, `pergamino` en Pergamino Roto y `duelo` en los demás duelos

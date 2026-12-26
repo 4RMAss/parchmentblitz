@@ -1041,6 +1041,7 @@ body[data-theme="theme_night"]::before {
 .popup .btn { width: 100%; }
 .popup select { width: 100%; min-height: 46px; padding: 8px 10px; border: 2px solid #8d6e63; border-radius: 6px; background: var(--paper-input); color: var(--ink); font: 600 1rem/1.2 var(--body); }
 .popup .action-row { display: flex; gap: 12px; width: 100%; }
+.earn-actions { display: flex; flex-direction: column; gap: 12px; width: 100%; }
 #duelDialog .parchment, #rankDialog .parchment { max-height: calc(var(--h) - 40px); }
 #duelDialog .parchment { padding-inline: 12px; }
 #duelDialog .parchment > :not(.theme-list), #rankDialog .parchment > :not(.rank-list) { flex: none; }
@@ -1387,7 +1388,8 @@ body.in-realm .app, body.in-realm .toast { visibility: hidden; }
 .kingdom-map .skull { fill: #8f8471; stroke: #2b1a10; stroke-width: 3; stroke-linejoin: round; }
 .kingdom-panel { margin-top: 12px; padding: 18px 18px 16px; text-align: left; }
 .kingdom-panel > * + * { margin-top: 10px; }
-.kingdom-panel > p:only-child { text-align: center; font-weight: 600; }
+#raidHead { scroll-margin-top: 16px; }
+.kingdom-panel > p:first-child { text-align: center; font-weight: 600; }
 .kingdom-panel .btn { width: 100%; }
 .kingdom .btn small { display: block; font: 500 .84rem/1.25 var(--body); letter-spacing: 0; text-transform: none; opacity: .92; }
 .kingdom .btn { flex-direction: column; gap: 1px; }
@@ -1690,6 +1692,7 @@ body.in-realm .app, body.in-realm .toast { visibility: hidden; }
 .low .popup .parchment::before { content: none; }
 .low .popup .parchment { gap: 9px; max-height: calc(var(--h) - 24px); padding: 14px 22px; overflow: hidden auto; }
 .low .popup .parchment > * { flex: none; }
+.low .earn-actions { flex-direction: row; }
 .low .popup .parchment > :is(.mission-scroll, .earn-list, .rank-list, .theme-list) { flex: 0 1 auto; min-height: 70px; max-height: none; }
 .low .popup-title { font-size: 1.2rem; }
 .low .popup .avatar { width: 56px; height: 56px; }

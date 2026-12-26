@@ -5,6 +5,7 @@
     <uses-permission android:name="android.permission.INTERNET" />
 
     <application
+        android:name=".App"
         android:allowBackup="false"
         android:appCategory="game"
         android:icon="@mipmap/ic_launcher"
@@ -36,6 +37,21 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="https" android:host="parchmentblitz.com" />
+            </intent-filter>
+        </activity>
+
+        <!-- Compra de diamantes: la abre el botón de la tienda del juego -->
+        <activity
+            android:name=".StoreActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|keyboardHidden|uiMode"
+            android:exported="true"
+            android:launchMode="singleTop"
+            android:screenOrientation="sensorLandscape">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="parchmentblitz" android:host="comprar" />
             </intent-filter>
         </activity>
 

@@ -64,6 +64,11 @@ const KINGDOM_TEXT = {
     raidNone: 'Ahora no hay reinos para atacar. Vuelve en un rato.',
     raidTried: 'Atacado hoy',
     raidSee: 'Ver',
+    raidRest: 'En paz',
+    raidOpen: 'Atacar otro reino',
+    raidFriend: 'Atacar su reino',
+    raidFriendSafe: 'El reino de {name} está en paz {time} más: es nuevo y nadie puede atacarlo.',
+    raidFriendNone: 'El reino de {name} no se puede atacar ahora.',
     raidPeace: 'Si atacas, tu reino deja de estar en paz. ¿Atacar?',
     castleClosed: 'El castillo se puede atacar cuando sus 3 territorios estén en ruinas.',
     logTitle: 'Últimas batallas',
@@ -123,7 +128,7 @@ const KINGDOM_TEXT = {
     tutKingdom3: 'El retrato es el guardián. Cuando alguien te ataca, tiene que ganarle respondiendo preguntas. Toca un territorio.',
     tutKingdom4: 'Aquí lo cuidas: levanta aldeas respondiendo preguntas, ponle una muralla o cambia su guardián. En la tienda hay guardianes mucho más fuertes.',
     tutKingdom5: 'No te preocupes: solo puedes perder 1 territorio al día. Si queda en ruinas, lo levantas con un pueblo de la tienda.',
-    tutKingdom6: 'Y aquí eliges a quién atacar. Ganas oro, plata y puntos para el ranking. Los reinos de bandidos siempre están disponibles.',
+    tutKingdom6: 'Y aquí eliges a quién atacar: a tus amigos, a otros jugadores o a los bandidos. Si dice «En paz», ese reino es nuevo y hay que esperar. Ganas oro, plata y puntos para el ranking.',
     tutKingdom7: '¡Eso es todo! Puedes atacar 5 veces y construir 3 veces al día. Empieza por los Bandidos del bosque, que son los más fáciles.',
     tutKingdomGo: 'A reinar',
 
@@ -205,6 +210,11 @@ const KINGDOM_TEXT = {
     raidNone: 'There are no kingdoms to attack now. Come back in a while.',
     raidTried: 'Attacked today',
     raidSee: 'View',
+    raidRest: 'At peace',
+    raidOpen: 'Attack another kingdom',
+    raidFriend: 'Attack their kingdom',
+    raidFriendSafe: '{name}’s kingdom is at peace for {time} more: it is new and nobody can attack it.',
+    raidFriendNone: '{name}’s kingdom cannot be attacked right now.',
     raidPeace: 'If you attack, your kingdom is no longer at peace. Attack?',
     castleClosed: 'The castle can be attacked once its 3 territories are in ruins.',
     logTitle: 'Latest battles',
@@ -264,7 +274,7 @@ const KINGDOM_TEXT = {
     tutKingdom3: 'The portrait is the guardian. Whoever attacks you has to beat it by answering questions. Tap a territory.',
     tutKingdom4: 'Here you look after it: raise villages by answering questions, give it a wall or change its guardian. The shop has much stronger guardians.',
     tutKingdom5: 'Do not worry: you can only lose 1 territory a day. If it ends up in ruins, you raise it with a town from the shop.',
-    tutKingdom6: 'And here you choose whom to attack. You win gold, silver and ranking points. Bandit kingdoms are always available.',
+    tutKingdom6: 'And here you choose whom to attack: your friends, other players or the bandits. If it says “At peace”, that kingdom is new and you have to wait. You win gold, silver and ranking points.',
     tutKingdom7: 'That is all! You can attack 5 times and build 3 times a day. Start with the Forest Bandits, the easiest ones.',
     tutKingdomGo: 'Rule',
 
@@ -358,6 +368,17 @@ const kingdom = {
     await this.load();
     if (state.screen !== 'kingdom' || !this.mine) return;
     if (!this.mine.realm) this.openName(); else this.teach();
+  },
+
+  /** Desde la lista de amigos: abre el reino de uno para atacarlo. */
+  async raidFriend(name) {
+    await this.open();
+    if (state.screen !== 'kingdom' || !this.mine || !this.mine.realm || coach.step) return; // primero, el nombre y el tutorial
+    const item = (this.list || []).find((one) => one.friend && one.name === name);
+    if (!item) toast(t('raidFriendNone', { name }));
+    else if (item.safe) toast(t('raidFriendSafe', { name, time: this.time(item.safe) }));
+    else if (item.tried) toast(TEXT[state.lang].errors.already_raided);
+    else await this.see(item.id);
   },
 
   /** La primera vez, se enseña. */
@@ -592,6 +613,7 @@ const kingdom = {
     const panel = $('kingdomPanel');
     if (at === null) {
       panel.replaceChildren(Object.assign(document.createElement('p'), { textContent: t(other ? 'kingdomPickRival' : 'kingdomPick') }));
+      if (!other) panel.append(this.button(t('raidOpen'), t('raidsLeft', { n: this.raids }), () => $('raidHead').scrollIntoView({ block: 'start', behavior: 'smooth' }), { primary: true, off: !this.raids }));
       return;
     }
     const land = shown.lands[at];
@@ -647,7 +669,7 @@ const kingdom = {
       setAvatar(avatar, this.name(item), item.bandit ? 'guard_' + best : item.avatar, item.frame);
       const villages = item.lands.reduce((sum, land) => sum + land.villages, 0);
       row.append(avatar, this.lines(this.name(item), [item.realm && item.name, item.friend && t('friendTag'), t('kingdomVillages', { n: villages })].filter(Boolean).join(' · ')));
-      if (item.tried) row.append(Object.assign(document.createElement('span'), { className: 'owned', textContent: t('raidTried') }));
+      if (item.tried || item.safe) row.append(Object.assign(document.createElement('span'), { className: 'owned', textContent: item.tried ? t('raidTried') : t('raidRest') + ' ' + this.time(item.safe) }));
       else {
         const see = this.button(t('raidSee'), '', () => this.see(item.id));
         see.className = 'buy';

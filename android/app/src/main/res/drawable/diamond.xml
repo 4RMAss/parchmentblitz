@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- El mismo diamante de la tienda del juego (icon-diamond en index.html) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp" android:height="48dp" android:viewportWidth="24" android:viewportHeight="24">
+    <path android:pathData="M6.5,4h11L22,9.5 12,21 2,9.5z" android:fillColor="#5CC3E6" android:strokeColor="#D4F3FF" android:strokeWidth="1.2" android:strokeLineJoin="round" />
+    <path android:pathData="M2,9.5h20M8.5,9.5 12,21l3.5,-11.5L12,4z" android:strokeColor="#124A63" android:strokeWidth="1" android:strokeLineJoin="round" />
+    <path android:pathData="M6.5,4 8.5,9.5H2z" android:fillColor="#BFD4F3FF" />
+</vector>

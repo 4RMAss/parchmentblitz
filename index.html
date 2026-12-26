@@ -27,7 +27,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Lora:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'"> <!-- sin retrasar la pantalla de carga -->
-  <link rel="stylesheet" href="styles.css?v=11d5c936">
+  <link rel="stylesheet" href="styles.css?v=ad760ff4">
 </head>
 <body>
 
@@ -828,6 +828,7 @@
           <button type="button" class="earn-btn" data-earn data-i18n-aria="earnTitle" hidden>?</button>
         </div>
         <button type="button" class="missions-btn" data-missions hidden><svg class="icon" aria-hidden="true"><use href="#icon-mission"/></svg><span data-i18n="missions"></span><span class="pips"></span></button>
+        <a class="btn btn-primary" id="buyDiamonds" data-buy data-i18n="buyDiamonds" hidden></a>
         <div class="save-box" id="shopGuest" hidden>
           <p data-i18n="shopInvite"></p>
           <button type="button" class="btn-google"><svg aria-hidden="true"><use href="#icon-google"/></svg><span data-i18n="google"></span></button>
@@ -835,7 +836,7 @@
         <p class="board-message" id="shopMessage" role="status"></p>
         <button type="button" class="btn btn-small" id="shopRetry" data-i18n="retry" hidden></button>
         <div id="shopList"></div>
-        <p class="shop-note" id="shopSoon" data-i18n="diamondsSoon"></p>
+        <p class="shop-note" id="shopSoon"></p>
         <button type="button" class="btn" id="shopHome" data-i18n="home"></button>
       </section>
 
@@ -984,6 +985,7 @@
         <button type="button" class="btn" id="duelSave" data-i18n="leaveDuel"></button>
         <p class="popup-help" id="duelSaveHelp"></p>
       </div>
+      <button type="button" class="btn btn-small" id="duelRaid" data-i18n="raidFriend"></button>
       <button type="button" class="link-btn" id="duelCancel" data-i18n="cancel"></button>
     </div>
   </dialog>
@@ -1104,7 +1106,10 @@
     <form class="parchment" method="dialog">
       <h2 class="popup-title" id="earnTitle" data-i18n="earnTitle"></h2>
       <div class="earn-list" id="earnList" tabindex="0" role="group" aria-labelledby="earnTitle"></div>
-      <button type="submit" class="btn btn-primary" data-i18n="coachNext" autofocus></button>
+      <div class="earn-actions">
+        <a class="btn" data-buy data-i18n="buyDiamonds" hidden></a>
+        <button type="submit" class="btn btn-primary" data-i18n="coachNext" autofocus></button>
+      </div>
       <button type="submit" class="link-btn" value="shop" id="earnShop" data-i18n="goShop"></button>
     </form>
   </dialog>
@@ -1247,9 +1252,9 @@
   <noscript>ParchmentBlitz necesita JavaScript para funcionar. / ParchmentBlitz needs JavaScript to run.</noscript>
   <script src="vendor/supabase.js?v=af329581"></script>
   <script src="arte.js?v=a4a4d70f"></script>
-  <script src="online.js?v=72ae63e0"></script>
+  <script src="online.js?v=7786ccc9"></script>
   <script src="conquista.js?v=22161edd"></script>
-  <script src="reinos.js?v=f29be051"></script>
-  <script src="script.js?v=a3f82418"></script>
+  <script src="reinos.js?v=d9001563"></script>
+  <script src="script.js?v=468d2c1b"></script>
 </body>
 </html>

@@ -207,6 +207,9 @@ const TEXT = {
     },
     earnMore: 'En los torneos, los primeros puestos se reparten el pozo. En la tienda, el «Doble de monedas» y los pergaminos de la Plata y del Oro duplican lo que ganas.',
     diamondsSoon: 'Próximamente podrás comprar diamantes.',
+    buyDiamonds: 'Comprar diamantes',
+    diamondsApp: 'Los diamantes se compran en la app de Android.',
+    gotDiamonds: '¡Recibiste {n} diamantes!',
     silver: '{n} de plata',
     coins: '{n} monedas',
     coin: '1 moneda',
@@ -853,6 +856,9 @@ const TEXT = {
     },
     earnMore: 'In tournaments, the top places share the pot. In the shop, “Double coins” and the Scrolls of Silver and Gold double what you earn.',
     diamondsSoon: 'Buying diamonds is coming soon.',
+    buyDiamonds: 'Buy diamonds',
+    diamondsApp: 'Diamonds are sold in the Android app.',
+    gotDiamonds: 'You got {n} diamonds!',
     silver: '{n} silver',
     coins: '{n} coins',
     coin: '1 coin',
@@ -1963,6 +1969,7 @@ function money(currency, n) {
 function renderEarn() {
   const { wallet } = online;
   document.querySelectorAll('[data-earn]').forEach((button) => { button.hidden = !wallet; });
+  renderBuy();
   if (!wallet || !$('earnDialog').open) return;
   $('earnShop').hidden = state.screen === 'shop';
   const { earnNames, earnWays } = TEXT[state.lang];
@@ -1987,6 +1994,26 @@ function renderEarn() {
     section.append(heading, list);
     return section;
   }), more);
+}
+
+/** Botones «Comprar diamantes». En Android abren la pantalla de compra de la app o, si falta o es antigua, su ficha en Google Play. */
+function renderBuy() {
+  const { user, wallet, packs } = online;
+  const selling = Boolean(packs && wallet && user) && /Android/.test(navigator.userAgent);
+  document.querySelectorAll('[data-buy]').forEach((link) => {
+    link.hidden = !selling;
+    if (selling) link.href = `intent://comprar?usuario=${user.id}&idioma=${state.lang}#Intent;scheme=parchmentblitz;package=com.parchmentblitz.app;end`;
+  });
+}
+
+/** Al volver de la pantalla de compra: si hay diamantes nuevos, se muestran. */
+async function checkDiamonds() {
+  const before = online.wallet && online.packs ? online.wallet.diamonds : null;
+  if (before === null || !['home', 'shop'].includes(state.screen)) return;
+  try { await online.loadShop(); } catch { return; }
+  render();
+  const more = online.wallet ? online.wallet.diamonds - before : 0;
+  if (more > 0) toast(t('gotDiamonds', { n: more }));
 }
 
 function renderPurse(el) {
@@ -2583,7 +2610,9 @@ function renderShop() {
   $('shopGuest').hidden = Boolean(user) || online.status !== 'ready';
   $('shopMessage').textContent = items.length ? '' : t(loading ? 'connecting' : 'shopError');
   $('shopRetry').hidden = !failed;
-  $('shopSoon').hidden = !items.length;
+  renderBuy();
+  $('shopSoon').hidden = !items.length || !$('buyDiamonds').hidden;
+  $('shopSoon').textContent = t(online.packs ? 'diamondsApp' : 'diamondsSoon');
 
   $('shopList').replaceChildren(...['power', 'guardian', 'supply', 'scroll', 'extra', 'emote', 'avatar', 'frame', 'shield', 'theme', 'effect', 'title', 'name'].filter(() => items.length).map((kind) => {
     const section = document.createElement('section');
@@ -2841,6 +2870,7 @@ function renderDuelDialog() {
   $('duelDialogTitle').textContent = t('duelTitle', { name });
   $('duelPick').hidden = $('duelThemes').hidden = Boolean(duelCategory);
   $('duelHow').hidden = !duelCategory;
+  $('duelRaid').hidden = Boolean(duelCategory);
   $('duelTheme').textContent = duelCategory ? categoryName(duelCategory) : '';
   document.querySelectorAll('#duelThemes [data-live]').forEach((plate) => { plate.disabled = friend.status !== 'online'; });
   $('duelLive').disabled = friend.status !== 'online';
@@ -6030,6 +6060,7 @@ document.addEventListener('visibilitychange', () => {
   live.poll();
   social.poll();
   tourney.refresh();
+  checkDiamonds();
 });
 $('againBtn').addEventListener('click', () => {
   if (state.game.tournament) { tourney.open(state.game.tournament); return; }
@@ -6106,6 +6137,10 @@ $('friendsPickName').addEventListener('click', openRanking);
 $('codeCopy').addEventListener('click', () => copyLink($('codeField'), 'codeCopied'));
 $('addForm').addEventListener('submit', addFriend);
 $('duelCancel').addEventListener('click', () => $('duelDialog').close());
+$('duelRaid').addEventListener('click', () => {
+  $('duelDialog').close();
+  kingdom.raidFriend(state.duelFriend.name);
+});
 $('duelLive').addEventListener('click', duelLive);
 $('duelSave').addEventListener('click', () => { $('duelDialog').close(); leaveDuel(state.duelFriend, state.duelCategory); });
 $('duelChange').addEventListener('click', () => pickDuelTheme(null));
