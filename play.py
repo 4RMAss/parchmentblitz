@@ -102,5 +102,27 @@ def check(token):
     say('Paquetes\n' + ('\n'.join(lines) or 'ninguno'))
 
 
+def publish_listings(token):
+    """Publica los textos de ficha/<idioma>.txt: título, descripción breve y completa."""
+    edit = f"{API}/edits/{call(API + '/edits', token, {}, 'POST')['id']}"
+    for name in sorted(os.listdir('ficha')):
+        language = name.removesuffix('.txt')
+        with open('ficha/' + name, encoding='utf-8') as file:
+            title, short, full = file.read().strip().split('\n', 2)
+        if len(title) > 30 or len(short) > 80 or len(full) > 4000:
+            stop(f'{language}: un texto es demasiado largo.')
+        call(f'{edit}/listings/{language}', token,
+             {'language': language, 'title': title, 'shortDescription': short, 'fullDescription': full}, 'PUT')
+    call(edit + ':validate', token, {}, 'POST')
+    call(edit + ':commit', token, {}, 'POST')
+    say('Ficha enviada')
+
+
 if __name__ == '__main__':
-    check(sign_in())
+    # El archivo «orden» dice qué hacer; sin orden conocida, solo consulta
+    with open('orden', encoding='utf-8') as file:
+        order = file.read().strip()
+    access = sign_in()
+    if order == 'ficha':
+        publish_listings(access)
+    check(access)
