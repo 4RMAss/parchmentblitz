@@ -263,10 +263,12 @@ const TEXT = {
       alchemist: ['Alquimista', 'Hace 6 preguntas de ciencia y misterios, 3 fáciles y 1 difícil. Lo vence quien acierte 4'],
       archer: ['Arquero', 'Hace 7 preguntas de cine y series, 2 difíciles. Lo vence quien acierte 5'],
       viking: ['Vikingo', 'Hace 7 preguntas de geografía, 1 fácil y 2 difíciles. Lo vence quien acierte 5'],
+      dragon_baby: ['Dragón bebé', 'Pequeño, pero ya muerde: hace 5 preguntas y 2 palabras, 3 difíciles. Lo vence quien acierte 5'],
       knight: ['Caballero', 'Hace 8 preguntas, 5 difíciles. Lo vence quien acierte 6'],
       sorceress: ['Hechicera', 'Hace 8 preguntas difíciles, con solo 8 segundos cada una. La vence quien acierte 6'],
       griffin: ['Grifo', 'Hace 9 preguntas difíciles. Lo vence quien acierte 7'],
-      dragon: ['Dragón', 'El más temible: hace 5 preguntas y 5 palabras, todas muy difíciles. Lo vence quien acierte 8'],
+      dragon_elder: ['Dragón anciano', 'Guarda la sabiduría de los siglos: hace 7 preguntas, las más difíciles del juego, que nadie más conoce. Lo vence quien acierte 5'],
+      dragon: ['Dragón adulto', 'El guardián más fuerte: hace 7 preguntas y 5 palabras, todas difíciles. Lo vence quien acierte 10'],
       kingdom_name: ['Nombre de tu reino', 'Ponle otro nombre a tu reino'],
       wall: ['Muralla', 'Aguanta 10 golpes antes de que caiga una aldea'],
       village: ['Pueblo', 'Levanta un territorio en ruinas con 5 aldeas, o repara al momento todas las destruidas de un territorio'],
@@ -961,10 +963,12 @@ const TEXT = {
       alchemist: ['Alchemist', 'Asks 6 questions about science and mysteries, 3 easy and 1 hard. Beaten with 4 right answers'],
       archer: ['Archer', 'Asks 7 questions about movies and series, 2 of them hard. Beaten with 5 right answers'],
       viking: ['Viking', 'Asks 7 questions about geography, 1 easy and 2 hard. Beaten with 5 right answers'],
+      dragon_baby: ['Baby Dragon', 'Small, but it already bites: asks 5 questions and 2 words, 3 of them hard. Beaten with 5 right answers'],
       knight: ['Knight', 'Asks 8 questions, 5 of them hard. Beaten with 6 right answers'],
       sorceress: ['Sorceress', 'Asks 8 hard questions, with only 8 seconds each. Beaten with 6 right answers'],
       griffin: ['Griffin', 'Asks 9 hard questions. Beaten with 7 right answers'],
-      dragon: ['Dragon', 'The most fearsome: asks 5 questions and 5 words, all very hard. Beaten with 8 right answers'],
+      dragon_elder: ['Elder Dragon', 'It keeps the wisdom of centuries: asks 7 questions, the hardest in the game, that no one else knows. Beaten with 5 right answers'],
+      dragon: ['Adult Dragon', 'The strongest guardian: asks 7 questions and 5 words, all hard. Beaten with 10 right answers'],
       kingdom_name: ['Name of your kingdom', 'Give your kingdom another name'],
       wall: ['Wall', 'Takes 10 hits before a village falls'],
       village: ['Town', 'Raises a territory in ruins with 5 villages, or repairs all the ruined villages of a territory at once'],
@@ -2941,7 +2945,7 @@ function shopItem(item) {
       actions.append(button);
     }
   }
-  row.classList.toggle('three', actions.children.length > (item.kind === 'guardian' ? 1 : 2)); // con su descripción larga, los precios van debajo
+  row.classList.toggle('three', item.kind === 'guardian' || actions.children.length > 2); // con su descripción larga, los precios van debajo
   row.append(info, actions);
   return row;
 }
@@ -3536,7 +3540,7 @@ const menu = {
 /** Qué tutoriales ya vio o saltó el jugador. Se guarda en su cuenta, para que no se repitan en otro aparato.
     Al añadir algo a un tutorial, se pone en él y también aquí: a quien ya lo vio solo se le enseña lo nuevo. */
 const lessons = {
-  NEWS: { intro: [], menu: [['tutMenuFriends', '#friendsNav', { next: 'tutMenuGo' }]], words: [], realm: [], kingdom: [['tutKingdomGrow', '#kingdomMap'], ['tutKingdomMend', '#kingdomMap']] }, // lo añadido, por orden: [clave del texto, qué señala, opciones de coach.say]
+  NEWS: { intro: [], menu: [['tutMenuFriends', '#friendsNav', { next: 'tutMenuGo' }]], words: [], realm: [], kingdom: [['tutKingdomGrow', '#kingdomMap'], ['tutKingdomMend', '#kingdomMap'], ['tutKingdomDragons']] }, // lo añadido, por orden: [clave del texto, qué señala, opciones de coach.say]
   here: {}, // los de esta visita, aunque el navegador no deje guardar nada
 
   key: (name) => (name === 'intro' ? name : 'tut-' + name),
@@ -4159,7 +4163,7 @@ const coach = {
   /** Guardián que habla, según lo que se enseña. */
   guide() {
     const { game, menu: open, screen } = state;
-    if (screen === 'kingdom') return 'dragon';
+    if (screen === 'kingdom') return 'dragon_baby';
     if (game && game.realm || screen === 'realm') return 'viking';
     if (screen === 'home' ? open === 'words' : game && game.words) return 'sorceress';
     return screen === 'home' && !open ? 'soldier' : 'knight';

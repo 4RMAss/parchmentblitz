@@ -37,7 +37,7 @@ const KINGDOM_TEXT = {
     landVillages: '{n} de {max} aldeas',
     landWall: 'muralla: {n} de 10',
     landNoWall: 'sin muralla',
-    guardNames: { soldier: 'Soldado', knight: 'Caballero', sorceress: 'Hechicera', archer: 'Arquero', bard: 'Juglaresa', alchemist: 'Alquimista', viking: 'Vikingo', jester: 'Bufón', griffin: 'Grifo', dragon: 'Dragón' },
+    guardNames: { soldier: 'Soldado', knight: 'Caballero', sorceress: 'Hechicera', archer: 'Arquero', bard: 'Juglaresa', alchemist: 'Alquimista', viking: 'Vikingo', jester: 'Bufón', griffin: 'Grifo', dragon_baby: 'Dragón bebé', dragon_elder: 'Dragón anciano', dragon: 'Dragón adulto' },
     soldierRule: 'Hace 5 preguntas. Lo vence quien acierte 3',
     kingdomSafe: 'En paz {time}: nadie puede atacarte. La paz termina si atacas.',
     kingdomHeld: 'Hoy ya cayó un territorio: no puede caer otro en {time}.',
@@ -158,7 +158,7 @@ const KINGDOM_TEXT = {
       'Solo puedes perder 1 territorio al día. El castillo se ataca cuando no queda ninguna tierra en pie.',
       'Si te quitan aldeas, puedes recuperarlas atacando a quien las tiene.',
       'Para levantar aldeas, responde preguntas. Un territorio en ruinas necesita un pueblo de la tienda.',
-      'Camelot, el reino del rey Arturo, es el más difícil: 17 tierras con muralla, todos los guardianes y 5 dragones.',
+      'Camelot, el reino del rey Arturo, es el más difícil: 17 tierras con muralla, todos los guardianes y 6 dragones.',
       'Al día puedes atacar 10 veces, una por territorio, y construir 3 veces.'
     ],
     errors: {
@@ -176,8 +176,9 @@ const KINGDOM_TEXT = {
     tutKingdom4: 'Aquí lo cuidas: levanta aldeas respondiendo preguntas, ponle nombre, una muralla u otro guardián. En la tienda hay guardianes más poderosos: hacen más preguntas y más difíciles.',
     tutKingdom5: 'No te preocupes: solo puedes perder 1 territorio al día. Si queda en ruinas, recupera sus aldeas atacando a quien las tiene o levántalo con un pueblo de la tienda. Las aldeas destruidas se reparan gratis, con un poco de espera.',
     tutKingdomMend: 'Si un rival gana aldeas tuyas pero falla al colocarlas, te vuelven destruidas. Toca ese territorio para repararlas gratis: tarda media hora por aldea. Con un pueblo de la tienda, se reparan al momento.',
+    tutKingdomDragons: '¡Llegaron mis mayores! En la tienda hay dragones de tres edades: yo, que soy el bebé; el adulto, el más fuerte de todos, y el anciano, que hace las preguntas más difíciles del juego.',
     tutKingdom6: 'Y aquí eliges a quién atacar: a tus amigos, a otros jugadores o a los bandidos. Las aldeas que ganes las repartes en tu reino: una pregunta por cada una. También ganas oro, plata y puntos para el ranking de reinos. Si dice «En paz», hay que esperar.',
-    tutKingdom7: '¡Eso es todo! Al día puedes atacar 10 veces, una por territorio, y construir 3 veces. Empieza por los Bandidos del bosque, que son los más fáciles. El reto mayor es Camelot, el reino del rey Arturo: 17 tierras y 5 dragones.',
+    tutKingdom7: '¡Eso es todo! Al día puedes atacar 10 veces, una por territorio, y construir 3 veces. Empieza por los Bandidos del bosque, que son los más fáciles. El reto mayor es Camelot, el reino del rey Arturo: 17 tierras y 6 dragones.',
     tutKingdomGo: 'A reinar',
 
     tutWords1: '¡Hola! Aquí el pergamino está roto y faltan letras. Completemos 2 palabras de práctica.',
@@ -231,7 +232,7 @@ const KINGDOM_TEXT = {
     landVillages: '{n} of {max} villages',
     landWall: 'wall: {n} of 10',
     landNoWall: 'no wall',
-    guardNames: { soldier: 'Soldier', knight: 'Knight', sorceress: 'Sorceress', archer: 'Archer', bard: 'Bard', alchemist: 'Alchemist', viking: 'Viking', jester: 'Jester', griffin: 'Griffin', dragon: 'Dragon' },
+    guardNames: { soldier: 'Soldier', knight: 'Knight', sorceress: 'Sorceress', archer: 'Archer', bard: 'Bard', alchemist: 'Alchemist', viking: 'Viking', jester: 'Jester', griffin: 'Griffin', dragon_baby: 'Baby Dragon', dragon_elder: 'Elder Dragon', dragon: 'Adult Dragon' },
     soldierRule: 'Asks 5 questions. Beaten with 3 right answers',
     kingdomSafe: 'At peace for {time}: no one can attack you. Peace ends if you attack.',
     kingdomHeld: 'A territory fell today: no other can fall for {time}.',
@@ -352,7 +353,7 @@ const KINGDOM_TEXT = {
       'You can only lose 1 territory a day. The castle can be attacked when no land is left standing.',
       'If someone takes your villages, you can win them back by attacking whoever holds them.',
       'To raise villages, answer questions. A territory in ruins needs a town from the shop.',
-      'Camelot, King Arthur’s kingdom, is the hardest one: 17 walled lands, every guardian and 5 dragons.',
+      'Camelot, King Arthur’s kingdom, is the hardest one: 17 walled lands, every guardian and 6 dragons.',
       'Each day you can attack 10 times, once per territory, and build 3 times.'
     ],
     errors: {
@@ -370,8 +371,9 @@ const KINGDOM_TEXT = {
     tutKingdom4: 'Here you look after it: raise villages by answering questions, give it a name, a wall or another guardian. The shop has more powerful guardians: they ask more questions, and harder ones.',
     tutKingdom5: 'Do not worry: you can only lose 1 territory a day. If it ends up in ruins, win its villages back from whoever holds them or raise it with a town from the shop. Ruined villages are repaired for free, with a short wait.',
     tutKingdomMend: 'If a rival wins villages from you but fails to place them, they come back in ruins. Tap that territory to repair them for free: it takes half an hour per village. With a town from the shop, they are repaired at once.',
+    tutKingdomDragons: 'My elders have arrived! The shop has dragons of three ages: me, the baby; the adult, the strongest of all, and the elder, who asks the hardest questions in the game.',
     tutKingdom6: 'And here you choose whom to attack: your friends, other players or the bandits. You place the villages you win in your kingdom: one question for each. You also win gold, silver and points for the kingdom ranking. If it says “At peace”, you have to wait.',
-    tutKingdom7: 'That is all! Each day you can attack 10 times, once per territory, and build 3 times. Start with the Forest Bandits, the easiest ones. The greatest challenge is Camelot, King Arthur’s kingdom: 17 lands and 5 dragons.',
+    tutKingdom7: 'That is all! Each day you can attack 10 times, once per territory, and build 3 times. Start with the Forest Bandits, the easiest ones. The greatest challenge is Camelot, King Arthur’s kingdom: 17 lands and 6 dragons.',
     tutKingdomGo: 'Rule',
 
     tutWords1: 'Hello! Here the scroll is torn and letters are missing. Let us complete 2 practice words.',
@@ -1058,7 +1060,7 @@ const kingdom = {
     });
   }
 };
-const GUARDIANS = ['jester', 'bard', 'alchemist', 'archer', 'viking', 'knight', 'sorceress', 'griffin', 'dragon']; // del más débil al más fuerte, después del soldado
+const GUARDIANS = ['jester', 'bard', 'alchemist', 'archer', 'viking', 'dragon_baby', 'knight', 'sorceress', 'griffin', 'dragon_elder', 'dragon']; // del más débil al más fuerte, después del soldado
 
 /* ---------- Asedios y obras: usan la pantalla de preguntas ---------- */
 const siege = {

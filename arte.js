@@ -272,7 +272,7 @@ const ART = (() => {
 
 /** Ilustraciones de «Mi reino», sin fondo: guardianes, 'castle', 'village', 'wall' y 'house'. Si cambian, hay que subir ?v= (los dispositivos las guardan). */
 function figureUrl(name) {
-  return `reino/${name}.webp?v=1`;
+  return `reino/${name}.webp?v=${name.startsWith('dragon') ? 2 : 1}`;
 }
 
 /** Dibujo listo para usar como imagen; '' si no existe. */

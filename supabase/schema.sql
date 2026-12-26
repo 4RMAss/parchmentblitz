@@ -295,7 +295,7 @@ alter table private.questions drop constraint if exists questions_category_check
 alter table private.questions add constraint questions_category_check
   check (category in ('general', 'history', 'geography', 'science', 'football', 'movies', 'music', 'sports', 'myths', 'games', 'pokemon', 'yugioh', 'digimon',
     'america', 'europe', 'asia', 'africa', 'argentina', 'brazil', 'chile', 'colombia', 'cuba', 'ecuador', 'spain', 'usa', 'morocco', 'mexico',
-    'peru', 'venezuela', 'words'));
+    'peru', 'venezuela', 'words', 'elder')); -- 'elder': las más difíciles, solo del dragón anciano
 -- En 'words' («Pergamino Roto») no hay opciones: es_options y en_options solo tienen la palabra que hay que completar
 alter table private.questions add column if not exists es_hint text;
 alter table private.questions add column if not exists en_hint text;
@@ -564,6 +564,8 @@ alter table private.numbers       enable row level security;
 -- Modos en solitario. Cada partida es una fila que avanza de pregunta en pregunta
 alter table private.questions add column if not exists level smallint not null default 2 check (level between 1 and 3); -- 1 fácil, 3 difícil
 alter table private.questions add column if not exists theme text; -- en «Pergamino Roto» (category 'words'), de qué trata la palabra
+alter table private.questions add column if not exists lesson text; -- nivel del modo historia que la usa; en la trivia sale como las demás
+create index if not exists questions_lesson_idx on private.questions (lesson) where lesson is not null;
 create table if not exists private.runs (
   id           uuid primary key default gen_random_uuid(),   -- secreto del jugador
   user_id      uuid references auth.users (id) on delete cascade,
@@ -647,10 +649,12 @@ insert into private.items (id, kind, coins, diamonds, silver, n_wall, n_village,
   ('alchemist', 'guardian', 1000, 50,  null, 0, 0, 17),
   ('archer',    'guardian', 1200, 60,  null, 0, 0, 18),
   ('viking',    'guardian', 1500, 75,  null, 0, 0, 19),
-  ('knight',    'guardian', 2000, 100, null, 0, 0, 20),
-  ('sorceress', 'guardian', 2500, 125, null, 0, 0, 21),
-  ('griffin',   'guardian', 3000, 150, null, 0, 0, 22),
-  ('dragon',    'guardian', null, 700, null, 0, 0, 23),
+  ('dragon_baby',  'guardian', 1700, 85, null, 0, 0, 20),
+  ('knight',    'guardian', 2000, 100, null, 0, 0, 21),
+  ('sorceress', 'guardian', 2500, 125, null, 0, 0, 22),
+  ('griffin',   'guardian', 3000, 150, null, 0, 0, 23),
+  ('dragon_elder', 'guardian', null, 600, null, 0, 0, 24),
+  ('dragon',    'guardian', null, 900, null, 0, 0, 25),
   ('wall',      'supply',   50,   3,   150,  1, 0, 19),
   ('village',   'supply',   60,   3,   180,  0, 1, 19),
   ('kingdom_name', 'name',  1000, 50,  3000, 0, 0, 31) -- el primero es gratis
@@ -2312,7 +2316,7 @@ begin
   if v_question is null then
     select id into v_question from private.questions q
     left join (select x.question_id, max(x.at) as at from unnest(v_users) u, private.seen_questions(u) x group by 1) s on s.question_id = q.id
-    where active and (category = 'words') = v_run.words and id <> all (v_run.asked)
+    where active and (category = 'words') = v_run.words and category <> 'elder' and id <> all (v_run.asked)
     order by case when v_run.mode = 'survival'
                then abs(level - case when v_run.n < 10 then 1 when v_run.n < 25 then 2 else 3 end) else 0 end,
       -- Primero las que nunca vio y luego las que hace más tiempo que vio, en cualquier modo de juego
@@ -4080,10 +4084,12 @@ returns table (need integer, levels integer[], limit_ms integer, prize integer, 
     ('alchemist', 4, '{1,2,1,2,1,3}',             10000, 3,  'science'),
     ('archer',    5, '{2,2,3,2,2,3,2}',           10000, 3,  'movies'),
     ('viking',    5, '{1,2,3,2,2,3,2}',           10000, 4,  'geography'),
+    ('dragon_baby', 5, '{2,12,3,2,13,2,3}',       10000, 4,  null),
     ('knight',    6, '{2,3,2,3,2,3,3,3}',         10000, 5,  null),
     ('sorceress', 6, '{3,3,3,3,3,3,3,3}',         8000,  6,  null),
     ('griffin',   7, '{3,3,3,3,3,3,3,3,3}',       10000, 8,  null),
-    ('dragon',    8, '{3,13,3,13,3,13,3,13,3,13}', 10000, 12, null)) as g (id, need, levels, limit_ms, prize, theme)
+    ('dragon_elder', 5, '{3,3,3,3,3,3,3}',        10000, 12, 'elder'), -- la mitad de aciertos que el adulto, pero con las suyas
+    ('dragon',   10, '{3,13,3,3,13,3,13,3,3,13,3,13}', 10000, 15, null)) as g (id, need, levels, limit_ms, prize, theme)
   where g.id = coalesce(p_guardian, 'soldier');
 $$;
 
@@ -4185,9 +4191,9 @@ begin
       case when x.at > 3 then v.id end, case when x.at > 3 then x.at end from (values
       (1, 0, null, null), (1, 1, null, null), (1, 2, null, null), (1, 3, null, null),
       (2, 0, 'sorceress', null), (2, 1, null, null), (2, 2, 'knight', null), (2, 3, null, null),
-      (3, 0, 'dragon', null), (3, 1, 'knight', null), (3, 2, 'sorceress', null), (3, 3, 'griffin', null),
+      (3, 0, 'dragon', null), (3, 1, 'dragon_baby', null), (3, 2, 'sorceress', null), (3, 3, 'dragon_elder', null),
       (4, 0, 'dragon', 'Camelot'), (4, 1, 'griffin', 'Avalón'), (4, 2, 'sorceress', 'Brocelandia'), (4, 3, 'knight', 'Tintagel'),
-      (4, 4, 'dragon', 'Caerleon'), (4, 5, 'griffin', 'Astolat'), (4, 6, 'sorceress', 'Lyonesse'), (4, 7, 'dragon', 'Corbenic'),
+      (4, 4, 'dragon', 'Caerleon'), (4, 5, 'griffin', 'Astolat'), (4, 6, 'dragon_baby', 'Lyonesse'), (4, 7, 'dragon_elder', 'Corbenic'),
       (4, 8, 'dragon', 'Benwick'), (4, 9, 'sorceress', 'Orkney'), (4, 10, 'griffin', 'Camlann'), (4, 11, 'dragon', 'Badon'),
       (4, 12, 'jester', 'Gorre'), (4, 13, 'bard', 'Cameliard'), (4, 14, 'alchemist', 'Sarras'), (4, 15, 'archer', 'Norgales'), (4, 16, 'viking', 'Logres')) as x (bandit, at, guardian, title)
     where x.bandit = v.bandit;
