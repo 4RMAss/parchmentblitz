@@ -852,7 +852,8 @@ button.category:focus-visible { outline: 3px solid var(--ink); outline-offset: 2
 .board-tabs { display: grid; grid-template-columns: 1fr 1fr; margin: 14px 0 10px; border: 2px solid var(--wood-500); border-radius: 6px; overflow: hidden; }
 .board-tabs button { min-height: 44px; padding: 6px; border: 0; background: var(--paper-veil); font: 700 .92rem/1.1 var(--display); color: inherit; cursor: pointer; }
 .board-tabs button[aria-pressed="true"] { background: var(--wood-500); color: #fbeecb; }
-.board-modes { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; margin-top: 14px; }
+.board { container: board / inline-size; }
+.board-modes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 14px; } /* en dos filas; en una, solo si cabe holgado «Pergamino» */
 .board-modes button {
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; min-height: 58px; padding: 6px 2px;
   border: 2px solid var(--edge); border-radius: 6px; background: var(--paper-veil); font: 700 .74rem/1.1 var(--display); color: inherit; cursor: pointer;
@@ -861,8 +862,6 @@ button.category:focus-visible { outline: 3px solid var(--ink); outline-offset: 2
 .board-modes .solid { fill: currentColor; stroke: none; }
 .board-modes button[aria-pressed="true"] { border-color: var(--wood-900); background: var(--wood-500); color: #fbeecb; }
 .board-modes + .board-tabs { margin-top: 10px; }
-/* Con poco ancho, en dos filas */
-:is(:root:not(.min-460), .low:not(.min-768)) .board-modes { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .board select[hidden] { display: none; }
 .board-modes button:focus-visible, .board-tabs button:focus-visible, .board select:focus-visible { outline: 3px solid var(--wood-900); outline-offset: -4px; }
 .board select {
@@ -1999,7 +1998,15 @@ body.in-realm .app, body.in-realm .toast { visibility: hidden; }
 .low .ranking > * { grid-column: 1; align-self: start; }
 .low .ranking .board { grid-area: 1 / 2 / span 3; }
 .low .board-modes { gap: 5px; margin-top: 8px; }
-.low .board-modes button { gap: 3px; min-height: 52px; padding: 4px 0; font-size: .66rem; }
+.low .board-modes button { flex-direction: row; gap: 6px; min-height: 40px; padding: 3px 4px; font-size: .69rem; text-align: left; }
+.low .board-modes .icon { width: 21px; height: 21px; }
+@container board (max-width: 300px) {
+  .low .board-modes button { flex-direction: column; gap: 3px; min-height: 48px; padding: 3px 1px; font-size: .62rem; text-align: center; }
+}
+@container board (min-width: 640px) {
+  .board-modes { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .low .board-modes button { flex-direction: column; gap: 3px; min-height: 52px; font-size: .7rem; text-align: center; }
+}
 .low .board-modes + .board-tabs { margin: 8px 0; }
 .low .board-modes + .board-tabs button { min-height: 40px; }
 .low .account-links { margin: 8px 0 12px; }
