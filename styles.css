@@ -1516,6 +1516,10 @@ body[data-theme="theme_night"]::before {
 .realm-map .shade { fill: #1d1509; opacity: 0; transition: opacity .3s; pointer-events: none; }
 .realm-map .outline { fill: none; stroke: #2b1a10; stroke-width: 4.5; stroke-linejoin: round; pointer-events: none; }
 .realm-map .mark, .realm-map .glow, .realm-map .march, .realm-map .swords { pointer-events: none; }
+/* Lo que se mueve (efectos.js) va encima, en un lienzo; mientras está encendido, sus barcos y banderas sustituyen a los del dibujo */
+.effects { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.effects.blows { position: fixed; z-index: 34; }
+.is-live .realm-map :is(.boats, .flag) { visibility: hidden; }
 .realm-map text { font: 700 21px var(--display); text-anchor: middle; fill: #2b1a10; stroke: rgba(255, 246, 219, .85); stroke-width: 5; stroke-linejoin: round; paint-order: stroke; }
 .realm-map .flag { transition: opacity .4s; }
 .realm-map [data-seat="-1"] .flag { opacity: 0; }
@@ -1818,7 +1822,8 @@ body.in-realm .app, body.in-realm .toast { visibility: hidden; }
 #cardGuard { inset: 11.400% auto auto 66.600%; width: 24.500%; height: auto; aspect-ratio: 1; border-radius: 50%; object-fit: cover; }
 
 .kingdom-note { margin: 10px 0 0; padding: 8px 12px; border: 1px solid rgba(212, 175, 55, .55); border-radius: 8px; background: rgba(0, 0, 0, .3); text-align: center; text-wrap: balance; }
-.kingdom-map { width: 100%; margin: 12px 0 4px; padding: 10px; overflow: hidden; border: 2px solid var(--gold); border-radius: 14px; background: #2f6474 url("mapa/mar.webp?v=1") center / cover; box-shadow: inset 0 0 26px rgba(10, 30, 38, .7), 0 6px 16px rgba(0, 0, 0, .45); }
+.kingdom-map { width: 100%; }
+.kingdom-box { position: relative; margin: 12px 0 4px; padding: 10px; overflow: hidden; border: 2px solid var(--gold); border-radius: 14px; background: #2f6474 url("mapa/mar.webp?v=1") center / cover; box-shadow: inset 0 0 26px rgba(10, 30, 38, .7), 0 6px 16px rgba(0, 0, 0, .45); }
 .kingdom-map .soil { transition: none; }
 .kingdom-map .ground { fill: url(#meadow); }
 .kingdom-map .rim { fill: none; stroke: var(--edge); stroke-width: 18; stroke-linejoin: round; opacity: .62; }
@@ -2234,7 +2239,8 @@ body.in-realm .app, body.in-realm .toast { visibility: hidden; }
 .low #kingdomLoot { grid-row: 3; }
 .low #kingdomPanel { grid-row: 4; }
 .low :is(#kingdomBack, #kingdomGuards) { grid-row: 5; }
-.low #kingdomMap { grid-area: 2 / 1 / span 5; max-height: calc(var(--h) - 80px); margin: 8px 0 0; }
+.low #kingdomBox { grid-area: 2 / 1 / span 5; margin: 8px 0 0; }
+.low #kingdomMap { max-height: calc(var(--h) - 104px); }
 .low #kingdomMine { grid-row: 7; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 22px; align-items: start; }
 .low #kingdomMine ul { grid-template-columns: minmax(0, 1fr); }
 .low #kingdomMine .shop-note { grid-column: 1 / -1; margin-top: 10px; }

@@ -252,7 +252,7 @@ const REALM_MAP = {
     return `<defs>${clips}<clipPath id="coast${id}"><path d="${this.coast}"/></clipPath></defs>
       <g${tall ? ` transform="${this.upright}"` : ''}><path class="shore" d="${this.coast}"/><path class="shore near" d="${this.coast}"/><path class="shore sand" d="${this.coast}"/>
       <image href="${mapUrl('tierra')}" width="1000" height="580" clip-path="url(#coast${id})"/>${cells}<path class="outline" d="${this.coast}"/></g>
-      ${boats}${marks}`;
+      <g class="boats">${boats}</g>${marks}`;
   }
 };
 const REALM_GUARDS = ['guard_knight', 'guard_viking', 'guard_archer']; // retrato de cada guardia, según su color: rojo, azul y verde
@@ -435,7 +435,7 @@ const realm = {
     if (fresh) {
       $('realmThemes').hidden = true;
       this.armed = '';
-      if (s.phase !== 'reveal') this.settleAt = 0;
+      if (s.phase !== 'reveal') this.settleAt = this.landAt = 0;
       if (s.phase === 'question') Object.assign(this, { picked: null, moved: false, shownAt: 0, held: 0, heldUntil: 0, theme: '' });
       if (s.phase === 'reveal') this.reveal(old);
       if (s.phase === 'finished') this.finish();
@@ -447,7 +447,7 @@ const realm = {
       this.value = Math.round((s.question.low + s.question.high) / 2) || 0;
       sound.click();
     }
-    if (this.view === null || now >= this.settleAt) this.settle();
+    if (this.view === null || !this.settleAt && !this.landAt) this.settle();
     this.stage(true);
     if (fresh && s.turn === 1 && s.phase === 'choose' && s.starts_in > 1500) {
       const { id } = this;
@@ -477,6 +477,27 @@ const realm = {
     return number ? Math.abs(pick.choice - outcome.correct) <= (question.high - question.low) * 0.05 : pick.choice === outcome.correct;
   },
 
+  /** De dónde sale el ataque (su territorio más cercano) y a dónde va. */
+  route() {
+    const { s, view } = this;
+    const lands = REALM_MAP.lands.map((land) => REALM_MAP.place(land, this.tall));
+    const to = lands[s.target];
+    return [lands.filter((_, i) => view.owner[i] === s.attacker).reduce((best, land) => (Math.hypot(land.x - to.x, land.y - to.y) < Math.hypot(best.x - to.x, best.y - to.y) ? land : best)), to];
+  },
+
+  /** El ataque, visto en el mapa: flechas o, contra torres y castillos, rocas. Da los milisegundos que tarda en llegar. */
+  strike() {
+    const { s, view } = this;
+    const { kind } = s.outcome;
+    if (!this.scene || kind === 'fail' || !view.owner.includes(s.attacker)) return 0;
+    const isHeld = kind === 'hold';
+    const isFort = view.forts.includes(s.target);
+    const isSiege = isFort || (REALM_MAP.castles.includes(s.target) && kind !== 'conquer');
+    const wait = this.scene.strike(...this.route(), { isSiege, isHeld, isFort });
+    if (wait) sound.tone(isSiege ? 240 : 980, { type: 'sine', length: wait / 1000, volume: 0.07, slideTo: isSiege ? 90 : 420 });
+    return wait;
+  },
+
   settle() {
     const { s } = this;
     const { view } = this;
@@ -485,6 +506,7 @@ const realm = {
     this.settled = this.round;
     const { kind } = s.outcome;
     if (kind === 'conquer') sound.tone(523.25, { length: 0.4, volume: 0.2 });
+    if (kind === 'hold') sound.knock(1300, 0.7, 0.12);
     if (['siege', 'fall', 'breach'].includes(kind)) { sound.knock(160, 1, 0.35); sound.knock(90, 1, 0.5); }
     const spot = document.querySelector(`#realmMap [data-mark="${s.target}"]`);
     if (spot) {
@@ -697,7 +719,14 @@ const realm = {
     const { s } = this;
     if (!s || s.phase === 'lobby') return;
     const now = performance.now();
-    if (this.settleAt && now >= this.settleAt) { this.settleAt = 0; this.settle(); this.draw(); }
+    if (this.settleAt && now >= this.settleAt) { // se quita la pregunta y vuela el ataque; al caer, cambia el mapa
+      this.settleAt = 0;
+      const wait = this.strike();
+      this.landAt = wait && now + wait;
+      if (!wait) this.settle();
+      this.draw();
+    }
+    if (this.landAt && now >= this.landAt) { this.landAt = 0; this.settle(); this.draw(); }
     if (s.phase === 'choose') {
       const turn = this.myTurn;
       if (turn !== this.wasTurn) {
@@ -836,15 +865,14 @@ const realm = {
       glow.innerHTML = `<g${this.tall ? ` transform="${REALM_MAP.upright}"` : ''}>${targets.map((i) => `<path d="${REALM_MAP.lands[i].d}"/>`).join('')}</g>`;
     }
 
+    this.setScene();
+
     // La marcha del atacante, desde su territorio más cercano
     const march = s.phase === 'question' && !this.shownAt;
     const path = $('realmMarch').querySelector('.march');
     $('realmMarch').toggleAttribute('hidden', !march);
     if (march) {
-      const lands = REALM_MAP.lands.map((land) => REALM_MAP.place(land, this.tall));
-      const to = lands[s.target];
-      const own = lands.filter((_, i) => s.owner[i] === s.attacker);
-      const from = own.reduce((best, land) => (Math.hypot(land.x - to.x, land.y - to.y) < Math.hypot(best.x - to.x, best.y - to.y) ? land : best));
+      const [from, to] = this.route();
       const [mx, my] = [(from.x + to.x) / 2 - (to.y - from.y) * 0.18, (from.y + to.y) / 2 + (to.x - from.x) * 0.18];
       path.setAttribute('d', `M${from.x} ${from.y}Q${mx.toFixed()} ${my.toFixed()} ${to.x} ${to.y}`);
       path.dataset.seat = s.attacker;
@@ -858,7 +886,7 @@ const realm = {
     if (s.phase === 'choose') {
       text = s.turn === 1 && performance.now() < this.startsAt ? t('realmStart', { castle: this.land(REALM_MAP.castles[s.me.seat]) })
         : isMe ? t(this.armed === 'wings' ? 'realmMineWings' : this.armed === 'fort' ? 'realmMineFort' : 'realmMine') : t('realmOther', { name: this.name(s.attacker) });
-    } else if (s.phase === 'question' && !this.shownAt) text = this.attackText();
+    } else if (s.phase === 'question' && !this.shownAt || this.landAt) text = this.attackText();
     else if (s.phase === 'reveal' && !settleAt) text = this.outcomeText();
     $('realmBanner').textContent = text;
     $('realmBanner').hidden = !text;
@@ -880,6 +908,29 @@ const realm = {
     const key = { conquer: isMe ? 'conquerYou' : hurt ? 'lostYou' : 'conquer', hold: hurt ? 'holdYou' : isMe ? 'failYou' : 'hold', fail: isMe ? 'failYou' : 'fail',
       siege: hurt ? 'siegeYou' : 'siege', fall: hurt ? 'fallYou' : 'fall', breach: 'breach' }[kind];
     return texts[key].replace('{land}', this.land(s.target)).replace('{name}', this.name(s.attacker)).replace('{rival}', defender === null ? '' : this.name(defender));
+  },
+
+  /** Lo que se mueve sobre el mapa: ver efectos.js. */
+  setScene() {
+    const { view, tall } = this;
+    const place = (i) => REALM_MAP.place(REALM_MAP.lands[i], tall);
+    const chimneys = [];
+    const fires = [];
+    REALM_MAP.castles.forEach((i, seat) => { // los castillos heridos arden
+      const { x, y } = place(i);
+      const hp = view.seats[seat] ? view.seats[seat].hp : 3;
+      if (hp < 3) chimneys.push({ x: x - 36, y: y - 26, size: 17, soot: true });
+      if (hp < 2) chimneys.push({ x: x + 34, y: y - 26, size: 17, soot: true });
+      if (hp === 2 || hp === 1) fires.push({ x: x - 36, y: y - 14, size: 26 });
+      if (hp === 1) fires.push({ x: x + 34, y: y - 12, size: 30, turn: 1 });
+    });
+    if (!this.scene) this.scene = new EffectScene($('realmMap'), () => !$('realmStage').hidden, () => $('realmPanel').hidden && !document.querySelector('dialog[open]'));
+    this.scene.set({
+      coasts: [{ d: REALM_MAP.coast, move: tall ? [0, 1, -1, 0, 580, 0] : null }],
+      boats: REALM_MAP.boats.map(([x, y, width]) => { const at = REALM_MAP.place({ x, y }, tall); return [at.x, at.y, width]; }),
+      flags: view.owner.flatMap((seat, id) => (seat < 0 || REALM_MAP.castles.includes(id) ? [] : [{ id, seat, ...place(id) }])),
+      chimneys, fires
+    });
   },
 
   drawSeats() {

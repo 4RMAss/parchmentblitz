@@ -442,15 +442,50 @@ const KINGDOM_MAP = {
   },
 
   /** Una tierra conquistada; sin ella, el sitio que ocuparía. */
-  colony([x, y], land, turn, isMini) {
+  colony([x, y, size], land, turn, isMini) {
     const shape = (name) => `<path class="${name}" d="${this.isle}" transform="rotate(${turn * 90})"/>`;
     if (!land) return `<g class="isle-free" transform="translate(${x} ${y})">${shape('spot')}</g>`;
     const homes = this.isleHomes.slice(0, land.villages).map(([x, y], i) => [x, y, i]).sort((a, b) => a[1] - b[1]).map(([x, y, i]) => `<g class="home" transform="translate(${x} ${y}) scale(.68)">${this.home(land.villages, i)}</g>`).join('');
-    const size = isMini ? land.grown ? .92 : .74 : land.grown ? 1.3 : 1;
     const tone = land.from.at > 3 ? land.from.at % 3 + 1 : land.from.at; // el color del territorio de origen
     return `<g class="isle${isMini ? ' mini' : ''}${land.grown ? ' grown' : ''}" transform="translate(${x} ${y}) scale(${size})">${shape('shore')}${shape('shore near')}${shape('shore sand')}
       <g class="fief from-${tone}" data-fief="${land.at}" role="button" tabindex="0">${shape('ground')}${shape('soil')}</g>${shape('outline')}
       <g class="hold">${homes}${this.face(land.guardian, land.wall, `translate(0 ${land.wall ? -10 : -4}) scale(.62)`)}<text class="land-name isle-name" data-at="${land.at}" y="94"></text></g></g>`;
+  },
+
+  /** Dónde se apoya una tierra conquistada: [x, y, tamaño]. */
+  spot(at, land, isBig, isWide) {
+    const [x, y] = (isBig ? this.minis : isWide ? this.wideIsles : this.isles)[at - 4];
+    return [x, y, isBig ? land && land.grown ? .92 : .74 : land && land.grown ? 1.3 : 1];
+  },
+
+  /** Sitio en el mapa de la casa i de una tierra. */
+  homeAt(land, i, isBig, isWide) {
+    if (land.at < 4) { const { x, y, homes } = this.lands[land.at]; return { x: x + homes[i][0], y: y + homes[i][1], size: 1 }; }
+    const [x, y, size] = this.spot(land.at, land, isBig, isWide);
+    return { x: x + this.isleHomes[i][0] * size, y: y + this.isleHomes[i][1] * size, size: size * .68 };
+  },
+
+  /** Lo que se mueve sobre el mapa (ver efectos.js): el mar, los barcos y el humo de las casas; el de las ruinas es negro. */
+  scene(all, isMine, isBig, isWide) {
+    const chimneys = [];
+    for (const land of all) {
+      const { villages, ruined = 0 } = land;
+      for (let i = 0; i < Math.min(20, villages + ruined); i++) {
+        const { x, y, size } = this.homeAt(land, i, isBig, isWide);
+        const [left, top] = i >= villages ? [0, -14] : i < villages - 40 ? [-10, -30] : i < villages - 20 ? [-1, -28] : [-9, -24];
+        chimneys.push({ x: x + left * size, y: y + top * size, size: 17 * size, soot: i >= villages });
+      }
+      if (!villages && land.at < 4) chimneys.push({ x: this.lands[land.at].x + 8, y: this.lands[land.at].y - 22, size: 24, soot: true });
+    }
+    const isles = [];
+    for (let i = 0; i < (isBig ? this.minis : this.isles).length; i++) {
+      const land = all.find(({ at }) => at === i + 4);
+      if (!land && !isMine) continue;
+      const [x, y, size] = this.spot(i + 4, land, isBig, isWide);
+      const [cos, sin] = [[1, 0], [0, 1], [-1, 0], [0, -1]][i % 4];
+      isles.push({ d: this.isle, move: [cos * size, sin * size, -sin * size, cos * size, x, y], isFree: !land });
+    }
+    return { coasts: [{ d: this.coast }, ...isles], boats: this.boats.map(([, ...boat]) => boat), chimneys };
   },
 
   /** lands: [{ villages, wall, guardian }], el castillo primero. colonies: las conquistadas. */
@@ -459,7 +494,7 @@ const KINGDOM_MAP = {
       <pattern id="meadow" patternUnits="userSpaceOnUse" x="-344" y="-200" width="689" height="400"><image href="${mapUrl('tierra')}" width="689" height="400"/></pattern></defs>
       ${['', ' near', ' sand'].map((kind) => `<path class="shore${kind}" d="${this.coast}"/>`).join('')}
       <image href="${mapUrl('tierra')}" x="-230" width="1286" height="746" clip-path="url(#kingdomCoast)"/>
-      ${this.boats.map(REALM_MAP.sprite).join('')}
+      <g class="boats">${this.boats.map(REALM_MAP.sprite).join('')}</g>
       ${this.lands.map((land, i) => `<g class="fief" data-fief="${i}" role="button" tabindex="0"><path class="soil" d="${land.d}"/><path class="rim" d="${land.d}" clip-path="url(#fief${i})"/></g>`).join('')}
       <path class="outline" d="${this.coast}"/>
       ${this.lands.map((land, i) => {
@@ -473,7 +508,7 @@ const KINGDOM_MAP = {
           ${inRuins && i ? this.heap : inRuins ? '' : face}${isMine && ruined ? `<g transform="translate(${i ? '36 -34' : '32 2'})">${this.mend}</g>` : ''}
           <text class="land-name" data-at="${i}" y="${wall ? 92 : 79}"></text></g>`;
       }).join('')}
-      ${(isBig ? this.minis : isWide ? this.wideIsles : this.isles).map((place, i) => { const land = colonies.find((one) => one.at === i + 4); return land || isMine ? this.colony(place, land, i, isBig) : ''; }).join('')}`;
+      ${(isBig ? this.minis : this.isles).map((_, i) => { const land = colonies.find((one) => one.at === i + 4); return land || isMine ? this.colony(this.spot(i + 4, land, isBig, isWide), land, i, isBig) : ''; }).join('')}`;
   }
 };
 
@@ -839,10 +874,10 @@ const kingdom = {
     const { lands, colonies } = shown;
     const map = $('kingdomMap');
     const key = [state.lang, shown.id, ...this.all(shown).map((land) => [land.at, land.villages, land.ruined, land.grown, land.wall > 0, land.guardian, land.title, land.from && this.who(land.from)])].join();
+    const isBig = shown.bandit === 4; // Camelot
+    const isWide = colonies.some((land) => land.grown);
     if (map.dataset.key !== key) {
       map.dataset.key = key;
-      const isBig = shown.bandit === 4; // Camelot
-      const isWide = colonies.some((land) => land.grown);
       map.setAttribute('viewBox', KINGDOM_MAP.view(!other || colonies.length, isBig, isWide, Math.max(0, ...colonies.map((land) => land.at))));
       map.innerHTML = KINGDOM_MAP.svg(lands, colonies, !other, isBig, isWide);
       map.querySelectorAll('.land-name').forEach((el) => { // los escriben los jugadores: siempre como texto
@@ -857,6 +892,9 @@ const kingdom = {
       el.setAttribute('aria-label', this.land(land) + ': ' + this.state(land));
       el.setAttribute('aria-pressed', String(at === this.at));
     });
+    if (!this.scene) this.scene = new EffectScene(map, () => !$('screen-kingdom').hidden && !$('kingdomBody').hidden, () => !document.querySelector('dialog[open]'));
+    this.scene.set(KINGDOM_MAP.scene(this.all(shown), !other, isBig, isWide));
+    this.showBuilt(isBig, isWide);
     const isDown = !this.villages(shown);
     const note = other ? '' : isDown ? t('kingdomFell') : shown.safe ? t('kingdomSafe', { time: this.time(shown.safe) }) : shown.held ? t('kingdomHeld', { time: this.time(shown.held) }) : '';
     $('kingdomNote').hidden = !note;
@@ -874,6 +912,17 @@ const kingdom = {
     this.drawList();
     this.drawLog();
     if ($('guardDialog').open) this.drawGuards();
+  },
+
+  /** Las aldeas que han aparecido desde la última vez que se vio este reino se levantan entre polvo. */
+  showBuilt(isBig, isWide) {
+    const { shown } = this;
+    const now = Object.fromEntries(this.all(shown).map((land) => [land.at, land.villages]));
+    const old = this.built;
+    this.built = { id: shown.id, now };
+    if (!old || old.id !== shown.id) return;
+    const spots = this.all(shown).flatMap((land) => (land.villages > (old.now[land.at] || 0) ? Array.from({ length: land.villages - (old.now[land.at] || 0) }, (_, i) => KINGDOM_MAP.homeAt(land, (land.villages - 1 - i) % 20, isBig, isWide)) : []));
+    this.scene.build(spots.slice(0, 8).map(({ x, y, size }) => ({ x, y, size: 44 * size })));
   },
 
   count(n) { return n === 1 ? t('logOne') : t('logTaken', { n }); },
@@ -1095,6 +1144,7 @@ const siege = {
     resetDuel();
     state.round = [data.question];
     state.phase = 'loading';
+    effects.image('efectos');
     if (await countIn(data.starts_in, starter.siege(info))) this.ask();
   },
 
@@ -1127,12 +1177,23 @@ const siege = {
     game.siege.villages = result.villages;
     if (result.grew) (game.siege.grew = game.siege.grew || []).push(t('landGrew', { land: this.land(game.siege), n: kingdom.room(4) }));
     showOutcome({ points: result.hit ? 1 : 0, correct: result.correct, timed_out: result.timed_out, word: result.word }, position);
+    this.blow(game.siege, position, result);
     advanceId = setTimeout(() => {
       if (!result.question) { this.finish(game.siege, result.end, result.score); return; }
       state.round.push(result.question);
       state.current++;
       this.ask();
     }, result.question ? 1300 : CONFIG.FEEDBACK_MS); // la misma pausa que en supabase/schema.sql
+  },
+
+  /** Quien gana la pregunta golpea: el jugador, desde su respuesta, o el guardián, con lo suyo. */
+  blow({ kind, guardian, need }, position, { hit, score }) {
+    if (!['attack', 'quest'].includes(kind) || !effects.on) return;
+    if (!this.blows) this.blows = new EffectBlows();
+    const option = document.querySelectorAll('#options .option')[position];
+    const mine = option && option.offsetWidth ? option : document.querySelector('.question-card');
+    if (hit) this.blows.strike(mine, $('rivalAvatar'), { isLast: score === need });
+    else this.blows.strike($('rivalAvatar'), mine, { guardian });
   },
 
   /** Vuelve al reino; en el modo historia, al camino, y en un duelo de las misiones, al menú principal. */
