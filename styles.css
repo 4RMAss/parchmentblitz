@@ -244,7 +244,7 @@ main { flex: 1; display: flex; flex-direction: column; justify-content: center; 
 .home { display: grid; gap: 16px; }
 .hero { display: flex; flex-direction: column; align-items: center; text-align: center; }
 .emblem { width: 118px; height: 118px; filter: drop-shadow(0 8px 10px rgba(0, 0, 0, .65)); }
-.sand { animation: sand .7s linear infinite; }
+.hourglass .sand { animation: sand .7s linear infinite; }
 @keyframes sand { to { stroke-dashoffset: -7; } }
 .logo {
   margin-top: 6px;
