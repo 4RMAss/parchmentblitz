@@ -2918,8 +2918,9 @@ function shopItem(item) {
   if (item.kind === 'effect') {
     const chip = document.createElement('button');
     chip.type = 'button';
-    chip.className = 'chip';
-    chip.textContent = t('preview');
+    chip.className = 'chip art see';
+    const image = Object.assign(new Image(), { alt: '', src: artUrl(item.id) });
+    chip.append(image, Object.assign(document.createElement('span'), { textContent: t('preview') }));
     chip.setAttribute('aria-label', t('preview') + ': ' + name);
     chip.addEventListener('click', () => celebrate(item.id));
     row.append(chip);
@@ -3156,6 +3157,7 @@ function showScreen(name) {
   const finished = name === 'results' && state.screen === 'game';
   state.screen = name;
   coach.moved();
+  if (online.wallet && online.wallet.effect) EffectParty.load(online.wallet.effect); // que al ganar no haya que esperarlas
   $('toast').classList.toggle('on-top', name === 'game'); // que no tape las respuestas
   render();
   if (finished && wonDuel()) {
@@ -5248,59 +5250,9 @@ async function shopCall(name, args, done) {
   if (state.screen === 'shop') renderShop();
 }
 
-/** Efecto de victoria: partículas dibujadas sobre toda la pantalla durante unos segundos. */
+/** Efecto de victoria: ver EffectParty en efectos.js. */
 function celebrate(effect) {
-  if (!effect || document.querySelector('.sky') || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  const canvas = document.createElement('canvas');
-  canvas.className = 'sky';
-  const width = canvas.width = stage.width;
-  const height = canvas.height = stage.height;
-  const pen = canvas.getContext('2d');
-  document.body.append(canvas);
-  const random = (min, max) => min + Math.random() * (max - min);
-  const pick = (list) => list[Math.floor(Math.random() * list.length)];
-  const parts = [];
-  const add = (delay, x, y, vx, vy, gravity, life, size, color, coin) => parts.push({ delay, x, y, vx, vy, gravity, life, size, color, coin });
-  if (effect === 'effect_coins') {
-    for (let i = 0; i < 90; i++) add(random(0, 2), random(0, width), -20, random(-20, 20), random(60, 200), 500, 3, random(7, 13), pick(['#f0cb58', '#d4af37', '#fff0a8']), true);
-  } else if (effect === 'effect_fireworks') {
-    for (let burst = 0; burst < 7; burst++) {
-      const [x, y, color] = [random(width * .15, width * .85), random(height * .12, height * .5), pick(['#ffd84a', '#ff5a5f', '#5cc3e6', '#7fe0ae', '#e59bff'])];
-      for (let i = 0; i < 46; i++) {
-        const [angle, speed] = [Math.PI * 2 * i / 46, random(90, 240)];
-        add(burst * .38, x, y, Math.cos(angle) * speed, Math.sin(angle) * speed, 130, random(.8, 1.4), random(2, 4), color);
-      }
-    }
-  } else {
-    for (let i = 0; i < 240; i++) {
-      const side = i % 2;
-      add(random(0, 2), side ? width + 10 : -10, height * random(.72, .8), (side ? -1 : 1) * random(.35, 1.1) * width, random(-260, -20), -120, random(.7, 1.3), random(6, 20), pick(['#fff6b0', '#ffc02e', '#ff6a12', '#e23b12']));
-    }
-  }
-  const start = performance.now();
-  const draw = (now) => {
-    const time = (now - start) / 1000;
-    let alive = false;
-    pen.clearRect(0, 0, width, height);
-    for (const part of parts) {
-      const age = time - part.delay;
-      if (age > part.life) continue;
-      alive = true;
-      if (age < 0) continue;
-      const left = 1 - age / part.life;
-      const size = part.coin ? part.size : part.size * (.3 + .7 * left);
-      pen.globalAlpha = Math.min(1, left * 2);
-      pen.fillStyle = part.color;
-      pen.beginPath();
-      // Las monedas giran: su ancho sube y baja
-      pen.ellipse(part.x + part.vx * age, part.y + part.vy * age + part.gravity * age * age / 2,
-        part.coin ? Math.max(1.5, size * Math.abs(Math.cos(age * 6 + part.x))) : size, size, 0, 0, Math.PI * 2);
-      pen.fill();
-      if (part.coin) { pen.strokeStyle = '#7a5414'; pen.stroke(); }
-    }
-    if (alive) requestAnimationFrame(draw); else canvas.remove();
-  };
-  requestAnimationFrame(draw);
+  if (effect && !document.querySelector('.sky') && !effects.still.matches) new EffectParty(effect);
 }
 
 /** Regalos por fecha, de uno en uno. Se muestran en el inicio, nunca durante un duelo. */

@@ -999,6 +999,9 @@ footer a { display: inline-block; padding: 8px 14px; color: #c9ab8c; font-size: 
 .chip.art { grid-template: 100% / 100%; width: 76px; height: 76px; padding: 3px; } /* fila con medida: si no, una figura alta se sale */
 .chip.art img { width: 100%; height: 100%; }
 .chip.art[data-theme] { background: radial-gradient(circle, rgba(255, 240, 200, .8), rgba(255, 240, 200, .1) 70%), var(--paper); } /* que la carpa resalte sobre su propio color */
+.chip.see { position: relative; height: 92px; padding: 3px 3px 22px; cursor: pointer; }
+.chip.see img { object-fit: contain; }
+.chip.see span { position: absolute; inset: auto 0 0; padding: 3px 0 4px; background: linear-gradient(var(--wood-400), var(--wood-700)); color: var(--gold-light); font-size: .8rem; }
 .chip.is-figure { width: 92px; height: 92px; }
 .chip.is-figure img { object-fit: contain; }
 .chip.is-figure img:is([src*='/dragon.webp'], [src*='/dragon_elder.webp']) { object-fit: cover; object-position: 38% 50%; } /* con las alas abiertas, enteros se verían diminutos */
@@ -1031,7 +1034,7 @@ body[data-theme="theme_night"]::before {
     radial-gradient(ellipse at 50% 40%, transparent 25%, rgba(3, 4, 12, .72) 100%),
     repeating-conic-gradient(from 90deg at 50% -160px, var(--cloth-a) 0 7.500deg, var(--cloth-b) 7.500deg 15deg);
 }
-.sky { position: fixed; inset: 0; z-index: 90; width: 100%; height: 100%; pointer-events: none; }
+.sky { position: fixed; inset: 0; z-index: 90; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; background: none; pointer-events: none; }
 
 /* Con tres precios, los botones van debajo del nombre en pantallas estrechas */
 :where(:root:not(.min-600), .low) .shop-group li.three { flex-wrap: wrap; }

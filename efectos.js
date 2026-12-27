@@ -4,8 +4,11 @@
    transparente con las mismas coordenadas que el dibujo. El juego no depende de él: en un teléfono lento hace menos cosas y,
    si aun así no puede, se apaga y queda el mapa quieto. Tampoco se enciende si el jugador pidió reducir el movimiento. */
 const effects = {
-  CELL: 144, // mapa/efectos.webp: 4 casillas por fila
-  CELLS: ['arrow', 'boulder', 'shield', 'burst', 'puff', 'smoke', 'soot', 'dust', 'flame', 'flameLeft', 'flameRight', 'stone', 'gullUp', 'gullDown', 'splash', 'plank', 'magic', 'potion', 'spell'],
+  /** Láminas de mapa/: 4 casillas por fila, en este orden. */
+  SHEETS: {
+    efectos: { size: 144, cells: ['arrow', 'boulder', 'shield', 'burst', 'puff', 'smoke', 'soot', 'dust', 'flame', 'flameLeft', 'flameRight', 'stone', 'gullUp', 'gullDown', 'splash', 'plank', 'magic', 'potion', 'spell'] },
+    fiesta: { size: 256, cells: ['coin', 'silver', 'chest', 'chestOpen', 'boom0', 'boom1', 'boom2', 'boom3', 'rocket', 'sparkle', 'pile', 'gem'] }
+  },
   level: -1, // 2: todo; 1: menos detalle; 0: apagado
   images: {},
   still: window.matchMedia('(prefers-reduced-motion: reduce)'),
@@ -30,6 +33,12 @@ const effects = {
     return image.complete && image.naturalWidth ? image : null;
   },
 
+  /** Lámina y número de una casilla. */
+  find(name) {
+    if (!this.found) this.found = Object.fromEntries(Object.entries(this.SHEETS).flatMap(([sheet, { size, cells }]) => cells.map((cell, n) => [cell, { sheet, size, n }])));
+    return this.found[name];
+  },
+
   between: (low, high) => low + Math.random() * (high - low),
   pick: (list) => list[Math.floor(Math.random() * list.length)]
 };
@@ -47,14 +56,13 @@ class EffectLayer {
   /** Una casilla de la lámina, centrada en x, y. */
   cell(name, x, y, size, turn = 0, alpha = 1, wide = 1, tall = 1) {
     const { pen } = this;
-    const { CELL, CELLS } = effects;
-    const n = CELLS.indexOf(name);
+    const { sheet, size: side, n } = effects.find(name);
     pen.save();
     pen.globalAlpha = Math.max(0, Math.min(1, alpha));
     pen.translate(x, y);
     if (turn) pen.rotate(turn);
     pen.scale(wide, tall);
-    pen.drawImage(effects.image('efectos'), n % 4 * CELL, Math.floor(n / 4) * CELL, CELL, CELL, -size / 2, -size / 2, size, size);
+    pen.drawImage(effects.image(sheet), n % 4 * side, Math.floor(n / 4) * side, side, side, -size / 2, -size / 2, size, size);
     pen.restore();
   }
 
@@ -564,5 +572,261 @@ class EffectBlows extends EffectLayer {
     this.add('dust', x, y + 12, { life: 0.7, size: 60, grow: 1.7, alpha: 0.85 });
     this.shake([this.target]);
     sound.knock(this.isBig ? 150 : 520, 0.8, this.isBig ? 0.35 : 0.12);
+  }
+}
+
+/** El efecto de victoria que lleva puesto el jugador, sobre toda la pantalla (también sobre la ventana del resultado). */
+class EffectParty extends EffectLayer {
+  /** Pide sus láminas; true cuando ya están. */
+  static load(effect) {
+    return ['efectos', 'fiesta', ...(effect === 'effect_dragon' ? ['dragon_vuelo'] : [])].map((name) => effects.image(name)).every(Boolean);
+  }
+
+  constructor(effect) {
+    super();
+    this.kind = effect.replace('effect_', '');
+    this.canvas.dataset.effect = effect;
+    this.canvas.className = 'sky';
+    this.canvas.popover = 'manual';
+    document.body.append(this.canvas);
+    this.isFull = effects.on && effects.level > 1; // en un teléfono lento, la mitad de cosas
+    this.coins = [];
+    this.rockets = [];
+    this.booms = [];
+    this.fires = [];
+    this.born = performance.now();
+    this.frameId = requestAnimationFrame(this.frame);
+  }
+
+  open() {
+    const { canvas } = this;
+    if (canvas.showPopover) canvas.showPopover(); // por encima de las ventanas abiertas
+    const sharp = this.isFull ? Math.min(window.devicePixelRatio || 1, 2) : 1;
+    [this.width, this.height] = [canvas.clientWidth, canvas.clientHeight];
+    canvas.width = Math.round(this.width * sharp);
+    canvas.height = Math.round(this.height * sharp);
+    this.zoom = sharp;
+    this.unit = Math.max(0.8, Math.min(1.7, Math.min(this.width, this.height) / 390));
+    this.isOpen = true;
+    this['start_' + this.kind]();
+  }
+
+  close() {
+    cancelAnimationFrame(this.frameId);
+    this.canvas.remove();
+  }
+
+  frame(now) {
+    this.frameId = requestAnimationFrame(this.frame);
+    const waited = now - this.born;
+    if (waited > (this.isOpen ? 11000 : 6000)) { this.close(); return; }
+    if (!this.isOpen) {
+      if (EffectParty.load(this.canvas.dataset.effect)) { this.born = this.last = now; this.open(); }
+      return;
+    }
+    const step = Math.min(0.06, (now - this.last) / 1000);
+    this.last = now;
+    this.draw(step);
+    if (this.time > this.end) this.close();
+  }
+
+  draw(step) {
+    const { pen } = this;
+    this.time += step;
+    pen.setTransform(1, 0, 0, 1, 0, 0);
+    pen.clearRect(0, 0, this.canvas.width, this.canvas.height);
+    pen.setTransform(this.zoom, 0, 0, this.zoom, 0, 0);
+    this['draw_' + this.kind](step);
+  }
+
+  /** Lo que pasa una sola vez al llegar su momento. */
+  once(at, name) {
+    if (this.time < at || (this.done || (this.done = {}))[name]) return false;
+    this.done[name] = true;
+    return true;
+  }
+
+  /* ---- Lluvia de monedas: un cofre que revienta ---- */
+  start_coins() {
+    const { between } = effects;
+    this.end = 5.4;
+    this.x = this.width / 2;
+    this.big = Math.min(230 * this.unit, this.width * 0.55, this.height * 0.4);
+    this.spot = (i) => ({ x: this.width * [0.5, 0.12, 0.88, 0.3, 0.7][i], size: this.big * [2, 1.7, 1.7, 1.4, 1.4][i] });
+    for (let i = 0; i < (this.isFull ? 80 : 36); i++) this.toss(between(0, this.width), -30, between(-25, 25), between(40, 200), between(1.1, 3.3)); // la lluvia
+  }
+
+  toss(x, y, vx, vy, late) {
+    const { between } = effects;
+    const luck = Math.random();
+    this.coins.push({ name: luck < 0.8 ? 'coin' : luck < 0.93 ? 'silver' : 'gem', x, y, vx, vy, age: -late, size: between(24, 40) * this.unit, turn: between(0, 6), spin: between(5, 11), hops: 0 });
+  }
+
+  draw_coins(step) {
+    const { time, x, big, height } = this;
+    const { between } = effects;
+    const leave = Math.max(0, time - 4.5) ** 2 * big * 2.2; // al final todo baja y se va
+    if (this.once(0.75, 'open')) {
+      for (let i = 0; i < (this.isFull ? 60 : 28); i++) this.toss(x + between(-0.2, 0.2) * big, height - big * 0.5, between(-0.62, 0.62) * this.width, -between(0.8, 1.75) * Math.min(height, 640), i * 0.014);
+      sound.knock(240, 0.8, 0.2);
+      [0, 0.09, 0.2, 0.34, 0.5].forEach((delay, i) => sound.tone(1900 + i * 230, { type: 'sine', delay, length: 0.16, volume: 0.09 }));
+    }
+    [1, 2, 3, 4, 0].forEach((i) => { // los montones crecen con lo que cae
+      const { x: at, size } = this.spot(i);
+      const up = Math.min(1, Math.max(0, (time - 1.1 - i * 0.12) / 1.9));
+      this.cell('pile', at, height + size * (0.02 - 0.36 * up * (2 - up)) + leave, size);
+    });
+    const rise = Math.min(1, time / 0.4);
+    const pop = 1 - (1 - rise) ** 3 + Math.sin(rise * Math.PI) * 0.12;
+    const isOpen = time > 0.75;
+    const jump = isOpen ? Math.max(0, Math.sin(Math.min(1, (time - 0.75) / 0.3) * Math.PI)) : 0;
+    const shiver = !isOpen && time > 0.42 ? Math.sin(time * 75) * 0.05 : 0;
+    this.cell(isOpen ? 'chestOpen' : 'chest', x, height + big * (0.6 - pop) - jump * big * 0.1 + leave, big, shiver, 1, 1 - jump * 0.06, 1 + jump * 0.12);
+    this.coins = this.coins.filter((coin) => {
+      coin.age += step;
+      if (coin.age < 0) return true;
+      coin.vy += 950 * step;
+      coin.x += coin.vx * step;
+      coin.y += coin.vy * step;
+      coin.turn += coin.spin * step;
+      const ground = height - coin.size * 0.4;
+      if (coin.y > ground && coin.vy > 0 && coin.hops < 2) { // bota
+        coin.y = ground;
+        coin.vy *= -0.42;
+        coin.vx *= 0.6;
+        coin.hops++;
+        if (Math.random() < 0.3) this.add('sparkle', coin.x, ground - 8, { life: 0.4, size: 12, grow: 2, turn: coin.turn });
+      }
+      this.drawCoin(coin);
+      return coin.y < height + 60;
+    });
+    if (isOpen && time < 4.4 && Math.random() < 0.3) this.add('sparkle', x + between(-0.45, 0.45) * big, height - big * between(0.3, 0.85), { life: 0.5, size: 10, grow: 2.6, spin: 2 });
+    this.drawParts(step, false);
+  }
+
+  /** Gira sobre sí misma: de canto se le ve el borde. */
+  drawCoin({ name, x, y, size, turn }) {
+    if (name === 'gem') { this.cell(name, x, y, size * 0.85, turn * 0.5); return; }
+    const { pen } = this;
+    const face = Math.cos(turn);
+    const thick = size * 0.09 * Math.sin(turn);
+    pen.fillStyle = name === 'coin' ? '#8c5f1a' : '#6d7278';
+    pen.beginPath();
+    pen.ellipse(x + thick, y, Math.max(size * 0.05, Math.abs(face) * size * 0.46), size * 0.46, 0, 0, Math.PI * 2);
+    pen.fill();
+    this.cell(name, x, y, size, 0, 1, Math.max(0.04, Math.abs(face)));
+  }
+
+  /* ---- Fuegos artificiales ---- */
+  start_fireworks() {
+    const { between } = effects;
+    this.end = 5;
+    const { width, height } = this;
+    const list = [[0.1, 0.28], [0.45, 0.72], [0.85, 0.5], [1.3, 0.18], [1.65, 0.84], [2.05, 0.4], [2.6, 0.2], [2.7, 0.8], [2.85, 0.5]];
+    this.rockets = list.slice(0, this.isFull ? 9 : 6).map(([at, part], i) => ({
+      at, x: width * (part + (0.5 - part) * 0.45), toX: width * part, toY: height * between(0.2, 0.42), life: between(0.55, 0.7), color: i % 4, size: (i === 8 ? 330 : between(190, 250)) * this.unit * (width > height ? 1 : 0.9)
+    }));
+  }
+
+  draw_fireworks(step) {
+    const { pen, time, width, height, unit } = this;
+    const { between } = effects;
+    pen.fillStyle = `rgba(14, 9, 26, ${0.42 * Math.min(1, time * 3, Math.max(0, this.end - time) * 1.4)})`; // anochece un momento
+    pen.fillRect(0, 0, width, height);
+    this.rockets = this.rockets.filter((rocket) => {
+      const part = (time - rocket.at) / rocket.life;
+      if (part < 0) return true;
+      if (!rocket.isUp) { rocket.isUp = true; sound.tone(520, { type: 'sine', length: rocket.life, volume: 0.05, slideTo: 1500 }); }
+      if (part >= 1) { this.boom(rocket); return false; }
+      const up = 1 - (1 - part) ** 1.7;
+      const x = rocket.x + (rocket.toX - rocket.x) * up;
+      const y = height + 40 + (rocket.toY - height - 40) * up;
+      const turn = Math.atan2(rocket.toX - rocket.x, height + 40 - rocket.toY);
+      this.cell('rocket', x, y, 84 * unit, turn);
+      const tail = 40 * unit;
+      this.add(Math.random() < 0.5 ? 'flame' : 'sparkle', x - Math.sin(turn) * tail, y + Math.cos(turn) * tail, { vx: between(-24, 24), vy: between(40, 120), life: 0.4, size: between(9, 17) * unit, grow: 0.5, turn: Math.PI + turn });
+      return true;
+    });
+    this.booms = this.booms.filter((boom) => {
+      boom.age += step;
+      const part = boom.age / 1.25;
+      if (part >= 1) return false;
+      const wide = 1 - (1 - Math.min(1, boom.age / 0.42)) ** 3;
+      if (boom.age < 0.14) { // fogonazo
+        const flash = pen.createRadialGradient(boom.x, boom.y, 0, boom.x, boom.y, boom.size);
+        flash.addColorStop(0, `rgba(255, 243, 196, ${0.75 * (1 - boom.age / 0.14)})`);
+        flash.addColorStop(1, 'rgba(255, 243, 196, 0)');
+        pen.fillStyle = flash;
+        pen.fillRect(boom.x - boom.size, boom.y - boom.size, boom.size * 2, boom.size * 2);
+      }
+      const drop = Math.max(0, part - 0.35) ** 2 * 60 * unit;
+      this.cell('boom' + boom.color, boom.x, boom.y + drop, boom.size * (0.15 + 0.85 * wide + part * 0.12), boom.turn, Math.min(1, (1 - part) * 2));
+      return true;
+    });
+    this.drawParts(step, false);
+  }
+
+  boom({ toX: x, toY: y, size, color }) {
+    const { between } = effects;
+    this.booms.push({ x, y, size, color, age: 0, turn: between(-0.5, 0.5) });
+    for (let i = 0; i < (this.isFull ? 16 : 8); i++) {
+      const angle = Math.PI * 2 * i / (this.isFull ? 16 : 8) + between(-0.15, 0.15);
+      const speed = size * between(0.75, 1.15);
+      this.add('sparkle', x, y, { vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed - 20, fall: 210, life: between(0.8, 1.5), size: between(12, 22) * this.unit, grow: 0.5, spin: between(-5, 5), late: 0.08 });
+    }
+    sound.knock(130, 0.7, 0.4);
+    sound.knock(2600, 0.14, 0.5);
+  }
+
+  /* ---- Aliento de dragón: cruza la pantalla y prende el suelo ---- */
+  start_dragon() {
+    this.end = 5.2;
+    this.big = Math.max(250, Math.min(this.width * 0.62, this.height * 0.95, 560));
+    sound.tone(150, { type: 'sawtooth', length: 0.9, volume: 0.1, slideTo: 62, delay: 0.25 });
+    sound.knock(120, 0.8, 0.9);
+  }
+
+  draw_dragon(step) {
+    const { pen, time, width, height, big, unit } = this;
+    const { between, pick } = effects;
+    // Entra deprisa, se frena para echar fuego y sale deprisa
+    const part = time / 4.1;
+    const way = part < 0.3 ? 0.42 * (1 - (1 - part / 0.3) ** 2) : part < 0.72 ? 0.42 + (part - 0.3) * 0.36 : 0.571 + ((part - 0.72) / 0.28) ** 2 * 0.6 + (part - 0.72) * 0.36;
+    const x = -big * 0.6 + way * (width + big * 1.2) - (width < height ? big * 0.2 : 0);
+    const y = height * (width < height ? 0.3 : 0.36) + Math.sin(time * 5.5) * big * 0.035 - (part > 0.72 ? ((part - 0.72) / 0.28) ** 2 * height * 0.3 : 0);
+    const mouth = { x: x + big * 0.44, y: y + big * 0.05 };
+    const isFire = time > 1.05 && time < 3.05;
+    if (this.once(1.05, 'fire')) { sound.knock(300, 0.8, 1.1); sound.knock(700, 0.3, 1.6); }
+    if (isFire) {
+      for (let i = 0; i < (this.isFull ? 3 : 1); i++) {
+        const angle = (width < height ? 1.2 : 0.62) + Math.sin(time * 3.1) * 0.24 + between(-0.16, 0.16);
+        const speed = between(0.75, 1.05) * Math.max(height * (width < height ? 0.75 : 1), width * 0.6);
+        this.add(pick(['flame', 'flameLeft', 'flameRight']), mouth.x, mouth.y, { vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, life: between(0.5, 0.85), size: 26 * unit, grow: 5.2, turn: angle + Math.PI / 2, top: true });
+      }
+      if (Math.random() < 0.35) this.add('soot', mouth.x + between(60, 220) * unit, mouth.y + between(40, 160) * unit, { vy: -50, vx: 30, life: 1, size: 34 * unit, grow: 2.4, alpha: 0.5, turn: time });
+    }
+    // El suelo se va prendiendo por donde pasa el fuego
+    const reach = isFire ? Math.min(1.05, (time - 1.45) / 1.35) : 0;
+    const gap = (this.isFull ? 34 : 62) * unit;
+    while (isFire && reach > 0 && this.fires.length * gap < reach * width) this.fires.push({ x: this.fires.length * gap + between(-6, 6), size: between(70, 125) * unit, at: time, life: between(1.5, 2.3), turn: Math.floor(between(0, 9)) });
+    for (const { x: at, size, at: lit, life, turn } of this.fires) {
+      const age = time - lit;
+      if (age > life) continue;
+      const high = Math.min(1, age * 4, (life - age) * 2);
+      const tall = high * (0.94 + 0.12 * Math.sin(time * 12 + turn));
+      this.cell(['flame', 'flameLeft', 'flameRight'][Math.floor(time * 8 + turn) % 3], at, height + 6 - size * 0.46 * tall, size, 0, Math.min(1, high * 1.4), 1, tall);
+      if (Math.random() < 0.02) this.add('sparkle', at, height - size * 0.6, { vx: between(-20, 20), vy: -between(60, 150), life: between(0.7, 1.2), size: 10 * unit, grow: 0.4, spin: 4 });
+    }
+    this.drawParts(step, false);
+    const sheet = effects.image('dragon_vuelo'); // 2 × 2: alas arriba, medio arriba, al medio y abajo
+    const [wide, high] = [sheet.naturalWidth / 2, sheet.naturalHeight / 2];
+    const n = [0, 1, 2, 3, 2, 1][Math.floor(time * (isFire ? 9 : 12)) % 6];
+    const tall = big * high / wide;
+    pen.save();
+    pen.translate(x, y);
+    pen.rotate(isFire ? 0.06 : part > 0.72 ? -0.16 : 0.02);
+    pen.drawImage(sheet, n % 2 * wide, Math.floor(n / 2) * high, wide, high, -big / 2, -tall / 2, big, tall);
+    pen.restore();
+    this.drawParts(0, true);
   }
 }

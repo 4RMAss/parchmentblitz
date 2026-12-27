@@ -12,6 +12,7 @@ function mapUrl(name) {
 const SHOP_ART = new Set(Object.entries({
   avatar: 'knight king queen wizard archer viking dragon jester',
   emote: 'laugh cry angry well king queen jester wizard knight snail viking dragon',
+  effect: 'coins fireworks dragon',
   frame: 'shield swords castle cannons dragon crown',
   power: 'time half chance hint letter answer rush pack spy wings topic fort double saver rename kingdom_name',
   rank: '1 2 3 4 5 6 7 8 9 10',
