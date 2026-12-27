@@ -1818,21 +1818,20 @@ body.in-realm .app, body.in-realm .toast { visibility: hidden; }
 #cardGuard { inset: 11.400% auto auto 66.600%; width: 24.500%; height: auto; aspect-ratio: 1; border-radius: 50%; object-fit: cover; }
 
 .kingdom-note { margin: 10px 0 0; padding: 8px 12px; border: 1px solid rgba(212, 175, 55, .55); border-radius: 8px; background: rgba(0, 0, 0, .3); text-align: center; text-wrap: balance; }
-.kingdom-map { width: 100%; margin: 12px 0 4px; }
-.kingdom-map .shore { stroke: #f1e2b6; stroke-width: 34; opacity: .16; }
-.kingdom-map .shore.near { stroke-width: 16; opacity: .3; }
-.kingdom-map .soil { stroke-width: 3; fill-opacity: 1; transition: none; }
-.kingdom-map .rim { fill: none; stroke: rgba(92, 58, 28, .35); stroke-width: 18; stroke-linejoin: round; }
+.kingdom-map { width: 100%; margin: 12px 0 4px; padding: 10px; overflow: hidden; border: 2px solid var(--gold); border-radius: 14px; background: #2f6474 url("mapa/mar.webp?v=1") center / cover; box-shadow: inset 0 0 26px rgba(10, 30, 38, .7), 0 6px 16px rgba(0, 0, 0, .45); }
+.kingdom-map .soil { transition: none; }
+.kingdom-map .ground { fill: url(#meadow); }
+.kingdom-map .rim { fill: none; stroke: var(--edge); stroke-width: 18; stroke-linejoin: round; opacity: .62; }
 .kingdom-map .outline { stroke-width: 5; }
-.kingdom-map :is([data-fief="0"], .from-0) .soil { fill: #ddc994; }
-.kingdom-map :is([data-fief="1"], .from-1) .soil { fill: #ecd17c; }
-.kingdom-map :is([data-fief="2"], .from-2) .soil { fill: #a6c17f; }
-.kingdom-map :is([data-fief="3"], .from-3) .soil { fill: #a9cbcc; }
+.kingdom-map :is([data-fief="0"], .from-0) { --glaze: #e3c391; --edge: #a87f45; }
+.kingdom-map :is([data-fief="1"], .from-1) { --glaze: #f0cf5e; --edge: #c98f1f; }
+.kingdom-map :is([data-fief="2"], .from-2) { --glaze: #8dbb5e; --edge: #4f8036; }
+.kingdom-map :is([data-fief="3"], .from-3) { --glaze: #78b6dc; --edge: #2f6f94; }
 .kingdom-map .fief { cursor: pointer; outline: none; }
-.kingdom-map .fief.is-on .rim { stroke: #ffd23e; }
+.kingdom-map .fief.is-on .rim { stroke: #ffd23e; opacity: 1; }
 .kingdom-map .fief:focus-visible .soil { stroke: #fff; stroke-width: 8; }
 .kingdom-map .fief[class*="from-"].is-on .soil { stroke: #ffd23e; stroke-width: 12; }
-.kingdom-map .isle-free .spot { fill: rgba(236, 209, 124, .1); stroke: rgba(236, 209, 124, .45); stroke-width: 3; stroke-dasharray: 9 9; }
+.kingdom-map .isle-free .spot { fill: rgba(230, 205, 146, .16); stroke: rgba(240, 220, 165, .62); stroke-width: 3; stroke-dasharray: 9 9; }
 .kingdom-map .hold { pointer-events: none; }
 .kingdom-map .hold text { font-size: 31px; stroke-width: 7; }
 .kingdom-map .hold .isle-name { font-size: 29px; }
@@ -1845,7 +1844,6 @@ body.in-realm .app, body.in-realm .toast { visibility: hidden; }
 .kingdom-map .mend path { fill: #fbeecb; }
 .kingdom-map .plate { fill: #2b1a10; stroke: var(--gold); stroke-width: 4; }
 .kingdom-map .wall { filter: drop-shadow(0 2px 1px rgba(43, 26, 16, .6)); }
-.kingdom-map .skull { fill: #8f8471; stroke: #2b1a10; stroke-width: 3; stroke-linejoin: round; }
 .kingdom-panel { margin-top: 12px; padding: 18px 18px 16px; text-align: left; }
 .kingdom-panel > * + * { margin-top: 10px; }
 #raidHead { scroll-margin-top: 16px; }

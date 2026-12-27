@@ -69,7 +69,7 @@ HTML, CSS y JavaScript puros, sin instalación, pero hay que servirlo como pági
 - `tienda/`: ilustraciones de la tienda (retratos, reacciones, marcos, escudos, carpas y pergaminos), comodines (`power_*`) y medallas de los rangos (`rank_1` a `rank_10`)
 - `musica/`: música y voces de las reacciones, con los programas que las generan (`componer.py` y `reacciones.py`; las voces del rey, el bufón, el caracol y el dragón son grabaciones aparte). Cada zona tiene su pieza (`music.wanted`, en `script.js`): `salon` en el menú de Trivia y los torneos, `letras` en el de Pergamino Roto, `campamento` en el de Conquista, `corte` en Mi reino, `camino` en el modo historia, `batalla` en las partidas de Conquista y los ataques de Mi reino, `pergamino` en Pergamino Roto y `duelo` en los demás duelos
 - `reino/`: ilustraciones de «Mi reino»: guardianes (enteros y de cara), castillo, aldeas y muralla (`figureUrl`, en `arte.js`)
-- `mapa/`: piezas del mapa de «Conquista» (`mapUrl`, en `arte.js`): castillos por señor y torres que le quedan, banderas, paisaje, suelo y mar. El color de cada tierra va por encima del suelo, con transparencia (`--glaze`, en `styles.css`)
+- `mapa/`: piezas del mapa de «Conquista»; el suelo, el mar y el barco son también los de «Mi reino» (`mapUrl`, en `arte.js`): castillos por señor y torres que le quedan, banderas, paisaje, suelo y mar. El color de cada tierra va por encima del suelo, con transparencia (`--glaze`, en `styles.css`)
 - `menu/`: ilustraciones de los cuadros del inicio; el nombre del pergamino lo escribe `drawWordsArt` (`script.js`) y en el medallón de «Mi reino» va el guardián más fuerte del jugador (`kingdom.drawCard`)
 - `vendor/`: biblioteca oficial de Supabase (MIT)
 

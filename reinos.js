@@ -418,13 +418,15 @@ const KINGDOM_MAP = {
   minis: [[-70, 330], [895, 330], [112, 505], [713, 505], [-70, 520], [895, 520], [-70, 710], [895, 710],
     [112, 695], [713, 695], [127, 880], [317, 880], [507, 880], [698, 880], [-70, 140], [895, 140], [-70, 900], [895, 900], [412, 1070], [180, 1070], [644, 1070],
     [-70, 1090], [895, 1090], [412, 1260], [222, 1260], [602, 1260], [32, 1260], [792, 1260]], // las de Camelot, más pequeñas: una por cada guardián que sale
+  boats: [['barco', 36, 74, 46], ['barco', 772, 100, 54]],
   isle: 'M85 0L80 10L80 21L78 31L72 40L65 48L57 54L47 59L39 66L33 76L23 82L11 83L0 86L-12 88L-23 84L-34 79L-44 73L-50 63L-57 54L-68 50L-78 43L-82 33L-85 22L-89 11L-90 0L-88 -11L-86 -22L-79 -32L-70 -39L-66 -49L-62 -59L-52 -66L-41 -69L-31 -72L-20 -73L-10 -74L0 -77L11 -79L21 -75L32 -75L46 -77L59 -74L68 -66L76 -56L80 -45L82 -32L85 -22L88 -11Z',
   isleHomes: [[40, -26], [-27, -39], [47, 7], [27, 35], [-40, 22], [-47, -11], [10, -45], [-10, 41], [-70, -5], [-59, -37], [38, -56], [3, -66], [-62, 27], [-3, 62], [62, -31], [70, 1], [-32, -59], [59, 33], [32, 55], [-38, 52]],
   rubble: '<path class="ash" d="M-9 8l3-6 5 3 4-5 6 8z"/>',
-  house: `<image href="${figureUrl('house')}" x="-17" y="-20" width="34" height="33"/>`,
-  ruin: `<image href="${figureUrl('ruin')}" x="-17" y="-20" width="34" height="33"/>`,
-  hamlet: `<image href="${figureUrl('hamlet')}" x="-23" y="-24" width="46" height="39"/>`,
-  town: `<image href="${figureUrl('town')}" x="-28" y="-30" width="56" height="45"/>`,
+  house: `<image href="${figureUrl('house')}" x="-17" y="-24" width="34" height="37"/>`,
+  ruin: `<image href="${figureUrl('ruin')}" x="-20" y="-22" width="40" height="35"/>`,
+  hamlet: `<image href="${figureUrl('hamlet')}" x="-24" y="-28" width="48" height="42"/>`,
+  town: `<image href="${figureUrl('town')}" x="-30" y="-31" width="60" height="45"/>`,
+  heap: `<image href="${figureUrl('rubble')}" x="-42" y="-30" width="84" height="60"/>`,
 
   /** Hay sitio para 20 casas. Las aldeas de más no se amontonan: hacen crecer las que ya están, de la 21 a la 40 a caserío y luego a pueblo. */
   home(villages, i, ruined = 0) { return i >= villages ? i < villages + ruined ? this.ruin : this.rubble : i < villages - 40 ? this.town : i < villages - 20 ? this.hamlet : this.house; },
@@ -436,7 +438,7 @@ const KINGDOM_MAP = {
   view(hasIsles, isBig, isWide, last) { return isBig ? '-160 0 1145 ' + (Math.max(900, ...this.minis.slice(0, last - 3).map(([, y]) => y)) + 105) : isWide ? '-114 0 1044 838' : hasIsles ? '-62 0 934 746' : '0 0 824 746'; },
 
   face(guardian, wall, transform) {
-    return `<g class="face" transform="${transform}"><circle class="plate" r="45"/><image href="${artUrl('guard_' + guardian)}" x="-42" y="-42" width="84" height="84" clip-path="url(#fiefFace)"/>${wall ? `<image class="wall" href="${figureUrl('wall')}" x="-74" y="17" width="148" height="70"/>` : ''}</g>`;
+    return `<g class="face" transform="${transform}"><circle class="plate" r="45"/><image href="${artUrl('guard_' + guardian)}" x="-42" y="-42" width="84" height="84" clip-path="url(#fiefFace)"/>${wall ? `<image class="wall" href="${figureUrl('wall')}" x="-80" y="22" width="160" height="66"/>` : ''}</g>`;
   },
 
   /** Una tierra conquistada; sin ella, el sitio que ocuparía. */
@@ -446,15 +448,18 @@ const KINGDOM_MAP = {
     const homes = this.isleHomes.slice(0, land.villages).map(([x, y], i) => [x, y, i]).sort((a, b) => a[1] - b[1]).map(([x, y, i]) => `<g class="home" transform="translate(${x} ${y}) scale(.68)">${this.home(land.villages, i)}</g>`).join('');
     const size = isMini ? land.grown ? .92 : .74 : land.grown ? 1.3 : 1;
     const tone = land.from.at > 3 ? land.from.at % 3 + 1 : land.from.at; // el color del territorio de origen
-    return `<g class="isle${isMini ? ' mini' : ''}${land.grown ? ' grown' : ''}" transform="translate(${x} ${y}) scale(${size})">${shape('shore')}${shape('shore near')}
-      <g class="fief from-${tone}" data-fief="${land.at}" role="button" tabindex="0">${shape('soil')}</g>${shape('outline')}
+    return `<g class="isle${isMini ? ' mini' : ''}${land.grown ? ' grown' : ''}" transform="translate(${x} ${y}) scale(${size})">${shape('shore')}${shape('shore near')}${shape('shore sand')}
+      <g class="fief from-${tone}" data-fief="${land.at}" role="button" tabindex="0">${shape('ground')}${shape('soil')}</g>${shape('outline')}
       <g class="hold">${homes}${this.face(land.guardian, land.wall, `translate(0 ${land.wall ? -10 : -4}) scale(.62)`)}<text class="land-name isle-name" data-at="${land.at}" y="94"></text></g></g>`;
   },
 
   /** lands: [{ villages, wall, guardian }], el castillo primero. colonies: las conquistadas. */
   svg(lands, colonies, isMine, isBig, isWide) {
-    return `<defs>${this.lands.map((land, i) => `<clipPath id="fief${i}"><path d="${land.d}"/></clipPath>`).join('')}<clipPath id="fiefFace"><circle r="40"/></clipPath></defs>
-      <path class="shore" d="${this.coast}"/><path class="shore near" d="${this.coast}"/>
+    return `<defs>${this.lands.map((land, i) => `<clipPath id="fief${i}"><path d="${land.d}"/></clipPath>`).join('')}<clipPath id="fiefFace"><circle r="40"/></clipPath><clipPath id="kingdomCoast"><path d="${this.coast}"/></clipPath>
+      <pattern id="meadow" patternUnits="userSpaceOnUse" x="-344" y="-200" width="689" height="400"><image href="${mapUrl('tierra')}" width="689" height="400"/></pattern></defs>
+      ${['', ' near', ' sand'].map((kind) => `<path class="shore${kind}" d="${this.coast}"/>`).join('')}
+      <image href="${mapUrl('tierra')}" x="-230" width="1286" height="746" clip-path="url(#kingdomCoast)"/>
+      ${this.boats.map(REALM_MAP.sprite).join('')}
       ${this.lands.map((land, i) => `<g class="fief" data-fief="${i}" role="button" tabindex="0"><path class="soil" d="${land.d}"/><path class="rim" d="${land.d}" clip-path="url(#fief${i})"/></g>`).join('')}
       <path class="outline" d="${this.coast}"/>
       ${this.lands.map((land, i) => {
@@ -464,8 +469,8 @@ const KINGDOM_MAP = {
           .map(([x, y, n]) => `<g class="home${n < villages + ruined ? '' : ' gone'}" transform="translate(${x} ${y})">${this.home(villages, n, ruined)}</g>`).join('');
         const face = this.face(guardian, wall, i ? `translate(0 ${wall ? -10 : 0})` : `translate(0 ${wall ? 16 : 22}) scale(.72)`);
         return `<g class="hold${inRuins ? ' ruins' : ''}" transform="translate(${land.x} ${land.y})">${homes}
-          ${i ? '' : `<image class="castle" href="${figureUrl('castle')}" x="-95" y="-141" width="190" height="137"/>`}
-          ${inRuins && i ? '<path class="skull" d="M-26 24l8-26 14 8 10-24 14 18 10 24z"/>' : inRuins ? '' : face}${isMine && ruined ? `<g transform="translate(${i ? '36 -34' : '32 2'})">${this.mend}</g>` : ''}
+          ${i ? '' : `<image class="castle" href="${figureUrl('castle')}" x="-60" y="-158" width="120" height="154"/>`}
+          ${inRuins && i ? this.heap : inRuins ? '' : face}${isMine && ruined ? `<g transform="translate(${i ? '36 -34' : '32 2'})">${this.mend}</g>` : ''}
           <text class="land-name" data-at="${i}" y="${wall ? 92 : 79}"></text></g>`;
       }).join('')}
       ${(isBig ? this.minis : isWide ? this.wideIsles : this.isles).map((place, i) => { const land = colonies.find((one) => one.at === i + 4); return land || isMine ? this.colony(place, land, i, isBig) : ''; }).join('')}`;

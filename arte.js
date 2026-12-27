@@ -1,6 +1,6 @@
 /** Ilustraciones de «Mi reino», sin fondo: guardianes, 'castle', 'village', 'wall' y 'house'. Si cambian, hay que subir ?v= (los dispositivos las guardan). */
 function figureUrl(name) {
-  return `reino/${name}.webp?v=${name.startsWith('dragon') ? 2 : 1}`;
+  return `reino/${name}.webp?v=${/^(dragon|castle|wall|village|house|hamlet|town|ruin)/.test(name) ? 2 : 1}`;
 }
 
 /** Piezas del mapa de «Conquista», en mapa/: castillos (`castillo_<señor>_<torres>`), banderas, paisaje, suelo y mar. */
