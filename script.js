@@ -266,6 +266,13 @@ const TEXT = {
       captain: ['Capitana', 'Hace 7 preguntas de cultura general, 2 difíciles. La vence quien acierte 5'],
       minotaur: ['Minotauro', 'Hace 7 preguntas de mitología, 5 difíciles, y solo da 8 segundos. Lo vence quien acierte 5'],
       golem: ['Gólem de piedra', 'Hace 6 preguntas y 2 palabras, 3 difíciles. Lo vence quien acierte 6'],
+      cupid: ['Cupido', 'Hace 6 preguntas de música, cine y series, 2 fáciles y 1 difícil. Lo vence quien acierte 4'],
+      smith: ['Herrero', 'Hace 7 preguntas de ciencia y cultura general, 2 fáciles y 2 difíciles. Lo vence quien acierte 5'],
+      inca: ['Guerrero del Sol', 'Hace 7 preguntas de América e historia, 1 fácil y 2 difíciles. Lo vence quien acierte 5'],
+      pirate: ['Capitana pirata', 'Hace 7 preguntas de geografía y de los continentes, 3 difíciles. La vence quien acierte 5'],
+      pumpkin: ['Señor Calabaza', 'Hace 7 preguntas de cine y mitología, 1 fácil y 4 difíciles. Lo vence quien acierte 5'],
+      catrina: ['Catrina', 'Hace 7 preguntas de historia y música, 4 difíciles. La vence quien acierte 5'],
+      nicholas: ['San Nicolás', 'Hace 6 preguntas de todos los temas y 1 palabra, 3 difíciles. Lo vence quien acierte 5'],
       jester: ['Bufón', 'Hace 6 preguntas de videojuegos, 4 fáciles. Lo vence quien acierte 4'],
       bard: ['Juglaresa', 'Hace 6 preguntas de música, 2 fáciles y 2 difíciles. La vence quien acierte 4'],
       alchemist: ['Alquimista', 'Hace 6 preguntas de ciencia y misterios, 3 fáciles y 1 difícil. Lo vence quien acierte 4'],
@@ -978,6 +985,13 @@ const TEXT = {
       captain: ['Siege Captain', 'Asks 7 general knowledge questions, 2 of them hard. Beaten with 5 right answers'],
       minotaur: ['Minotaur', 'Asks 7 questions about mythology, 5 of them hard, and gives only 8 seconds. Beaten with 5 right answers'],
       golem: ['Stone Golem', 'Asks 6 questions and 2 words, 3 of them hard. Beaten with 6 right answers'],
+      cupid: ['Cupid', 'Asks 6 questions about music, movies and series, 2 easy and 1 hard. Beaten with 4 right answers'],
+      smith: ['Blacksmith', 'Asks 7 questions about science and general knowledge, 2 easy and 2 hard. Beaten with 5 right answers'],
+      inca: ['Sun Warrior', 'Asks 7 questions about the Americas and history, 1 easy and 2 hard. Beaten with 5 right answers'],
+      pirate: ['Pirate Captain', 'Asks 7 questions about geography and the continents, 3 of them hard. Beaten with 5 right answers'],
+      pumpkin: ['Lord Pumpkin', 'Asks 7 questions about movies and mythology, 1 easy and 4 hard. Beaten with 5 right answers'],
+      catrina: ['La Catrina', 'Asks 7 questions about history and music, 4 of them hard. Beaten with 5 right answers'],
+      nicholas: ['Saint Nicholas', 'Asks 6 questions about every theme and 1 word, 3 of them hard. Beaten with 5 right answers'],
       jester: ['Jester', 'Asks 6 questions about video games, 4 of them easy. Beaten with 4 right answers'],
       bard: ['Bard', 'Asks 6 questions about music, 2 easy and 2 hard. Beaten with 4 right answers'],
       alchemist: ['Alchemist', 'Asks 6 questions about science and mysteries, 3 easy and 1 hard. Beaten with 4 right answers'],
@@ -3608,7 +3622,7 @@ const menu = {
 
 /** Qué tutoriales ya vio o saltó el jugador. Se guarda en su cuenta, para que no se repitan en otro aparato.
     Al añadir algo a un tutorial, se pone en él y también aquí: a quien ya lo vio solo se le enseña lo nuevo.
-    «quest» no es un tutorial: cuántos guardianes de las misiones se le han presentado (quests.greet). */
+    «quest» no es un tutorial: qué guardianes de las misiones se le han presentado, un bit por cada uno (quests.greet). */
 const lessons = {
   NEWS: { intro: [], menu: [['tutMenuFriends', '#friendsNav', { next: 'tutMenuGo' }], ['tutMenuStory', '#storyOpen', { next: 'tutMenuGo' }], ['tutMenuQuests', '.home-form [data-missions]:not([hidden])', { next: 'tutMenuGo' }]], words: [], realm: [], kingdom: [['tutKingdomGrow', '#kingdomMap'], ['tutKingdomMend', '#kingdomMap'], ['tutKingdomDragons']], story: [['tutStoryPrize', '#storyCount', { next: 'tutMenuGo' }]], quest: [] }, // lo añadido, por orden: [clave del texto, qué señala, opciones de coach.say]
   here: {}, // los de esta visita, aunque el navegador no deje guardar nada

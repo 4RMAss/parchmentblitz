@@ -37,7 +37,7 @@ const KINGDOM_TEXT = {
     landVillages: '{n} de {max} aldeas',
     landWall: 'muralla: {n} de 10',
     landNoWall: 'sin muralla',
-    guardNames: { soldier: 'Soldado', raptor: 'Raptor', mammoth: 'Mamut', chief: 'Jefe de la tribu', monk: 'Monje', tamer: 'Domadora', captain: 'Capitana', minotaur: 'Minotauro', golem: 'Gólem', knight: 'Caballero', sorceress: 'Hechicera', archer: 'Arquero', bard: 'Juglaresa', alchemist: 'Alquimista', viking: 'Vikingo', jester: 'Bufón', griffin: 'Grifo', dragon_baby: 'Dragón bebé', dragon_elder: 'Dragón anciano', dragon: 'Dragón adulto' },
+    guardNames: { soldier: 'Soldado', raptor: 'Raptor', mammoth: 'Mamut', chief: 'Jefe de la tribu', monk: 'Monje', tamer: 'Domadora', captain: 'Capitana', minotaur: 'Minotauro', golem: 'Gólem', cupid: 'Cupido', smith: 'Herrero', inca: 'Guerrero del Sol', pirate: 'Pirata', pumpkin: 'Calabaza', catrina: 'Catrina', nicholas: 'San Nicolás', knight: 'Caballero', sorceress: 'Hechicera', archer: 'Arquero', bard: 'Juglaresa', alchemist: 'Alquimista', viking: 'Vikingo', jester: 'Bufón', griffin: 'Grifo', dragon_baby: 'Dragón bebé', dragon_elder: 'Dragón anciano', dragon: 'Dragón adulto' },
     soldierRule: 'Hace 5 preguntas. Lo vence quien acierte 3',
     kingdomSafe: 'En paz {time}: nadie puede atacarte. La paz termina si atacas.',
     kingdomHeld: 'Hoy ya cayó un territorio: no puede caer otro en {time}.',
@@ -232,7 +232,7 @@ const KINGDOM_TEXT = {
     landVillages: '{n} of {max} villages',
     landWall: 'wall: {n} of 10',
     landNoWall: 'no wall',
-    guardNames: { soldier: 'Soldier', raptor: 'Raptor', mammoth: 'Mammoth', chief: 'Tribe Chief', monk: 'Monk', tamer: 'Tamer', captain: 'Captain', minotaur: 'Minotaur', golem: 'Golem', knight: 'Knight', sorceress: 'Sorceress', archer: 'Archer', bard: 'Bard', alchemist: 'Alchemist', viking: 'Viking', jester: 'Jester', griffin: 'Griffin', dragon_baby: 'Baby Dragon', dragon_elder: 'Elder Dragon', dragon: 'Adult Dragon' },
+    guardNames: { soldier: 'Soldier', raptor: 'Raptor', mammoth: 'Mammoth', chief: 'Tribe Chief', monk: 'Monk', tamer: 'Tamer', captain: 'Captain', minotaur: 'Minotaur', golem: 'Golem', cupid: 'Cupid', smith: 'Blacksmith', inca: 'Sun Warrior', pirate: 'Pirate', pumpkin: 'Pumpkin', catrina: 'Catrina', nicholas: 'St Nicholas', knight: 'Knight', sorceress: 'Sorceress', archer: 'Archer', bard: 'Bard', alchemist: 'Alchemist', viking: 'Viking', jester: 'Jester', griffin: 'Griffin', dragon_baby: 'Baby Dragon', dragon_elder: 'Elder Dragon', dragon: 'Adult Dragon' },
     soldierRule: 'Asks 5 questions. Beaten with 3 right answers',
     kingdomSafe: 'At peace for {time}: no one can attack you. Peace ends if you attack.',
     kingdomHeld: 'A territory fell today: no other can fall for {time}.',
@@ -416,7 +416,8 @@ const KINGDOM_MAP = {
   isles: [[36, 446], [772, 446], [50, 650], [748, 650]],
   wideIsles: [[10, 440], [806, 440], [16, 694], [800, 694]], // en cuanto una crece, más separadas
   minis: [[-70, 330], [895, 330], [112, 505], [713, 505], [-70, 520], [895, 520], [-70, 710], [895, 710],
-    [112, 695], [713, 695], [127, 880], [317, 880], [507, 880], [698, 880], [-70, 140], [895, 140], [-70, 900], [895, 900], [412, 1070], [180, 1070], [644, 1070]], // las de Camelot, más pequeñas: una por cada guardián que sale
+    [112, 695], [713, 695], [127, 880], [317, 880], [507, 880], [698, 880], [-70, 140], [895, 140], [-70, 900], [895, 900], [412, 1070], [180, 1070], [644, 1070],
+    [-70, 1090], [895, 1090], [412, 1260], [222, 1260], [602, 1260], [32, 1260], [792, 1260]], // las de Camelot, más pequeñas: una por cada guardián que sale
   isle: 'M85 0L80 10L80 21L78 31L72 40L65 48L57 54L47 59L39 66L33 76L23 82L11 83L0 86L-12 88L-23 84L-34 79L-44 73L-50 63L-57 54L-68 50L-78 43L-82 33L-85 22L-89 11L-90 0L-88 -11L-86 -22L-79 -32L-70 -39L-66 -49L-62 -59L-52 -66L-41 -69L-31 -72L-20 -73L-10 -74L0 -77L11 -79L21 -75L32 -75L46 -77L59 -74L68 -66L76 -56L80 -45L82 -32L85 -22L88 -11Z',
   isleHomes: [[40, -26], [-27, -39], [47, 7], [27, 35], [-40, 22], [-47, -11], [10, -45], [-10, 41], [-70, -5], [-59, -37], [38, -56], [3, -66], [-62, 27], [-3, 62], [62, -31], [70, 1], [-32, -59], [59, 33], [32, 55], [-38, 52]],
   rubble: '<path class="ash" d="M-9 8l3-6 5 3 4-5 6 8z"/>',
@@ -431,8 +432,8 @@ const KINGDOM_MAP = {
   /** Avisa de que hay aldeas por reparar. */
   mend: '<g class="mend"><circle r="21"/><path d="M-11 -8l6-5 13 7 3 6-5 3-4-4-10 13-4-3 9-13z"/></g>',
 
-  /** La vista se ensancha si hay islas, y más si alguna creció. */
-  view(hasIsles, isBig, isWide, isTall) { return isBig ? '-160 0 1145 ' + (isTall ? 1175 : 1005) : isWide ? '-114 0 1044 838' : hasIsles ? '-62 0 934 746' : '0 0 824 746'; },
+  /** La vista se ensancha si hay islas, y más si alguna creció. last: la última tierra de Camelot, que crece hacia abajo. */
+  view(hasIsles, isBig, isWide, last) { return isBig ? '-160 0 1145 ' + (Math.max(900, ...this.minis.slice(0, last - 3).map(([, y]) => y)) + 105) : isWide ? '-114 0 1044 838' : hasIsles ? '-62 0 934 746' : '0 0 824 746'; },
 
   face(guardian, wall, transform) {
     return `<g class="face" transform="${transform}"><circle class="plate" r="45"/><image href="${artUrl('guard_' + guardian)}" x="-42" y="-42" width="84" height="84" clip-path="url(#fiefFace)"/>${wall ? `<image class="wall" href="${figureUrl('wall')}" x="-74" y="17" width="148" height="70"/>` : ''}</g>`;
@@ -837,7 +838,7 @@ const kingdom = {
       map.dataset.key = key;
       const isBig = shown.bandit === 4; // Camelot
       const isWide = colonies.some((land) => land.grown);
-      map.setAttribute('viewBox', KINGDOM_MAP.view(!other || colonies.length, isBig, isWide, colonies.some((land) => land.at > 21)));
+      map.setAttribute('viewBox', KINGDOM_MAP.view(!other || colonies.length, isBig, isWide, Math.max(0, ...colonies.map((land) => land.at))));
       map.innerHTML = KINGDOM_MAP.svg(lands, colonies, !other, isBig, isWide);
       map.querySelectorAll('.land-name').forEach((el) => { // los escriben los jugadores: siempre como texto
         const land = this.find(shown, Number(el.dataset.at));
@@ -1060,7 +1061,7 @@ const kingdom = {
     });
   }
 };
-const GUARDIANS = ['raptor', 'mammoth', 'chief', 'monk', 'jester', 'bard', 'alchemist', 'tamer', 'captain', 'archer', 'viking', 'dragon_baby', 'minotaur', 'golem', 'knight', 'sorceress', 'griffin', 'dragon_elder', 'dragon']; // del más débil al más fuerte, después del soldado
+const GUARDIANS = ['raptor', 'mammoth', 'chief', 'monk', 'cupid', 'jester', 'bard', 'alchemist', 'tamer', 'smith', 'captain', 'archer', 'inca', 'viking', 'pirate', 'dragon_baby', 'pumpkin', 'catrina', 'minotaur', 'nicholas', 'golem', 'knight', 'sorceress', 'griffin', 'dragon_elder', 'dragon']; // del más débil al más fuerte, después del soldado
 
 /* ---------- Asedios y obras: usan la pantalla de preguntas ---------- */
 const siege = {

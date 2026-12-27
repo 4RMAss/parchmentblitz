@@ -647,17 +647,17 @@ insert into private.items (id, kind, coins, diamonds, silver, n_wall, n_village,
   ('raptor',    'guardian', null, null, null, 0, 0, 12), -- del más débil al más fuerte (private.guardian_rules); el soldado es gratis.
   ('mammoth',   'guardian', null, null, null, 0, 0, 13), -- estos tres no se venden: se ganan en el modo historia (private.end_story)
   ('chief',     'guardian', null, null, null, 0, 0, 14),
-  ('jester',    'guardian', 500,  25,  null, 0, 0, 16),
-  ('bard',      'guardian', 800,  40,  null, 0, 0, 17),
-  ('alchemist', 'guardian', 1000, 50,  null, 0, 0, 18),
-  ('archer',    'guardian', 1200, 60,  null, 0, 0, 21),
-  ('viking',    'guardian', 1500, 75,  null, 0, 0, 22),
-  ('dragon_baby',  'guardian', 1700, 85, null, 0, 0, 23),
-  ('knight',    'guardian', 2000, 100, null, 0, 0, 26),
-  ('sorceress', 'guardian', 2500, 125, null, 0, 0, 27),
-  ('griffin',   'guardian', 3000, 150, null, 0, 0, 28),
-  ('dragon_elder', 'guardian', null, 600, null, 0, 0, 29),
-  ('dragon',    'guardian', null, 900, null, 0, 0, 30),
+  ('jester',    'guardian', 500,  25,  null, 0, 0, 17),
+  ('bard',      'guardian', 800,  40,  null, 0, 0, 18),
+  ('alchemist', 'guardian', 1000, 50,  null, 0, 0, 19),
+  ('archer',    'guardian', 1200, 60,  null, 0, 0, 23),
+  ('viking',    'guardian', 1500, 75,  null, 0, 0, 25),
+  ('dragon_baby',  'guardian', 1700, 85, null, 0, 0, 27),
+  ('knight',    'guardian', 2000, 100, null, 0, 0, 33),
+  ('sorceress', 'guardian', 2500, 125, null, 0, 0, 34),
+  ('griffin',   'guardian', 3000, 150, null, 0, 0, 35),
+  ('dragon_elder', 'guardian', null, 600, null, 0, 0, 36),
+  ('dragon',    'guardian', null, 900, null, 0, 0, 37),
   ('wall',      'supply',   50,   3,   150,  1, 0, 19),
   ('village',   'supply',   60,   3,   180,  0, 1, 19),
   ('kingdom_name', 'name',  1000, 50,  3000, 0, 0, 31), -- el primero es gratis
@@ -681,7 +681,7 @@ create table if not exists private.kingdoms (
 create unique index if not exists kingdoms_title on private.kingdoms (lower(title));
 create table if not exists private.lands (
   kingdom  uuid not null references private.kingdoms (id) on delete cascade,
-  at       smallint not null check (at between 0 and 24),                  -- 0: castillo; de 1 a 3: territorios; de 4 a 7: tierras conquistadas (Camelot, hasta el 24)
+  at       smallint not null check (at between 0 and 31),                  -- 0: castillo; de 1 a 3: territorios; de 4 a 7: tierras conquistadas (Camelot, hasta el 31)
   villages smallint not null default 15 check (villages between 0 and 50), -- 0: en ruinas; el máximo, en private.land_room
   wall     smallint not null default 0 check (wall between 0 and 10),      -- aldeas que salva todavía
   guardian text references private.items (id),                             -- null: un soldado
@@ -705,7 +705,7 @@ create table if not exists private.loot (
 );
 alter table private.loot enable row level security;
 alter table private.lands drop constraint if exists lands_at_check;
-alter table private.lands add constraint lands_at_check check (at between 0 and 24);
+alter table private.lands add constraint lands_at_check check (at between 0 and 31);
 alter table private.lands drop constraint if exists lands_villages_check;
 alter table private.lands add constraint lands_villages_check check (villages between 0 and 50);
 alter table private.lands add column if not exists grown boolean not null default false; -- tierra conquistada que llegó a 20 aldeas: es más grande
@@ -1005,34 +1005,56 @@ end $$;
 
 -- ---------- Guardianes que se ganan con misiones ----------
 -- Cada uno aparece al llegar a un nivel y pone sus misiones; quien las cumple puede retarlo, y si lo vence se queda con él. keys: lo que
--- suma, de lo que recibe private.track. 'streak' son duelos ganados seguidos; 'again', volver a vencer a otro, y 'team', tener a los demás
+-- suma, de lo que recibe private.track. 'streak' son duelos ganados seguidos; 'again', volver a vencer a otro, y 'team', tener a otros
 create or replace function private.quest_tasks()
 returns table (guardian text, level integer, kind text, goal integer, keys text[]) language sql stable set search_path = '' as $$
   select m.* from (values
     ('monk',      3, 'history',   20, '{history}'::text[]),
     ('monk',      3, 'words',     10, '{words}'),
+    ('cupid',     4, 'songs',     20, '{music,movies}'),
+    ('cupid',     4, 'friend',    2,  '{friend}'),
+    ('captain',   7, 'conquest',  5,  '{conquest}'),
+    ('captain',   7, 'crowns',    2,  '{crowns}'),
     ('tamer',     5, 'creatures', 30, '{pokemon,yugioh,digimon}'),
     ('tamer',     5, 'streak',    3,  '{streak}'),
     ('tamer',     5, 'again',     1,  '{beat_monk}'),
-    ('captain',   7, 'conquest',  5,  '{conquest}'),
-    ('captain',   7, 'crowns',    2,  '{crowns}'),
+    ('smith',     6, 'tools',     30, '{science}'),
+    ('smith',     6, 'kingdom',   25, '{kingdom}'),
+    ('inca',      6, 'sun',       30, '{history,america,peru}'),
+    ('inca',      6, 'story',     20, '{story}'),
     ('minotaur', 10, 'raids',     10, '{raids}'),
     ('minotaur', 10, 'myths',     40, '{myths}'),
     ('minotaur', 10, 'survival',  15, '{survival}'),
     ('golem',    15, 'team',      4,  '{}'),
-    ('golem',    15, 'days',      7,  '{days}')) as m (guardian, level, kind, goal, keys)
+    ('golem',    15, 'days',      7,  '{days}'),
+    ('pirate',    8, 'world',     35, '{geography,africa,america,asia,europe}'),
+    ('pirate',    8, 'raids',     6,  '{raids}'),
+    ('pumpkin',   5, 'monsters',  31, '{movies,myths}'),
+    ('pumpkin',   5, 'survival',  13, '{survival}'),
+    ('catrina',   6, 'memory',    35, '{history,music}'),
+    ('catrina',   6, 'words',     20, '{words}'),
+    ('nicholas',  4, 'wins',      12, '{wins}'),
+    ('nicholas',  4, 'days',      5,  '{days}')) as m (guardian, level, kind, goal, keys)
   where exists (select 1 from private.items i where i.id = m.guardian); -- los que ya salieron
 $$;
 
--- Cuándo sale cada uno: uno por mes, el día 1. Hasta entonces no están en las misiones, en la tienda, en Camelot ni en la cuenta del creador
+-- Cuándo sale cada uno: uno por mes, el día 1, según la fiesta de ese mes. Hasta entonces no están en las misiones, en la tienda, en Camelot
+-- ni en la cuenta del creador. at: su tierra en Camelot
 create or replace function private.next_guardians()
 returns table (guardian text, day date, sort integer, at integer, title text) language sql immutable set search_path = '' as $$
   values
     ('monk',     date '2027-01-01', 15, 20, 'Glastonbury'),
-    ('tamer',    date '2027-02-01', 19, 21, 'Sorelois'),
-    ('captain',  date '2027-03-01', 20, 22, 'Cardigan'),
-    ('minotaur', date '2027-04-01', 24, 23, 'Escavalón'),
-    ('golem',    date '2027-05-01', 25, 24, 'Cornualles');
+    ('cupid',    date '2027-02-01', 16, 21, 'Joyosa'),      -- San Valentín
+    ('captain',  date '2027-03-01', 22, 22, 'Cardigan'),    -- Día de la Mujer
+    ('tamer',    date '2027-04-01', 20, 23, 'Sorelois'),    -- Día de la Tierra
+    ('smith',    date '2027-05-01', 21, 24, 'Carduel'),     -- Día del Trabajo
+    ('inca',     date '2027-06-01', 24, 25, 'Estregales'),  -- fiesta del Sol
+    ('minotaur', date '2027-07-01', 30, 26, 'Escavalón'),   -- San Fermín
+    ('golem',    date '2027-08-01', 32, 27, 'Cornualles'),  -- Pachamama, la madre tierra
+    ('pirate',   date '2027-09-01', 26, 28, 'Lundy'),       -- Día de Hablar como un Pirata
+    ('pumpkin',  date '2027-10-01', 28, 29, 'Terrabil'),    -- Halloween
+    ('catrina',  date '2027-11-01', 29, 30, 'Sin Retorno'), -- Día de Muertos
+    ('nicholas', date '2027-12-01', 31, 31, 'Nortumbria');  -- Navidad
 $$;
 
 -- Saca a los que les llegó el día; lo hace el primero que entra
@@ -1059,7 +1081,7 @@ returns void language sql volatile set search_path = '' as $$
   on conflict (user_id, guardian) do update set counts = quests.counts || excluded.counts;
 $$;
 
--- Los cinco, por orden de aparición. ready: cumplió sus misiones; again: hoy todavía cobra por volver a vencerlo
+-- Los que ya salieron, por orden de salida. turn: su puesto, que no cambia; ready: cumplió sus misiones; again: hoy todavía cobra por volver a vencerlo
 create or replace function private.quest_board(p_user uuid)
 returns jsonb language plpgsql stable set search_path = '' as $$
 begin
@@ -1077,9 +1099,10 @@ begin
     from tasks group by guardian, level, own, is_open, again_on
   )
   select jsonb_agg(jsonb_build_object('id', b.guardian, 'level', b.level, 'open', b.own or b.is_open, 'own', b.own, 'ready', b.is_open and b.done and not b.own,
-    'again', b.own and b.again_on is distinct from private.mission_day(), 'silver', 2 * r.prize, 'need', r.need, 'total', cardinality(r.levels), 'seconds', r.limit_ms / 1000,
-    'tasks', b.list) order by b.level)
-  from board b cross join lateral private.guardian_rules(b.guardian) r);
+    'turn', n.turn, 'again', b.own and b.again_on is distinct from private.mission_day(), 'silver', 2 * r.prize, 'need', r.need, 'total', cardinality(r.levels), 'seconds', r.limit_ms / 1000,
+    'tasks', b.list) order by n.turn)
+  from board b cross join lateral private.guardian_rules(b.guardian) r
+  join (select guardian, row_number() over (order by day) - 1 as turn from private.next_guardians()) n on n.guardian = b.guardian);
 end $$;
 
 create or replace function private.track_hit()
@@ -1929,7 +1952,7 @@ begin
   perform private.open_wallet(v_uid);
   update private.wallets w set lessons = w.lessons || coalesce((
     select jsonb_object_agg(key, greatest(value::integer, (w.lessons ->> key)::integer)) from jsonb_each_text(p_lessons)
-    where key ~ '^[a-z]{1,12}$' and value ~ '^[1-9][0-9]{0,2}$'), '{}')
+    where key ~ '^[a-z]{1,12}$' and value ~ '^[1-9][0-9]{0,8}$'), '{}')
   where user_id = v_uid and (select count(*) from jsonb_object_keys(w.lessons)) < 40;
 end $$;
 
@@ -4200,15 +4223,22 @@ returns table (need integer, levels integer[], limit_ms integer, prize integer, 
     ('mammoth',   4, '{1,1,2,1,2,1}',             10000, 2,  'story:c'),
     ('chief',     4, '{2,2,2,2,2,2}',             10000, 2,  'story:pzmcsnkbh'),
     ('monk',      4, '{1,2,2,1,2,3}',             10000, 2,  'history'),
+    ('cupid',     4, '{1,2,2,1,3,2}',             10000, 2,  'music,movies'),
     ('jester',    4, '{1,1,2,1,1,2}',             10000, 2,  'games'),
     ('bard',      4, '{1,2,3,1,2,3}',             10000, 2,  'music'),
     ('alchemist', 4, '{1,2,1,2,1,3}',             10000, 3,  'science'),
     ('tamer',     5, '{1,2,2,3,1,2,3}',           10000, 3,  'pokemon,yugioh,digimon'),
+    ('smith',     5, '{1,2,2,3,2,1,3}',           10000, 3,  'science,general'),
     ('captain',   5, '{2,2,3,2,2,3,2}',           10000, 3,  'general'),
     ('archer',    5, '{2,2,3,2,2,3,2}',           10000, 3,  'movies'),
+    ('inca',      5, '{2,2,1,3,2,2,3}',           10000, 3,  'history,america,peru'),
     ('viking',    5, '{1,2,3,2,2,3,2}',           10000, 4,  'geography'),
+    ('pirate',    5, '{2,2,3,2,3,2,3}',           10000, 4,  'geography,africa,america,asia,europe'),
     ('dragon_baby', 5, '{2,12,3,2,13,2,3}',       10000, 4,  null),
+    ('pumpkin',   5, '{2,3,1,3,2,3,3}',           10000, 4,  'movies,myths'),
+    ('catrina',   5, '{2,2,3,3,2,3,3}',           10000, 4,  'history,music'),
     ('minotaur',  5, '{2,3,3,2,3,3,3}',           8000,  4,  'myths'),
+    ('nicholas',  5, '{2,3,2,12,3,3,2}',          10000, 4,  null),
     ('golem',     6, '{2,3,2,12,3,2,12,3}',       10000, 4,  null),
     ('knight',    6, '{2,3,2,3,2,3,3,3}',         10000, 5,  null),
     ('sorceress', 6, '{3,3,3,3,3,3,3,3}',         8000,  6,  null),

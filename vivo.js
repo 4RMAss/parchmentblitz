@@ -56,6 +56,13 @@ const LIFE = {
   captain: { hz: 1, breathe: 0.01, floor: 'still', parts: [wag([0.72, 0.4], [1, 0.45], [0.015, 0.035], { wave: 0.5, edges: [0.71, 0.66, 2, 2] })] },
   minotaur: { hz: 0.8, breathe: 0.016, rock: 0.8, floor: 'still', parts: [wag([0.6, 0.45], [1, 0.42], [0, 0.05], { edges: [0.57, 0.57, 2, 2] })] },
   golem: { hz: 0.55, breathe: 0.012, rock: 1, floor: 'still', parts: [wag([0.18, 0.25], [0.12, 0.76], [0.02, 0.03], { edges: [-1, -1, 0.22, 0.27] }), wag([0.84, 0.25], [0.9, 0.8], [-0.02, 0.03], { phase: 0.5, edges: [0.8, 0.7, 2, 2] })] },
+  cupid: { hz: 1.2, breathe: 0.01, floor: 'still', parts: [wag([0.34, 0.45], [0.03, 0.3], [0.02, 0.06], { edges: [-1, -1, 0.33, 0.2] })] },
+  smith: { hz: 0.8, breathe: 0.015, rock: 1, floor: 'still', parts: [] },
+  inca: { hz: 0.8, breathe: 0.012, rock: 0.5, floor: 'still', parts: [wag([0.42, 0.13], [0.38, 0], [0.02, 0.004], { rate: 1.5, edges: [0.24, 0.24, 0.6, 0.6] })] },
+  pirate: { hz: 1, breathe: 0.011, floor: 'still', parts: [wag([0.36, 0.08], [0.16, 0.1], [0.004, 0.02], { rate: 1.4, edges: [0.1, 0.16, 0.36, 0.28] }), wag([0.82, 0.55], [0.95, 0.3], [0.012, 0.01], { edges: [0.76, 0.7, 2, 2] })] },
+  pumpkin: { hz: 0.9, breathe: 0.012, rock: 0.5, floor: 'still', parts: [wag([0.13, 0.5], [0.1, 0.74], [0.035, 0.004], { edges: [-1, -1, 0.24, 0.24] })] },
+  catrina: { hz: 1.1, breathe: 0.01, floor: 'still', parts: [wag([0.24, 0.47], [0.05, 0.36], [0.012, 0.035], { rate: 1.6, edges: [-1, -1, 0.31, 0.3] })] },
+  nicholas: { hz: 0.8, breathe: 0.014, rock: 0.8, floor: 'still', parts: [wag([0.3, 0.3], [0.05, 0.2], [0.008, 0.02], { edges: [-1, -1, 0.26, 0.3] })] },
   guard: { hz: 0.7, breathe: 0.014, rock: 0.6, floor: 'still', parts: [] } // los demás respiran
 };
 
