@@ -176,39 +176,54 @@ const REALM_MAP = {
     { x: 611, y: 336, near: [5, 6, 7, 9, 10], d: 'M742 324L736 329L730 333L727 340L723 346L721 354L717 359L713 366L707 370L700 373L693 376L688 382L683 387L677 392L672 398L665 400L658 402L648 402L639 406L630 409L621 413L611 413L603 418L593 417L584 418L574 416L564 418L555 415L547 409L538 406L529 403L519 404L510 400L512 393L511 386L512 379L515 373L516 367L517 360L519 353L520 347L518 340L519 333L517 327L514 321L513 314L511 307L508 301L506 295L515 291L523 286L531 280L540 277L550 275L559 272L568 269L578 270L585 263L594 258L604 256L614 256L623 255L632 251L642 250L650 244L657 248L662 254L665 262L669 269L675 274L682 279L683 287L688 294L694 298L700 303L706 309L712 314L720 316L727 319L735 320Z' }
   ],
 
-  /** Dibujos a tinta de cada territorio; el origen es su centro. */
-  ink: (() => {
-    const pine = (x, y) => `<path d="M${x} ${y}v-6m-9 0h18l-6-9h4l-7-12-7 12h4z"/>`;
-    const peak = (x, y, s = 1) => `<path transform="translate(${x} ${y}) scale(${s})" d="M-24 0L-3-32 8-14l6-7L30 0M-3-32l5 13-5 6 6 7M14-21l2 9"/>`;
-    const wave = (x, y) => `<path d="M${x - 14} ${y}q7-8 14 0t14 0"/>`;
-    const vine = (x, y) => `<path d="M${x - 24} ${y}h48M${[-18, -6, 6, 18].map((i) => `${x + i} ${y}v-11m-4 4a4 4 0 1 0 8 0a4 4 0 1 0-8 0`).join('M')}"/>`;
-    const wheat = (x, y) => `<path d="M${x} ${y}v-20m0 4l-5-5m5 5l5-5m-5 11l-5-5m5 5l5-5m-5-6v-6"/>`;
-    const rock = (x, y) => `<path d="M${x - 13} ${y}l3-11 9-5 9 6 4 10zM${x - 1} ${y - 16}l2 9"/>`;
-    const bird = (x, y) => `<path d="M${x - 11} ${y - 5}q7-5 11 3 4-8 11-3"/>`;
-    return [
-      peak(-92, 20) + peak(84, 14, 0.8) + bird(96, -30),
-      [[-88, -4], [-70, 12], [-52, -8], [58, 6], [76, -8], [92, 14], [-30, 62], [-8, 70], [16, 64]].map(([x, y]) => pine(x, y)).join(''),
-      [[-88, -8], [-62, 34], [82, 24], [64, -26], [-24, 48]].map(([x, y]) => wave(x, y)).join(''),
-      peak(-72, 0, 0.7) + rock(76, 30),
-      [[-70, -8], [-58, 24], [74, -12], [68, 22], [2, 50]].map(([x, y]) => vine(x, y)).join(''),
-      `<path d="M-74-22v36m-9-27h18m-24 14q2 14 15 15 13-1 15-15m-15-24a5 5 0 1 0-.1 0"/>${wave(72, 24)}${wave(52, 40)}<path d="M66 8h36l-6 9H72zM84 8v-28l16 20H84"/>`,
-      rock(-76, 26) + peak(72, 6, 0.7),
-      bird(-74, -14) + bird(-52, -32) + bird(66, -34) + rock(76, 24) + rock(-70, 32),
-      rock(-72, 6) + rock(-54, 28) + rock(70, 26) + `<path d="M62-8h34M50 44h28M-34 54h40"/>`,
-      [[-78, 8], [-62, 16], [-46, 8], [66, 4], [82, 12], [98, 4], [-6, 50], [10, 54]].map(([x, y]) => wheat(x, y)).join(''),
-      `<path class="lake" d="M-52 44q8-14 34-12 30-6 58 0 22 4 10 16-16 14-48 11-44 4-54-15z"/>${wave(-14, 46)}${wave(20, 50)}${pine(-72, 6)}${pine(74, 10)}`,
-      `<path d="M-104 34q24-34 52-6M52 32q22-32 46-2M64 0l-4-18 9 7 6-11 6 11 9-7-4 18z"/>` + pine(-78, 10)
-    ];
-  })(),
+  /** Paisaje de cada territorio, con el mapa apaisado y de pie: dibujo, dónde se apoya (desde el centro) y ancho.
+      Caben dentro de su tierra sin tapar el nombre, la bandera, la torre ni el castillo. */
+  scenery: {
+    wide: [
+      [['monte', 84, 9, 37], ['monte', -84, 0, 35]],
+      [['pinos', -48, 12, 42], ['pinos', 57, -30, 35], ['pinos', 75, 12, 26]],
+      [['faro', -54, 12, 50], ['rocas', 93, 12, 44]],
+      [['rocas', -81, -9, 28]],
+      [['parras', -57, 12, 56], ['parras', 81, 12, 35]],
+      [['muelle', -57, 12, 56], ['pinos', 78, 12, 35]],
+      [['monte', 81, 9, 28], ['rocas', -81, 12, 30]],
+      [['cuervos', -48, 12, 40], ['rocas', 57, -30, 42]],
+      [['arbol', -48, 12, 42], ['rocas', 84, 12, 44]],
+      [['molino', -48, 12, 40], ['trigo', 75, 12, 29]],
+      [['lago', -60, 12, 63], ['pinos', 78, 12, 29]],
+      [['colina', -54, 12, 49], ['trigo', 72, 12, 22]]
+    ],
+    tall: [
+      [['monte', 3, 102, 43]],
+      [['pinos', -15, -51, 48], ['pinos', -9, 96, 30], ['pinos', -42, 6, 26]],
+      [['faro', 0, -51, 45], ['rocas', 0, 96, 44]],
+      [['rocas', 0, 81, 24]],
+      [['parras', 0, -51, 56], ['parras', 0, 96, 40]],
+      [['muelle', 0, -51, 56], ['pinos', -3, 99, 35]],
+      [['monte', 0, 93, 32], ['rocas', 36, 84, 27]],
+      [['cuervos', 0, -51, 45], ['rocas', 0, 96, 42]],
+      [['arbol', -15, -51, 31], ['rocas', 6, 96, 44]],
+      [['molino', -3, -51, 35], ['trigo', -6, 105, 29], ['trigo', -39, 12, 22]],
+      [['lago', 0, -51, 49], ['pinos', -45, 12, 34]],
+      [['colina', 0, -51, 42], ['trigo', -45, 3, 36]]
+    ]
+  },
+  boats: [[944, 96, 62], [52, 452, 46]],
 
   /** Emblema de cada señor: se distinguen también sin ver los colores. */
   emblems: ['M-3-9h6v6h6v6H3v6h-6V3h-6v-6h6z', 'M-9 2L0-7 9 2v6L0-1-9 8z', 'M0-10l3 7h7l-6 5 2 8-6-5-6 5 2-8-6-5h7z'],
 
-  castle: `<g class="tower t1"><path class="stone" d="M-54 30V-14h22v44z"/><path class="roof" d="M-58-14L-43-42-28-14z"/><path class="ruin" d="M-54-14v-4l5 3 4-8 5 9 4-6 4 6v-4 4zM-60 30l5-7 6 3 4 4z"/><path class="slit" d="M-43-4v9"/></g>
-    <g class="tower t2"><path class="stone" d="M32 30V-14h22v44z"/><path class="roof" d="M28-14L43-42 58-14z"/><path class="ruin" d="M32-14v-6l4 6 5-8 5 6 4-5 4 7zM46 30l4-6 6 2 5 4z"/><path class="slit" d="M43-4v9"/></g>
-    <path class="stone" d="M-34 30V4h7v6h9V4h9v6h9V4h9v6h9V4h9v6h7v20z"/>
-    <g class="tower t3"><path class="stone" d="M-15 14v-44h30v44z"/><path class="roof" d="M-20-30L0-64 20-30z"/><path class="ruin" d="M-15-30v-6l6 5 5-10 6 8 5-7 8 6v4z"/><path class="slit" d="M0-18v10"/><path class="roof" d="M0-64v-14l15 5-15 5"/></g>
-    <path class="gate" d="M-9 30V17a9 9 0 0 1 18 0v13z"/>`,
+  /** Castillo de cada señor según las torres que le quedan. */
+  castle: (seat, hp) => mapUrl(hp > 0 && seat >= 0 ? `castillo_${seat}_${hp}` : 'ruinas'),
+  /** Un dibujo apoyado en (x, y). */
+  sprite: ([name, x, y, width]) => `<image href="${mapUrl(name)}" x="${x - width / 2}" y="${y - width * 1.2}" width="${width}" height="${width * 1.2}" preserveAspectRatio="xMidYMax"/>`,
+  /** Se piden al entrar en el modo, para que nada parpadee cuando empieza la partida. */
+  preload() {
+    if (this.loaded) return;
+    this.loaded = [0, 1, 2].flatMap((seat) => [3, 2, 1].map((hp) => this.castle(seat, hp)).concat(mapUrl('bandera_' + seat)))
+      .concat([...new Set(this.scenery.wide.flat().map(([name]) => name)), 'ruinas', 'torre', 'espadas', 'barco', 'mar'].map(mapUrl))
+      .map((src) => Object.assign(new Image(), { src }));
+  },
 
   /* En vertical el mapa se dibuja de pie, con los nombres y castillos derechos */
   upright: 'translate(580 0) rotate(90)',
@@ -218,20 +233,26 @@ const REALM_MAP = {
   svg(owner, small, tall) {
     const names = small ? [] : TEXT[state.lang].lands;
     const clips = this.lands.map((land, i) => `<clipPath id="land${small ? 's' : ''}${i}"><path d="${land.d}"/></clipPath>`).join('');
+    const id = small ? 's' : '';
     const cells = this.lands.map((land, i) => `<g class="land" data-land="${i}" data-seat="${owner[i]}">
-      <path class="soil" d="${land.d}"/><path class="band" d="${land.d}" clip-path="url(#land${small ? 's' : ''}${i})"/></g>`).join('');
+      <path class="soil" d="${land.d}"/><path class="band" d="${land.d}" clip-path="url(#land${id}${i})"/><path class="shade" d="${land.d}"/></g>`).join('');
     const marks = this.lands.map((land, i) => {
-      const isCastle = this.castles.includes(i);
+      const seat = owner[i];
       const { x, y } = this.place(land, tall);
       const lines = small ? [] : tall ? names[i].split(' ') : [names[i]];
-      return `<g class="mark" data-mark="${i}" data-seat="${owner[i]}" transform="translate(${x} ${y})">
-        <g class="ink"${tall ? ' transform="scale(.7)"' : ''}>${small ? '' : this.ink[i]}</g>
-        ${isCastle ? `<g class="castle" data-hp="3" transform="translate(0 ${small ? 14 : 4}) scale(${small ? 1.5 : 1})">${this.castle}</g>` : `<g class="flag"${small ? ' transform="scale(1.7)"' : ''}><path class="pole" d="M-15 12v-50"/><path class="cloth" d="M-15-38h36l-7 13 7 13h-36z"/><g transform="translate(-1 -25)">${this.emblems.map((d, k) => `<path class="emblem e${k}" d="${d}"/>`).join('')}</g></g>`}
-        <path class="fort" d="M24 14v-20h5v-5h4v5h4v-5h4v5h4v-5h4v5h5v20z"/>
+      const isCastle = this.castles.includes(i);
+      return `<g class="mark" data-mark="${i}" data-seat="${seat}" transform="translate(${x} ${y})">
+        ${small ? '' : this.scenery[tall ? 'tall' : 'wide'][i].map(this.sprite).join('')}
+        ${isCastle ? `<g${small ? ' transform="translate(0 8) scale(1.45)"' : ''}><image class="castle" href="${this.castle(seat, 3)}" x="-62" y="-82" width="124" height="116"/></g>`
+          : `<g${small ? ' transform="scale(1.6)"' : ''}><image class="flag" href="${mapUrl('bandera_' + Math.max(seat, 0))}" x="-24" y="-46" width="52" height="62"/></g>`}
+        <image class="fort" href="${mapUrl('torre')}" x="24" y="-24" width="29" height="40"/>
         ${lines.map((line, k) => `<text y="${(isCastle ? 56 : 36) + k * 22}">${line}</text>`).join('')}</g>`;
     }).join('');
-    return `<defs>${clips}</defs><g${tall ? ` transform="${this.upright}"` : ''}><path class="shore" d="${this.coast}"/><path class="shore near" d="${this.coast}"/>${cells}<path class="outline" d="${this.coast}"/></g>
-      ${marks}`;
+    const boats = small ? '' : this.boats.map(([x, y, width]) => { const at = this.place({ x, y }, tall); return this.sprite(['barco', at.x, at.y, width]); }).join('');
+    return `<defs>${clips}<clipPath id="coast${id}"><path d="${this.coast}"/></clipPath></defs>
+      <g${tall ? ` transform="${this.upright}"` : ''}><path class="shore" d="${this.coast}"/><path class="shore near" d="${this.coast}"/><path class="shore sand" d="${this.coast}"/>
+      <image href="${mapUrl('tierra')}" width="1000" height="580" clip-path="url(#coast${id})"/>${cells}<path class="outline" d="${this.coast}"/></g>
+      ${boats}${marks}`;
   }
 };
 const REALM_GUARDS = ['guard_knight', 'guard_viking', 'guard_archer']; // retrato de cada guardia, según su color: rojo, azul y verde
@@ -732,6 +753,7 @@ const realm = {
   drawMenu() {
     const isLoading = state.phase === 'loading';
     if (!$('realmPreview').firstChild) this.show(null);
+    REALM_MAP.preload();
     $('realmHow').replaceChildren(...TEXT[state.lang].realmHow.map((text) => Object.assign(document.createElement('li'), { textContent: text })));
     $('realmFind').disabled = $('realmRoom').disabled = isLoading;
     if (!$('realmCategory').options.length) {
@@ -803,7 +825,9 @@ const realm = {
         cell.setAttribute('aria-label', this.land(i));
       } else ['role', 'tabindex', 'aria-label'].forEach((name) => cell.removeAttribute(name));
       const seat = REALM_MAP.castles.indexOf(i);
-      if (seat >= 0) mark.querySelector('.castle').dataset.hp = view.seats[seat] ? view.seats[seat].hp : 3;
+      const image = mark.querySelector('.castle, .flag');
+      const href = seat >= 0 ? REALM_MAP.castle(view.owner[i], view.seats[seat] ? view.seats[seat].hp : 3) : view.owner[i] >= 0 ? mapUrl('bandera_' + view.owner[i]) : '';
+      if (href && image.getAttribute('href') !== href) image.setAttribute('href', href);
     });
     const shown = targets.join();
     const glow = $('realmGlow');

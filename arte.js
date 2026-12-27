@@ -3,6 +3,11 @@ function figureUrl(name) {
   return `reino/${name}.webp?v=${name.startsWith('dragon') ? 2 : 1}`;
 }
 
+/** Piezas del mapa de «Conquista», en mapa/: castillos (`castillo_<señor>_<torres>`), banderas, paisaje, suelo y mar. */
+function mapUrl(name) {
+  return `mapa/${name}.webp?v=1`;
+}
+
 /** Ilustraciones de la tienda y medallas de los rangos, en tienda/. Marcos: 1,7 veces el tamaño del retrato, que se ve por el hueco central (`.border`). Escudos: 400×480, con el centro oscuro porque encima van la foto y el nombre. */
 const SHOP_ART = new Set(Object.entries({
   avatar: 'knight king queen wizard archer viking dragon jester',

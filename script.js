@@ -3433,14 +3433,15 @@ const powerTip = {
   init() {
     document.querySelectorAll('.power, .realm-power').forEach((button) => {
       const isMouse = (event) => event.pointerType === 'mouse';
+      let isOver = false; // con ratón hace falta moverlo: el comodín puede aparecer debajo
       const later = (ms, held) => {
         clearTimeout(this.timer);
         this.timer = setTimeout(() => { this.held = held; this.show(button); }, ms);
       };
       button.querySelector('img').src = artUrl('power_' + (button.dataset.power || button.dataset.realmPower));
       button.addEventListener('pointerdown', (event) => { this.held = false; if (!isMouse(event)) later(350, true); });
-      button.addEventListener('pointerenter', (event) => { if (isMouse(event)) later(250, false); });
-      button.addEventListener('pointerleave', (event) => { if (isMouse(event)) this.hide(); });
+      button.addEventListener('pointermove', (event) => { if (isMouse(event) && !isOver) { isOver = true; later(250, false); } });
+      button.addEventListener('pointerleave', (event) => { if (isMouse(event)) { isOver = false; this.hide(); } });
       button.addEventListener('pointerup', (event) => { if (!isMouse(event)) this.hide(this.held ? 1600 : 0); });
       button.addEventListener('pointercancel', () => this.hide(this.held ? 1600 : 0));
       button.addEventListener('contextmenu', (event) => event.preventDefault());
