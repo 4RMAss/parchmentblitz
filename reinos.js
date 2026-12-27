@@ -10,7 +10,7 @@ const KINGDOM_TEXT = {
     kingdomArt: 'reino',
     kingdomCard: 'Levanta aldeas, pon guardianes y ataca otros reinos',
     kingdomVillages: '{n} aldeas',
-    kingdomReady: '{n} de plata por recoger',
+    kingdomReady: '{what} por recoger',
     kingdomNews: '¡Te atacaron! Ataques nuevos: {n}',
     kingdomOf: 'Reino de {name}',
     kingdomNamed: 'Reino {name}',
@@ -35,7 +35,7 @@ const KINGDOM_TEXT = {
     banditsShort: ['Bandidos', 'Mercenarios', 'Dragones', 'Camelot'],
     landRuins: 'En ruinas',
     landVillages: '{n} de {max} aldeas',
-    landWall: 'muralla: {n} de 10',
+    landWall: 'muralla: {n} de {max}',
     landNoWall: 'sin muralla',
     guardNames: { soldier: 'Soldado', raptor: 'Raptor', mammoth: 'Mamut', chief: 'Jefe de la tribu', monk: 'Monje', tamer: 'Domadora', captain: 'Capitana', minotaur: 'Minotauro', golem: 'Gólem', cupid: 'Cupido', smith: 'Herrero', inca: 'Guerrero del Sol', pirate: 'Pirata', pumpkin: 'Calabaza', catrina: 'Catrina', nicholas: 'San Nicolás', knight: 'Caballero', sorceress: 'Hechicera', archer: 'Arquero', bard: 'Juglaresa', alchemist: 'Alquimista', viking: 'Vikingo', jester: 'Bufón', griffin: 'Grifo', dragon_baby: 'Dragón bebé', dragon_elder: 'Dragón anciano', dragon: 'Dragón adulto' },
     soldierRule: 'Hace 5 preguntas. Lo vence quien acierte 3',
@@ -47,8 +47,24 @@ const KINGDOM_TEXT = {
     kingdomIsles: 'Las aldeas que ganes al atacar otros reinos las pones donde quieras: en tus territorios o en las islas del mapa. Una isla con 20 aldeas crece y le caben 30.',
     lostTo: '{name} tiene {villages} que eran de aquí.',
     lostBack: 'Ir a recuperarlas',
-    collect: 'Recoger {n} de plata',
-    collected: 'Recogiste {n} de plata de tus aldeas.',
+    collect: 'Recoger {what}',
+    collected: 'Recogiste {what} de tu reino.',
+    kingdomAnd: ' y ',
+    goldOf: '{n} de oro',
+    works: 'Obras',
+    workUp: 'En pie',
+    workUse: '{about}. ¿Usar una?',
+    workWalls: 'Levanta antes una muralla: el cuartel refuerza las que están en pie.',
+    workFull: 'Tus murallas ya tienen el refuerzo.',
+    workPeace: 'Tu reino ya está en paz.',
+    workRest: 'La próxima, en {time}',
+    raidTower: 'Tiene una torre de vigía: el primer asalto que ganes solo la derribará a ella.',
+    raidMoat: 'Tiene un foso: si fallas, dejarás ahí 30 de plata.',
+    raidFarm: 'Tiene una granja real.',
+    shot: 'Usar catapulta: golpes dobles',
+    shotOn: 'Catapulta lista: golpes dobles',
+    shotHelp: 'Se gasta solo si ganas · {stock}',
+    shotDone: 'Solo una al día',
     collectHelp: 'Cada 4 aldeas dan 1 de plata al día. Se juntan hasta 3 días.',
     build: 'Construir aldeas',
     buildHelp: '7 preguntas: cada acierto levanta una aldea. Hoy te quedan {n}.',
@@ -79,7 +95,7 @@ const KINGDOM_TEXT = {
     raidRest: 'En paz',
     raidOpen: 'Atacar otro reino',
     raidFriend: 'Atacar su reino',
-    raidFriendSafe: 'El reino de {name} está en paz {time} más: es nuevo y nadie puede atacarlo.',
+    raidFriendSafe: 'El reino de {name} está en paz {time} más: nadie puede atacarlo.',
     raidFriendNone: 'El reino de {name} no se puede atacar ahora.',
     raidPeace: 'Si atacas, tu reino deja de estar en paz. ¿Atacar?',
     castleClosed: 'El castillo solo se puede atacar cuando no le quede ninguna tierra en pie.',
@@ -90,6 +106,8 @@ const KINGDOM_TEXT = {
     logTheirsWon: '{name} atacó {land} y ganó',
     logTheirsLost: '{name} atacó {land} y tu guardián resistió',
     logBroken: '{n} de muralla',
+    logBlocked: 'lo detuvo la torre',
+    logToll: 'foso: {n} de plata',
     logTaken: '{n} aldeas',
     logOne: '1 aldea',
     logFelled: '¡territorio caído!',
@@ -109,6 +127,8 @@ const KINGDOM_TEXT = {
     siegeWonText: 'Derrotaste al guardián ({guard}) con {n} aciertos.',
     siegeLostText: '{guard}: necesitabas {need} aciertos y lograste {n}.',
     siegeBroken: 'Muralla rota: {n}',
+    siegeBlocked: 'La torre de vigía dio la alarma y detuvo tu asalto. Cayó la torre: la próxima vez no estará.',
+    siegeToll: 'Se te cayeron {n} de plata en el foso',
     siegeGained: 'Ganaste {villages}. Ahora colócalas en tu reino.',
     siegeFreed: '¡Le quitaste {land} por completo!',
     placeOpen: 'Colocar aldeas ganadas ({n})',
@@ -143,40 +163,25 @@ const KINGDOM_TEXT = {
     quitBuild: '¿Dejar de construir? Se quedan las aldeas que ya levantaste.',
     siegeOffline: 'Se perdió la conexión. Cuentan los aciertos que llevabas.',
     kingdomTutorial: '¿Cómo funciona?',
-    kingdomRules: [
-      'Tu reino tiene un castillo y 3 territorios. En cada uno caben 50 aldeas.',
-      'A partir de 20 aldeas, las casas se vuelven caseríos y después pueblos.',
-      'Una isla con 20 aldeas crece y pasa a tener sitio para 30.',
-      'Cada uno tiene su guardián: lucha por ti aunque no estés conectado.',
-      'Cuanto más poderoso es el guardián, más preguntas hace y más difíciles. Del más débil al más fuerte: Soldado, Raptor, Mamut, Jefe de la tribu, Monje, Bufón, Juglaresa, Alquimista, Domadora, Capitana, Arquero, Vikingo, Minotauro, Gólem, Caballero, Hechicera, Grifo y Dragón.',
-      'Cinco solo preguntan de un tema: el Bufón de videojuegos, la Juglaresa de música, el Alquimista de ciencia, el Arquero de cine y series, y el Vikingo de geografía. Si el tema es difícil de saber, sus preguntas son más fáciles.',
-      'Quien venza al guardián le quita una aldea por acierto. La muralla recibe los golpes primero.',
-      'Las aldeas ganadas las repartes tú entre tus tierras. Cada una es una pregunta: con acierto se queda; con fallo vuelve destruida a su dueño.',
-      'Las aldeas destruidas se reparan gratis: tardan media hora cada una, 8 horas como mucho. Con un pueblo de la tienda se reparan al momento.',
-      'También puedes ponerlas en una isla del mapa: es una tierra conquistada. Caben 4 y hay que defenderlas.',
-      'Solo puedes perder 1 territorio al día. El castillo se ataca cuando no queda ninguna tierra en pie.',
-      'Si te quitan aldeas, puedes recuperarlas atacando a quien las tiene.',
-      'Para levantar aldeas, responde preguntas. Un territorio en ruinas necesita un pueblo de la tienda.',
-      'Camelot, el reino del rey Arturo, es el más difícil: 20 tierras o más, con muralla, todos los guardianes y 6 dragones.',
-      'Al día puedes atacar 10 veces, una por territorio, y construir 3 veces.'
-    ],
     errors: {
       kingdom_gone: 'Ese reino ya no está disponible.', kingdom_safe: 'Ese reino está en paz ahora.', land_ruins: 'Ese territorio está en ruinas.',
       castle_closed: 'El castillo solo se puede atacar cuando no le quede ninguna tierra en pie.', land_held: 'Ese reino ya perdió un territorio hoy: su última aldea resiste.',
       already_raided: 'Ya atacaste ese territorio hoy. Mañana podrás otra vez.', raid_limit: 'Ya hiciste tus 10 ataques de hoy.', land_full: 'Ya no caben más aldeas.',
       land_name_length: 'El nombre debe tener entre 2 y 10 letras.', realm_name_length: 'El nombre debe tener entre 2 y 10 letras.', realm_name_taken: 'Ya hay un reino con ese nombre. Prueba con otro.',
-      bad_target: 'Ese sitio ya no está disponible.', loot_gone: 'Esas aldeas ya no están guardadas.', build_limit: 'Ya construiste 3 veces hoy.', no_powerups: 'No te queda ninguno. Los venden en la tienda.'
+      bad_target: 'Ese sitio ya no está disponible.', loot_gone: 'Esas aldeas ya no están guardadas.', build_limit: 'Ya construiste 3 veces hoy.', no_powerups: 'No te queda ninguno. Los venden en la tienda.',
+      catapult_day: 'Ya usaste una catapulta hoy.', truce_on: 'Tu reino ya está en paz.', truce_rest: 'Hay que esperar 3 días entre una tregua y otra.'
     },
     tutKingdom1: 'Este es tu reino: un castillo y 3 territorios. Es tuyo para siempre y sigue aquí aunque cierres el juego.',
     tutKingdom2: 'Las casitas son tus aldeas. Caben 50 en cada territorio y dan plata todos los días. A partir de 20, las casas se hacen más grandes.',
     tutKingdomGrow: 'Tus tierras ahora son más grandes: caben 50 aldeas en cada territorio, y a partir de 20 las casas crecen. Una isla con 20 aldeas también crece y pasa a tener sitio para 30.',
     landGrew: '¡{land} creció! Ahora caben {n} aldeas.',
     tutKingdom3: 'El retrato es el guardián. Cuando alguien te ataca, tiene que ganarle respondiendo preguntas. Toca un territorio.',
-    tutKingdom4: 'Aquí lo cuidas: levanta aldeas respondiendo preguntas, ponle nombre, una muralla u otro guardián. En «Guardianes» están todos y cómo se consigue cada uno: los más poderosos hacen más preguntas y más difíciles.',
+    tutKingdom4: 'Aquí lo cuidas: levanta aldeas respondiendo preguntas, ponle nombre, una muralla, obras como la torre o la granja, u otro guardián. En «Guardianes» están todos y cómo se consigue cada uno: los más poderosos hacen más preguntas y más difíciles.',
     tutKingdom5: 'No te preocupes: solo puedes perder 1 territorio al día. Si queda en ruinas, recupera sus aldeas atacando a quien las tiene o levántalo con un pueblo de la tienda. Las aldeas destruidas se reparan gratis, con un poco de espera.',
     tutKingdomMend: 'Si un rival gana aldeas tuyas pero falla al colocarlas, te vuelven destruidas. Toca ese territorio para repararlas gratis: tarda media hora por aldea. Con un pueblo de la tienda, se reparan al momento.',
     tutKingdomDragons: '¡Llegaron mis mayores! En la tienda hay dragones de tres edades: yo, que soy el bebé; el adulto, el más fuerte de todos, y el anciano, que hace las preguntas más difíciles del juego.',
     tutKingdomAlbum: 'Nuevo: en «Guardianes» están todos juntos, los que tienes y los que te faltan, y cómo se consigue cada uno. En la tienda quedan solo los que se compran.',
+    tutKingdomWorks: '¡Nuevas obras! Toca una de tus tierras para levantar una torre de vigía, un foso o una granja que da oro. En el castillo están el cuartel y la tregua, y al atacar puedes usar una catapulta. Mira en Camelot cómo se ven.',
     tutKingdom6: 'Y aquí eliges a quién atacar: a tus amigos, a otros jugadores o a los bandidos. Las aldeas que ganes las repartes en tu reino: una pregunta por cada una. También ganas oro, plata y puntos para el ranking de reinos. Si dice «En paz», hay que esperar.',
     tutKingdom7: '¡Eso es todo! Al día puedes atacar 10 veces, una por territorio, y construir 3 veces. Empieza por los Bandidos del bosque, que son los más fáciles. El reto mayor es Camelot, el reino del rey Arturo: 20 o más tierras y 6 dragones.',
     tutKingdomGo: 'A reinar',
@@ -205,7 +210,7 @@ const KINGDOM_TEXT = {
     kingdomArt: 'kingdom',
     kingdomCard: 'Build villages, post guardians and raid other kingdoms',
     kingdomVillages: '{n} villages',
-    kingdomReady: '{n} silver to collect',
+    kingdomReady: '{what} to collect',
     kingdomNews: 'You were attacked! New attacks: {n}',
     kingdomOf: 'Kingdom of {name}',
     kingdomNamed: '{name} Kingdom',
@@ -230,7 +235,7 @@ const KINGDOM_TEXT = {
     banditsShort: ['Bandits', 'Mercenaries', 'Dragons', 'Camelot'],
     landRuins: 'In ruins',
     landVillages: '{n} of {max} villages',
-    landWall: 'wall: {n} of 10',
+    landWall: 'wall: {n} of {max}',
     landNoWall: 'no wall',
     guardNames: { soldier: 'Soldier', raptor: 'Raptor', mammoth: 'Mammoth', chief: 'Tribe Chief', monk: 'Monk', tamer: 'Tamer', captain: 'Captain', minotaur: 'Minotaur', golem: 'Golem', cupid: 'Cupid', smith: 'Blacksmith', inca: 'Sun Warrior', pirate: 'Pirate', pumpkin: 'Pumpkin', catrina: 'Catrina', nicholas: 'St Nicholas', knight: 'Knight', sorceress: 'Sorceress', archer: 'Archer', bard: 'Bard', alchemist: 'Alchemist', viking: 'Viking', jester: 'Jester', griffin: 'Griffin', dragon_baby: 'Baby Dragon', dragon_elder: 'Elder Dragon', dragon: 'Adult Dragon' },
     soldierRule: 'Asks 5 questions. Beaten with 3 right answers',
@@ -242,8 +247,24 @@ const KINGDOM_TEXT = {
     kingdomIsles: 'The villages you win by attacking other kingdoms go wherever you want: in your territories or on the islands of the map. An island with 20 villages grows and holds 30.',
     lostTo: '{name} holds {villages} that came from here.',
     lostBack: 'Go win them back',
-    collect: 'Collect {n} silver',
-    collected: 'You collected {n} silver from your villages.',
+    collect: 'Collect {what}',
+    collected: 'You collected {what} from your kingdom.',
+    kingdomAnd: ' and ',
+    goldOf: '{n} gold',
+    works: 'Buildings',
+    workUp: 'Standing',
+    workUse: '{about}. Use one?',
+    workWalls: 'Raise a wall first: the barracks strengthen the ones that stand.',
+    workFull: 'Your walls are already strengthened.',
+    workPeace: 'Your kingdom is already at peace.',
+    workRest: 'Next one in {time}',
+    raidTower: 'It has a watchtower: the first attack you win will only bring the tower down.',
+    raidMoat: 'It has a moat: if you fail, you will leave 30 silver there.',
+    raidFarm: 'It has a royal farm.',
+    shot: 'Use a catapult: double hits',
+    shotOn: 'Catapult ready: double hits',
+    shotHelp: 'Used up only if you win · {stock}',
+    shotDone: 'Only one a day',
     collectHelp: 'Every 4 villages give 1 silver a day. It adds up for 3 days at most.',
     build: 'Build villages',
     buildHelp: '7 questions: each right answer raises a village. Left today: {n}.',
@@ -274,7 +295,7 @@ const KINGDOM_TEXT = {
     raidRest: 'At peace',
     raidOpen: 'Attack another kingdom',
     raidFriend: 'Attack their kingdom',
-    raidFriendSafe: '{name}’s kingdom is at peace for {time} more: it is new and nobody can attack it.',
+    raidFriendSafe: '{name}’s kingdom is at peace for {time} more: nobody can attack it.',
     raidFriendNone: '{name}’s kingdom cannot be attacked right now.',
     raidPeace: 'If you attack, your kingdom is no longer at peace. Attack?',
     castleClosed: 'The castle can only be attacked when it has no land left standing.',
@@ -285,6 +306,8 @@ const KINGDOM_TEXT = {
     logTheirsWon: '{name} attacked {land} and won',
     logTheirsLost: '{name} attacked {land} and your guardian held',
     logBroken: '{n} of wall',
+    logBlocked: 'stopped by the tower',
+    logToll: 'moat: {n} silver',
     logTaken: '{n} villages',
     logOne: '1 village',
     logFelled: 'territory fallen!',
@@ -304,6 +327,8 @@ const KINGDOM_TEXT = {
     siegeWonText: 'You beat the guardian ({guard}) with {n} right answers.',
     siegeLostText: '{guard}: you needed {need} right answers and got {n}.',
     siegeBroken: 'Wall broken: {n}',
+    siegeBlocked: 'The watchtower raised the alarm and stopped your attack. The tower fell: it will not be there next time.',
+    siegeToll: 'You dropped {n} silver in the moat',
     siegeGained: 'You won {villages}. Now put them in your kingdom.',
     siegeFreed: 'You took all of {land}!',
     placeOpen: 'Place won villages ({n})',
@@ -338,40 +363,25 @@ const KINGDOM_TEXT = {
     quitBuild: 'Stop building? You keep the villages you have raised.',
     siegeOffline: 'The connection was lost. The right answers you had will count.',
     kingdomTutorial: 'How does it work?',
-    kingdomRules: [
-      'Your kingdom has a castle and 3 territories. Each one holds up to 50 villages.',
-      'From 20 villages on, houses turn into hamlets and then into towns.',
-      'An island with 20 villages grows and then has room for 30.',
-      'Each one has its guardian, who fights for you even when you are away.',
-      'The more powerful the guardian, the more questions it asks and the harder they are. From weakest to strongest: Soldier, Raptor, Mammoth, Tribe Chief, Monk, Jester, Bard, Alchemist, Tamer, Captain, Archer, Viking, Minotaur, Golem, Knight, Sorceress, Griffin and Dragon.',
-      'Five of them only ask about one theme: the Jester about video games, the Bard about music, the Alchemist about science, the Archer about movies and series, and the Viking about geography. The harder the theme is to know, the easier the questions.',
-      'Whoever beats the guardian takes one village per right answer. The wall takes the hits first.',
-      'You choose which of your lands the won villages go to. Each one is a question: right and it stays; wrong and it goes back to its owner in ruins.',
-      'Ruined villages are repaired for free: half an hour each, 8 hours at most. With a town from the shop they are repaired at once.',
-      'You can also put them on an island of the map as a conquered land. There is room for 4, and they need defending.',
-      'You can only lose 1 territory a day. The castle can be attacked when no land is left standing.',
-      'If someone takes your villages, you can win them back by attacking whoever holds them.',
-      'To raise villages, answer questions. A territory in ruins needs a town from the shop.',
-      'Camelot, King Arthur’s kingdom, is the hardest one: 20 walled lands, every guardian and 6 dragons.',
-      'Each day you can attack 10 times, once per territory, and build 3 times.'
-    ],
     errors: {
       kingdom_gone: 'That kingdom is no longer available.', kingdom_safe: 'That kingdom is at peace now.', land_ruins: 'That territory is in ruins.',
       castle_closed: 'The castle can only be attacked when it has no land left standing.', land_held: 'That kingdom already lost a territory today: its last village holds.',
       already_raided: 'You already attacked that territory today. You can again tomorrow.', raid_limit: 'You have made your 10 attacks for today.', land_full: 'There is no room for more villages.',
       land_name_length: 'The name must have 2 to 10 letters.', realm_name_length: 'The name must have 2 to 10 letters.', realm_name_taken: 'There is already a kingdom with that name. Try another one.',
-      bad_target: 'That place is no longer available.', loot_gone: 'Those villages are no longer saved.', build_limit: 'You have built 3 times today.', no_powerups: 'You have none left. They are sold in the shop.'
+      bad_target: 'That place is no longer available.', loot_gone: 'Those villages are no longer saved.', build_limit: 'You have built 3 times today.', no_powerups: 'You have none left. They are sold in the shop.',
+      catapult_day: 'You have already used a catapult today.', truce_on: 'Your kingdom is already at peace.', truce_rest: 'You have to wait 3 days between truces.'
     },
     tutKingdom1: 'This is your kingdom: a castle and 3 territories. It is yours forever and stays here even when you close the game.',
     tutKingdom2: 'The little houses are your villages. Each territory holds 50, and they give you silver every day. From 20 on, the houses get bigger.',
     tutKingdomGrow: 'Your lands are bigger now: each territory holds 50 villages, and from 20 on the houses grow. An island with 20 villages grows too and then has room for 30.',
     landGrew: '{land} has grown! It now holds {n} villages.',
     tutKingdom3: 'The portrait is the guardian. Whoever attacks you has to beat it by answering questions. Tap a territory.',
-    tutKingdom4: 'Here you look after it: raise villages by answering questions, give it a name, a wall or another guardian. “Guardians” shows them all and how to get each one: the most powerful ask more questions, and harder ones.',
+    tutKingdom4: 'Here you look after it: raise villages by answering questions, give it a name, a wall, buildings like the tower or the farm, or another guardian. “Guardians” shows them all and how to get each one: the most powerful ask more questions, and harder ones.',
     tutKingdom5: 'Do not worry: you can only lose 1 territory a day. If it ends up in ruins, win its villages back from whoever holds them or raise it with a town from the shop. Ruined villages are repaired for free, with a short wait.',
     tutKingdomMend: 'If a rival wins villages from you but fails to place them, they come back in ruins. Tap that territory to repair them for free: it takes half an hour per village. With a town from the shop, they are repaired at once.',
     tutKingdomDragons: 'My elders have arrived! The shop has dragons of three ages: me, the baby; the adult, the strongest of all, and the elder, who asks the hardest questions in the game.',
     tutKingdomAlbum: 'New: “Guardians” shows them all together, the ones you have and the ones you are missing, and how to get each one. The shop now has only the ones for sale.',
+    tutKingdomWorks: 'New buildings! Tap one of your lands to raise a watchtower, a moat or a farm that gives gold. The castle has the barracks and the truce, and when you attack you can use a catapult. Go and see them in Camelot.',
     tutKingdom6: 'And here you choose whom to attack: your friends, other players or the bandits. You place the villages you win in your kingdom: one question for each. You also win gold, silver and points for the kingdom ranking. If it says “At peace”, you have to wait.',
     tutKingdom7: 'That is all! Each day you can attack 10 times, once per territory, and build 3 times. Start with the Forest Bandits, the easiest ones. The greatest challenge is Camelot, King Arthur’s kingdom: 20 or more lands and 6 dragons.',
     tutKingdomGo: 'Rule',
@@ -441,6 +451,14 @@ const KINGDOM_MAP = {
     return `<g class="face" transform="${transform}"><circle class="plate" r="45"/><image href="${artUrl('guard_' + guardian)}" x="-42" y="-42" width="84" height="84" clip-path="url(#fiefFace)"/>${wall ? `<image class="wall" href="${figureUrl('wall')}" x="-80" y="22" width="160" height="66"/>` : ''}</g>`;
   },
 
+  /** Las obras de una tierra, junto a su guardián: detrás, la torre y la granja; delante, el foso. */
+  works: { tower: [-98, -92, 50, 110], farm: [40, -72, 84, 67], moat: [34, 14, 78, 73] },
+  work(kind, [x, y, width, height] = this.works[kind]) { return `<image class="work" href="${figureUrl(kind)}" x="${x}" y="${y}" width="${width}" height="${height}"/>`; },
+  guard(land, transform) {
+    const { guardian, wall, tower, farm, moat } = land;
+    return `<g transform="${transform}">${tower ? this.work('tower') : ''}${farm ? this.work('farm') : ''}${this.face(guardian, wall, 'scale(1)')}${moat ? this.work('moat') : ''}</g>`;
+  },
+
   /** Una tierra conquistada; sin ella, el sitio que ocuparía. */
   colony([x, y, size], land, turn, isMini) {
     const shape = (name) => `<path class="${name}" d="${this.isle}" transform="rotate(${turn * 90})"/>`;
@@ -449,7 +467,7 @@ const KINGDOM_MAP = {
     const tone = land.from.at > 3 ? land.from.at % 3 + 1 : land.from.at; // el color del territorio de origen
     return `<g class="isle${isMini ? ' mini' : ''}${land.grown ? ' grown' : ''}" transform="translate(${x} ${y}) scale(${size})">${shape('shore')}${shape('shore near')}${shape('shore sand')}
       <g class="fief from-${tone}" data-fief="${land.at}" role="button" tabindex="0">${shape('ground')}${shape('soil')}</g>${shape('outline')}
-      <g class="hold">${homes}${this.face(land.guardian, land.wall, `translate(0 ${land.wall ? -10 : -4}) scale(.62)`)}<text class="land-name isle-name" data-at="${land.at}" y="94"></text></g></g>`;
+      <g class="hold">${homes}${this.guard(land, `translate(0 ${land.wall ? -10 : -4}) scale(.62)`)}<text class="land-name isle-name" data-at="${land.at}" y="94"></text></g></g>`;
   },
 
   /** Dónde se apoya una tierra conquistada: [x, y, tamaño]. */
@@ -489,7 +507,7 @@ const KINGDOM_MAP = {
   },
 
   /** lands: [{ villages, wall, guardian }], el castillo primero. colonies: las conquistadas. */
-  svg(lands, colonies, isMine, isBig, isWide) {
+  svg(lands, colonies, isMine, isBig, isWide, isSafe) {
     return `<defs>${this.lands.map((land, i) => `<clipPath id="fief${i}"><path d="${land.d}"/></clipPath>`).join('')}<clipPath id="fiefFace"><circle r="40"/></clipPath><clipPath id="kingdomCoast"><path d="${this.coast}"/></clipPath>
       <pattern id="meadow" patternUnits="userSpaceOnUse" x="-344" y="-200" width="689" height="400"><image href="${mapUrl('tierra')}" width="689" height="400"/></pattern></defs>
       ${['', ' near', ' sand'].map((kind) => `<path class="shore${kind}" d="${this.coast}"/>`).join('')}
@@ -498,13 +516,13 @@ const KINGDOM_MAP = {
       ${this.lands.map((land, i) => `<g class="fief" data-fief="${i}" role="button" tabindex="0"><path class="soil" d="${land.d}"/><path class="rim" d="${land.d}" clip-path="url(#fief${i})"/></g>`).join('')}
       <path class="outline" d="${this.coast}"/>
       ${this.lands.map((land, i) => {
-        const { villages, wall, guardian, ruined = 0 } = lands[i];
+        const { villages, wall, ruined = 0 } = lands[i];
         const inRuins = !villages;
         const homes = land.homes.map(([x, y], n) => [x, y, n]).sort((a, b) => a[1] - b[1]) // las de más abajo tapan a las otras
           .map(([x, y, n]) => `<g class="home${n < villages + ruined ? '' : ' gone'}" transform="translate(${x} ${y})">${this.home(villages, n, ruined)}</g>`).join('');
-        const face = this.face(guardian, wall, i ? `translate(0 ${wall ? -10 : 0})` : `translate(0 ${wall ? 16 : 22}) scale(.72)`);
+        const face = this.guard(lands[i], i ? `translate(0 ${wall ? -10 : 0})` : `translate(0 ${wall ? 16 : 22}) scale(.72)`);
         return `<g class="hold${inRuins ? ' ruins' : ''}" transform="translate(${land.x} ${land.y})">${homes}
-          ${i ? '' : `<image class="castle" href="${figureUrl('castle')}" x="-60" y="-158" width="120" height="154"/>`}
+          ${i ? '' : `${isSafe ? this.work('truce', [-86, -232, 172, 134]) : ''}${lands.some((one) => one.wall > 10) ? this.work('barracks', [48, -106, 96, 78]) : ''}<image class="castle" href="${figureUrl('castle')}" x="-60" y="-158" width="120" height="154"/>`}
           ${inRuins && i ? this.heap : inRuins ? '' : face}${isMine && ruined ? `<g transform="translate(${i ? '36 -34' : '32 2'})">${this.mend}</g>` : ''}
           <text class="land-name" data-at="${i}" y="${wall ? 92 : 79}"></text></g>`;
       }).join('')}
@@ -623,7 +641,7 @@ const kingdom = {
     this.mine = mine;
     this.raids = mine.raids;
     if (mine.wallet) online.wallet = mine.wallet;
-    online.kingdom = { name: mine.realm, villages: this.villages(mine), silver: mine.silver, news: 0, ruined: mine.lands.reduce((sum, land) => sum + (land.mend ? 0 : land.ruined), 0) };
+    online.kingdom = { name: mine.realm, villages: this.villages(mine), silver: mine.silver, gold: mine.gold, news: 0, ruined: mine.lands.reduce((sum, land) => sum + (land.mend ? 0 : land.ruined), 0) };
     clearTimeout(this.mendId); // al acabar una reparación, se ve
     const next = Math.min(...mine.lands.map((land) => land.mend || Infinity));
     if (next < 3600) this.mendId = setTimeout(() => { if (state.screen === 'kingdom') this.load(); }, (next + 1) * 1000);
@@ -674,12 +692,12 @@ const kingdom = {
 
   collect() {
     return this.run(async () => {
-      const { silver, wallet } = await online.call('collect_silver');
-      Object.assign(this.mine, { silver: 0 });
+      const { silver, gold, wallet } = await online.call('collect_silver');
+      Object.assign(this.mine, { silver: 0, gold: 0 });
       online.wallet = wallet;
-      if (online.kingdom) online.kingdom.silver = 0;
-      if (!silver) return;
-      toast(t('collected', { n: silver }));
+      if (online.kingdom) Object.assign(online.kingdom, { silver: 0, gold: 0 });
+      if (!silver && !gold) return;
+      toast(t('collected', { what: this.harvest({ silver, gold }) }));
       sound.success();
     });
   },
@@ -873,13 +891,13 @@ const kingdom = {
 
     const { lands, colonies } = shown;
     const map = $('kingdomMap');
-    const key = [state.lang, shown.id, ...this.all(shown).map((land) => [land.at, land.villages, land.ruined, land.grown, land.wall > 0, land.guardian, land.title, land.from && this.who(land.from)])].join();
+    const key = [state.lang, shown.id, shown.safe > 0, ...this.all(shown).map((land) => [land.at, land.villages, land.ruined, land.grown, land.wall > 0, land.wall > 10, land.tower, land.moat, land.farm, land.guardian, land.title, land.from && this.who(land.from)])].join();
     const isBig = shown.bandit === 4; // Camelot
     const isWide = colonies.some((land) => land.grown);
     if (map.dataset.key !== key) {
       map.dataset.key = key;
       map.setAttribute('viewBox', KINGDOM_MAP.view(!other || colonies.length, isBig, isWide, Math.max(0, ...colonies.map((land) => land.at))));
-      map.innerHTML = KINGDOM_MAP.svg(lands, colonies, !other, isBig, isWide);
+      map.innerHTML = KINGDOM_MAP.svg(lands, colonies, !other, isBig, isWide, shown.safe > 0);
       map.querySelectorAll('.land-name').forEach((el) => { // los escriben los jugadores: siempre como texto
         const land = this.find(shown, Number(el.dataset.at));
         el.textContent = land.title || (land.from ? this.ownerShort(land.from) : '') || this.land(land);
@@ -901,9 +919,9 @@ const kingdom = {
     $('kingdomNote').textContent = note;
     this.drawPanel();
     if (other) return;
-    $('kingdomCollect').hidden = !mine.silver;
+    $('kingdomCollect').hidden = !mine.silver && !mine.gold;
     $('kingdomCollect').disabled = this.busy;
-    $('kingdomCollect').textContent = t('collect', { n: mine.silver });
+    $('kingdomCollect').textContent = t('collect', { what: this.harvest(mine) });
     const saved = mine.loot.reduce((sum, { villages }) => sum + villages, 0);
     $('kingdomLoot').hidden = !saved;
     $('kingdomLoot').disabled = this.busy;
@@ -925,13 +943,16 @@ const kingdom = {
     this.scene.build(spots.slice(0, 8).map(({ x, y, size }) => ({ x, y, size: 44 * size })));
   },
 
+  /** Lo que dan las aldeas y las granjas: «12 de plata y 5 de oro». */
+  harvest({ silver, gold }) { return [silver && moneyText('silver', silver), gold && t('goldOf', { n: gold })].filter(Boolean).join(t('kingdomAnd')); },
+
   count(n) { return n === 1 ? t('logOne') : t('logTaken', { n }); },
 
   /** Las que caben: en una isla, 30 aunque todavía no haya crecido. */
   room(at) { return at > 3 ? 30 : 50; },
 
   state({ villages, wall, max, ruined }) {
-    return [villages ? t('landVillages', { n: villages, max }) : t('landRuins'), ruined && t('landRuined', { n: ruined }), villages && (wall ? t('landWall', { n: wall }) : t('landNoWall'))].filter(Boolean).join(' · ');
+    return [villages ? t('landVillages', { n: villages, max }) : t('landRuins'), ruined && t('landRuined', { n: ruined }), villages && (wall ? t('landWall', { n: wall, max: wall > 10 ? 15 : 10 }) : t('landNoWall'))].filter(Boolean).join(' · ');
   },
 
   drawPanel() {
@@ -968,12 +989,32 @@ const kingdom = {
     if (isClosed) { say(t('castleClosed')); return; }
     if (land.villages === 1 && !land.wall && other.held) { say(TEXT[state.lang].errors.land_held); return; }
     say(t(land.from && land.from.mine ? 'raidBack' : 'raidPrize'));
+    for (const [has, text, kind] of [[land.tower, 'raidTower', 'tower'], [land.moat, 'raidMoat', 'moat'], [land.farm, 'raidFarm', 'farm']]) {
+      if (!has) continue;
+      say(t(text));
+      const line = parts[parts.length - 1];
+      line.className = 'work-note';
+      line.prepend(Object.assign(new Image(), { alt: '', src: figureUrl(kind) }));
+    }
     parts.push(this.button(t('raid'), t('raidsLeft', { n: this.raids }), async () => {
       if (this.mine && this.mine.safe && !await ask(t('raidPeace'))) return;
       siege.start('attack');
     }, { primary: true, off: !this.raids || land.tried }));
-    if (land.tried) say(TEXT[state.lang].errors.already_raided);
+    if (land.tried) { say(TEXT[state.lang].errors.already_raided); return; }
+    const isReady = this.hasShot();
+    const shot = this.button(t(isReady && this.shot ? 'shotOn' : 'shot'), this.mine && this.mine.shot ? t('shotDone') : this.stock('catapult') ? t('shotHelp', { stock: t('haveStock', { n: this.stock('catapult') }) }) : t('buyInShop'), () => {
+      if (!this.stock('catapult')) { this.shop('supply'); return; }
+      this.shot = !this.shot;
+      this.draw();
+    }, { off: Boolean(this.mine && this.mine.shot) });
+    shot.prepend(Object.assign(new Image(), { alt: '', src: figureUrl('catapult') }));
+    shot.classList.add('shot');
+    shot.setAttribute('aria-pressed', String(isReady && Boolean(this.shot)));
+    parts.push(shot);
   },
+
+  /** Tiene una catapulta y todavía no ha usado la de hoy. */
+  hasShot() { return Boolean(this.stock('catapult') && this.mine && !this.mine.shot); },
 
   carePanel(land, say, parts) {
     const { builds } = this.mine;
@@ -998,7 +1039,35 @@ const kingdom = {
     row.className = 'action-row';
     if (!land.wall) row.append(this.button(t('putWall'), stockOf('wall'), () => this.supply('wall')));
     row.append(this.button(t('changeGuard'), '', () => this.openGuards()));
-    parts.push(row);
+    parts.push(row, this.drawWorks(land));
+  },
+
+  /** Obras de una tierra propia: torre, foso y granja; en el castillo, en vez de la granja, lo que vale para todo el reino. */
+  drawWorks(land) {
+    const { mine } = this;
+    const walls = this.all(mine).filter(({ wall }) => wall);
+    const isTired = mine.truce > 0;
+    const list = [['tower', land.tower && 'workUp'], ['moat', land.moat && 'workUp'], ...(land.at ? [['farm', land.farm && 'workUp']]
+      : [['barracks', !walls.length ? 'workWalls' : walls.every(({ wall }) => wall >= 15) && 'workFull'], ['truce', mine.safe ? 'workPeace' : isTired && 'workRest']])];
+    const box = document.createElement('div');
+    box.className = 'works';
+    const grid = document.createElement('div');
+    box.append(Object.assign(document.createElement('h3'), { textContent: t('works') }), grid);
+    for (const [kind, stop] of list) {
+      const [name, about] = TEXT[state.lang].items[kind];
+      const isUp = stop === 'workUp';
+      const button = this.button(name, isUp ? t('workUp') : stop === 'workRest' ? t(stop, { time: this.time(mine.truce) }) : this.stock(kind) ? t('haveStock', { n: this.stock(kind) }) : t('buyInShop'), async () => {
+        if (stop) toast(t(stop, { time: this.time(mine.truce) }));
+        else if (!this.stock(kind)) this.shop('supply');
+        else if (await ask(t('workUse', { about }))) this.supply(kind);
+      });
+      button.prepend(Object.assign(new Image(), { alt: '', src: figureUrl(kind) }));
+      button.classList.toggle('is-up', isUp);
+      button.classList.toggle('is-off', Boolean(stop) && !isUp);
+      button.disabled = isUp || button.disabled;
+      grid.append(button);
+    }
+    return box;
   },
 
   drawList() {
@@ -1035,7 +1104,7 @@ const kingdom = {
       const row = document.createElement('li');
       row.classList.toggle('is-new', entry.new);
       row.classList.toggle('good', entry.mine === entry.won);
-      const lost = [entry.broken && t('logBroken', { n: entry.broken }), entry.taken && (entry.mine ? '+' : '−') + this.count(entry.taken), entry.felled && t('logFelled')].filter(Boolean);
+      const lost = [entry.blocked && t('logBlocked'), entry.toll > 0 && t('logToll', { n: (entry.mine ? '−' : '+') + entry.toll }), entry.broken && t('logBroken', { n: entry.broken }), entry.taken && (entry.mine ? '+' : '−') + this.count(entry.taken), entry.felled && t('logFelled')].filter(Boolean);
       row.append(this.lines(t((entry.mine ? 'logMine' : 'logTheirs') + (entry.won ? 'Won' : 'Lost'), { name: this.who(entry), land: this.land({ ...entry, from: entry.place }) }), [this.ago(entry.ago), ...lost].join(' · ')));
       if (!entry.mine && entry.open) {
         const button = this.button(t('revenge'), '', () => this.see(entry.kingdom));
@@ -1063,7 +1132,7 @@ const kingdom = {
     $('kingdomName').textContent = data && data.name ? t('kingdomNamed', { name: data.name }) : t('kingdom');
     $('kingdomStats').hidden = !data;
     if (!data) return;
-    $('kingdomStats').textContent = data.news ? t('kingdomNews', { n: data.news }) : t('kingdomVillages', { n: data.villages }) + (data.ruined ? ' · ' + t('kingdomRuined', { n: data.ruined }) : data.silver ? ' · ' + t('kingdomReady', { n: data.silver }) : '');
+    $('kingdomStats').textContent = data.news ? t('kingdomNews', { n: data.news }) : t('kingdomVillages', { n: data.villages }) + (data.ruined ? ' · ' + t('kingdomRuined', { n: data.ruined }) : data.silver || data.gold ? ' · ' + t('kingdomReady', { what: this.harvest(data) }) : '');
     $('kingdomOpen').classList.toggle('is-news', data.news > 0);
   },
 
@@ -1127,7 +1196,7 @@ const siege = {
     state.phase = 'loading';
     let data = null;
     await kingdom.run(async () => {
-      data = await (kind === 'attack' ? online.call('start_raid', { p_kingdom: shown.id, p_at: at }, 2) : kind === 'build' ? online.call('start_build', { p_at: at }, 2)
+      data = await (kind === 'attack' ? online.call('start_raid', { p_kingdom: shown.id, p_at: at, p_catapult: Boolean(kingdom.shot && kingdom.hasShot()) }, 2) : kind === 'build' ? online.call('start_build', { p_at: at }, 2)
         : online.call('start_place', { p_loot: placing.loot.id, p_counts: Array.from({ length: 8 }, (_, i) => (placing.places.find((place) => place.at === i) || { count: 0 }).count) }, 2));
     });
     state.phase = 'idle';
@@ -1230,7 +1299,8 @@ const siege = {
     const guard = TEXT[state.lang].guardNames[guardian];
     if (online.wallet && isRaid) {
       online.wallet.coins += end.coins;
-      online.wallet.silver += end.silver;
+      online.wallet.silver += end.silver - end.toll;
+      kingdom.shot = false;
       if (Number.isFinite(online.wallet.points)) online.wallet.points += end.points;
     }
     kingdom.at = isRaid || isPlace && !end.taken ? null : first.at;
@@ -1244,7 +1314,7 @@ const siege = {
     $('siegeText').textContent = isRaid ? t(good ? 'siegeWonText' : 'siegeLostText', { guard, n: hits, need })
       : isPlace ? t('placeDoneText', { n: end.taken, total }) : good ? t('siegeBuiltText', { n: kingdom.count(end.taken), land }) : t('siegeBuiltNone');
     const missed = isPlace ? total - end.taken : 0;
-    const lines = [...(info.grew || []), isRaid && end.broken && t('siegeBroken', { n: end.broken }), isRaid && end.taken && t('siegeGained', { villages: kingdom.count(end.taken) }),
+    const lines = [...(info.grew || []), end.blocked && t('siegeBlocked'), end.toll > 0 && t('siegeToll', { n: end.toll }), isRaid && end.broken && t('siegeBroken', { n: end.broken }), isRaid && end.taken && t('siegeGained', { villages: kingdom.count(end.taken) }),
       end.felled && t(first.from ? 'siegeFreed' : 'siegeFelled', { land }), missed && t('placeLost' + (end.broken ? kingdom.owner(info.origin) : ''), { n: missed }), end.points && t('siegePoints', { n: end.points })].filter(Boolean);
     $('siegeLines').hidden = !lines.length;
     $('siegeLines').replaceChildren(...lines.map((text) => Object.assign(document.createElement('li'), { textContent: text })));

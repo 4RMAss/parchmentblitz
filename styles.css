@@ -985,14 +985,24 @@ footer a { display: inline-block; padding: 8px 14px; color: #c9ab8c; font-size: 
 [data-theme="theme_wood"] { --paper-light: #5a3a28; --paper: #452a1c; --paper-dark: #24140c; --edge: #a9713c; --ink: #fbeecb; --ink-soft: #e2c799; }
 [data-theme="theme_night"] { --paper-light: #26385c; --paper: #1a2745; --paper-dark: #0b1226; --edge: #8fa3c8; --ink: #eef3ff; --ink-soft: #b9c7e4; }
 [data-theme="theme_gold"] { --paper-light: #45121f; --paper: #310b16; --paper-dark: #16040a; --edge: #d4af37; --ink: #f6dc86; --ink-soft: #dcb866; }
-[data-theme="theme_wood"], [data-theme="theme_night"], [data-theme="theme_gold"] { --paper-input: rgba(0, 0, 0, .35); --paper-veil: rgba(255, 255, 255, .08); --good: #7fe0ae; --given: #ffd35c; --mark: #ffd35c; --mark-ink: #241505; --cell-line: var(--ink-soft); --cell-gap: rgba(255, 255, 255, .3); --cell-gap-edge: rgba(255, 255, 255, .13); }
+[data-theme="theme_elf"] { --paper-light: #244d36; --paper: #1b412d; --paper-dark: #0b2014; --edge: #b9954a; --ink: #f3f7dd; --ink-soft: #c9dfae; }
+[data-theme="theme_ice"] { --paper-light: #f5fbff; --paper: #d8ebf7; --paper-dark: #93bcd6; --paper-input: #f7fcff; --edge: #4c81a3; --ink: #0c2740; --ink-soft: #28495f; --good: #0f4a2f; --crimson: #7d1224; --given: #17507f; }
+[data-theme="theme_arcane"] { --paper-light: #402862; --paper: #2c1a46; --paper-dark: #140b24; --edge: #86b85f; --ink: #f3eaff; --ink-soft: #d0bcec; }
+[data-theme="theme_joust"] { --paper-light: #fdfcf6; --paper: #eeece0; --paper-dark: #aab8d6; --paper-input: #fffef9; --edge: #2f57a3; --ink: #14234a; --ink-soft: #34466f; --good: #0f4a2f; --crimson: #7d1224; --given: #1c4a9c; }
+[data-theme="theme_lava"] { --paper-light: #33262a; --paper: #211718; --paper-dark: #3d120b; --edge: #c9452a; --ink: #ffeddc; --ink-soft: #f2bf97; }
+[data-theme="theme_wood"], [data-theme="theme_night"], [data-theme="theme_gold"], [data-theme="theme_elf"], [data-theme="theme_arcane"], [data-theme="theme_lava"] { --paper-input: rgba(0, 0, 0, .35); --paper-veil: rgba(255, 255, 255, .08); --good: #7fe0ae; --given: #ffd35c; --mark: #ffd35c; --mark-ink: #241505; --cell-line: var(--ink-soft); --cell-gap: rgba(255, 255, 255, .3); --cell-gap-edge: rgba(255, 255, 255, .13); }
 [data-theme="theme_night"] .question-card { --stars: .22; } /* que las estrellas no parezcan signos entre las letras */
-:is([data-theme="theme_wood"], [data-theme="theme_night"], [data-theme="theme_gold"]) .parchment { --crimson: #ff9dab; }
-:is([data-theme="theme_wood"], [data-theme="theme_night"], [data-theme="theme_gold"]) select option { background: var(--paper); }
+:is([data-theme="theme_wood"], [data-theme="theme_night"], [data-theme="theme_gold"], [data-theme="theme_elf"], [data-theme="theme_arcane"], [data-theme="theme_lava"]) .parchment { --crimson: #ff9dab; }
+:is([data-theme="theme_wood"], [data-theme="theme_night"], [data-theme="theme_gold"], [data-theme="theme_elf"], [data-theme="theme_arcane"], [data-theme="theme_lava"]) select option { background: var(--paper); }
 [data-theme="theme_papyrus"] :is(.parchment, .popup) { --sheet: repeating-linear-gradient(90deg, rgba(90, 58, 16, .13) 0 2px, transparent 2px 9px), repeating-linear-gradient(0deg, rgba(90, 58, 16, .16) 0 2px, transparent 2px 7px), radial-gradient(ellipse at center, var(--paper-light) 0%, var(--paper) 55%, var(--paper-dark) 100%); }
 [data-theme="theme_wood"] :is(.parchment, .popup) { --sheet: var(--grain), radial-gradient(ellipse at center, var(--paper-light) 0%, var(--paper) 55%, var(--paper-dark) 100%); }
 [data-theme="theme_night"] :is(.parchment, .popup) { --sheet: radial-gradient(circle at 20px 30px, rgba(255, 255, 255, var(--stars, .75)) 1.2px, transparent 1.8px), radial-gradient(circle at 78px 64px, rgba(255, 255, 255, var(--stars, .75)) 0.9px, transparent 1.5px), radial-gradient(circle at 130px 18px, rgba(255, 255, 255, var(--stars, .75)) 1.5px, transparent 2.1px), radial-gradient(circle at 150px 96px, rgba(255, 255, 255, var(--stars, .75)) 1px, transparent 1.6px), radial-gradient(circle at 46px 118px, rgba(255, 255, 255, var(--stars, .75)) 1.4px, transparent 2.0px), radial-gradient(circle at 104px 142px, rgba(255, 255, 255, var(--stars, .75)) 0.8px, transparent 1.4px), radial-gradient(circle at 12px 86px, rgba(255, 255, 255, var(--stars, .75)) 0.8px, transparent 1.4px), radial-gradient(circle at 88px 8px, rgba(255, 255, 255, var(--stars, .75)) 0.8px, transparent 1.4px), radial-gradient(ellipse at center, var(--paper-light) 0%, var(--paper) 55%, var(--paper-dark) 100%); background-size: 160px 160px, 160px 160px, 160px 160px, 160px 160px, 160px 160px, 160px 160px, 160px 160px, 160px 160px, auto; }
 [data-theme="theme_gold"] :is(.parchment, .popup) { --sheet: repeating-linear-gradient(45deg, rgba(212, 175, 55, .09) 0 1px, transparent 1px 16px), repeating-linear-gradient(-45deg, rgba(212, 175, 55, .09) 0 1px, transparent 1px 16px), radial-gradient(ellipse at center, var(--paper-light) 0%, var(--paper) 55%, var(--paper-dark) 100%); }
+[data-theme="theme_elf"] :is(.parchment, .popup) { --sheet: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='130'%3E%3Cg fill='none' stroke='%23a9d08a' stroke-opacity='.17' stroke-width='1.6'%3E%3Cpath d='M20 34c8-14 26-16 38-4c-12 12-28 12-38 4zM20 34l30-4'/%3E%3Cpath d='M112 20c14 6 18 22 8 36c-13-10-15-24-8-36zM112 20l5 28'/%3E%3Cpath d='M66 104c4-16 20-24 36-18c-6 16-22 22-36 18zM66 104l28-14'/%3E%3C/g%3E%3C/svg%3E"), radial-gradient(ellipse at center, var(--paper-light) 0%, var(--paper) 55%, var(--paper-dark) 100%); }
+[data-theme="theme_ice"] :is(.parchment, .popup) { --sheet: radial-gradient(ellipse at 0 0, rgba(255, 255, 255, .95), transparent 26%), radial-gradient(ellipse at 100% 0, rgba(255, 255, 255, .95), transparent 26%), radial-gradient(ellipse at 0 100%, rgba(255, 255, 255, .9), transparent 26%), radial-gradient(ellipse at 100% 100%, rgba(255, 255, 255, .9), transparent 26%), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='140'%3E%3Cg fill='none' stroke='%233d86b3' stroke-opacity='.17' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M36 14v36M20.400 23l31.200 18M20.400 41l31.200-18M31 18l5 5 5-5M31 46l5-5 5 5'/%3E%3Cpath d='M112 84v28M99.900 91l24.200 14M99.900 105l24.200-14M108 87l4 4 4-4M108 109l4-4 4 4'/%3E%3C/g%3E%3C/svg%3E"), radial-gradient(ellipse at center, var(--paper-light) 0%, var(--paper) 55%, var(--paper-dark) 100%); }
+[data-theme="theme_arcane"] :is(.parchment, .popup) { --sheet: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='170'%3E%3Cg fill='none' stroke='%23a6e06a' stroke-opacity='.16' stroke-width='1.6'%3E%3Ccircle cx='46' cy='44' r='24'/%3E%3Cpath d='M46 20l20.800 36H25.200zM46 68l20.800-36H25.200z'/%3E%3Cpath d='M136 24a15 15 0 1 0 10 26a19 19 0 0 1-10-26z'/%3E%3Ccircle cx='128' cy='120' r='14'/%3E%3Ccircle cx='128' cy='120' r='3'/%3E%3Cpath d='M42 108l16 28H26zM32 126h20M128 98v8M128 134v8M106 120h8M142 120h8'/%3E%3C/g%3E%3C/svg%3E"), radial-gradient(ellipse at center, var(--paper-light) 0%, var(--paper) 55%, var(--paper-dark) 100%); }
+[data-theme="theme_joust"] :is(.parchment, .popup) { --sheet: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cg fill='%232b57a4' fill-opacity='.075'%3E%3Cpath d='M30 10c7 8 8 15 3 24h6c0-8 8-10 11-5c3 6-4 10-8 8c-1 5-6 7-9 8v5h-6v-5c-3-1-8-3-9-8c-4 2-11-2-8-8c3-5 11-3 11 5h6c-5-9-4-16 3-24z'/%3E%3Cpath d='M90 70c7 8 8 15 3 24h6c0-8 8-10 11-5c3 6-4 10-8 8c-1 5-6 7-9 8v5h-6v-5c-3-1-8-3-9-8c-4 2-11-2-8-8c3-5 11-3 11 5h6c-5-9-4-16 3-24z'/%3E%3C/g%3E%3C/svg%3E"), radial-gradient(ellipse at center, var(--paper-light) 0%, var(--paper) 55%, var(--paper-dark) 100%); }
+[data-theme="theme_lava"] :is(.parchment, .popup) { --sheet: radial-gradient(ellipse 75% 30% at 50% 104%, rgba(255, 106, 30, .32), transparent), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='260'%3E%3Cg fill='none' stroke='%23ff6a2b' stroke-opacity='.15' stroke-width='2' stroke-linejoin='round'%3E%3Cpath d='M0 60l34 12 18 34 40 6 22 40 44-8 26 30M52 106l-20 40 14 34M114 152l-8 44 26 30M320 40l-40 20-12 36-44 10M268 96l30 26-6 40'/%3E%3C/g%3E%3C/svg%3E"), radial-gradient(ellipse at center, var(--paper-light) 0%, var(--paper) 55%, var(--paper-dark) 100%); }
 .chip { display: grid; place-items: center; flex: none; width: 58px; height: 58px; border: 3px solid var(--edge); border-radius: 6px; background: radial-gradient(circle, var(--paper-light), var(--paper) 55%, var(--paper-dark)); color: var(--ink); font: 900 1.3rem/1 var(--display); }
 .shop-group .emote-pick { flex: none; width: 68px; height: 68px; border: 2px solid var(--gold); background: linear-gradient(var(--wood-400), var(--wood-700)); }
 .shop-actions .owned { padding: 8px 4px; font-weight: 700; color: var(--ink-soft); }
@@ -1016,6 +1026,11 @@ button.chip { border-color: var(--gold); background: linear-gradient(var(--wood-
 [data-theme="theme_wood"] { --cloth-a: #4a1f17; --cloth-b: #2b1710; --trim: #a9713c; }
 [data-theme="theme_night"] { --cloth-a: #1d2b52; --cloth-b: #111a36; --trim: #8fa3c8; }
 [data-theme="theme_gold"] { --cloth-a: #5a1220; --cloth-b: #3a0a14; --trim: #d4af37; }
+[data-theme="theme_elf"] { --cloth-a: #245636; --cloth-b: #163a24; --trim: #d4af37; }
+[data-theme="theme_ice"] { --cloth-a: #3f7ea8; --cloth-b: #2b6088; --trim: #eef7fc; --mote: rgba(255, 255, 255, .75); }
+[data-theme="theme_arcane"] { --cloth-a: #43246a; --cloth-b: #2a1547; --trim: #9bd05f; --mote: rgba(166, 224, 106, .6); }
+[data-theme="theme_joust"] { --cloth-a: #2f5fb0; --cloth-b: #1e4487; --trim: #f3efe2; }
+[data-theme="theme_lava"] { --cloth-a: #38130f; --cloth-b: #1c0b0a; --trim: #e2592a; --mote: rgba(255, 140, 50, .8); }
 body[data-theme^="theme_"]::before {
   background:
     radial-gradient(circle at 50% 0, var(--cloth-a) 0 15px, var(--trim) 15.500px 18px, transparent 18.500px) 50% calc(var(--eave) + 3px) / 40px 20px repeat-x,
@@ -1034,6 +1049,42 @@ body[data-theme="theme_night"]::before {
     radial-gradient(ellipse at 50% 40%, transparent 25%, rgba(3, 4, 12, .72) 100%),
     repeating-conic-gradient(from 90deg at 50% -160px, var(--cloth-a) 0 7.500deg, var(--cloth-b) 7.500deg 15deg);
 }
+/* Copos, chispas o brasas sueltas sobre la tela */
+body:is([data-theme="theme_ice"], [data-theme="theme_arcane"], [data-theme="theme_lava"])::before {
+  background:
+    radial-gradient(circle at 50% 0, var(--cloth-a) 0 15px, var(--trim) 15.500px 18px, transparent 18.500px) 50% calc(var(--eave) + 3px) / 40px 20px repeat-x,
+    linear-gradient(var(--trim), var(--trim)) 0 var(--eave) / 100% 3px no-repeat,
+    linear-gradient(var(--cloth-a), var(--cloth-b)) 0 0 / 100% max(0px, var(--eave)) no-repeat,
+    radial-gradient(circle at 40px 60px, var(--mote) 1.500px, transparent 2.600px) 0 0 / 170px 190px,
+    radial-gradient(circle at 120px 140px, var(--mote) 2px, transparent 3.400px) 0 0 / 230px 210px,
+    radial-gradient(ellipse 90% 34% at 50% 104%, var(--glow, transparent), transparent),
+    radial-gradient(ellipse at 50% 40%, transparent 25%, rgba(5, 3, 6, .66) 100%),
+    repeating-conic-gradient(from 90deg at 50% -160px, var(--cloth-a) 0 7.500deg, var(--cloth-b) 7.500deg 15deg);
+}
+[data-theme="theme_lava"] { --glow: rgba(255, 96, 24, .62); }
+/* La tela de la justa, a rayas blancas y azules */
+body[data-theme="theme_joust"]::before {
+  background:
+    radial-gradient(circle at 50% 0, var(--trim) 0 15px, var(--cloth-b) 15.500px 18px, transparent 18.500px) 50% calc(var(--eave) + 3px) / 80px 20px repeat-x,
+    radial-gradient(circle at 50% 0, var(--cloth-a) 0 15px, var(--trim) 15.500px 18px, transparent 18.500px) calc(50% + 40px) calc(var(--eave) + 3px) / 80px 20px repeat-x,
+    linear-gradient(#d4af37, #d4af37) 0 var(--eave) / 100% 3px no-repeat,
+    linear-gradient(var(--cloth-a), var(--cloth-b)) 0 0 / 100% max(0px, var(--eave)) no-repeat,
+    radial-gradient(ellipse 72% 75% at 50% 48%, rgba(33, 72, 140, .93) 45%, transparent),
+    radial-gradient(ellipse at 50% 40%, transparent 30%, rgba(6, 12, 32, .5) 100%),
+    repeating-conic-gradient(from 90deg at 50% -160px, var(--cloth-a) 0 6deg, var(--cloth-b) 6deg 12deg, #dfe3ea 12deg 13.500deg);
+}
+/* Adorno de las esquinas de arriba: el mismo dibujo, y su reflejo */
+html:has(> [data-theme="theme_elf"]) { --corner: url("tienda/corner_elf.webp?v=6"); }
+html:has(> [data-theme="theme_ice"]) { --corner: url("tienda/corner_ice.webp?v=6"); }
+html:has(> [data-theme="theme_arcane"]) { --corner: url("tienda/corner_arcane.webp?v=6"); }
+html:has(> [data-theme="theme_joust"]) { --corner: url("tienda/corner_joust.webp?v=6"); }
+html:has(> [data-theme="theme_lava"]) { --corner: url("tienda/corner_lava.webp?v=6"); }
+html::after, body::after {
+  content: ""; position: fixed; z-index: -1; top: calc(max(0px, var(--eave)) + 14px); left: 0;
+  width: min(210px, calc(var(--h) * .42), calc(var(--w) * .3)); aspect-ratio: 1; background: var(--corner, none) 0 0 / contain no-repeat; pointer-events: none;
+}
+html::after, .low body::after { left: auto; right: 0; transform: scaleX(-1); } /* acostado solo se ve el de la derecha: en la izquierda están los botones */
+:root:not(.min-600):not(.low):has(#screen-game:not([hidden]))::after, :root:not(.min-600):not(.low):has(#screen-game:not([hidden])) body::after { display: none; } /* ahí van las preguntas que faltan y los puntos */
 .sky { position: fixed; inset: 0; z-index: 90; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; background: none; pointer-events: none; }
 
 /* Con tres precios, los botones van debajo del nombre en pantallas estrechas */
@@ -1936,6 +1987,18 @@ body.in-realm .app, body.in-realm .toast { visibility: hidden; }
 .quest-popup .popup-title { text-wrap: balance; }
 .mission-scroll { display: grid; justify-items: center; gap: 12px; width: 100%; max-height: calc(var(--h) - 310px); overflow: hidden auto; }
 .kingdom-panel .action-row > :only-child { grid-column: 1 / -1; }
+.works h3 { margin: 4px 0 8px; font: 900 1.1rem/1.2 var(--display); }
+.works div { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 10px; }
+.works .btn { justify-content: flex-start; padding: 8px 6px; font-size: .92rem; line-height: 1.15; }
+.works .btn img { height: 56px; max-width: 100%; margin-bottom: 4px; object-fit: contain; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .5)); }
+.works .is-up { opacity: 1; filter: none; background: var(--paper-veil); border-color: var(--good); box-shadow: none; color: var(--ink); text-shadow: none; }
+.works .is-up small { color: var(--good); font-weight: 700; opacity: 1; }
+.works .is-off img { filter: grayscale(.8); opacity: .7; }
+.kingdom-panel .work-note { display: flex; align-items: center; gap: 10px; font-weight: 600; }
+.work-note img { flex: none; width: 44px; height: 44px; object-fit: contain; }
+.kingdom-panel .shot { display: grid; grid-template: auto auto / 56px 1fr; column-gap: 10px; align-content: center; text-align: left; }
+.shot img { grid-row: 1 / 3; width: 56px; height: 50px; object-fit: contain; }
+.shot[aria-pressed="true"] { border-color: #ffd23e; box-shadow: 0 0 0 3px #ffd23e; }
 .kingdom .link-btn { border-color: var(--gold); background: rgba(27, 17, 12, .55); color: var(--gold-light); }
 .kingdom .land-head .link-btn { justify-self: start; min-height: 36px; margin: 2px 0 0; padding: 5px 12px; border-color: var(--wood-500); background: var(--paper-veil); color: var(--ink); }
 .realm-preview .glow { pointer-events: none; stroke-width: 16; }

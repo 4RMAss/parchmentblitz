@@ -18,7 +18,7 @@ const SHOP_ART = new Set(Object.entries({
   rank: '1 2 3 4 5 6 7 8 9 10',
   scroll: 'shield seer fortune flame time silver gold',
   shield: 'viking templar oak frost lava lion dragon royal',
-  theme: 'papyrus wood night gold'
+  theme: 'papyrus wood night gold elf ice arcane joust lava'
 }).flatMap(([kind, names]) => names.split(' ').map((name) => kind + '_' + name)));
 
 /** Dibujo listo para usar como imagen; '' si no existe. */

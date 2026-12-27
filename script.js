@@ -282,6 +282,12 @@ const TEXT = {
       dragon: ['Dragón adulto', 'El guardián más fuerte: hace 7 preguntas y 5 palabras, todas difíciles. Lo vence quien acierte 10'],
       kingdom_name: ['Nombre de tu reino', 'Ponle otro nombre a tu reino'],
       wall: ['Muralla', 'Aguanta 10 golpes antes de que caiga una aldea'],
+      tower: ['Torre de vigía', 'Va en una tierra: detiene el primer asalto que te ganen ahí, y cae la torre en vez de tus aldeas'],
+      moat: ['Foso', 'Va en una tierra: el primer rival que falle ahí deja hasta 30 de plata, que son para ti'],
+      farm: ['Granja real', 'Va en una tierra: da 5 monedas de oro al día mientras siga en pie. No va en el castillo'],
+      barracks: ['Cuartel', 'Suma 5 golpes a todas tus murallas en pie, hasta 15 cada una'],
+      truce: ['Tregua', 'Una niebla esconde tu reino 24 horas y nadie puede atacarte. Una cada 3 días; termina si atacas'],
+      catapult: ['Catapulta', 'Al atacar, cada acierto vale por dos golpes. Una al día; se gasta solo si ganas'],
       village: ['Pueblo', 'Levanta un territorio en ruinas con 5 aldeas, o repara al momento todas las destruidas de un territorio'],
       hint: ['Pista', 'Un dato más en Pergamino Roto'],
       letter: ['Letra', 'Completa una letra en Pergamino Roto'],
@@ -305,6 +311,11 @@ const TEXT = {
       theme_wood: ['Carpa vikinga'],
       theme_night: ['Carpa de las estrellas', 'Descansa la vista'],
       theme_gold: ['Carpa real'],
+      theme_elf: ['Carpa del bosque élfico', 'Hojas, enredaderas y oro viejo. Muy tranquila'],
+      theme_ice: ['Carpa glacial', 'Azul hielo, plata y escarcha en las esquinas'],
+      theme_arcane: ['Carpa del alquimista', 'Púrpura y verde, con pergaminos llenos de símbolos'],
+      theme_joust: ['Carpa del torneo', 'Rayas blancas y azules, y estandartes de justa'],
+      theme_lava: ['Carpa del volcán', 'Carbón, carmesí y brasas encendidas'],
       emote_laugh: ['Risa'],
       emote_cry: ['Llanto'],
       emote_angry: ['Enojo'],
@@ -989,6 +1000,12 @@ const TEXT = {
       dragon: ['Adult Dragon', 'The strongest guardian: asks 7 questions and 5 words, all hard. Beaten with 10 right answers'],
       kingdom_name: ['Name of your kingdom', 'Give your kingdom another name'],
       wall: ['Wall', 'Takes 10 hits before a village falls'],
+      tower: ['Watchtower', 'Goes on one land: stops the first attack won there, and the tower falls instead of your villages'],
+      moat: ['Moat', 'Goes on one land: the first rival who fails there leaves up to 30 silver, which is yours'],
+      farm: ['Royal farm', 'Goes on one land: gives 5 gold coins a day while it stands. Not for the castle'],
+      barracks: ['Barracks', 'Adds 5 hits to all your standing walls, up to 15 each'],
+      truce: ['Truce', 'A fog hides your kingdom for 24 hours and nobody can attack you. One every 3 days; ends if you attack'],
+      catapult: ['Catapult', 'When you attack, each right answer counts as two hits. One a day; used up only if you win'],
       village: ['Town', 'Raises a territory in ruins with 5 villages, or repairs all the ruined villages of a territory at once'],
       hint: ['Hint', 'One more clue in Torn Scroll'],
       letter: ['Letter', 'Fills in one letter in Torn Scroll'],
@@ -1012,6 +1029,11 @@ const TEXT = {
       theme_wood: ['Viking tent'],
       theme_night: ['Tent of the stars', 'Easy on the eyes'],
       theme_gold: ['Royal tent'],
+      theme_elf: ['Elven Forest Tent', 'Leaves, ivy and old gold. Very calm'],
+      theme_ice: ['Glacial Tent', 'Ice blue, silver and frost in the corners'],
+      theme_arcane: ['Alchemist’s Tent', 'Purple and green, with scrolls full of symbols'],
+      theme_joust: ['Tournament Tent', 'White and blue stripes, and jousting banners'],
+      theme_lava: ['Volcano Tent', 'Charcoal, crimson and glowing embers'],
       emote_laugh: ['Laugh'],
       emote_cry: ['Cry'],
       emote_angry: ['Angry'],
@@ -3642,7 +3664,7 @@ const menu = {
     Al añadir algo a un tutorial, se pone en él y también aquí: a quien ya lo vio solo se le enseña lo nuevo.
     «quest» no es un tutorial: qué guardianes de las misiones se le han presentado, un bit por cada uno (quests.greet). */
 const lessons = {
-  NEWS: { intro: [], menu: [['tutMenuFriends', '#friendsNav', { next: 'tutMenuGo' }], ['tutMenuStory', '#storyOpen', { next: 'tutMenuGo' }], ['tutMenuPowers', '#shopNav', { next: 'tutMenuGo' }], ['tutMenuQuests', '.home-form [data-missions]:not([hidden])', { next: 'tutMenuGo' }]], words: [], realm: [], kingdom: [['tutKingdomGrow', '#kingdomMap'], ['tutKingdomMend', '#kingdomMap'], ['tutKingdomDragons'], ['tutKingdomAlbum', '#kingdomGuards']], story: [['tutStoryPrize', '#storyCount', { next: 'tutMenuGo' }]], quest: [] }, // lo añadido, por orden: [clave del texto, qué señala, opciones de coach.say]
+  NEWS: { intro: [], menu: [['tutMenuFriends', '#friendsNav', { next: 'tutMenuGo' }], ['tutMenuStory', '#storyOpen', { next: 'tutMenuGo' }], ['tutMenuPowers', '#shopNav', { next: 'tutMenuGo' }], ['tutMenuQuests', '.home-form [data-missions]:not([hidden])', { next: 'tutMenuGo' }]], words: [], realm: [], kingdom: [['tutKingdomGrow', '#kingdomMap'], ['tutKingdomMend', '#kingdomMap'], ['tutKingdomDragons'], ['tutKingdomAlbum', '#kingdomGuards'], ['tutKingdomWorks', '#kingdomMap']], story: [['tutStoryPrize', '#storyCount', { next: 'tutMenuGo' }]], quest: [] }, // lo añadido, por orden: [clave del texto, qué señala, opciones de coach.say]
   here: {}, // los de esta visita, aunque el navegador no deje guardar nada
 
   key: (name) => (name === 'intro' ? name : 'tut-' + name),
