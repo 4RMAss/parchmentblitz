@@ -123,10 +123,6 @@ const TEXT = {
     wordWhole: '¡Palabra entera! +{n} de plata y {gold} de oro',
     wordLast: 'Solo falta una letra: esa es tuya.',
     hintText: 'Pista: {hint}',
-    powerHintTitle: 'Pista',
-    powerHint: 'Un dato más',
-    powerLetterTitle: 'Letra',
-    powerLetter: 'Completa una',
     rulesChallenge: 'Este duelo no es en vivo: {name} ya jugó. Tú respondes las mismas {n} preguntas e intentas superar su puntaje.',
     shareHelp: 'Tu rival juega cuando abra el enlace, con las mismas {n} preguntas.',
     rules: 'Buscamos un rival de tu nivel: {n} preguntas, 10 segundos cada una. Cuanto antes aciertes, más puntos ganas. Puedes usar cada comodín una vez por partida.',
@@ -404,8 +400,8 @@ const TEXT = {
     tutGood: '¡Muy bien! Ganaste {points} puntos. Este es el marcador: tu puntaje, el mío y quién va ganando.',
     tutBad: 'Esa no era, pero fallar no resta puntos. Este es el marcador: tu puntaje, el mío y quién va ganando.',
     tutLate: 'Se acabó el tiempo. Si dudas, arriesga: fallar no resta puntos. Este es el marcador: tu puntaje, el mío y quién va ganando.',
-    tutPower: 'Cuando no sepas una respuesta, usa un comodín. Toca 50:50.',
-    tutFrozen: 'Se tacharon dos respuestas falsas. Además, con cualquier comodín el reloj se congela 3 segundos.',
+    tutPower: 'Cuando no sepas una respuesta, usa un comodín. Toca este: tacha dos respuestas falsas.',
+    tutFrozen: 'Se tacharon dos respuestas falsas. Con cualquier comodín, el reloj se congela 3 segundos. Si dejas el dedo sobre uno, te dice qué hace.',
     tutBet: 'Antes de la última pregunta apuestas parte de tus puntos. Si aciertas, los ganas; si fallas, los pierdes. Elige una cantidad.',
     tutLoan: 'Te presto 100 puntos para probar la apuesta. Si aciertas la última pregunta, ganas lo que apuestes; si fallas, lo pierdes. Elige una cantidad.',
     tutEnd: '¡Ya sabes jugar! Terminaste {mine} a {rival}. Los duelos de verdad tienen 7 preguntas, o 10 si unes dos temas. Con tu cuenta, cada acierto te da 1 moneda para la tienda. Ahora entra en «Trivia» y elige un tema. Pergamino Roto, Conquista, Mi reino y el modo historia tienen su propio tutorial.',
@@ -414,11 +410,12 @@ const TEXT = {
     tutMenuCode: '¿Un amigo te dio un código? Escríbelo aquí. Sirve para las salas de cualquier modalidad y para los torneos.',
     tutMenuFriends: 'En «Amigos» puedes buscar a cualquier jugador por su nombre y pedirle amistad. También desde el ranking, en las salas y al terminar una partida.',
     tutMenuStory: '¿Juegas solo? Este es el «Modo historia»: un camino de niveles que empieza cuando nace la Tierra. Avanzas a tu ritmo y repites cuando quieras.',
+    tutMenuPowers: 'Los comodines ahora son dibujos. Durante la partida, deja el dedo sobre uno y te dirá qué hace. En la tienda están todos explicados.',
     tutMenuGo: 'Entendido',
     introOpen: 'Romper el sello',
     intro: [
       ['Vence al reloj', 'Responde 7 preguntas con 10 segundos para cada una, o une dos temas y serán 10. Cuanto más rápido aciertes, más puntos ganas.'],
-      ['Usa tus comodines', '50:50, +5 segundos y Doble oportunidad. Al usar uno, el reloj se congela 3 segundos.'],
+      ['Usa tus comodines', 'Quitan dos respuestas, dan 5 segundos más o una segunda oportunidad. Al usar uno, el reloj se congela 3 segundos.'],
       ['Reta y conquista', 'Juega con amigos y conversa con ellos en las salas, conquista territorios, defiende tu propio reino y gana monedas para la tienda.']
     ],
     preparing: 'Preparando el duelo…',
@@ -682,16 +679,7 @@ const TEXT = {
     rivalGone: 'Sin conexión',
     waitAnswer: 'Esperando a {name}…',
     powers: 'Comodines',
-    powerHalf: 'Quita dos',
-    powerTime: 'Más tiempo',
-    powerChance: 'Oportunidad',
-    powerChanceTitle: 'Doble',
-    powerAnswerTitle: 'Respuesta',
-    powerAnswer: 'Marca la correcta',
-    answerNoBet: 'No vale en todo o nada',
     scrolls: { scroll_shield: 'Escudo', scroll_seer: 'Vidente', scroll_fortune: 'Fortuna', scroll_flame: 'Llama', scroll_time: 'Tiempo', scroll_silver: 'Plata ×2', scroll_gold: 'Oro ×2' },
-    powerRushTitle: 'Prisa',
-    powerRush: 'Apura al rival',
     rushSent: '¡Prisa para {name}! Su siguiente pregunta empieza con {n} segundos menos.',
     rushBlocked: 'El escudo de {name} paró la prisa. No gastaste el comodín.',
     rushLast: 'Es la última pregunta: ya no hay otra que apurar.',
@@ -842,10 +830,6 @@ const TEXT = {
     wordWhole: 'Whole word! +{n} silver and {gold} gold',
     wordLast: 'Only one letter left: that one is yours.',
     hintText: 'Hint: {hint}',
-    powerHintTitle: 'Hint',
-    powerHint: 'Extra clue',
-    powerLetterTitle: 'Letter',
-    powerLetter: 'Fills one in',
     rulesChallenge: 'This duel is not live: {name} has already played. You answer the same {n} questions and try to beat their score.',
     shareHelp: 'Your rival plays when they open the link, with the same {n} questions.',
     rules: 'We find you a rival of your level: {n} questions, 10 seconds each. The sooner you get it right, the more you score. You can use each power-up once per game.',
@@ -1123,8 +1107,8 @@ const TEXT = {
     tutGood: 'Well done! You earned {points} points. This is the scoreboard: your score, mine and who is winning.',
     tutBad: 'Not that one, but wrong answers cost nothing. This is the scoreboard: your score, mine and who is winning.',
     tutLate: 'Time is up. When in doubt, take a guess: wrong answers cost nothing. This is the scoreboard: your score, mine and who is winning.',
-    tutPower: 'When you do not know an answer, use a power-up. Tap 50:50.',
-    tutFrozen: 'Two wrong answers are crossed out. Any power-up also freezes the clock for 3 seconds.',
+    tutPower: 'When you do not know an answer, use a power-up. Tap this one: it crosses out two wrong answers.',
+    tutFrozen: 'Two wrong answers are crossed out. Any power-up freezes the clock for 3 seconds. Hold your finger on one and it tells you what it does.',
     tutBet: 'Before the last question you bet some of your points. Get it right to win them; miss it and you lose them. Pick an amount.',
     tutLoan: 'I will lend you 100 points to try the bet. Get the last question right to win your bet; miss it and you lose it. Pick an amount.',
     tutEnd: 'Now you know how to play! You finished {mine} to {rival}. Real duels have 7 questions, or 10 if you join two themes. With your account, each correct answer earns you 1 coin for the shop. Now open “Trivia” and choose a theme. Torn Scroll, Conquest, My Kingdom and Story mode have their own tutorials.',
@@ -1133,11 +1117,12 @@ const TEXT = {
     tutMenuCode: 'Did a friend give you a code? Type it here. It works for the rooms of any mode and for tournaments.',
     tutMenuFriends: 'In “Friends” you can find any player by name and send a request. You can also do it from the ranking, in the rooms and after a match.',
     tutMenuStory: 'Playing alone? This is “Story mode”: a path of levels that starts when the Earth is born. Go at your own pace and replay any time.',
+    tutMenuPowers: 'Power-ups are now pictures. During a game, hold your finger on one and it will tell you what it does. The shop explains them all.',
     tutMenuGo: 'Got it',
     introOpen: 'Break the seal',
     intro: [
       ['Beat the clock', 'Answer 7 questions with 10 seconds for each, or join two themes for 10. The faster you get them right, the more points you earn.'],
-      ['Use your power-ups', '50:50, +5 seconds and Double Chance. Using one freezes the clock for 3 seconds.'],
+      ['Use your power-ups', 'Remove two answers, get 5 more seconds or a second chance. Using one freezes the clock for 3 seconds.'],
       ['Challenge and conquer', 'Play with friends and chat with them in the rooms, conquer territories, defend your own kingdom and earn coins for the shop.']
     ],
     preparing: 'Preparing the duel…',
@@ -1401,16 +1386,7 @@ const TEXT = {
     rivalGone: 'Offline',
     waitAnswer: 'Waiting for {name}…',
     powers: 'Power-ups',
-    powerHalf: 'Remove two',
-    powerTime: 'More time',
-    powerChance: 'Chance',
-    powerChanceTitle: 'Double',
-    powerAnswerTitle: 'Answer',
-    powerAnswer: 'Picks the right one',
-    answerNoBet: 'Not in all or nothing',
     scrolls: { scroll_shield: 'Shield', scroll_seer: 'Seer', scroll_fortune: 'Fortune', scroll_flame: 'Flame', scroll_time: 'Time', scroll_silver: 'Silver ×2', scroll_gold: 'Gold ×2' },
-    powerRushTitle: 'Rush',
-    powerRush: 'Hurry your rival',
     rushSent: 'Rush for {name}! Their next question starts with {n} seconds less.',
     rushBlocked: '{name}’s shield stopped the rush. You did not spend the power-up.',
     rushLast: 'This is the last question: there is no other one to rush.',
@@ -1843,7 +1819,7 @@ function renderTheme() {
 }
 
 // En horizontal, el botón de volver también está en la barra lateral
-const HOME_BUTTONS = { ranking: 'rankHome', shop: 'shopHome', friends: 'friendsHome', tourneys: 'tourneysHome', tourney: 'tourneyBack', kingdom: 'kingdomHome', story: 'storyHome', results: 'homeBtn', run: 'runHome' };
+const HOME_BUTTONS = { ranking: 'rankHome', shop: 'shopHome', friends: 'friendsHome', tourneys: 'tourneysHome', tourney: 'tourneyBack', kingdom: 'kingdomHome', story: 'storyHome', guards: 'albumBack', results: 'homeBtn', run: 'runHome' };
 
 function render() {
   document.documentElement.lang = state.lang;
@@ -1864,9 +1840,9 @@ function render() {
   if (!['home', 'friends', 'tourney'].includes(state.screen)) $('openApp').hidden = true; // ya está jugando aquí
   renderSound();
 
-  for (const name of ['home', 'lobby', 'game', 'bet', 'results', 'ranking', 'shop', 'friends', 'team', 'run', 'tourneys', 'tourney', 'realm', 'kingdom', 'story']) $('screen-' + name).hidden = state.screen !== name;
+  for (const name of ['home', 'lobby', 'game', 'bet', 'results', 'ranking', 'shop', 'friends', 'team', 'run', 'tourneys', 'tourney', 'realm', 'kingdom', 'story', 'guards']) $('screen-' + name).hidden = state.screen !== name;
   ({ home: renderHome, lobby: renderLobby, game: renderGame, bet: renderBet, results: renderResults, ranking: renderRanking, shop: renderShop, friends: renderFriends, team: renderTeam, run: renderRun,
-    tourneys: () => tourney.drawList(), tourney: () => tourney.draw(), realm: () => realm.draw(), kingdom: () => kingdom.draw(), story: () => story.draw() })[state.screen]();
+    tourneys: () => tourney.drawList(), tourney: () => tourney.draw(), realm: () => realm.draw(), kingdom: () => kingdom.draw(), story: () => story.draw(), guards: () => album.draw() })[state.screen]();
   renderBadge();
   ranks.draw();
   renderEarn();
@@ -2542,7 +2518,6 @@ function renderGame() {
   $('scoreLabel').textContent = t(run || battle ? 'hitsLabel' : 'score');
   renderGoal($('goal'), 'goalNext');
   $('powers').hidden = Boolean(run) && !isWord;
-  $('powers').classList.toggle('two', Boolean(run || battle));
   $('scoreText').textContent = state.score + (battle && battle.need ? '/' + battle.need : '');
   renderPips($('pips'), state.results, state.current);
   renderRival();
@@ -2561,13 +2536,10 @@ function renderGame() {
     const stock = button.querySelector('.stock');
     stock.hidden = !online.wallet;
     stock.textContent = online.wallet ? t('stock', { n: online.wallet.unlimited ? '∞' : online.wallet.powers[kind] }) : '';
-    if (kind === 'answer') { // solo lo ve quien lo tiene
-      button.hidden = Boolean(run || battle || state.game.tournament) || (!state.used.answer && !(online.wallet && online.wallet.powers.answer));
-      $('answerHint').textContent = t(inBetRound() && !state.used.answer ? 'answerNoBet' : 'powerAnswer');
-    }
+    button.setAttribute('aria-label', [...TEXT[state.lang].items[kind], stock.textContent].filter(Boolean).join('. '));
+    if (kind === 'answer') button.hidden = Boolean(run || battle || state.game.tournament) || (!state.used.answer && !(online.wallet && online.wallet.powers.answer)); // solo lo ve quien lo tiene
     if (kind === 'rush') button.hidden = !hasRival() || (!state.used.rush && !online.wallet.powers.rush);
   });
-  $('powers').classList.toggle('both', !document.querySelector('.power-wide[hidden]')); // los dos anchos comparten fila
 
   $('options').hidden = isWord;
   $('cells').hidden = !isWord;
@@ -2885,13 +2857,16 @@ function renderShop() {
     help.textContent = TEXT[state.lang].kindHelp[kind];
     section.dataset.kind = kind;
     const list = document.createElement('ul');
-    list.append(...items.filter((item) => item.kind === kind).map(shopItem));
+    list.append(...items.filter((item) => item.kind === kind && isSold(item)).map(shopItem));
     section.append(heading, help, list);
+    if (kind === 'guardian') section.append(album.link());
     return section;
   }));
 }
 
 const CURRENCIES = ['silver', 'coins', 'diamonds'];
+/** Lo que solo se gana jugando no tiene precio y no sale en la tienda: los guardianes están en su apartado (album) y el título, en el modo historia. */
+const isSold = (item) => CURRENCIES.some((key) => item[key]);
 
 function priceButton(currency, amount, name) {
   const { wallet } = online;
@@ -2928,14 +2903,14 @@ function shopItem(item) {
     chip.append(image, setAvatar(avatar, online.nickname || 'P', online.avatar, ''));
     row.append(chip);
   }
-  if (['theme', 'scroll', 'guardian', 'supply'].includes(item.kind)) {
+  if (['theme', 'scroll', 'guardian', 'supply', 'power', 'extra', 'name'].includes(item.kind)) {
     const chip = document.createElement('span');
     chip.className = 'chip art';
     if (item.kind === 'theme') chip.dataset.theme = item.id; // con sus colores
     const image = new Image();
     image.alt = '';
     const isFigure = ['guardian', 'supply'].includes(item.kind);
-    image.src = isFigure ? figureUrl(item.id) : artUrl(item.id);
+    image.src = isFigure ? figureUrl(item.id) : artUrl((SHOP_ART.has('power_' + item.id) ? 'power_' : '') + item.id);
     chip.classList.toggle('is-figure', isFigure);
     chip.append(image);
     row.append(chip);
@@ -2964,8 +2939,7 @@ function shopItem(item) {
     : wallet && item.kind === 'extra' ? t(item.id === 'double' ? 'haveGames' : 'have', { n: wallet.extras[item.id] }) : '';
   if (detail || stock) {
     const small = document.createElement('small');
-    const isPrize = item.kind === 'guardian' && !CURRENCIES.some((key) => item[key]); // no se vende
-    small.textContent = isPrize ? `${detail}. ${quests.has(item.id) ? t('questWins') : story.wins(item.id)}` : [detail, stock].filter(Boolean).join(' · ');
+    small.textContent = [detail, stock].filter(Boolean).join(' · ');
     info.append(small);
   }
 
@@ -2992,15 +2966,6 @@ function shopItem(item) {
     mark.className = 'owned';
     mark.textContent = t('levelBuy', { n: item.level });
     actions.append(mark);
-  } else if (!CURRENCIES.some((key) => item[key])) { // no se vende: se gana en el modo historia o con misiones
-    const isQuest = quests.has(item.id);
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'buy';
-    button.textContent = t(isQuest ? 'missionsTitle' : 'story');
-    button.setAttribute('aria-label', name + ': ' + button.textContent);
-    button.addEventListener('click', () => (isQuest ? missions.open('guards') : story.open()));
-    actions.append(button);
   } else {
     for (const currency of CURRENCIES.filter((key) => item[key])) {
       const button = priceButton(currency, item[currency], name);
@@ -3198,7 +3163,7 @@ function showScreen(name) {
     celebrate(online.wallet && online.wallet.effect);
   } else if (finished && lostDuel()) music.ending('derrota');
   else music.update();
-  if (['home', 'results', 'run', 'shop'].includes(name)) missions.refresh();
+  if (['home', 'results', 'run', 'shop', 'guards'].includes(name)) missions.refresh();
   stage.top();
 }
 
@@ -3438,6 +3403,56 @@ function hasRival() {
   return room.players ? room.players.some((p) => (room.melee ? !p.me : p.team !== room.me.team)) : Boolean(room.rival);
 }
 
+/** Los comodines son dibujos: su nombre y lo que hacen salen al dejar el dedo encima, o al pasar el ratón. */
+const powerTip = {
+  timer: 0,
+  held: false, // se dejó el dedo: al levantarlo no se usa
+
+  show(button) {
+    const tip = $('powerTip');
+    const [name, detail] = TEXT[state.lang].items[button.dataset.power || button.dataset.realmPower];
+    tip.children[0].textContent = name;
+    tip.children[1].textContent = detail;
+    tip.hidden = false;
+    const at = button.getBoundingClientRect();
+    const { offsetWidth: wide, offsetHeight: high } = tip;
+    const within = (value, size, max) => Math.max(8, Math.min(value, max - size - 8));
+    const above = at.top - high - 10;
+    const side = at.left - wide - 10; // sin sitio encima ni debajo, a su izquierda
+    const [left, top] = above >= 8 ? [at.left + at.width / 2 - wide / 2, above]
+      : side >= 8 ? [side, at.top + at.height / 2 - high / 2] : [at.left + at.width / 2 - wide / 2, at.bottom + 10];
+    tip.style.left = within(left, wide, stage.width) + 'px';
+    tip.style.top = within(top, high, stage.height) + 'px';
+  },
+
+  hide(wait = 0) {
+    clearTimeout(this.timer);
+    this.timer = setTimeout(() => { $('powerTip').hidden = true; }, wait);
+  },
+
+  init() {
+    document.querySelectorAll('.power, .realm-power').forEach((button) => {
+      const isMouse = (event) => event.pointerType === 'mouse';
+      const later = (ms, held) => {
+        clearTimeout(this.timer);
+        this.timer = setTimeout(() => { this.held = held; this.show(button); }, ms);
+      };
+      button.querySelector('img').src = artUrl('power_' + (button.dataset.power || button.dataset.realmPower));
+      button.addEventListener('pointerdown', (event) => { this.held = false; if (!isMouse(event)) later(350, true); });
+      button.addEventListener('pointerenter', (event) => { if (isMouse(event)) later(250, false); });
+      button.addEventListener('pointerleave', (event) => { if (isMouse(event)) this.hide(); });
+      button.addEventListener('pointerup', (event) => { if (!isMouse(event)) this.hide(this.held ? 1600 : 0); });
+      button.addEventListener('pointercancel', () => this.hide(this.held ? 1600 : 0));
+      button.addEventListener('contextmenu', (event) => event.preventDefault());
+      button.addEventListener('click', (event) => {
+        if (!this.held) { this.hide(); return; }
+        this.held = false;
+        event.stopImmediatePropagation();
+      }, true);
+    });
+  }
+};
+
 const SIEGE_POWERS = ['half', 'hint', 'letter']; // los que valen en «Mi reino» y en el modo historia
 
 function canUsePower(kind) {
@@ -3624,7 +3639,7 @@ const menu = {
     Al añadir algo a un tutorial, se pone en él y también aquí: a quien ya lo vio solo se le enseña lo nuevo.
     «quest» no es un tutorial: qué guardianes de las misiones se le han presentado, un bit por cada uno (quests.greet). */
 const lessons = {
-  NEWS: { intro: [], menu: [['tutMenuFriends', '#friendsNav', { next: 'tutMenuGo' }], ['tutMenuStory', '#storyOpen', { next: 'tutMenuGo' }], ['tutMenuQuests', '.home-form [data-missions]:not([hidden])', { next: 'tutMenuGo' }]], words: [], realm: [], kingdom: [['tutKingdomGrow', '#kingdomMap'], ['tutKingdomMend', '#kingdomMap'], ['tutKingdomDragons']], story: [['tutStoryPrize', '#storyCount', { next: 'tutMenuGo' }]], quest: [] }, // lo añadido, por orden: [clave del texto, qué señala, opciones de coach.say]
+  NEWS: { intro: [], menu: [['tutMenuFriends', '#friendsNav', { next: 'tutMenuGo' }], ['tutMenuStory', '#storyOpen', { next: 'tutMenuGo' }], ['tutMenuPowers', '#shopNav', { next: 'tutMenuGo' }], ['tutMenuQuests', '.home-form [data-missions]:not([hidden])', { next: 'tutMenuGo' }]], words: [], realm: [], kingdom: [['tutKingdomGrow', '#kingdomMap'], ['tutKingdomMend', '#kingdomMap'], ['tutKingdomDragons'], ['tutKingdomAlbum', '#kingdomGuards']], story: [['tutStoryPrize', '#storyCount', { next: 'tutMenuGo' }]], quest: [] }, // lo añadido, por orden: [clave del texto, qué señala, opciones de coach.say]
   here: {}, // los de esta visita, aunque el navegador no deje guardar nada
 
   key: (name) => (name === 'intro' ? name : 'tut-' + name),
@@ -5306,7 +5321,11 @@ function showGift() {
   const prize = level || gift;
   $('giftList').replaceChildren(
     ...['coins', 'silver'].filter((key) => prize[key]).map((key) => row(money(key, prize[key]))),
-    ...powerNames(prize.powers).map(row)
+    ...Object.keys(prize.powers || {}).filter((id) => prize.powers[id]).map((id) => {
+      const item = row(Object.assign(new Image(), { src: artUrl('power_' + id), alt: '' }));
+      item.append(...powerNames({ [id]: prize.powers[id] }));
+      return item;
+    })
   );
   $('giftBadge').hidden = !vars;
   if (vars) $('giftBadge').src = artUrl('rank_' + (gift.rank + 1));
@@ -6183,6 +6202,7 @@ const back = {
     const { game } = state;
     if (state.screen === 'tourney') { tourney.openList(); return; }
     if (state.screen === 'realm') { if (realm.playing) this.hold(); realm.back(); return; }
+    if (state.screen === 'guards') { this.hold(); album.back(); return; }
     if (state.screen === 'kingdom') { if (kingdom.back()) showScreen('home'); else this.hold(); return; }
     const cup = game && ['game', 'results'].includes(state.screen) && game.tournament;
     if (['game', 'bet'].includes(state.screen)) {
@@ -6685,6 +6705,7 @@ $('teamLeave').addEventListener('click', () => { live.leave(); showScreen('home'
 }));
 $('rematchBtn').addEventListener('click', requestRematch);
 document.querySelectorAll('.power').forEach((button) => button.addEventListener('click', () => usePower(button.dataset.power)));
+powerTip.init();
 // Al volver de WhatsApp, la sala se actualiza enseguida
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { // sin esto, la música seguiría sonando con el juego cerrado
@@ -6742,6 +6763,7 @@ $('tourneyBtn').addEventListener('click', () => { sound.unlock(); tourney.openLi
 realm.init();
 kingdom.init();
 story.init();
+album.init();
 chat.start();
 $('tourneysRetry').addEventListener('click', () => { if (online.status === 'failed') window.location.reload(); else tourney.refresh(); });
 $('tourneyRetry').addEventListener('click', () => { if (online.status === 'failed') window.location.reload(); else tourney.refresh(); });

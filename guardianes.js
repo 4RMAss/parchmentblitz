@@ -32,7 +32,17 @@ const QUEST_TEXT = {
     questBack: 'Volver',
     questKingdom: 'Ver mi reino',
     questOffline: 'No se pudo empezar el duelo. Inténtalo de nuevo.',
-    questWins: 'Se gana en «Misiones»',
+    album: 'Guardianes',
+    albumAll: 'Ver todos los guardianes',
+    albumBack: 'Volver',
+    albumCount: 'Tienes {n} de {total}. Defienden tu reino mientras no estás.',
+    albumShopGo: 'Ver en la tienda',
+    albumGroups: {
+      free: ['Desde el principio', 'Tienes todos los que quieras.'],
+      story: ['Del modo historia', 'No se venden: se ganan con todas las estrellas de una era.'],
+      quests: ['De las misiones', 'No se venden: cumple sus misiones y véncelos en un duelo. Cada mes llega uno nuevo.'],
+      shop: ['De la tienda', 'Se compran una vez y son tuyos para siempre.']
+    },
     quitQuest: '¿Dejar el duelo? El guardián te seguirá esperando.',
     tutMenuQuests: 'En «Misiones» ganas monedas cada día. Además hay guardianes que no se venden, y cada mes llega uno nuevo: cumple sus misiones, véncelos y se unirán a ti.',
     questKinds: {
@@ -174,7 +184,17 @@ const QUEST_TEXT = {
     questBack: 'Back',
     questKingdom: 'See my kingdom',
     questOffline: 'The duel could not start. Please try again.',
-    questWins: 'Won in “Missions”',
+    album: 'Guardians',
+    albumAll: 'See all the guardians',
+    albumBack: 'Back',
+    albumCount: 'You have {n} of {total}. They defend your kingdom while you are away.',
+    albumShopGo: 'See in the shop',
+    albumGroups: {
+      free: ['From the start', 'You have as many as you want.'],
+      story: ['From Story mode', 'Not for sale: won with all the stars of an era.'],
+      quests: ['From the missions', 'Not for sale: complete their missions and beat them in a duel. A new one arrives every month.'],
+      shop: ['From the shop', 'Buy them once and they are yours forever.']
+    },
     quitQuest: 'Leave the duel? The guardian will still be waiting for you.',
     tutMenuQuests: 'In “Missions” you earn coins every day. There are also guardians that are not for sale, and a new one arrives every month: complete their missions, beat them and they will join you.',
     questKinds: {
@@ -448,6 +468,115 @@ const quests = {
         : { title: t('questWon'), words: text.again, silver, lines: silver ? [] : [t('questPaid')], main: see, other: [t('questAgain'), () => this.play(id)] });
     siege.close(); // con el aviso ya abierto: en el menú principal no se abre ningún otro
     if (won) { music.ending('victoria'); celebrate(wallet && wallet.effect); } else music.ending('derrota');
+  }
+};
+
+/* Todos los guardianes juntos: los que se tienen y cómo se consigue cada uno. En la tienda solo están los que se venden. */
+const album = {
+  from: 'home',    // pantalla a la que se vuelve
+  loading: false,
+
+  /** Grupos, por cómo se consiguen; los de las misiones, solo cuando ha salido el primero. */
+  groups() {
+    const guards = online.items.filter(({ kind }) => kind === 'guardian');
+    return [
+      ['free', [{ id: 'soldier' }]],
+      ['story', guards.filter((item) => !isSold(item) && !quests.has(item.id))],
+      ['quests', guards.filter((item) => quests.has(item.id))],
+      ['shop', guards.filter(isSold)]
+    ].filter(([, list]) => list.length);
+  },
+
+  has(id) { return id === 'soldier' || Boolean(online.wallet && online.wallet.owned.includes(id)); },
+
+  async open() {
+    if (state.screen !== 'guards') this.from = ['kingdom', 'shop'].includes(state.screen) ? state.screen : 'home';
+    if ($('missionsDialog').open) $('missionsDialog').close();
+    showScreen('guards');
+    $('albumTitle').focus({ preventScroll: true });
+    if (!online.items.length) await this.load();
+  },
+
+  async load() {
+    this.loading = true;
+    this.draw();
+    await online.loadShop().catch(() => {});
+    this.loading = false;
+    if (state.screen === 'guards') this.draw();
+  },
+
+  back() { showScreen(this.from); },
+
+  draw() {
+    const groups = this.groups();
+    const ready = online.items.length > 0;
+    const all = groups.flatMap(([, list]) => list);
+    $('albumMessage').textContent = ready ? '' : t(this.loading ? 'connecting' : 'shopError');
+    $('albumRetry').hidden = ready || this.loading;
+    $('albumCount').hidden = !ready;
+    $('albumCount').textContent = t('albumCount', { n: all.filter(({ id }) => this.has(id)).length, total: all.length });
+    $('albumList').replaceChildren(...(ready ? groups : []).map(([name, list]) => {
+      const [title, help] = TEXT[state.lang].albumGroups[name];
+      const section = document.createElement('section');
+      section.className = 'parchment shop-group';
+      section.dataset.group = name;
+      const cards = document.createElement('ul');
+      cards.className = 'album-list';
+      cards.append(...list.map((item) => this.card(name, item)));
+      section.append(Object.assign(document.createElement('h3'), { textContent: title }), Object.assign(document.createElement('p'), { textContent: help }), cards);
+      return section;
+    }));
+  },
+
+  card(group, item) {
+    const { id } = item;
+    const own = this.has(id);
+    const quest = group === 'quests' && quests.find(id);
+    const name = id === 'soldier' ? TEXT[state.lang].guardNames.soldier : TEXT[state.lang].items[id][0];
+    const card = document.createElement('li');
+    card.className = own ? 'is-own' : quest && quest.ready ? 'is-ready' : '';
+    card.dataset.guard = id;
+    const image = Object.assign(new Image(), { className: 'guard-figure', src: figureUrl(id), alt: '', loading: 'lazy' });
+    const body = document.createElement('div');
+    const head = document.createElement('p');
+    head.className = 'quest-name';
+    const say = (tag, text) => Object.assign(document.createElement(tag), { textContent: text });
+    const post = own && kingdom.mine && kingdom.mine.realm && kingdom.all(kingdom.mine).find((land) => land.guardian === id);
+    const how = own ? t('ownedGuard') + (post && id !== 'soldier' ? '. ' + t('guardBusy', { land: kingdom.land(post) }) : '')
+      : group === 'story' ? story.wins(id)
+        : group === 'shop' ? (online.wallet && levelReached(online.wallet) < item.level ? t('levelBuy', { n: item.level }) : '')
+          : !quest ? '' : quest.ready ? t('questReady') : quest.open ? t('questOpen') + ': ' + quest.tasks.filter(({ done, goal }) => done >= goal).length + '/' + quest.tasks.length : t('questAt', { n: quest.level });
+    head.append(say('strong', name));
+    if (how) head.append(say('small', how));
+    body.append(head, say('p', kingdom.rule(id)));
+    const [text, go] = { story: [t('story'), () => story.open()], quests: [t('missionsTitle'), () => missions.open('guards')], shop: [t('albumShopGo'), () => kingdom.shop('guardian')] }[group] || [];
+    const foot = document.createElement('div');
+    foot.className = 'album-foot';
+    if (group === 'shop' && !own) foot.append(...CURRENCIES.filter((key) => item[key]).map((key) => money(key, item[key])));
+    if (go && (!own || quest)) {
+      const button = say('button', text);
+      button.type = 'button';
+      button.className = 'btn btn-small';
+      button.setAttribute('aria-label', name + ': ' + text);
+      button.addEventListener('click', go);
+      foot.append(button);
+    }
+    if (foot.children.length) body.append(foot);
+    card.append(image, body);
+    return card;
+  },
+
+  /** Botón que trae aquí, para la tienda. */
+  link() {
+    const button = Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-small', textContent: t('albumAll') });
+    button.addEventListener('click', () => this.open());
+    return button;
+  },
+
+  init() {
+    $('albumBack').addEventListener('click', () => this.back());
+    $('albumRetry').addEventListener('click', () => this.load());
+    $('questAlbum').addEventListener('click', () => this.open());
   }
 };
 

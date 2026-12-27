@@ -35,7 +35,10 @@ const STORY_TEXT = {
     storyGuardPrize: '{name}, un guardián que no se vende. {rule}.',
     storyGo: 'Ir al nivel {n}',
     storyMore: 'Repite el nivel sin fallos para ganar las 3 estrellas.',
-    storyTitle: 'Nuevo título: {title}. Póntelo en la tienda.',
+    storyTitle: 'Nuevo título: {title}.',
+    storyTitlePrize: 'Al superar todos los niveles ganas el título «{title}».',
+    storyWear: 'Usar el título',
+    storyUnwear: 'Quitar el título',
     storySoon: 'Pronto: la Edad Antigua',
     quitStory: '¿Salir del nivel? Cuentan los aciertos que llevas.',
     tutStory1: 'Este camino cuenta la historia del mundo desde que se formó la Tierra. Cada parada es un nivel con preguntas de su época.',
@@ -99,7 +102,10 @@ const STORY_TEXT = {
     storyGuardPrize: '{name}, a guardian that is not for sale. {rule}.',
     storyGo: 'Go to level {n}',
     storyMore: 'Play the level again without missing to win all 3 stars.',
-    storyTitle: 'New title: {title}. Wear it from the shop.',
+    storyTitle: 'New title: {title}.',
+    storyTitlePrize: 'Beat every level to win the title “{title}”.',
+    storyWear: 'Use the title',
+    storyUnwear: 'Remove the title',
     storySoon: 'Coming soon: Ancient History',
     quitStory: 'Leave the level? The right answers you have will count.',
     tutStory1: 'This path tells the history of the world since the Earth was formed. Each stop is a level with questions about its age.',
@@ -411,7 +417,10 @@ const story = {
     $('storyStars').hidden = true;
     $('storyTale').textContent = t(isOpen ? 'storyChestOpen' : 'storyChestText', { n: levels.length, have, total });
     this.drawPrize([['coins', coins], ['diamonds', diamonds]]);
-    $('storyLines').replaceChildren(...(guard ? [Object.assign(document.createElement('li'), { textContent: t('storyGuardPrize', { name: items[guard][0], rule: items[guard][1] }) })] : []));
+    const all = i === STORY_ERAS.length;
+    const lines = [guard && t('storyGuardPrize', { name: items[guard][0], rule: items[guard][1] }), all && t('storyTitlePrize', { title: items.title_time[0] })].filter(Boolean);
+    $('storyLines').replaceChildren(...lines.map((text) => Object.assign(document.createElement('li'), { textContent: text })));
+    this.drawWear(all);
     $('storyDialog').classList.remove('is-end');
     $('storyPlay').hidden = isOpen || next.n > this.data.open;
     if (!isOpen) $('storyPlay').textContent = t('storyGo', { n: next.n });
@@ -432,6 +441,16 @@ const story = {
     $('storyPrize').replaceChildren(...prizes.map(([currency, n]) => money(currency, n)));
   },
 
+  /** El título que se gana al acabar la Prehistoria no está en la tienda: se pone y se quita aquí. */
+  drawWear(isShown) {
+    const { wallet } = online;
+    const button = $('storyWear');
+    button.hidden = !isShown || !wallet || !wallet.owned.includes('title_time');
+    if (button.hidden) return;
+    button.textContent = t(wallet.title === 'title_time' ? 'storyUnwear' : 'storyWear');
+    button.onclick = async () => { await shopCall('equip_item', { p_item: 'title_time' }); this.drawWear(true); };
+  },
+
   /** Aviso de un nivel antes de jugarlo. */
   ask(n) {
     const { lesson } = STORY_LEVELS[n - 1];
@@ -439,6 +458,7 @@ const story = {
     $('storyTale').textContent = lesson ? TEXT[state.lang].lessons[lesson][1] : t('storyBoss', { n: n === STORY_LEVELS.length ? 100 : 20 });
     $('storyLines').replaceChildren(Object.assign(document.createElement('li'), { textContent: t('storyRules', { total: lesson ? 5 : 7, seconds: 12, need: lesson ? 3 : 5 }) }));
     $('storyPrize').hidden = true;
+    this.drawWear(false);
     $('storyDialog').classList.remove('is-end');
     $('storyPlay').textContent = t(this.stars(n) ? 'storyAgain' : 'storyPlay');
     $('storyPlay').onclick = () => this.play(n);
@@ -489,6 +509,7 @@ const story = {
       end.points && t('siegePoints', { n: end.points }), end.title && t('storyTitle', { title: items[end.title][0] }), won && end.best < 3 && t('storyMore')].filter(Boolean);
     $('storyLines').replaceChildren(...lines.map((text) => Object.assign(document.createElement('li'), { textContent: text })));
     this.drawPrize([['silver', end.silver], ['coins', end.coins], ['diamonds', end.diamonds]]);
+    this.drawWear(Boolean(end.title));
     $('storyDialog').classList.add('is-end');
     const next = won && level < STORY_LEVELS.length;
     $('storyPlay').textContent = t(next ? 'storyNext' : 'storyAgain');

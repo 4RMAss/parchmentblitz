@@ -889,8 +889,9 @@ const realm = {
       const locked = item && wallet && levelReached(wallet) < item.level;
       const used = s.me.used.includes(kind);
       const inTurn = ['wings', 'topic', 'fort'].includes(kind);
-      button.querySelector('span').textContent = TEXT[state.lang].realmPowers[kind];
-      button.querySelector('small').textContent = used ? '✓' : locked ? t('levelShort', { n: item.level }) : wallet ? '×' + (wallet.unlimited ? '∞' : wallet.powers[kind]) : '';
+      const count = button.querySelector('small');
+      count.textContent = used ? '✓' : locked ? t('levelShort', { n: item.level }) : wallet ? '×' + (wallet.unlimited ? '∞' : wallet.powers[kind]) : '';
+      button.setAttribute('aria-label', [...TEXT[state.lang].items[kind], count.textContent].filter(Boolean).join('. '));
       button.classList.toggle('is-locked', Boolean(locked));
       button.classList.toggle('is-off', used || locked || !wallet || !wallet.powers[kind] || (inTurn ? !this.myTurn : !this.canAnswer()));
       button.classList.toggle('is-on', this.armed === kind || (kind === 'topic' && Boolean(this.theme) && this.myTurn));

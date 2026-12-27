@@ -68,7 +68,6 @@ const KINGDOM_TEXT = {
     guardPick: '¿Quién defenderá {land}?',
     guardBusy: 'Ahora está en {land}',
     guardHere: 'Está aquí',
-    guardShop: 'Más guardianes en la tienda',
     raid: 'Atacar',
     raidsLeft: 'Hoy te quedan {n} ataques.',
     raidPrize: 'Si ganas, por cada acierto le quitas una aldea y luego eliges dónde ponerla en tu reino. La muralla se rompe primero.',
@@ -173,10 +172,11 @@ const KINGDOM_TEXT = {
     tutKingdomGrow: 'Tus tierras ahora son más grandes: caben 50 aldeas en cada territorio, y a partir de 20 las casas crecen. Una isla con 20 aldeas también crece y pasa a tener sitio para 30.',
     landGrew: '¡{land} creció! Ahora caben {n} aldeas.',
     tutKingdom3: 'El retrato es el guardián. Cuando alguien te ataca, tiene que ganarle respondiendo preguntas. Toca un territorio.',
-    tutKingdom4: 'Aquí lo cuidas: levanta aldeas respondiendo preguntas, ponle nombre, una muralla u otro guardián. En la tienda hay guardianes más poderosos: hacen más preguntas y más difíciles.',
+    tutKingdom4: 'Aquí lo cuidas: levanta aldeas respondiendo preguntas, ponle nombre, una muralla u otro guardián. En «Guardianes» están todos y cómo se consigue cada uno: los más poderosos hacen más preguntas y más difíciles.',
     tutKingdom5: 'No te preocupes: solo puedes perder 1 territorio al día. Si queda en ruinas, recupera sus aldeas atacando a quien las tiene o levántalo con un pueblo de la tienda. Las aldeas destruidas se reparan gratis, con un poco de espera.',
     tutKingdomMend: 'Si un rival gana aldeas tuyas pero falla al colocarlas, te vuelven destruidas. Toca ese territorio para repararlas gratis: tarda media hora por aldea. Con un pueblo de la tienda, se reparan al momento.',
     tutKingdomDragons: '¡Llegaron mis mayores! En la tienda hay dragones de tres edades: yo, que soy el bebé; el adulto, el más fuerte de todos, y el anciano, que hace las preguntas más difíciles del juego.',
+    tutKingdomAlbum: 'Nuevo: en «Guardianes» están todos juntos, los que tienes y los que te faltan, y cómo se consigue cada uno. En la tienda quedan solo los que se compran.',
     tutKingdom6: 'Y aquí eliges a quién atacar: a tus amigos, a otros jugadores o a los bandidos. Las aldeas que ganes las repartes en tu reino: una pregunta por cada una. También ganas oro, plata y puntos para el ranking de reinos. Si dice «En paz», hay que esperar.',
     tutKingdom7: '¡Eso es todo! Al día puedes atacar 10 veces, una por territorio, y construir 3 veces. Empieza por los Bandidos del bosque, que son los más fáciles. El reto mayor es Camelot, el reino del rey Arturo: 20 o más tierras y 6 dragones.',
     tutKingdomGo: 'A reinar',
@@ -186,7 +186,7 @@ const KINGDOM_TEXT = {
     tutWords3: 'Toca las letras en orden. Si te equivocas, toca una casilla para quitar su letra. Tienes 25 segundos.',
     tutWordsGood: '¡Muy bien! Ganas 1 de plata por cada letra que pones tú, y el doble más 1 de oro si completas toda la palabra sin letras regaladas.',
     tutWordsBad: 'No pasa nada: la palabra era {word}. Si te trabas, a los 10 segundos empiezan a aparecer letras solas.',
-    tutWords4: 'Los comodines ayudan: «Pista» da un dato más y «Letra» pone una letra. Toca «Pista».',
+    tutWords4: 'Los comodines ayudan: la lupa da un dato más y la «A» pone una letra. Toca la lupa.',
     tutWords5: 'Ahí está la pista. El reloj se congela 3 segundos cada vez que usas un comodín.',
     tutWords6: '¡Ya sabes jugar! Son 7 palabras por partida, o 10 si unes dos temas. Elige los que quieras, solo o con amigos. Cada 3 palabras te dan 1 de oro.',
 
@@ -263,7 +263,6 @@ const KINGDOM_TEXT = {
     guardPick: 'Who will defend {land}?',
     guardBusy: 'Now at {land}',
     guardHere: 'Posted here',
-    guardShop: 'More guardians in the shop',
     raid: 'Attack',
     raidsLeft: 'Attacks left today: {n}.',
     raidPrize: 'If you win, each right answer takes a village, and then you choose where to put it in your kingdom. The wall breaks first.',
@@ -368,10 +367,11 @@ const KINGDOM_TEXT = {
     tutKingdomGrow: 'Your lands are bigger now: each territory holds 50 villages, and from 20 on the houses grow. An island with 20 villages grows too and then has room for 30.',
     landGrew: '{land} has grown! It now holds {n} villages.',
     tutKingdom3: 'The portrait is the guardian. Whoever attacks you has to beat it by answering questions. Tap a territory.',
-    tutKingdom4: 'Here you look after it: raise villages by answering questions, give it a name, a wall or another guardian. The shop has more powerful guardians: they ask more questions, and harder ones.',
+    tutKingdom4: 'Here you look after it: raise villages by answering questions, give it a name, a wall or another guardian. “Guardians” shows them all and how to get each one: the most powerful ask more questions, and harder ones.',
     tutKingdom5: 'Do not worry: you can only lose 1 territory a day. If it ends up in ruins, win its villages back from whoever holds them or raise it with a town from the shop. Ruined villages are repaired for free, with a short wait.',
     tutKingdomMend: 'If a rival wins villages from you but fails to place them, they come back in ruins. Tap that territory to repair them for free: it takes half an hour per village. With a town from the shop, they are repaired at once.',
     tutKingdomDragons: 'My elders have arrived! The shop has dragons of three ages: me, the baby; the adult, the strongest of all, and the elder, who asks the hardest questions in the game.',
+    tutKingdomAlbum: 'New: “Guardians” shows them all together, the ones you have and the ones you are missing, and how to get each one. The shop now has only the ones for sale.',
     tutKingdom6: 'And here you choose whom to attack: your friends, other players or the bandits. You place the villages you win in your kingdom: one question for each. You also win gold, silver and points for the kingdom ranking. If it says “At peace”, you have to wait.',
     tutKingdom7: 'That is all! Each day you can attack 10 times, once per territory, and build 3 times. Start with the Forest Bandits, the easiest ones. The greatest challenge is Camelot, King Arthur’s kingdom: 20 or more lands and 6 dragons.',
     tutKingdomGo: 'Rule',
@@ -381,7 +381,7 @@ const KINGDOM_TEXT = {
     tutWords3: 'Tap the letters in order. If you make a mistake, tap a box to take its letter out. You have 25 seconds.',
     tutWordsGood: 'Well done! You earn 1 silver for each letter you place, and double plus 1 gold if you complete the word without free letters.',
     tutWordsBad: 'No problem: the word was {word}. If you get stuck, letters start to appear on their own after 10 seconds.',
-    tutWords4: 'Power-ups help: “Hint” gives one more clue and “Letter” fills in a letter. Tap “Hint”.',
+    tutWords4: 'Power-ups help: the magnifying glass gives one more clue and the “A” fills in a letter. Tap the magnifying glass.',
     tutWords5: 'There is the hint. The clock freezes for 3 seconds each time you use a power-up.',
     tutWords6: 'Now you know how to play! There are 7 words per game, or 10 if you join two themes. Pick any you like, alone or with friends. Every 3 words give you 1 gold.',
 
@@ -783,7 +783,6 @@ const kingdom = {
       item.append(button);
       return item;
     }));
-    $('guardShop').hidden = GUARDIANS.every((id) => online.wallet.owned.includes(id));
   },
 
   // qué exige: los de la tienda llevan allí mismo su descripción
@@ -828,6 +827,7 @@ const kingdom = {
     $('kingdomMine').hidden = Boolean(other) || !mine;
     if (other || !mine) $('kingdomLoot').hidden = true;
     $('kingdomBack').hidden = !other;
+    $('kingdomGuards').hidden = Boolean(other) || !mine;
     $('kingdomTour').hidden = $('kingdomRename').hidden = Boolean(other) || !mine;
     if (!shown) return;
 
@@ -1045,7 +1045,8 @@ const kingdom = {
     on('realmNameCancel', () => $('realmNameDialog').close());
     $('realmNameDialog').addEventListener('close', () => { if (state.screen === 'kingdom' && !this.mine.realm) showScreen('home'); }); // sin nombre no hay reino
     on('kingdomHome', () => showScreen('home'));
-    on('guardShop', () => { $('guardDialog').close(); this.shop('guardian'); });
+    on('guardAlbum', () => { $('guardDialog').close(); album.open(); });
+    on('kingdomGuards', () => album.open());
     $('siegeDialog').addEventListener('close', () => { if (state.screen === 'kingdom') $('kingdomTitle').focus({ preventScroll: true }); });
     $('landNameForm').addEventListener('submit', (event) => { event.preventDefault(); kingdom.saveLandName(); });
     $('landNameCancel').addEventListener('click', () => $('landNameDialog').close());
