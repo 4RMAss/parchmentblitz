@@ -104,6 +104,7 @@ const starter = {
     const end = performance.now() + ms;
     const turn = this.turn = (this.turn || 0) + 1;
     this.draw(look, end);
+    $('toast').classList.remove('show'); // taparía el título
     return new Promise((resolve) => {
       let shown = 0;
       const step = () => {
@@ -244,14 +245,15 @@ const starter = {
 
   solo(run) { return { icon: run.mode, title: runName(run), note: t(run.mode === 'sprint' ? 'readySprint' : 'readySurvival') }; },
 
-  /** Mi reino y el modo historia. */
+  /** Mi reino, el modo historia y los duelos de las misiones. */
   siege(info) {
     const { kind, guardian, need, total } = info;
     if (kind === 'story') return story.ready(info);
     const isRaid = kind === 'attack';
-    return {
-      art: figureUrl(isRaid ? guardian : 'village'),
-      life: isRaid ? (LIFE[guardian] ? guardian : 'guard') : '',
+    const isGuarded = isRaid || kind === 'quest';
+    const look = { art: figureUrl(isGuarded ? guardian : 'village'), life: isGuarded ? (LIFE[guardian] ? guardian : 'guard') : '' };
+    return kind === 'quest' ? { ...look, ...quests.ready(info) } : {
+      ...look,
       title: t(isRaid ? 'siegeRaid' : 'siegeBuild', { land: siege.land(info) }),
       note: isRaid ? TEXT[state.lang].guardNames[guardian] + ' · ' + t('siegeNeed', { need, total }) : t('readyVillage')
     };

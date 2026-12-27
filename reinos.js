@@ -37,7 +37,7 @@ const KINGDOM_TEXT = {
     landVillages: '{n} de {max} aldeas',
     landWall: 'muralla: {n} de 10',
     landNoWall: 'sin muralla',
-    guardNames: { soldier: 'Soldado', raptor: 'Raptor', mammoth: 'Mamut', chief: 'Jefe de la tribu', knight: 'Caballero', sorceress: 'Hechicera', archer: 'Arquero', bard: 'Juglaresa', alchemist: 'Alquimista', viking: 'Vikingo', jester: 'Bufón', griffin: 'Grifo', dragon_baby: 'Dragón bebé', dragon_elder: 'Dragón anciano', dragon: 'Dragón adulto' },
+    guardNames: { soldier: 'Soldado', raptor: 'Raptor', mammoth: 'Mamut', chief: 'Jefe de la tribu', monk: 'Monje', tamer: 'Domadora', captain: 'Capitana', minotaur: 'Minotauro', golem: 'Gólem', knight: 'Caballero', sorceress: 'Hechicera', archer: 'Arquero', bard: 'Juglaresa', alchemist: 'Alquimista', viking: 'Vikingo', jester: 'Bufón', griffin: 'Grifo', dragon_baby: 'Dragón bebé', dragon_elder: 'Dragón anciano', dragon: 'Dragón adulto' },
     soldierRule: 'Hace 5 preguntas. Lo vence quien acierte 3',
     kingdomSafe: 'En paz {time}: nadie puede atacarte. La paz termina si atacas.',
     kingdomHeld: 'Hoy ya cayó un territorio: no puede caer otro en {time}.',
@@ -149,7 +149,7 @@ const KINGDOM_TEXT = {
       'A partir de 20 aldeas, las casas se vuelven caseríos y después pueblos.',
       'Una isla con 20 aldeas crece y pasa a tener sitio para 30.',
       'Cada uno tiene su guardián: lucha por ti aunque no estés conectado.',
-      'Cuanto más poderoso es el guardián, más preguntas hace y más difíciles. Del más débil al más fuerte: Soldado, Raptor, Mamut, Jefe de la tribu, Bufón, Juglaresa, Alquimista, Arquero, Vikingo, Caballero, Hechicera, Grifo y Dragón.',
+      'Cuanto más poderoso es el guardián, más preguntas hace y más difíciles. Del más débil al más fuerte: Soldado, Raptor, Mamut, Jefe de la tribu, Monje, Bufón, Juglaresa, Alquimista, Domadora, Capitana, Arquero, Vikingo, Minotauro, Gólem, Caballero, Hechicera, Grifo y Dragón.',
       'Cinco solo preguntan de un tema: el Bufón de videojuegos, la Juglaresa de música, el Alquimista de ciencia, el Arquero de cine y series, y el Vikingo de geografía. Si el tema es difícil de saber, sus preguntas son más fáciles.',
       'Quien venza al guardián le quita una aldea por acierto. La muralla recibe los golpes primero.',
       'Las aldeas ganadas las repartes tú entre tus tierras. Cada una es una pregunta: con acierto se queda; con fallo vuelve destruida a su dueño.',
@@ -158,7 +158,7 @@ const KINGDOM_TEXT = {
       'Solo puedes perder 1 territorio al día. El castillo se ataca cuando no queda ninguna tierra en pie.',
       'Si te quitan aldeas, puedes recuperarlas atacando a quien las tiene.',
       'Para levantar aldeas, responde preguntas. Un territorio en ruinas necesita un pueblo de la tienda.',
-      'Camelot, el reino del rey Arturo, es el más difícil: 20 tierras con muralla, todos los guardianes y 6 dragones.',
+      'Camelot, el reino del rey Arturo, es el más difícil: 20 tierras o más, con muralla, todos los guardianes y 6 dragones.',
       'Al día puedes atacar 10 veces, una por territorio, y construir 3 veces.'
     ],
     errors: {
@@ -178,7 +178,7 @@ const KINGDOM_TEXT = {
     tutKingdomMend: 'Si un rival gana aldeas tuyas pero falla al colocarlas, te vuelven destruidas. Toca ese territorio para repararlas gratis: tarda media hora por aldea. Con un pueblo de la tienda, se reparan al momento.',
     tutKingdomDragons: '¡Llegaron mis mayores! En la tienda hay dragones de tres edades: yo, que soy el bebé; el adulto, el más fuerte de todos, y el anciano, que hace las preguntas más difíciles del juego.',
     tutKingdom6: 'Y aquí eliges a quién atacar: a tus amigos, a otros jugadores o a los bandidos. Las aldeas que ganes las repartes en tu reino: una pregunta por cada una. También ganas oro, plata y puntos para el ranking de reinos. Si dice «En paz», hay que esperar.',
-    tutKingdom7: '¡Eso es todo! Al día puedes atacar 10 veces, una por territorio, y construir 3 veces. Empieza por los Bandidos del bosque, que son los más fáciles. El reto mayor es Camelot, el reino del rey Arturo: 20 tierras y 6 dragones.',
+    tutKingdom7: '¡Eso es todo! Al día puedes atacar 10 veces, una por territorio, y construir 3 veces. Empieza por los Bandidos del bosque, que son los más fáciles. El reto mayor es Camelot, el reino del rey Arturo: 20 o más tierras y 6 dragones.',
     tutKingdomGo: 'A reinar',
 
     tutWords1: '¡Hola! Aquí el pergamino está roto y faltan letras. Completemos 2 palabras de práctica.',
@@ -232,7 +232,7 @@ const KINGDOM_TEXT = {
     landVillages: '{n} of {max} villages',
     landWall: 'wall: {n} of 10',
     landNoWall: 'no wall',
-    guardNames: { soldier: 'Soldier', raptor: 'Raptor', mammoth: 'Mammoth', chief: 'Tribe Chief', knight: 'Knight', sorceress: 'Sorceress', archer: 'Archer', bard: 'Bard', alchemist: 'Alchemist', viking: 'Viking', jester: 'Jester', griffin: 'Griffin', dragon_baby: 'Baby Dragon', dragon_elder: 'Elder Dragon', dragon: 'Adult Dragon' },
+    guardNames: { soldier: 'Soldier', raptor: 'Raptor', mammoth: 'Mammoth', chief: 'Tribe Chief', monk: 'Monk', tamer: 'Tamer', captain: 'Captain', minotaur: 'Minotaur', golem: 'Golem', knight: 'Knight', sorceress: 'Sorceress', archer: 'Archer', bard: 'Bard', alchemist: 'Alchemist', viking: 'Viking', jester: 'Jester', griffin: 'Griffin', dragon_baby: 'Baby Dragon', dragon_elder: 'Elder Dragon', dragon: 'Adult Dragon' },
     soldierRule: 'Asks 5 questions. Beaten with 3 right answers',
     kingdomSafe: 'At peace for {time}: no one can attack you. Peace ends if you attack.',
     kingdomHeld: 'A territory fell today: no other can fall for {time}.',
@@ -344,7 +344,7 @@ const KINGDOM_TEXT = {
       'From 20 villages on, houses turn into hamlets and then into towns.',
       'An island with 20 villages grows and then has room for 30.',
       'Each one has its guardian, who fights for you even when you are away.',
-      'The more powerful the guardian, the more questions it asks and the harder they are. From weakest to strongest: Soldier, Raptor, Mammoth, Tribe Chief, Jester, Bard, Alchemist, Archer, Viking, Knight, Sorceress, Griffin and Dragon.',
+      'The more powerful the guardian, the more questions it asks and the harder they are. From weakest to strongest: Soldier, Raptor, Mammoth, Tribe Chief, Monk, Jester, Bard, Alchemist, Tamer, Captain, Archer, Viking, Minotaur, Golem, Knight, Sorceress, Griffin and Dragon.',
       'Five of them only ask about one theme: the Jester about video games, the Bard about music, the Alchemist about science, the Archer about movies and series, and the Viking about geography. The harder the theme is to know, the easier the questions.',
       'Whoever beats the guardian takes one village per right answer. The wall takes the hits first.',
       'You choose which of your lands the won villages go to. Each one is a question: right and it stays; wrong and it goes back to its owner in ruins.',
@@ -373,7 +373,7 @@ const KINGDOM_TEXT = {
     tutKingdomMend: 'If a rival wins villages from you but fails to place them, they come back in ruins. Tap that territory to repair them for free: it takes half an hour per village. With a town from the shop, they are repaired at once.',
     tutKingdomDragons: 'My elders have arrived! The shop has dragons of three ages: me, the baby; the adult, the strongest of all, and the elder, who asks the hardest questions in the game.',
     tutKingdom6: 'And here you choose whom to attack: your friends, other players or the bandits. You place the villages you win in your kingdom: one question for each. You also win gold, silver and points for the kingdom ranking. If it says “At peace”, you have to wait.',
-    tutKingdom7: 'That is all! Each day you can attack 10 times, once per territory, and build 3 times. Start with the Forest Bandits, the easiest ones. The greatest challenge is Camelot, King Arthur’s kingdom: 20 lands and 6 dragons.',
+    tutKingdom7: 'That is all! Each day you can attack 10 times, once per territory, and build 3 times. Start with the Forest Bandits, the easiest ones. The greatest challenge is Camelot, King Arthur’s kingdom: 20 or more lands and 6 dragons.',
     tutKingdomGo: 'Rule',
 
     tutWords1: 'Hello! Here the scroll is torn and letters are missing. Let us complete 2 practice words.',
@@ -416,7 +416,7 @@ const KINGDOM_MAP = {
   isles: [[36, 446], [772, 446], [50, 650], [748, 650]],
   wideIsles: [[10, 440], [806, 440], [16, 694], [800, 694]], // en cuanto una crece, más separadas
   minis: [[-70, 330], [895, 330], [112, 505], [713, 505], [-70, 520], [895, 520], [-70, 710], [895, 710],
-    [112, 695], [713, 695], [127, 880], [317, 880], [507, 880], [698, 880], [-70, 140], [895, 140]], // las 16 de Camelot, más pequeñas
+    [112, 695], [713, 695], [127, 880], [317, 880], [507, 880], [698, 880], [-70, 140], [895, 140], [-70, 900], [895, 900], [412, 1070], [180, 1070], [644, 1070]], // las de Camelot, más pequeñas: una por cada guardián que sale
   isle: 'M85 0L80 10L80 21L78 31L72 40L65 48L57 54L47 59L39 66L33 76L23 82L11 83L0 86L-12 88L-23 84L-34 79L-44 73L-50 63L-57 54L-68 50L-78 43L-82 33L-85 22L-89 11L-90 0L-88 -11L-86 -22L-79 -32L-70 -39L-66 -49L-62 -59L-52 -66L-41 -69L-31 -72L-20 -73L-10 -74L0 -77L11 -79L21 -75L32 -75L46 -77L59 -74L68 -66L76 -56L80 -45L82 -32L85 -22L88 -11Z',
   isleHomes: [[40, -26], [-27, -39], [47, 7], [27, 35], [-40, 22], [-47, -11], [10, -45], [-10, 41], [-70, -5], [-59, -37], [38, -56], [3, -66], [-62, 27], [-3, 62], [62, -31], [70, 1], [-32, -59], [59, 33], [32, 55], [-38, 52]],
   rubble: '<path class="ash" d="M-9 8l3-6 5 3 4-5 6 8z"/>',
@@ -432,7 +432,7 @@ const KINGDOM_MAP = {
   mend: '<g class="mend"><circle r="21"/><path d="M-11 -8l6-5 13 7 3 6-5 3-4-4-10 13-4-3 9-13z"/></g>',
 
   /** La vista se ensancha si hay islas, y más si alguna creció. */
-  view(hasIsles, isBig, isWide) { return isBig ? '-160 0 1145 985' : isWide ? '-114 0 1044 838' : hasIsles ? '-62 0 934 746' : '0 0 824 746'; },
+  view(hasIsles, isBig, isWide, isTall) { return isBig ? '-160 0 1145 ' + (isTall ? 1175 : 1005) : isWide ? '-114 0 1044 838' : hasIsles ? '-62 0 934 746' : '0 0 824 746'; },
 
   face(guardian, wall, transform) {
     return `<g class="face" transform="${transform}"><circle class="plate" r="45"/><image href="${artUrl('guard_' + guardian)}" x="-42" y="-42" width="84" height="84" clip-path="url(#fiefFace)"/>${wall ? `<image class="wall" href="${figureUrl('wall')}" x="-74" y="17" width="148" height="70"/>` : ''}</g>`;
@@ -837,7 +837,7 @@ const kingdom = {
       map.dataset.key = key;
       const isBig = shown.bandit === 4; // Camelot
       const isWide = colonies.some((land) => land.grown);
-      map.setAttribute('viewBox', KINGDOM_MAP.view(!other || colonies.length, isBig, isWide));
+      map.setAttribute('viewBox', KINGDOM_MAP.view(!other || colonies.length, isBig, isWide, colonies.some((land) => land.at > 21)));
       map.innerHTML = KINGDOM_MAP.svg(lands, colonies, !other, isBig, isWide);
       map.querySelectorAll('.land-name').forEach((el) => { // los escriben los jugadores: siempre como texto
         const land = this.find(shown, Number(el.dataset.at));
@@ -1060,7 +1060,7 @@ const kingdom = {
     });
   }
 };
-const GUARDIANS = ['raptor', 'mammoth', 'chief', 'jester', 'bard', 'alchemist', 'archer', 'viking', 'dragon_baby', 'knight', 'sorceress', 'griffin', 'dragon_elder', 'dragon']; // del más débil al más fuerte, después del soldado
+const GUARDIANS = ['raptor', 'mammoth', 'chief', 'monk', 'jester', 'bard', 'alchemist', 'tamer', 'captain', 'archer', 'viking', 'dragon_baby', 'minotaur', 'golem', 'knight', 'sorceress', 'griffin', 'dragon_elder', 'dragon']; // del más débil al más fuerte, después del soldado
 
 /* ---------- Asedios y obras: usan la pantalla de preguntas ---------- */
 const siege = {
@@ -1079,7 +1079,7 @@ const siege = {
     this.enter(data, { kind, lands: kind === 'place' ? data.spots.map((spot) => placing.places.find((place) => place.at === spot)) : [kingdom.find(shown, at)], target, guardian: data.guardian, need: data.need, total: data.total, origin: kind === 'place' ? placing.loot.from : null });
   },
 
-  /** Empieza la ronda. También las del modo historia. */
+  /** Empieza la ronda. También las del modo historia y los duelos de las misiones. */
   async enter(data, info) {
     clearTimeout(advanceId);
     clearChallenge();
@@ -1128,14 +1128,15 @@ const siege = {
     }, result.question ? 1300 : CONFIG.FEEDBACK_MS); // la misma pausa que en supabase/schema.sql
   },
 
-  /** Vuelve al reino o, en el modo historia, al camino. */
+  /** Vuelve al reino; en el modo historia, al camino, y en un duelo de las misiones, al menú principal. */
   close() {
     clearTimeout(advanceId);
     clock.stop();
-    const inStory = state.game && state.game.siege.kind === 'story';
+    const kind = state.game && state.game.siege.kind;
     state.game = null;
     state.phase = 'idle';
-    if (inStory) return story.back();
+    if (kind === 'story') return story.back();
+    if (kind === 'quest') return quests.back();
     kingdom.other = null;
     showScreen('kingdom');
     return kingdom.load();
@@ -1153,6 +1154,7 @@ const siege = {
 
   finish(info, end, hits) {
     if (info.kind === 'story') { story.finish(info, end, hits); return; }
+    if (info.kind === 'quest') { quests.finish(info, end, hits); return; }
     const { kind, lands: [first], guardian, need, total } = info;
     const isRaid = kind === 'attack';
     const isPlace = kind === 'place';
@@ -1194,21 +1196,28 @@ const siege = {
     if (hasLoot) $('siegePlace').focus();
   },
 
+  /** Lo que se lee encima de la pregunta. */
+  headline(info) {
+    if (info.kind === 'story') return t('storyLevel', { n: info.level }) + ' · ' + story.name(info.level);
+    if (info.kind === 'quest') return quests.text(info.guardian).theme;
+    return t(info.kind === 'attack' ? 'siegeRaid' : 'siegeBuild', { land: this.land(info) });
+  },
+
   /** Barra del guardián, en el sitio del rival. */
   drawBar() {
     const { kind, guardian, need, total, target } = state.game.siege;
-    const isRaid = kind === 'attack';
-    $('rivalBar').hidden = !isRaid;
-    if (!isRaid) return;
+    const isQuest = kind === 'quest';
+    $('rivalBar').hidden = !isQuest && kind !== 'attack';
+    if ($('rivalBar').hidden) return;
     $('rivalName').textContent = TEXT[state.lang].guardNames[guardian];
     setAvatar($('rivalAvatar'), 'G', figureUrl(guardian), '');
     $('rivalState').textContent = t('siegeNeed', { need, total });
-    $('rivalPlace').textContent = this.land(state.game.siege) + ' · ' + target;
+    $('rivalPlace').textContent = isQuest ? t('questFinal') : this.land(state.game.siege) + ' · ' + target;
   },
 
   /** Comentario después de cada respuesta. */
   outcomeText({ type }) {
     const { kind, villages } = state.game.siege;
-    return type === 'good' && kind !== 'attack' && villages ? t('siegeVillage', { n: villages }) : type !== 'good' && kind === 'place' ? t('placeBad') : t({ good: 'runGood', bad: 'runBad', timeout: 'runTimeout' }[type]);
+    return type === 'good' && villages && kind !== 'attack' ? t('siegeVillage', { n: villages }) : type !== 'good' && kind === 'place' ? t('placeBad') : t({ good: 'runGood', bad: 'runBad', timeout: 'runTimeout' }[type]);
   }
 };

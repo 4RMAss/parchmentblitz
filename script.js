@@ -261,6 +261,11 @@ const TEXT = {
       raptor: ['Raptor', 'Veloz: hace 5 preguntas de dinosaurios, 1 difícil, con solo 8 segundos cada una. Lo vence quien acierte 3'],
       mammoth: ['Mamut', 'Hace 6 preguntas de mamíferos y la era del hielo, 4 fáciles. Lo vence quien acierte 4'],
       chief: ['Jefe de la tribu', 'Hace 6 preguntas de toda la Prehistoria, de dificultad media. Lo vence quien acierte 4'],
+      monk: ['Monje escriba', 'Hace 6 preguntas de historia, 2 fáciles. Lo vence quien acierte 4'],
+      tamer: ['Domadora', 'Hace 7 preguntas de Pokémon, Yu-Gi-Oh! y Digimon, 2 difíciles. La vence quien acierte 5'],
+      captain: ['Capitana', 'Hace 7 preguntas de cultura general, 2 difíciles. La vence quien acierte 5'],
+      minotaur: ['Minotauro', 'Hace 7 preguntas de mitología, 5 difíciles, y solo da 8 segundos. Lo vence quien acierte 5'],
+      golem: ['Gólem de piedra', 'Hace 6 preguntas y 2 palabras, 3 difíciles. Lo vence quien acierte 6'],
       jester: ['Bufón', 'Hace 6 preguntas de videojuegos, 4 fáciles. Lo vence quien acierte 4'],
       bard: ['Juglaresa', 'Hace 6 preguntas de música, 2 fáciles y 2 difíciles. La vence quien acierte 4'],
       alchemist: ['Alquimista', 'Hace 6 preguntas de ciencia y misterios, 3 fáciles y 1 difícil. Lo vence quien acierte 4'],
@@ -968,6 +973,11 @@ const TEXT = {
       raptor: ['Raptor', 'Fast: asks 5 questions about dinosaurs, 1 of them hard, with only 8 seconds each. Beaten with 3 right answers'],
       mammoth: ['Mammoth', 'Asks 6 questions about mammals and the ice age, 4 of them easy. Beaten with 4 right answers'],
       chief: ['Tribe Chief', 'Asks 6 questions about all of Prehistory, of medium difficulty. Beaten with 4 right answers'],
+      monk: ['Scribe Monk', 'Asks 6 questions about history, 2 of them easy. Beaten with 4 right answers'],
+      tamer: ['Beast Tamer', 'Asks 7 questions about Pokémon, Yu-Gi-Oh! and Digimon, 2 of them hard. Beaten with 5 right answers'],
+      captain: ['Siege Captain', 'Asks 7 general knowledge questions, 2 of them hard. Beaten with 5 right answers'],
+      minotaur: ['Minotaur', 'Asks 7 questions about mythology, 5 of them hard, and gives only 8 seconds. Beaten with 5 right answers'],
+      golem: ['Stone Golem', 'Asks 6 questions and 2 words, 3 of them hard. Beaten with 6 right answers'],
       jester: ['Jester', 'Asks 6 questions about video games, 4 of them easy. Beaten with 4 right answers'],
       bard: ['Bard', 'Asks 6 questions about music, 2 easy and 2 hard. Beaten with 4 right answers'],
       alchemist: ['Alchemist', 'Asks 6 questions about science and mysteries, 3 easy and 1 hard. Beaten with 4 right answers'],
@@ -1523,7 +1533,7 @@ function chosenCategory() {
 /** También de un tema de Pergamino Roto ('words_pokemon') o de un modo rápido ('survival_words'). */
 const categoryName = (id) => id.split('_').map((part) => part.split('+').map((name) => TEXT[state.lang].categories[name] || t(name)).join(' + ')).join(' · ');
 
-for (const lang of ['es', 'en']) Object.assign(TEXT[lang], READY_TEXT[lang], REALM_TEXT[lang], KINGDOM_TEXT[lang], STORY_TEXT[lang], CHAT_TEXT[lang]); // los de «Conquista», «Mi reino», el modo historia y el chat están en sus archivos
+for (const lang of ['es', 'en']) Object.assign(TEXT[lang], READY_TEXT[lang], REALM_TEXT[lang], KINGDOM_TEXT[lang], STORY_TEXT[lang], QUEST_TEXT[lang], CHAT_TEXT[lang]); // los de «Conquista», «Mi reino», el modo historia, los guardianes de las misiones y el chat están en sus archivos
 
 /* ---------- 5. Estado ---------- */
 const state = {
@@ -2464,7 +2474,7 @@ function renderRival() {
   const inGroup = Boolean(room && room.players);
   $('scoreBar').hidden = !sides;
   $('screen-game').classList.toggle('is-versus', Boolean(sides));
-  $('screen-game').classList.toggle('is-raid', Boolean(game.siege && game.siege.kind === 'attack'));
+  $('screen-game').classList.toggle('is-raid', Boolean(game.siege && ['attack', 'quest'].includes(game.siege.kind)));
   $('pips').hidden = Boolean(game.run || (sides && !inGroup));
   $('rivalBar').hidden = true;
   $('barReady').hidden = !inGroup;
@@ -2523,7 +2533,7 @@ function renderGame() {
   renderPips($('pips'), state.results, state.current);
   renderRival();
 
-  $('questionCat').textContent = battle && battle.kind === 'story' ? t('storyLevel', { n: battle.level }) + ' · ' + story.name(battle.level) : battle ? t(battle.kind === 'attack' ? 'siegeRaid' : 'siegeBuild', { land: siege.land(battle) }) : run ? runName(run) + (run.best ? ' · ' + t('myRecord', { n: run.best }) : '')
+  $('questionCat').textContent = battle ? siege.headline(battle) : run ? runName(run) + (run.best ? ' · ' + t('myRecord', { n: run.best }) : '')
     : (state.game.tutorial ? t('practice') : categoryName(state.category)) + (state.stake && state.current + 1 === total ? ' · ' + t('betMine', { n: state.stake }) : '');
   $('questionText').textContent = question.q;
 
@@ -2941,7 +2951,7 @@ function shopItem(item) {
   if (detail || stock) {
     const small = document.createElement('small');
     const isPrize = item.kind === 'guardian' && !CURRENCIES.some((key) => item[key]); // no se vende
-    small.textContent = isPrize ? `${detail}. ${story.wins(item.id)}` : [detail, stock].filter(Boolean).join(' · ');
+    small.textContent = isPrize ? `${detail}. ${quests.has(item.id) ? t('questWins') : story.wins(item.id)}` : [detail, stock].filter(Boolean).join(' · ');
     info.append(small);
   }
 
@@ -2968,13 +2978,14 @@ function shopItem(item) {
     mark.className = 'owned';
     mark.textContent = t('levelBuy', { n: item.level });
     actions.append(mark);
-  } else if (!CURRENCIES.some((key) => item[key])) { // no se vende: se gana en el modo historia
+  } else if (!CURRENCIES.some((key) => item[key])) { // no se vende: se gana en el modo historia o con misiones
+    const isQuest = quests.has(item.id);
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'buy';
-    button.textContent = t('story');
-    button.setAttribute('aria-label', name + ': ' + t('story'));
-    button.addEventListener('click', () => story.open());
+    button.textContent = t(isQuest ? 'missionsTitle' : 'story');
+    button.setAttribute('aria-label', name + ': ' + button.textContent);
+    button.addEventListener('click', () => (isQuest ? missions.open('guards') : story.open()));
     actions.append(button);
   } else {
     for (const currency of CURRENCIES.filter((key) => item[key])) {
@@ -3573,9 +3584,10 @@ const menu = {
   async tour() {
     const idle = () => state.screen === 'home' && !state.menu && !state.challenge && !state.invite && state.phase !== 'loading';
     if (!loading.done || online.status === 'loading' || state.linking || (online.user && !online.nickname) || !idle() || coach.step || online.gifts.length || store.get('room') || document.querySelector('dialog[open]')) return;
+    if (online.status === 'ready' && !missions.asked) return; // un paso las señala; al llegar se dibuja otra vez
     if (lessons.ready && !lessons.seen('intro')) { openIntro(); return; }
     if (!online.nickname) return;
-    lessons.teach('menu', async () => {
+    await lessons.teach('menu', async () => {
       lessons.learn('menu');
       const gone = coach.begin(() => !idle());
       await null; // que el menú termine de dibujarse
@@ -3583,22 +3595,28 @@ const menu = {
       if (gone()) return;
       await coach.say('tutMenuStory', '#storyOpen');
       if (gone()) return;
+      if (quests.list.length) await coach.say('tutMenuQuests', '.home-form [data-missions]:not([hidden])');
+      if (gone()) return;
       await coach.say('tutMenuFriends', '#friendsNav');
       if (gone()) return;
       await coach.say('tutMenuCode', '#joinField', { next: 'tutMenuGo', last: true });
       stage.top();
     }, () => !idle());
+    if (idle() && !coach.step && !document.querySelector('dialog[open]')) quests.greet();
   }
 };
 
 /** Qué tutoriales ya vio o saltó el jugador. Se guarda en su cuenta, para que no se repitan en otro aparato.
-    Al añadir algo a un tutorial, se pone en él y también aquí: a quien ya lo vio solo se le enseña lo nuevo. */
+    Al añadir algo a un tutorial, se pone en él y también aquí: a quien ya lo vio solo se le enseña lo nuevo.
+    «quest» no es un tutorial: cuántos guardianes de las misiones se le han presentado (quests.greet). */
 const lessons = {
-  NEWS: { intro: [], menu: [['tutMenuFriends', '#friendsNav', { next: 'tutMenuGo' }], ['tutMenuStory', '#storyOpen', { next: 'tutMenuGo' }]], words: [], realm: [], kingdom: [['tutKingdomGrow', '#kingdomMap'], ['tutKingdomMend', '#kingdomMap'], ['tutKingdomDragons']], story: [['tutStoryPrize', '#storyCount', { next: 'tutMenuGo' }]] }, // lo añadido, por orden: [clave del texto, qué señala, opciones de coach.say]
+  NEWS: { intro: [], menu: [['tutMenuFriends', '#friendsNav', { next: 'tutMenuGo' }], ['tutMenuStory', '#storyOpen', { next: 'tutMenuGo' }], ['tutMenuQuests', '.home-form [data-missions]:not([hidden])', { next: 'tutMenuGo' }]], words: [], realm: [], kingdom: [['tutKingdomGrow', '#kingdomMap'], ['tutKingdomMend', '#kingdomMap'], ['tutKingdomDragons']], story: [['tutStoryPrize', '#storyCount', { next: 'tutMenuGo' }]], quest: [] }, // lo añadido, por orden: [clave del texto, qué señala, opciones de coach.say]
   here: {}, // los de esta visita, aunque el navegador no deje guardar nada
 
   key: (name) => (name === 'intro' ? name : 'tut-' + name),
-  latest(name) { return 1 + this.NEWS[name].length; },
+  /** El último paso del menú habla de los guardianes de las misiones: espera a que salga el primero (private.next_guardians). */
+  news(name) { return this.NEWS[name].filter(([key]) => key !== 'tutMenuQuests' || quests.list.length); },
+  latest(name) { return 1 + this.news(name).length; },
   local(name) { return Math.max(this.here[name] || 0, Number(store.get(this.key(name))) || 0); },
   account(name) { return (online.wallet && online.wallet.lessons && online.wallet.lessons[name]) || 0; },
   /** Versión que vio; 0: ninguna. */
@@ -3606,8 +3624,7 @@ const lessons = {
   /** Sin entrar, o si no se pudo leer la cuenta, no se sabe si ya lo vio: no se enseña nada. */
   get ready() { return Boolean(online.wallet) || (CONFIG.GUESTS && !online.user); },
 
-  learn(name) {
-    const version = this.latest(name);
+  learn(name, version = this.latest(name)) {
     if (this.seen(name) >= version) return;
     this.here[name] = version;
     store.set(this.key(name), String(version));
@@ -3626,8 +3643,8 @@ const lessons = {
   async teach(name, full, left) {
     const seen = this.seen(name);
     if (!this.ready || coach.step || seen >= this.latest(name)) return;
-    if (!seen) { full(); return; }
-    const news = this.NEWS[name].slice(seen - 1);
+    if (!seen) return full();
+    const news = this.news(name).slice(seen - 1);
     this.learn(name);
     const gone = coach.begin(left);
     await null; // que la pantalla termine de dibujarse
@@ -6156,7 +6173,7 @@ const back = {
     const cup = game && ['game', 'results'].includes(state.screen) && game.tournament;
     if (['game', 'bet'].includes(state.screen)) {
       this.hold();
-      if (!await ask(t(cup ? 'quitTourney' : game.siege ? ({ attack: 'quitRaid', build: 'quitBuild', place: 'quitPlace', story: 'quitStory' }[game.siege.kind]) : game.run ? 'quitRun' : 'quitGame')) || state.game !== game || !['game', 'bet'].includes(state.screen)) return;
+      if (!await ask(t(cup ? 'quitTourney' : game.siege ? ({ attack: 'quitRaid', build: 'quitBuild', place: 'quitPlace', story: 'quitStory', quest: 'quitQuest' }[game.siege.kind]) : game.run ? 'quitRun' : 'quitGame')) || state.game !== game || !['game', 'bet'].includes(state.screen)) return;
     }
     if (game && game.siege) { siege.quit(); return; }
     if (game && game.live) live.leave();
@@ -6305,6 +6322,7 @@ const missions = {
   until: 0,     // cuándo cambian
   dirty: true,  // se ha jugado desde la última vez que se pidieron
   busy: false,
+  asked: false, // ya se pidieron una vez, con o sin suerte
 
   async refresh() {
     if (online.status !== 'ready' || this.busy || (!this.dirty && Date.now() < this.until)) return;
@@ -6317,10 +6335,12 @@ const missions = {
       this.until = Date.now() + data.left * 1000;
       if (online.wallet && data.wallet && state.screen !== 'game') online.wallet = data.wallet;
       if (online.wallet && levelOf(online.wallet.points) > online.wallet.level) await online.loadShop(); // hay premios de nivel por recibir
-      this.announce(old, data, 'missionDone', 'missionsAll');
-      if (old) setTimeout(() => this.announce(old.week, data.week, 'weekDone', 'weekAll'), old.day === data.day && this.paid(data) > this.paid(old) ? 3600 : 0); // una después de la otra
+      const news = old ? [() => this.announce(old, data, 'missionDone', 'missionsAll'), () => this.announce(old.week, data.week, 'weekDone', 'weekAll'), () => quests.announce(old, data)] : [];
+      const tell = () => { while (news.length) if (news.shift()()) { setTimeout(tell, 3600); return; } }; // una después de la otra
+      tell();
     } catch { this.dirty = true; /* se intenta en la próxima pantalla */ }
     this.busy = false;
+    this.asked = true;
     render();
   },
 
@@ -6329,9 +6349,10 @@ const missions = {
   /** Avisa de las que se han cumplido desde la última consulta. */
   announce(old, board, one, all) {
     const fresh = old && old.day && old.day === board.day ? this.paid(board) - this.paid(old) : 0;
-    if (fresh <= 0) return;
+    if (fresh <= 0) return false;
     toast(t(this.paid(board) === board.list.length ? all : one, { n: board.coins * fresh }));
     sound.success();
+    return true;
   },
 
   text({ kind, goal }) {
@@ -6348,7 +6369,8 @@ const missions = {
       if (!data) return;
       const label = document.createElement('span');
       label.className = 'sr-only';
-      label.textContent = t('missionsCount', { n: this.paid(data), total: data.list.length });
+      label.textContent = t('missionsCount', { n: this.paid(data), total: data.list.length }) + (quests.waiting ? '. ' + t('questReady') : '');
+      button.classList.toggle('is-calling', quests.waiting > 0);
       button.querySelector('.pips').replaceChildren(label, ...data.list.map((mission) => {
         const pip = document.createElement('i');
         pip.classList.toggle('is-done', Boolean(mission.paid));
@@ -6361,6 +6383,7 @@ const missions = {
   drawList() {
     const { data } = this;
     const { week } = data;
+    quests.show(quests.tab);
     this.drawBoard('mission', data);
     $('missionsLeft').textContent = t('missionsLeft', { time: this.time((this.until - Date.now()) / 1000) });
     $('weekBoard').hidden = !week.list;
@@ -6381,25 +6404,32 @@ const missions = {
   drawBoard(id, board) {
     $(id + 'Prize').replaceChildren(money('coins', board.coins), money('silver', board.silver));
     $(id + 'sPrize').replaceChildren(money('diamonds', board.diamonds));
-    $(id + 'List').replaceChildren(...board.list.map((mission) => {
-      const item = document.createElement('li');
-      item.classList.toggle('is-done', Boolean(mission.paid));
-      const name = document.createElement('span');
-      name.textContent = this.text(mission);
-      const count = document.createElement('strong');
-      count.textContent = mission.paid ? t('missionPaid') : mission.done + '/' + mission.goal;
-      const bar = document.createElement('span');
-      bar.className = 'mission-bar';
-      bar.setAttribute('aria-hidden', 'true');
-      bar.style.setProperty('--done', mission.paid ? 1 : mission.done / mission.goal);
-      item.append(name, count, bar);
-      return item;
-    }));
+    $(id + 'List').replaceChildren(...board.list.map((mission) => this.row(this.text(mission), mission.done, mission.goal, mission.paid, mission.paid && t('missionPaid'))));
   },
 
-  open() {
+  /** Una misión con su barra. label: lo que se lee en vez de lo que falta. */
+  row(text, done, goal, isDone, label) {
+    const item = document.createElement('li');
+    item.classList.toggle('is-done', Boolean(isDone));
+    const name = document.createElement('span');
+    name.textContent = text;
+    const count = document.createElement('strong');
+    count.textContent = label || done + '/' + goal;
+    const bar = document.createElement('span');
+    bar.className = 'mission-bar';
+    bar.setAttribute('aria-hidden', 'true');
+    bar.style.setProperty('--done', isDone ? 1 : done / goal);
+    item.append(name, count, bar);
+    return item;
+  },
+
+  /** tab: 'missions' o 'guards', los guardianes que se ganan con ellas. */
+  open(tab = 'missions') {
+    if (!this.data) return;
+    quests.tab = tab;
     $('missionsDialog').showModal();
     this.drawList();
+    $('questPage').scrollTop = $('missionPage').scrollTop = 0;
     this.refresh(); // por si cambiaron con el juego abierto
   }
 };

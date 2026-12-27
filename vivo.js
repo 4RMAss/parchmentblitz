@@ -51,6 +51,11 @@ const LIFE = {
   dragon_elder: { hz: 0.7, breathe: 0.012, floor: 'still', parts: [wag([0.32, 0.45], [0, 0.05], [0.02, 0.09], { edges: [-1, -1, 0.3, 0.3] }), wag([0.5, 0.5], [1, 0.05], [-0.02, 0.1], { edges: [0.48, 0.62, 2, 2] })] },
   dragon_baby: { hz: 1.5, breathe: 0.015, floor: 'still', parts: [wag([0.45, 0.55], [0.93, 0.28], [-0.02, 0.09], { edges: [0.6, 0.42, 2, 2] }), wag([0.75, 0.85], [0.92, 0.45], [0.03, 0], { rate: 0.7, edges: [0.8, 0.7, 2, 2] })] },
   griffin: { hz: 1, breathe: 0.012, floor: 'still', parts: [wag([0.3, 0.5], [0, 0], [0.03, 0.09], { edges: [-1, -1, 0.29, 0.29] }), wag([0.52, 0.5], [1, 0], [-0.03, 0.1], { edges: [0.5, 0.6, 2, 2] })] },
+  monk: { hz: 0.7, breathe: 0.013, rock: 0.6, floor: 'still', parts: [wag([0.84, 0.44], [0.95, 0], [0.035, 0.01], { edges: [0.72, 0.78, 2, 2] })] },
+  tamer: { hz: 1.1, breathe: 0.01, floor: 'still', parts: [wag([0.64, 0.25], [0.98, 0.14], [-0.02, 0.07], { edges: [0.58, 0.66, 2, 2] })] },
+  captain: { hz: 1, breathe: 0.01, floor: 'still', parts: [wag([0.72, 0.4], [1, 0.45], [0.015, 0.035], { wave: 0.5, edges: [0.71, 0.66, 2, 2] })] },
+  minotaur: { hz: 0.8, breathe: 0.016, rock: 0.8, floor: 'still', parts: [wag([0.6, 0.45], [1, 0.42], [0, 0.05], { edges: [0.57, 0.57, 2, 2] })] },
+  golem: { hz: 0.55, breathe: 0.012, rock: 1, floor: 'still', parts: [wag([0.18, 0.25], [0.12, 0.76], [0.02, 0.03], { edges: [-1, -1, 0.22, 0.27] }), wag([0.84, 0.25], [0.9, 0.8], [-0.02, 0.03], { phase: 0.5, edges: [0.8, 0.7, 2, 2] })] },
   guard: { hz: 0.7, breathe: 0.014, rock: 0.6, floor: 'still', parts: [] } // los demás respiran
 };
 

@@ -27,7 +27,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Lora:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'"> <!-- sin retrasar la pantalla de carga -->
-  <link rel="stylesheet" href="styles.css?v=79823362">
+  <link rel="stylesheet" href="styles.css?v=21469c60">
 </head>
 <body>
 
@@ -1218,6 +1218,18 @@
       </div>
     </form>
   </dialog>
+  <dialog class="popup quest-popup" id="questDialog" aria-labelledby="questTitle">
+    <form class="parchment" method="dialog">
+      <span class="quest-stage" aria-hidden="true"><img class="guard-figure" id="questArt" alt=""></span>
+      <p class="story-era" id="questKicker" data-i18n="questNew"></p>
+      <h2 class="popup-title" id="questTitle"></h2>
+      <p class="quest-words" id="questWords"></p>
+      <ul class="siege-lines" id="questLines"></ul>
+      <p class="mission-prize" id="questPrize"></p>
+      <button type="button" class="btn btn-primary" id="questMain" autofocus></button>
+      <button type="button" class="btn btn-small" id="questOther"></button>
+    </form>
+  </dialog>
   <dialog class="popup" id="siegeDialog" aria-labelledby="siegeTitle">
     <form class="parchment" method="dialog">
       <img class="guard-figure" id="siegeArt" alt="">
@@ -1246,7 +1258,11 @@
   <dialog class="popup" id="missionsDialog" aria-labelledby="missionsTitle">
     <form class="parchment" method="dialog">
       <h2 class="popup-title" id="missionsTitle" data-i18n="missionsTitle"></h2>
-      <div class="mission-scroll" tabindex="0">
+      <div class="board-tabs" id="missionTabs" role="group" data-i18n-aria="boardTabs">
+        <button type="button" data-tab="missions" data-i18n="missionsTitle"></button>
+        <button type="button" data-tab="guards"><span data-i18n="guardsTab"></span> <span class="badge" id="questBadge" hidden></span></button>
+      </div>
+      <div class="mission-scroll" id="missionPage" tabindex="0">
       <h3 class="mission-head" data-i18n="todayTitle"></h3>
       <p class="mission-prize"><span data-i18n="missionPrize"></span> <span id="missionPrize"></span></p>
       <p class="mission-prize"><span data-i18n="missionsPrize"></span> <span id="missionsPrize"></span></p>
@@ -1260,6 +1276,10 @@
         <ul class="missions" id="weekList"></ul>
         <p class="popup-help" id="weekLeft"></p>
       </div>
+      </div>
+      <div class="mission-scroll quest-page" id="questPage" tabindex="0" hidden>
+        <p class="popup-help" data-i18n="questIntro"></p>
+        <ul class="quest-list" id="questList"></ul>
       </div>
       <div id="missionsSignIn"><p data-i18n="missionsGuest"></p><button type="button" class="btn-google"><svg aria-hidden="true"><use href="#icon-google"/></svg><span data-i18n="google"></span></button></div>
       <button type="submit" class="btn btn-primary" data-i18n="missionsGo" autofocus></button>
@@ -1459,12 +1479,13 @@
   <script src="vendor/supabase.js?v=af329581"></script>
   <script src="arte.js?v=c7d92c6b"></script>
   <script src="online.js?v=365a752d"></script>
-  <script src="vivo.js?v=eb5a3d37"></script>
-  <script src="cuenta.js?v=65d7b5fe"></script>
+  <script src="vivo.js?v=4dd12e53"></script>
+  <script src="cuenta.js?v=314c0e44"></script>
   <script src="conquista.js?v=9c98a552"></script>
-  <script src="reinos.js?v=0665323b"></script>
+  <script src="reinos.js?v=691798dd"></script>
   <script src="historia.js?v=452ad333"></script>
+  <script src="guardianes.js?v=22435183"></script>
   <script src="chat.js?v=f94ddcae"></script>
-  <script src="script.js?v=e94996b7"></script>
+  <script src="script.js?v=ca61d4b0"></script>
 </body>
 </html>

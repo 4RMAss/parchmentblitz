@@ -1893,7 +1893,41 @@ body.in-realm .app, body.in-realm .toast { visibility: hidden; }
 .siege-lines { margin: 0; padding: 0; list-style: none; font-weight: 600; line-height: 1.5; }
 .mission-head { margin-top: 4px; font: 900 1.15rem/1.2 var(--display); }
 #weekBoard { display: grid; gap: 12px; width: 100%; }
-.mission-scroll { display: grid; justify-items: center; gap: 12px; width: 100%; max-height: calc(var(--h) - 250px); overflow: hidden auto; }
+.mission-scroll[hidden] { display: none !important; }
+#missionTabs { width: 100%; margin: 0; }
+#missionTabs .badge { display: inline-block; margin-left: 4px; }
+#missionTabs .badge[hidden] { display: none; }
+.missions-btn.is-calling::after { content: "!"; flex: none; width: 22px; height: 22px; border-radius: 50%; background: #b3202f; color: #fff; font: 700 1rem/22px var(--body); text-align: center; }
+.quest-list { display: grid; gap: 12px; width: 100%; margin: 0; padding: 0; list-style: none; text-align: left; }
+.quest-card { display: grid; grid-template-columns: 92px minmax(0, 1fr); align-items: start; gap: 12px; padding: 12px; border: 2px solid var(--edge); border-radius: 8px; background: var(--paper-veil); }
+.quest-card .guard-figure { width: 92px; height: 112px; }
+.quest-card.is-ready { border-color: var(--gold); box-shadow: 0 0 0 2px rgba(212, 175, 55, .45); }
+.quest-card.is-own { border-color: var(--good); }
+.quest-card.is-locked .guard-figure { filter: brightness(0) opacity(.6); }
+.quest-body { display: contents; }
+.quest-body > * { grid-column: 1 / -1; }
+.quest-body > .quest-name { grid-column: 2; align-self: center; }
+.is-own .guard-figure { grid-row: 1 / span 3; }
+.is-own .quest-body > * { grid-column: 2; }
+.quest-body .missions { gap: 9px; }
+.quest-body .missions li { gap: 5px 8px; padding: 0; border: 0; background: none; line-height: 1.25; }
+.quest-name { display: grid; gap: 2px; margin: 0; line-height: 1.2; }
+.quest-name strong { font: 900 1.12rem/1.2 var(--display); }
+.quest-name small { font-size: .95rem; color: var(--ink-soft); }
+.is-own .quest-name small, .is-ready .quest-name small { color: var(--good); font-weight: 700; }
+.quest-prize { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 0; }
+.quest-stage { display: grid; place-items: end center; width: 210px; height: 168px; border-radius: 50%; background: radial-gradient(ellipse at 50% 60%, rgba(255, 226, 130, .85), rgba(212, 175, 55, .28) 48%, transparent 70%); }
+#questArt { width: 200px; height: 164px; }
+.short .quest-stage, .short #questArt { height: 124px; }
+#questKicker { display: none; }
+[data-look="new"] #questKicker { display: block; }
+[data-look="new"][open] #questArt { animation: quest-reveal 1.5s ease-out backwards; }
+[data-look="joined"][open] #questArt { animation: quest-join .7s cubic-bezier(.3, 1.6, .6, 1) backwards; }
+@keyframes quest-reveal { 0%, 45% { filter: brightness(0) opacity(.75); } }
+@keyframes quest-join { 0% { opacity: 0; transform: translateY(26px) scale(.7); } }
+.quest-words { font-style: italic; font-size: 1.08rem; line-height: 1.4; text-wrap: balance; }
+.quest-popup .popup-title { text-wrap: balance; }
+.mission-scroll { display: grid; justify-items: center; gap: 12px; width: 100%; max-height: calc(var(--h) - 310px); overflow: hidden auto; }
 .kingdom-panel .action-row > :only-child { grid-column: 1 / -1; }
 .kingdom .link-btn { border-color: var(--gold); background: rgba(27, 17, 12, .55); color: var(--gold-light); }
 .kingdom .land-head .link-btn { justify-self: start; min-height: 36px; margin: 2px 0 0; padding: 5px 12px; border-color: var(--wood-500); background: var(--paper-veil); color: var(--ink); }
@@ -2237,13 +2271,34 @@ body.in-realm .app, body.in-realm .toast { visibility: hidden; }
 .low :is(#duelDialog, #earnDialog, #rankDialog, #missionsDialog, #tourneyDialog, #modeDialog) { width: min(calc(var(--w) - 24px), 660px); }
 .low .theme-list .categories { grid-template-columns: repeat(auto-fill, minmax(8.6rem, 1fr)); }
 .low .theme-list .categories.wide { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.low :is(.mission-scroll, #weekBoard:not([hidden])) { display: grid; grid-template-columns: 1fr 1fr; gap: 7px 16px; }
-.low :is(.mission-scroll, #weekBoard) > :not(.mission-prize) { grid-column: 1 / -1; }
+.low :is(#missionPage, #weekBoard:not([hidden])) { display: grid; grid-template-columns: 1fr 1fr; gap: 7px 16px; }
+.low :is(#missionPage, #weekBoard) > :not(.mission-prize) { grid-column: 1 / -1; }
 .low .mission-prize { gap: 4px 8px; font-size: .95rem; }
 .low .mission-head { margin: 0; }
 .low .missions { grid-template-columns: repeat(auto-fit, minmax(10.4rem, 1fr)); gap: 7px 10px; }
 .low .missions li { gap: 5px 8px; padding: 7px 10px; font-size: .95rem; line-height: 1.25; }
 .low .guards { grid-template-columns: 1fr 1fr; }
+.low #missionTabs button { min-height: 40px; }
+.low .is-tabbed .popup-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } /* lo dicen las pestañas */
+.low #missionsDialog .parchment { gap: 9px; padding-block: 16px; }
+.low #missionsDialog .btn { min-height: 42px; }
+.low .quest-list { gap: 8px; }
+.low .quest-card { grid-template-columns: 70px minmax(0, 1fr); gap: 10px; padding: 8px 10px; }
+.low .quest-card .guard-figure { width: 70px; height: 88px; }
+.low .quest-body { display: grid; align-self: center; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px 14px; }
+.low .quest-body > * { grid-column: 1; }
+.low .is-own .guard-figure { grid-row: auto; }
+.low .quest-body .missions { grid-column: 1 / -1; grid-template-columns: repeat(auto-fit, minmax(8.4rem, 1fr)); gap: 6px 16px; }
+.low .quest-body .btn { grid-area: 1 / 2; width: auto; min-width: 128px; }
+.low .is-own .quest-body .btn { grid-row: 1 / span 2; }
+.low .quest-body .missions li { padding: 0; }
+.low .quest-popup { width: min(calc(var(--w) - 24px), 660px); }
+.low .quest-popup .parchment { display: grid; grid-template-columns: 11rem minmax(0, 1fr); gap: 7px 24px; padding: 18px 24px; }
+.low .quest-popup .parchment > * { grid-column: 2; }
+.low .quest-popup .parchment > .quest-stage { grid-area: 1 / 1 / span 7; align-self: center; width: 11rem; }
+.low #questArt { width: 168px; height: 156px; }
+.low .quest-stage { height: 160px; }
+.low .quest-words { font-size: 1rem; line-height: 1.3; }
 .low #placeDialog { width: min(calc(var(--w) - 24px), 720px); }
 .low .places { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 22px; width: 100%; margin-top: 0; }
 .low .places li { padding: 5px 0; }
