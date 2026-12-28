@@ -15,7 +15,7 @@ const effects = {
 
   get on() {
     if (this.level < 0) { // si ayer no pudo, hoy lo vuelve a intentar
-      const [level, day] = String(store.get('effects') || '').split(':');
+      const [level, day] = String(store.get('fx') || '').split(':');
       this.level = day === String(new Date().getDate()) ? Number(level) : 2;
     }
     return this.level > 0 && !this.still.matches;
@@ -23,7 +23,7 @@ const effects = {
 
   slower() {
     this.level--;
-    store.set('effects', this.level + ':' + new Date().getDate());
+    store.set('fx', this.level + ':' + new Date().getDate());
   },
 
   /** Imagen ya cargada, o null si todavía no. */
@@ -161,6 +161,7 @@ class EffectScene extends EffectLayer {
       chimneys: [], // { x, y, size, soot }: echan humo por turnos; con soot, siempre y negro
       fires: [],    // { x, y, size }
       waves: [], smoking: [], gulls: [], raised: new Map(),
+      foam: [], FOAM: [34, 28, 22, 16, 11], // lienzos de la espuma y a qué distancia de la costa va cada uno
       waitId: 0, nextGulls: 4, isSeen: false
     });
     svg.after(this.canvas);
@@ -196,10 +197,16 @@ class EffectScene extends EffectLayer {
     cancelAnimationFrame(this.frameId);
     clearTimeout(this.waitId);
     this.frameId = this.waitId = 0;
-    Object.assign(this, { parts: [], shots: [], waves: [], smoking: [], gulls: [], foam: [], guard: null, isFit: false });
+    Object.assign(this, { parts: [], shots: [], waves: [], smoking: [], gulls: [], guard: null, isFit: false });
     this.box.classList.remove('is-live');
     this.canvas.hidden = true;
     this.canvas.width = this.canvas.height = 0; // libera la memoria
+    this.dryFoam();
+  }
+
+  dryFoam() {
+    this.foam.forEach((layer) => layer.remove());
+    this.foam = [];
   }
 
   /* ---- Encaje con el dibujo ---- */
@@ -233,7 +240,7 @@ class EffectScene extends EffectLayer {
       return { from: reach(-1), to: reach(1), y, width, turn: i * 2.4 };
     });
     this.waves = [];
-    this.foam = [];
+    this.dryFoam();
     this.isFit = true;
     return true;
   }
@@ -244,8 +251,10 @@ class EffectScene extends EffectLayer {
     return !this.shapes.some((shape) => this.probe.isPointInPath(shape, x, y) || this.probe.isPointInStroke(shape, x, y));
   }
 
-  /** Línea de espuma a cierta distancia de la costa. */
-  shoreFoam(far) {
+  /** Línea de espuma número n, de fuera hacia la orilla: al pasar de una a otra parece que llega la ola. Son lienzos quietos y
+      solo cambia su opacidad, así que los mueve la tarjeta gráfica sin volver a dibujar nada. */
+  shoreFoam(n) {
+    const far = this.FOAM[n];
     const scale = this.zoom / 2;
     const shores = this.shapes.filter((_, i) => !this.coasts[i].isFree);
     const layer = document.createElement('canvas');
@@ -260,6 +269,14 @@ class EffectScene extends EffectLayer {
       pen.lineWidth = width;
       for (const shape of shores) { pen.stroke(shape); if (mode !== 'source-over') pen.fill(shape); }
     }
+    layer.className = 'effects foam';
+    layer.setAttribute('aria-hidden', 'true');
+    this.canvas.before(layer);
+    const steps = Array.from({ length: 25 }, (_, i) => {
+      const part = i / 24;
+      return { opacity: Math.max(0, 1 - Math.abs(n - part * (this.FOAM.length - 1))) * 0.62 * Math.min(1, (1 - part) * 5, part * 4) };
+    });
+    layer.animate(steps, { duration: 5000, iterations: Infinity }).startTime = this.foamAt = this.foamAt || document.timeline.currentTime;
     return layer;
   }
 
@@ -304,16 +321,7 @@ class EffectScene extends EffectLayer {
     const { pen } = this;
     pen.setTransform(1, 0, 0, 1, 0, 0);
     pen.clearRect(0, 0, this.canvas.width, this.canvas.height);
-    const FOAM = [34, 28, 22, 16, 11]; // la ola va de fuera hacia la orilla: al pasar de una línea a otra parece que llega
-    if (this.foam.length < FOAM.length) this.foam.push(this.shoreFoam(FOAM[this.foam.length])); // una por fotograma, para que no se note
-    const reach = 1 - this.time / 5 % 1;
-    this.foam.forEach((layer, i) => {
-      const near = 1 - Math.abs(i - (1 - reach) * (FOAM.length - 1));
-      if (near <= 0) return;
-      pen.globalAlpha = near * 0.62 * Math.min(1, reach * 5, (1 - reach) * 4);
-      pen.drawImage(layer, 0, 0, this.canvas.width, this.canvas.height);
-    });
-    pen.globalAlpha = 1;
+    if (this.foam.length < this.FOAM.length) this.foam.push(this.shoreFoam(this.foam.length)); // una por fotograma, para que no se note
     pen.setTransform(this.zoom, 0, 0, this.zoom, this.x, this.y);
     pen.lineCap = pen.lineJoin = 'round';
     this.drawWaves(step);

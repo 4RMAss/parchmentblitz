@@ -3193,9 +3193,9 @@ function showScreen(name) {
 
 /* ---------- 8. Reloj ----------
    El plazo lo fija un setTimeout (sigue corriendo con la pestaña oculta);
-   requestAnimationFrame solo dibuja la mecha y marca el tic-tac.          */
+   el intervalo solo cambia el número y marca el tic-tac.                  */
 const clock = {
-  deadline: 0, frozenUntil: 0, limit: CONFIG.SECONDS, from: 0, onEnd: null, timeoutId: 0, frameId: 0, nextTick: 0,
+  deadline: 0, frozenUntil: 0, limit: CONFIG.SECONDS, from: 0, onEnd: null, timeoutId: 0, tickId: 0, nextTick: 0, flames: [],
 
   /** left: segundos que quedan (menos del límite al volver a un duelo en vivo). */
   start(onEnd, left = CONFIG.SECONDS, limit = CONFIG.SECONDS) {
@@ -3208,8 +3208,9 @@ const clock = {
     this.nextTick = 5;
     $('timer').classList.remove('stopped');
     this.timeoutId = setTimeout(onEnd, left * 1000);
-    const loop = () => { this.draw(); this.frameId = requestAnimationFrame(loop); };
-    loop();
+    this.tickId = setInterval(() => this.draw(), 30);
+    this.draw();
+    this.burn();
   },
 
   /** Suma (o devuelve, si es negativo) segundos al reloj en marcha. */
@@ -3230,12 +3231,30 @@ const clock = {
     clearTimeout(this.timeoutId);
     this.deadline += seconds * 1000;
     this.timeoutId = setTimeout(this.onEnd, Math.max(0, this.deadline - performance.now()));
+    this.burn();
   },
 
   stop() {
     clearTimeout(this.timeoutId);
-    cancelAnimationFrame(this.frameId);
     $('timer').classList.add('stopped');
+    if (!this.tickId) return; // ya estaba parado: la mecha se queda donde se apagó
+    clearInterval(this.tickId);
+    this.tickId = 0;
+    this.burn();
+  },
+
+  /** Pone la mecha donde toca y, si el reloj anda, la deja quemándose sola: la mueve la tarjeta gráfica, sin gastar en cada fotograma. */
+  burn() {
+    const left = this.remaining();
+    const timing = { delay: Math.max(0, this.frozenUntil - performance.now()), duration: left * 1000, fill: 'forwards' };
+    const places = [(part) => part - 1, (part) => 1 - part, (part) => part]; // el borde, el dibujo de la cuerda y la chispa
+    this.flames.forEach((flame) => flame.cancel());
+    this.flames = [];
+    document.querySelectorAll('.fuse-rope b, .fuse-rope i, .fuse-spark').forEach((el, n) => {
+      const at = (part) => `translateX(${(places[n](part) * 100).toFixed(3)}%)`;
+      el.style.transform = at(left / this.limit);
+      if (this.tickId && left > 0) this.flames.push(el.animate([{ transform: at(left / this.limit) }, { transform: at(0) }], timing));
+    });
   },
 
   get frozen() { return performance.now() < this.frozenUntil; },
@@ -3248,7 +3267,6 @@ const clock = {
   draw() {
     const left = this.remaining();
     $('timer').classList.toggle('frozen', this.frozen);
-    $('timer').style.setProperty('--left', (left / this.limit).toFixed(4));
     $('timer').classList.toggle('hurry', left <= CONFIG.HURRY_SECONDS);
     const shown = String(Math.ceil(left));
     if ($('timerNum').textContent !== shown) $('timerNum').textContent = shown;
@@ -4516,6 +4534,7 @@ const tutorial = {
     clock.frozenUntil = 0;
     clock.deadline = performance.now() + clock.limit * 1000;
     clock.draw();
+    clock.burn();
   },
 
   /** Pone en marcha el reloj y espera la respuesta. */
