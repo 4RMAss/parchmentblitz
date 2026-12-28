@@ -669,7 +669,7 @@ const mini = {
     if ($('miniDialog').open) { this.stays = true; $('miniDialog').close(); }
     showScreen('mini');
     this.drawTime();
-    this.loading.then(() => { if (this.run === run && state.screen === 'mini') this.stage.start((step) => this.paint(step)); }, () => {});
+    this.load().then(() => { if (this.run === run && state.screen === 'mini') this.stage.start((step) => this.paint(step)); }, () => {});
     $('miniQuit').focus({ preventScroll: true });
   },
 
