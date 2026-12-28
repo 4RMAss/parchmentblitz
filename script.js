@@ -2209,7 +2209,7 @@ async function checkDiamonds() {
 function renderPurse(el) {
   const { wallet } = online;
   el.hidden = !wallet;
-  if (wallet) el.replaceChildren(...['coins', 'silver', 'diamonds'].map((currency) => money(currency, wallet.unlimited ? '∞' : wallet[currency])));
+  if (wallet) el.replaceChildren(...['coins', 'silver', 'diamonds'].map((currency) => money(currency, wallet[currency])));
 }
 
 /** En horizontal, la fila del jugador va en una línea: se acorta por pasos hasta que cabe. */

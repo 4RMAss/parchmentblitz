@@ -245,7 +245,7 @@ on conflict (id) do update set kind = excluded.kind, coins = excluded.coins, dia
 -- El creador del juego tiene todos los adornos, también los que se agreguen después.
 -- La cuenta se marca a mano: update private.wallets set creator = true where user_id = …
 alter table private.wallets add column if not exists creator boolean not null default false;
--- Ve los paquetes en prueba sin tener la bolsa ilimitada: sirve para comprobar una compra
+-- Ve los paquetes en prueba: sirve para comprobar una compra
 alter table private.wallets add column if not exists tester boolean not null default false;
 create or replace function private.give_creator()
 returns trigger language plpgsql volatile set search_path = '' as $$
@@ -460,7 +460,7 @@ alter table private.wallets add column if not exists boost  integer not null def
 alter table private.wallets add column if not exists n_answer integer not null default 0 check (n_answer >= 0); -- el primero llega como regalo
 alter table private.wallets add column if not exists n_hint   integer not null default 3 check (n_hint >= 0); -- también 3 de bienvenida
 alter table private.wallets add column if not exists n_letter integer not null default 3 check (n_letter >= 0);
--- La cuenta creadora no gasta comodines ni monedas: se le reponen en cada cambio
+-- La cuenta creadora no gasta comodines: se le reponen en cada cambio. Las monedas y los diamantes, en cambio, se los gana como todos
 create or replace function private.fill_powers()
 returns trigger language plpgsql set search_path = '' as $$
 begin
@@ -469,7 +469,6 @@ begin
   new.n_spy := 999; new.n_wings := 999; new.n_topic := 999; new.n_fort := 999;
   new.n_wall := 999; new.n_village := 999;
   new.bag := coalesce((select jsonb_object_agg(id, 999) from private.items where kind = 'supply' and n_wall + n_village = 0), '{}');
-  new.coins := 999999; new.silver := 999999; new.diamonds := 999999;
   return new;
 end $$;
 drop trigger if exists fill_powers on private.wallets;

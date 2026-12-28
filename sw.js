@@ -15,10 +15,10 @@ const FILES = [
   'historia.js?v=7aa47449',
   'guardianes.js?v=6a3f1b18',
   'chat.js?v=f94ddcae',
-  'script.js?v=842bf0ce',
+  'script.js?v=005cc62a',
   'vendor/supabase.js?v=af329581'
 ];
-const VERSION = 'd0413d6d';
+const VERSION = 'fdf0616e';
 const MUSIC = 'musica-1'; // música e ilustraciones: cambiar si se sustituye alguna (y su ?v=)
 
 const OFFLINE = `<!DOCTYPE html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>ParchmentBlitz</title>
