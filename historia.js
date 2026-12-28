@@ -149,7 +149,7 @@ const STORY_ERAS = [
   { id: 'h', lessons: ['k1', 'b1', 'b2', 'h1'], colors: ['#5c3f52', '#483042', '#362333'], tint: '#f3c9a0' }
 ];
 const STORY_LEVELS = STORY_ERAS.flatMap((era, at) => [...era.lessons, ''].map((lesson) => ({ era, at, lesson, id: lesson || era.id })));
-const storyArt = (id) => `historia/${id}.webp?v=1`;
+const storyArt = (id, folder = '') => `historia/${folder}${id}.webp?v=2`; // en grande/, los de la cuenta atrás
 
 const story = {
   owner: '',      // de quién es lo guardado
@@ -368,6 +368,7 @@ const story = {
       scene: era.id,
       place: { p2: 'sea', z3: 'forest', s1: 'plain', s3: 'river', n1: 'field', n2: 'field' }[id] || '',
       art: storyArt(id),
+      big: storyArt(id, 'grande/'),
       life: id,
       kicker: t('storyLevel', { n: level }) + ' · ' + TEXT[state.lang].eraNames[at],
       title: this.name(level),
@@ -453,7 +454,8 @@ const story = {
 
   /** Aviso de un nivel antes de jugarlo. */
   ask(n) {
-    const { lesson } = STORY_LEVELS[n - 1];
+    const { lesson, id } = STORY_LEVELS[n - 1];
+    puppet.fetch(storyArt(id, 'grande/'), id);
     this.fill(n, '', this.stars(n));
     $('storyTale').textContent = lesson ? TEXT[state.lang].lessons[lesson][1] : t('storyBoss', { n: n === STORY_LEVELS.length ? 100 : 20 });
     $('storyLines').replaceChildren(Object.assign(document.createElement('li'), { textContent: t('storyRules', { total: lesson ? 5 : 7, seconds: 12, need: lesson ? 3 : 5 }) }));

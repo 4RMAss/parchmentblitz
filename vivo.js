@@ -13,7 +13,8 @@ const blob = (x, y, rx, ry, phase, spin = 0) => ({ kind: 'blob', x, y, rx, ry, p
 
 /* hz: pasos (o vaivenes) por segundo; step y lift: lo que avanza y sube cada pata; bob y rock: vaivén y cabeceo de todo el
    dibujo; floor: 'run' (el suelo pasa por debajo), 'still' o 'water'; pan: segundos que tarda en pasar el paisaje (menos: hacia el otro lado);
-   beat: qué hace con cada número; exit: por dónde se va al empezar; prop: lo que se le añade (PROPS). */
+   beat: qué hace con cada número; exit: por dónde se va al empezar; prop: lo que se le añade (PROPS).
+   layers: tiene un segundo dibujo, «-capas»: arriba, sin las patas del fondo; abajo, solo esas patas, que son las partes con behind. */
 const LIFE = {
   // Precámbrico
   p1: { hz: 0.9, floor: 'still', shake: 0.004, hit: [0.5, 0.38], parts: [wag([0.5, 0.42], [0.5, 0], [0.035, 0], { wave: 0.5, edges: [0.2, 0.36, 0.95, 0.62] }), wag([0.5, 0.42], [0.5, 0], [0, -0.05], { rate: 0.6, edges: [0.2, 0.36, 0.95, 0.62] })] },
@@ -32,7 +33,7 @@ const LIFE = {
   // Cenozoico
   c1: { hz: 1.7, floor: 'run', pan: 3.6, step: 0.055, lift: 0.07, bob: [0, 0.02], rock: 1.6, exit: [120, 0], parts: [leg(0.62, 0.97, [-1, -1, 0.17, 0.17], 0), leg(0.65, 0.95, [0.17, 0.17, 0.42, 0.42], 0.35), leg(0.76, 0.97, [0.42, 0.42, 0.575, 0.575], 0.5), leg(0.78, 0.95, [0.575, 0.575, 0.76, 0.76], 0.85), wag([0.06, 0.35], [0.03, 0.68], [0.03, 0], { edges: [-1, -1, 0.07, 0.07] }), wag([0.6, 0.4], [1, 0.45], [0, 0.03], {})] },
   c2: { hz: 1.1, floor: 'run', pan: 5.5, step: 0.035, lift: 0.045, bob: [0, 0.014], rock: 1.2, exit: [110, 0], parts: [leg(0.66, 0.95, [-1, -1, 0.14, 0.14], 0), leg(0.7, 0.93, [0.14, 0.14, 0.3, 0.3], 0.5), leg(0.66, 0.95, [0.3, 0.3, 0.45, 0.45], 0.55), leg(0.74, 0.93, [0.45, 0.45, 0.6, 0.6], 0.05), wag([0.45, 0.4], [1, 0.45], [0, 0.045], {})] },
-  c: { hz: 1.9, floor: 'run', pan: 2.8, step: 0.075, lift: 0.1, bob: [0, 0.03], rock: 2.2, exit: [130, 0], parts: [leg(0.55, 0.95, [-1, -1, 0.35, 0.14], 0), leg(0.52, 0.92, [0.35, 0.14, 0.3, 0.52], 0.25), leg(0.5, 0.95, [0.3, 0.52, 0.86, 0.9], 0.6), wag([0.65, 0.35], [1, 0.45], [0, 0.04], { rate: 1 })] },
+  c: { hz: 1.9, floor: 'run', pan: 2.8, step: 0.075, lift: 0.1, bob: [0, 0.03], rock: 2.2, exit: [130, 0], layers: true, parts: [leg(0.55, 0.95, [-1, -1, 0.45, 0.14], 0), leg(0.55, 0.95, [0.5, 0.5, 0.86, 0.9], 0.6), { ...leg(0.45, 0.92, [0.2, 0.2, 0.52, 0.52], 0.3), behind: true }, { ...leg(0.5, 0.97, [0.55, 0.55, 0.8, 0.8], 0.1), behind: true }, wag([0.65, 0.35], [1, 0.45], [0, 0.04], { rate: 1 })] },
   // Edad de Piedra
   s1: { hz: 7, pan: 1.9, rock: 1, tilt: 15, bob: [0, 0.05], bobRate: 0.05, exit: [150, -90], parts: [wag([0.75, 0.25], [0, 1], [0.012, 0.03], { wave: 0.6 })] },
   s2: { hz: 2.2, floor: 'still', hit: [0.5, 0.3], parts: [wag([0.5, 0.74], [0.5, 0], [0.055, 0], { wave: 0.9 }), wag([0.5, 0.74], [0.5, 0], [0, 0.05], { rate: 1.6, wave: 0.3 }), wag([0.5, 0.74], [0.5, 0], [0.03, 0], { rate: 2.3, wave: 1.8 })] },
@@ -118,17 +119,37 @@ const puppet = {
     return u < 0.78 ? 1 : 1 - ((u - 0.78) / 0.22) ** 2;
   },
 
-  /** box: donde va el dibujo, centrado y entero; end: cuándo termina la cuenta. */
-  async show(box, src, name, end, placed) {
+  /** El dibujo y, si las tiene, sus capas. */
+  async fetch(src, name) {
+    const load = async (address) => {
+      const image = Object.assign(new Image(), { src: address, alt: '' });
+      await image.decode();
+      return image;
+    };
+    const { layers } = LIFE[name] || {};
+    return Promise.all([load(src), layers && load(src.replace('.webp', '-capas.webp')).catch(() => null)]).catch(() => []);
+  },
+
+  /** box: donde va el dibujo, centrado y entero; big: el dibujo más grande, que quizá aún no ha llegado; end: cuándo termina la cuenta. */
+  async show(box, src, big, name, end, placed) {
     this.hide();
     const token = this.token = {};
     const life = LIFE[name];
-    const image = Object.assign(new Image(), { src, alt: '' });
-    try { await image.decode(); } catch { return; }
-    if (token !== this.token) return;
+    let late = big && this.fetch(big, name);
+    let [image, layers] = big ? await Promise.race([late, new Promise((resolve) => { setTimeout(resolve, 200, []); })]) : [];
+    if (image) late = null;
+    else [image] = await this.fetch(src);
+    if (token !== this.token || !image) return;
     this.place(box, image, life);
     placed(this.rect);
-    if (!life || starter.still.matches || !this.prepare(image, life)) {
+    if (late) {
+      late.then(([better, parts]) => {
+        if (token !== this.token || !better) return;
+        if (!this.canvas || !this.canvas.isConnected) image.src = better.src;
+        else if (!this.prepare(better, life, parts)) this.hide();
+      });
+    }
+    if (!life || starter.still.matches || !this.prepare(image, life, layers)) {
       image.className = 'ready-still';
       this.fit(image);
       box.prepend(image);
@@ -178,10 +199,10 @@ const puppet = {
   },
 
   /** Prepara la malla y sube el dibujo. Da false si el dispositivo no puede. */
-  prepare(image, life) {
+  prepare(image, life, layers) {
     if (!this.gl) {
       this.canvas = Object.assign(document.createElement('canvas'), { className: 'ready-canvas' });
-      const gl = this.canvas.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: true });
+      const gl = this.canvas.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: !(window.devicePixelRatio > 1) });
       if (!gl) return false;
       const program = gl.createProgram();
       [[gl.VERTEX_SHADER, 'attribute vec4 a;varying vec2 v;void main(){v=a.zw;gl_Position=vec4(a.xy,0.,1.);}'],
@@ -208,35 +229,41 @@ const puppet = {
     }
     const { gl, canvas, COLS, ROWS } = this;
     if (gl.isContextLost()) { this.gl = null; return false; } // la próxima vez se crea otro
-    const scale = Math.min(2, window.devicePixelRatio || 1);
-    canvas.width = Math.round(this.box[0] * (1 + 2 * this.ROOM) * scale);
-    canvas.height = Math.round(this.box[1] * (1 + 2 * this.ROOM) * scale);
+    const [across, down] = this.box.map((side) => side * (1 + 2 * this.ROOM));
+    const scale = Math.min(3, window.devicePixelRatio || 1, Math.sqrt(3.2e6 / (across * down))); // nítido, sin pasar de unos 3 millones de puntos
+    canvas.width = Math.round(across * scale);
+    canvas.height = Math.round(down * scale);
     gl.viewport(0, 0, canvas.width, canvas.height);
 
     // Arriba, el dibujo sin las ruedas; abajo, el dibujo entero, de donde salen las que giran
     const sheet = document.createElement('canvas');
-    const [w, h] = [sheet.width, sheet.height] = [image.naturalWidth, image.naturalHeight * 2];
+    const fit = Math.min(1, this.rect.width * scale * 1.15 / image.naturalWidth); // al tamaño en que se verá: más grande, parpadea
+    const [w, h] = [sheet.width, sheet.height] = [Math.round(image.naturalWidth * fit), Math.round(image.naturalHeight * fit) * 2];
     const pen = sheet.getContext('2d');
-    pen.drawImage(image, 0, 0);
+    pen.imageSmoothingQuality = 'high';
+    pen.drawImage(image, 0, 0, w, h / 2);
     pen.globalCompositeOperation = 'destination-out';
     const wheels = life.wheels || [];
     for (const [x, y, rx, ry] of wheels) { pen.beginPath(); pen.ellipse(x * w, y * h / 2, rx * w * 0.98, ry * h / 2 * 0.98, 0, 0, 7); pen.fill(); }
     pen.globalCompositeOperation = 'source-over';
-    pen.drawImage(image, 0, h / 2);
+    pen.drawImage(image, 0, h / 2, w, h / 2);
+    if (layers) { pen.clearRect(0, 0, w, h); pen.drawImage(layers, 0, 0, w, h); }
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, sheet);
 
     const smooth = (a, b, x) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
     const inside = (edges, x, y) => (edges ? smooth(-0.02, 0.02, x - edges[0] - (edges[1] - edges[0]) * y) * smooth(-0.02, 0.02, edges[2] + (edges[3] - edges[2]) * y - x) : 1);
-    this.points = [];
-    for (let row = 0; row <= ROWS; row++) for (let col = 0; col <= COLS; col++) this.points.push([col / COLS, row / ROWS]);
-    this.weights = life.parts.map((part) => this.points.map(([x, y]) => {
+    this.points = []; // el fondo, primero: queda detrás
+    for (const behind of layers ? [1, 0] : [0]) for (let row = 0; row <= ROWS; row++) for (let col = 0; col <= COLS; col++) this.points.push([col / COLS, row / ROWS, behind]);
+    this.weights = life.parts.map((part) => this.points.map(([x, y, behind]) => {
+      if (layers && Boolean(behind) !== Boolean(part.behind)) return 0;
       if (part.kind === 'leg') return Math.min(1.1, Math.max(0, (y - part.hip) / (part.foot - part.hip))) ** 1.2 * inside(part.edges, x, y);
       if (part.kind === 'blob') return 1 - smooth(1.04, 1.16 + 0.018 / part.rx, Math.hypot((x - part.x) / part.rx, (y - part.y) / part.ry));
       const [dx, dy] = [part.to[0] - part.from[0], part.to[1] - part.from[1]];
       return Math.min(1.15, Math.max(0, ((x - part.from[0]) * dx + (y - part.from[1]) * dy) / (dx * dx + dy * dy))) ** part.power * inside(part.edges, x, y);
     }));
     const order = [];
-    for (let row = 0; row < ROWS; row++) for (let col = 0; col < COLS; col++) { const a = row * (COLS + 1) + col; order.push(a, a + 1, a + COLS + 1, a + 1, a + COLS + 2, a + COLS + 1); }
+    const grid = (COLS + 1) * (ROWS + 1);
+    for (let from = 0; from < this.points.length; from += grid) for (let row = 0; row < ROWS; row++) for (let col = 0; col < COLS; col++) { const a = from + row * (COLS + 1) + col; order.push(a, a + 1, a + COLS + 1, a + 1, a + COLS + 2, a + COLS + 1); }
     let next = this.points.length;
     for (let i = 0; i < wheels.length; i++, next += 25) for (let k = 0; k < 24; k++) order.push(next, next + 1 + k, next + 1 + (k + 1) % 24);
     this.count = order.length;
@@ -273,7 +300,7 @@ const puppet = {
       data[at++] = v;
     };
     const { parts, wheels = [], turn = 0 } = life;
-    this.points.forEach(([x, y], i) => {
+    this.points.forEach(([x, y, behind], i) => {
       let [dx, dy] = [0, 0];
       parts.forEach((part, k) => {
         const w = this.weights[k][i];
@@ -295,7 +322,7 @@ const puppet = {
         }
       });
       if (life.beat === 'drop') dy -= 0.1 * up * (y < 0.36 ? 1 : Math.max(0, 1 - (y - 0.36) / 0.05));
-      put(x + dx, y + dy, x, y / 2);
+      put(x + dx, y + dy, x, (behind + Math.min(0.997, Math.max(0.003, y))) / 2); // sin tocar la otra mitad
     });
     for (const [x, y, rx, ry] of wheels) {
       put(x, y, x, (1 + y) / 2);

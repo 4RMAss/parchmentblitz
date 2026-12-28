@@ -58,7 +58,7 @@ HTML, CSS y JavaScript puros, sin instalación, pero hay que servirlo como pági
 - `conquista.js` y `reinos.js`: el mapa de «Conquista» y «Mi reino»
 - `vivo.js`: da movimiento a los dibujos de la cuenta atrás sin más archivos que el propio dibujo: lo reparte en una malla (WebGL) y dobla cada parte por su articulación. Lo que se mueve en cada dibujo está en `LIFE` (patas, alas, colas, ruedas, el suelo que corre y el objeto que lo acompaña: el martillo, el remo…). Un dibujo sin entrada en `LIFE` solo respira; sin WebGL, o si el teléfono pide menos movimiento, sale quieto
 - `cuenta.js`: la cuenta atrás antes de la primera pregunta, con un escenario por era en el modo historia y otro de madera y oro en las demás modalidades (las salas en vivo cuentan en su sala de espera). Dura lo que dice el servidor en `starts_in` (`private.ready_ms`), y el tiempo de la pregunta empieza a contar cuando termina. Una era nueva necesita aquí su horizonte (`READY_GROUND`) y sus sonidos (`starter.SOUNDS`), y en `styles.css` sus colores (`.ready[data-scene=…]`)
-- `historia.js` y `historia/`: el camino del «Modo historia» y sus dibujos
+- `historia.js` y `historia/`: el camino del «Modo historia» y sus dibujos; en `historia/grande/`, los mismos para la cuenta atrás (`c-capas.webp`: el tigre con las patas del fondo aparte)
 - `guardianes.js`: los guardianes que se ganan con misiones (su pestaña, sus avisos y su duelo) y el apartado con todos los guardianes (`album`)
 - `chat.js`: chat de las salas
 - `online.js`: conexión con Supabase (cuentas, ranking y salas)
@@ -71,7 +71,7 @@ HTML, CSS y JavaScript puros, sin instalación, pero hay que servirlo como pági
 - `arte.js`: dirección de cada ilustración (`artUrl`, `figureUrl`)
 - `tienda/`: ilustraciones de la tienda (retratos, reacciones, marcos, escudos, carpas y pergaminos), comodines (`power_*`) y medallas de los rangos (`rank_1` a `rank_10`). `corner_*` es el adorno de las esquinas de cada carpa; sus colores y su tela están en `styles.css` («Carpas de la tienda»)
 - `musica/`: música y voces de las reacciones, con los programas que las generan (`componer.py` y `reacciones.py`; las voces del rey, el bufón, el caracol y el dragón son grabaciones aparte). Cada zona tiene su pieza (`music.wanted`, en `script.js`): `salon` en el menú de Trivia y los torneos, `letras` en el de Pergamino Roto, `campamento` en el de Conquista, `corte` en Mi reino, `camino` en el modo historia, `batalla` en las partidas de Conquista y los ataques de Mi reino, `pergamino` en Pergamino Roto y `duelo` en los demás duelos
-- `reino/`: ilustraciones de «Mi reino»: guardianes (enteros y de cara), castillo, aldeas, muralla y obras (`figureUrl`, en `arte.js`)
+- `reino/`: ilustraciones de «Mi reino»: guardianes (enteros y de cara), castillo, aldeas, muralla y obras (`figureUrl`, en `arte.js`); en `reino/grande/`, los guardianes para la cuenta atrás
 - `mapa/`: piezas del mapa de «Conquista»; el suelo, el mar y el barco son también los de «Mi reino» (`mapUrl`, en `arte.js`): castillos por señor y torres que le quedan, banderas, paisaje, suelo y mar. El color de cada tierra va por encima del suelo, con transparencia (`--glaze`, en `styles.css`)
 - `menu/`: ilustraciones de los cuadros del inicio; el nombre del pergamino lo escribe `drawWordsArt` (`script.js`) y en el medallón de «Mi reino» va el guardián más fuerte del jugador (`kingdom.drawCard`)
 - `vendor/`: biblioteca oficial de Supabase (MIT)

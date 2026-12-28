@@ -123,8 +123,8 @@ const starter = {
     });
   },
 
-  /** art: el dibujo, y life, cómo se mueve (LIFE, en vivo.js); icon: medallón, si no hay dibujo; place: otro paisaje para la escena. */
-  draw({ scene = 'duel', place = '', art = '', life = '', icon = 'emblem', kicker = t('readySet'), title, note }, end) {
+  /** art: el dibujo; big: el mismo, más grande; life: cómo se mueve (LIFE, en vivo.js); icon: medallón, si no hay dibujo; place: otro paisaje para la escena. */
+  draw({ scene = 'duel', place = '', art = '', big = '', life = '', icon = 'emblem', kicker = t('readySet'), title, note }, end) {
     clearTimeout(this.hideId);
     const [far, near] = READY_GROUND[place || scene]();
     const { chance } = READY_GROUND;
@@ -158,7 +158,7 @@ const starter = {
     puppet.hide();
     if (art) {
       $('readyProp').innerHTML = '';
-      puppet.show($('readyArt'), art, life, end, (rect) => this.ground(rect));
+      puppet.show($('readyArt'), art, big, life, end, (rect) => this.ground(rect));
       return;
     }
     const isEmblem = icon === 'emblem';
@@ -251,7 +251,8 @@ const starter = {
     if (kind === 'story') return story.ready(info);
     const isRaid = kind === 'attack';
     const isGuarded = isRaid || kind === 'quest';
-    const look = { art: figureUrl(isGuarded ? guardian : 'village'), life: isGuarded ? (LIFE[guardian] ? guardian : 'guard') : '' };
+    const figure = isGuarded ? guardian : 'village';
+    const look = { art: figureUrl(figure), big: figureUrl('grande/' + figure), life: isGuarded ? (LIFE[guardian] ? guardian : 'guard') : '' };
     return kind === 'quest' ? { ...look, ...quests.ready(info) } : {
       ...look,
       title: t(isRaid ? 'siegeRaid' : 'siegeBuild', { land: siege.land(info) }),

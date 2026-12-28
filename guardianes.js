@@ -400,6 +400,7 @@ const quests = {
     this.shown = id;
     $('questDialog').dataset.look = look;
     $('questArt').src = figureUrl(id);
+    puppet.fetch(figureUrl('grande/' + id)); // para la cuenta atrás de su duelo
     $('questTitle').textContent = title;
     $('questWords').textContent = t('questSays', { words });
     $('questLines').hidden = !lines.length;
