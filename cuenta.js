@@ -11,8 +11,7 @@ const READY_TEXT = {
     readyDuel: '{n} preguntas de {seconds} segundos',
     readyWords: '{n} palabras de {seconds} segundos',
     readySurvival: 'Al primer error se acaba',
-    readySprint: 'Acierta todas las que puedas',
-    readyVillage: 'Cada acierto es una aldea para tu reino'
+    readySprint: 'Acierta todas las que puedas'
   },
   en: {
     readySet: 'Get ready!',
@@ -20,8 +19,7 @@ const READY_TEXT = {
     readyDuel: '{n} questions, {seconds} seconds each',
     readyWords: '{n} words, {seconds} seconds each',
     readySurvival: 'One mistake and it is over',
-    readySprint: 'Get as many right as you can',
-    readyVillage: 'Each right answer is a village for your kingdom'
+    readySprint: 'Get as many right as you can'
   }
 };
 
@@ -249,14 +247,13 @@ const starter = {
   siege(info) {
     const { kind, guardian, need, total } = info;
     if (kind === 'story') return story.ready(info);
-    const isRaid = kind === 'attack';
+    const isRaid = kind === 'raid';
     const isGuarded = isRaid || kind === 'quest';
-    const figure = isGuarded ? guardian : 'village';
-    const look = { art: figureUrl(figure), big: figureUrl('grande/' + figure), life: isGuarded ? (LIFE[guardian] ? guardian : 'guard') : '' };
+    const look = { art: isGuarded ? figureUrl(guardian) : figureUrl('mend'), big: figureUrl('grande/' + (isGuarded ? guardian : 'mend')), life: isGuarded ? (LIFE[guardian] ? guardian : 'guard') : '' };
     return kind === 'quest' ? { ...look, ...quests.ready(info) } : {
       ...look,
-      title: t(isRaid ? 'siegeRaid' : 'siegeBuild', { land: siege.land(info) }),
-      note: isRaid ? TEXT[state.lang].guardNames[guardian] + ' · ' + t('siegeNeed', { need, total }) : t('readyVillage')
+      title: isRaid ? info.target : t('siegeCure', { what: info.target }),
+      note: (isRaid ? TEXT[state.lang].guardNames[guardian] + ' · ' : '') + t('siegeNeed', { need, total })
     };
   }
 };

@@ -485,19 +485,21 @@ const motor = (() => {
     }
 
     /* ---- Toques ---- */
-    /** down, move, up y tap reciben { x, y } en unidades del dibujo; pinch, cuánto se abren los dedos (1: nada). */
+    /** down, move, up y tap reciben { x, y } en unidades del dibujo; pinch, cuánto se abren los dedos (1: nada), el punto
+        que queda entre ellos, en píxeles del lienzo, y cuánto se movió. */
     touch({ down, move, up, tap, pinch }) {
       const { canvas } = this;
       const fingers = new Map();
       const spread = () => { const [a, b] = [...fingers.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
-      let [start, wide, isTap] = [null, 0, false];
+      const middle = () => { const [a, b] = [...fingers.values()]; const box = canvas.getBoundingClientRect(); return { x: (a.x + b.x) / 2 - box.left, y: (a.y + b.y) / 2 - box.top }; };
+      let [start, wide, isTap, mid] = [null, 0, false, null];
       canvas.style.touchAction = 'none';
       canvas.addEventListener('pointerdown', (event) => {
         if (event.button) return;
         try { canvas.setPointerCapture(event.pointerId); } catch { /* ya se levantó */ }
         fingers.set(event.pointerId, { x: event.clientX, y: event.clientY });
         isTap = fingers.size === 1;
-        if (fingers.size === 2) { wide = spread(); if (up) up(null); }
+        if (fingers.size === 2) { wide = spread(); mid = middle(); if (up) up(null); }
         if (fingers.size > 1) return;
         start = { x: event.clientX, y: event.clientY };
         if (down) down(this.spot(event), event);
@@ -507,8 +509,9 @@ const motor = (() => {
         fingers.set(event.pointerId, { x: event.clientX, y: event.clientY });
         if (fingers.size === 2) {
           const now = spread();
-          if (pinch && wide) pinch(now / wide);
-          wide = now;
+          const at = middle();
+          if (pinch && wide) pinch(now / wide, at, at.x - mid.x, at.y - mid.y);
+          [wide, mid] = [now, at];
           return;
         }
         if (fingers.size > 2 || !start) return;
@@ -523,7 +526,7 @@ const motor = (() => {
         if (isTap && spot && tap) tap(spot, event);
       };
       for (const name of ['pointerup', 'pointercancel']) canvas.addEventListener(name, end);
-      if (pinch) canvas.addEventListener('wheel', (event) => { event.preventDefault(); pinch(Math.exp(-event.deltaY * 0.0015)); }, { passive: false });
+      if (pinch) canvas.addEventListener('wheel', (event) => { event.preventDefault(); const box = canvas.getBoundingClientRect(); pinch(Math.exp(-event.deltaY * 0.0015), { x: event.clientX - box.left, y: event.clientY - box.top }, 0, 0); }, { passive: false });
     }
   }
 

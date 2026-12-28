@@ -237,8 +237,8 @@ const TEXT = {
     earnToday: 'Hoy llevas {n}',
     earnWays: {
       diamonds: [['Cumplir las 5 misiones del día', 1], ['Cumplir todas las misiones de la semana', 3], ['Entrar 7 días seguidos', 1], ['Todas las estrellas de una era del modo historia', 1], ['Las 75 estrellas de la Prehistoria', 4], ['Llegar a 100 aciertos en Supervivencia (una sola vez)', 500]],
-      coins: [['Subir de nivel', '20–100'], ['Cada acierto en «Iniciar duelo»', 1], ['Cada 3 aciertos en partidas con amigos', 1], ['Cada 3 aciertos en Supervivencia o 60 segundos', 1], ['Llegar a 5, 10, 15, 20 y 30 aciertos en Supervivencia', '5–50'], ['Cada 3 palabras de Pergamino Roto', 1], ['Cada palabra de Pergamino Roto que completes sin letras regaladas', 1], ['Cada 3 aciertos en Conquista', 1], ['Ganar una Conquista', 5], ['Vencer a un guardián en Mi reino', '1–15'], ['Derribar un territorio', 10], ['Derribar un castillo', 30], ['Superar el reto de una era en el modo historia', '20–100'], ['Todas las estrellas de una era del modo historia', 30], ['Cada misión del día', 10], ['Cada misión de la semana', 30]],
-      silver: [['Subir de nivel', '40–200'], ['Cada acierto en salas privadas, equipos y retos con amigos', 1], ['Ganar una de esas partidas', 3], ['Cada letra que completes en Pergamino Roto', 1], ['Cada acierto en Conquista', 1], ['Ganar una Conquista', 3], ['Cada acierto y cada aldea que derribes al atacar un reino', 1], ['Cada 4 aldeas de tu reino, por día', 1], ['Cada vez que tu guardián resista', 2], ['Cada estrella nueva en el modo historia', 4], ['Cada misión del día', 10], ['Cada misión de la semana', 30]]
+      coins: [['Subir de nivel', '20–100'], ['Cada acierto en «Iniciar duelo»', 1], ['Cada 3 aciertos en partidas con amigos', 1], ['Cada 3 aciertos en Supervivencia o 60 segundos', 1], ['Llegar a 5, 10, 15, 20 y 30 aciertos en Supervivencia', '5–50'], ['Cada 3 palabras de Pergamino Roto', 1], ['Cada palabra de Pergamino Roto que completes sin letras regaladas', 1], ['Cada 3 aciertos en Conquista', 1], ['Ganar una Conquista', 5], ['Los comercios de tu ciudad en Mi reino, al día', '11–110'], ['Vencer al guardián de otra ciudad', '1–15'], ['Lo que saquees en esa ciudad', '2–22'], ['Superar el reto de una era en el modo historia', '20–100'], ['Todas las estrellas de una era del modo historia', 30], ['Cada misión del día', 10], ['Cada misión de la semana', 30]],
+      silver: [['Subir de nivel', '40–200'], ['Cada acierto en salas privadas, equipos y retos con amigos', 1], ['Ganar una de esas partidas', 3], ['Cada letra que completes en Pergamino Roto', 1], ['Cada acierto en Conquista', 1], ['Ganar una Conquista', 3], ['Cada acierto al atacar una ciudad', 1], ['Cada 4 habitantes de tu ciudad, por día', 1], ['Subir de nivel tu ciudad', '12–110'], ['Ayudar a un amigo en su ciudad', 2], ['Cada vez que tu guardián resista', 2], ['Cada estrella nueva en el modo historia', 4], ['Cada misión del día', 10], ['Cada misión de la semana', 30]]
     },
     earnMore: 'En los torneos, los primeros puestos se reparten el pozo. En la tienda, el «Doble de monedas» y los pergaminos de la Plata y del Oro duplican lo que ganas.',
     diamondsSoon: 'Próximamente podrás comprar diamantes.',
@@ -256,40 +256,37 @@ const TEXT = {
       half: ['50:50', 'Quita dos respuestas incorrectas'],
       chance: ['Doble oportunidad', 'Si fallas, eliges otra vez'],
       raptor: ['Raptor', 'Veloz: hace 5 preguntas de dinosaurios, 1 difícil, con solo 8 segundos cada una. Lo vence quien acierte 3'],
-      mammoth: ['Mamut', 'Hace 6 preguntas de mamíferos y la era del hielo, 4 fáciles. Lo vence quien acierte 4'],
-      chief: ['Jefe de la tribu', 'Hace 6 preguntas de toda la Prehistoria, de dificultad media. Lo vence quien acierte 4'],
-      monk: ['Monje escriba', 'Hace 6 preguntas de historia, 2 fáciles. Lo vence quien acierte 4'],
-      tamer: ['Domadora', 'Hace 7 preguntas de Pokémon, Yu-Gi-Oh! y Digimon, 2 difíciles. La vence quien acierte 5'],
-      captain: ['Capitana', 'Hace 7 preguntas de cultura general, 2 difíciles. La vence quien acierte 5'],
-      minotaur: ['Minotauro', 'Hace 7 preguntas de mitología, 5 difíciles, y solo da 8 segundos. Lo vence quien acierte 5'],
-      golem: ['Gólem de piedra', 'Hace 6 preguntas y 2 palabras, 3 difíciles. Lo vence quien acierte 6'],
-      cupid: ['Cupido', 'Hace 6 preguntas de música, cine y series, 2 fáciles y 1 difícil. Lo vence quien acierte 4'],
-      smith: ['Herrero', 'Hace 7 preguntas de ciencia y cultura general, 2 fáciles y 2 difíciles. Lo vence quien acierte 5'],
-      inca: ['Guerrero del Sol', 'Hace 7 preguntas de América e historia, 1 fácil y 2 difíciles. Lo vence quien acierte 5'],
-      pirate: ['Capitana pirata', 'Hace 7 preguntas de geografía y de los continentes, 3 difíciles. La vence quien acierte 5'],
-      pumpkin: ['Señor Calabaza', 'Hace 7 preguntas de cine y mitología, 1 fácil y 4 difíciles. Lo vence quien acierte 5'],
-      catrina: ['Catrina', 'Hace 7 preguntas de historia y música, 4 difíciles. La vence quien acierte 5'],
-      nicholas: ['San Nicolás', 'Hace 6 preguntas de todos los temas y 1 palabra, 3 difíciles. Lo vence quien acierte 5'],
-      jester: ['Bufón', 'Hace 6 preguntas de videojuegos, 4 fáciles. Lo vence quien acierte 4'],
-      bard: ['Juglaresa', 'Hace 6 preguntas de música, 2 fáciles y 2 difíciles. La vence quien acierte 4'],
-      alchemist: ['Alquimista', 'Hace 6 preguntas de ciencia y misterios, 3 fáciles y 1 difícil. Lo vence quien acierte 4'],
-      archer: ['Arquero', 'Hace 7 preguntas de cine y series, 2 difíciles. Lo vence quien acierte 5'],
-      viking: ['Vikingo', 'Hace 7 preguntas de geografía, 1 fácil y 2 difíciles. Lo vence quien acierte 5'],
-      dragon_baby: ['Dragón bebé', 'Pequeño, pero ya muerde: hace 5 preguntas y 2 palabras, 3 difíciles. Lo vence quien acierte 5'],
-      knight: ['Caballero', 'Hace 8 preguntas, 5 difíciles. Lo vence quien acierte 6'],
-      sorceress: ['Hechicera', 'Hace 8 preguntas difíciles, con solo 8 segundos cada una. La vence quien acierte 6'],
-      griffin: ['Grifo', 'Hace 9 preguntas difíciles. Lo vence quien acierte 7'],
-      dragon_elder: ['Dragón anciano', 'Guarda la sabiduría de los siglos: hace 7 preguntas, las más difíciles del juego, que nadie más conoce. Lo vence quien acierte 5'],
-      dragon: ['Dragón adulto', 'El guardián más fuerte: hace 7 preguntas y 5 palabras, todas difíciles. Lo vence quien acierte 10'],
+      mammoth: ['Mamut', 'Hace 5 preguntas de mamíferos y la era del hielo, 3 fáciles. Lo vence quien acierte 3'],
+      chief: ['Jefe de la tribu', 'Hace 5 preguntas de toda la Prehistoria, de dificultad media. Lo vence quien acierte 3'],
+      monk: ['Monje escriba', 'Hace 5 preguntas de historia, 2 fáciles. Lo vence quien acierte 3'],
+      tamer: ['Domadora', 'Hace 5 preguntas de Pokémon, Yu-Gi-Oh! y Digimon, 1 difícil. La vence quien acierte 4'],
+      captain: ['Capitana', 'Hace 5 preguntas de cultura general, 1 difícil. La vence quien acierte 4'],
+      minotaur: ['Minotauro', 'Hace 5 preguntas de mitología, 3 difíciles, y solo da 8 segundos. Lo vence quien acierte 4'],
+      golem: ['Gólem de piedra', 'Hace 4 preguntas y 1 palabra, 3 difíciles. Lo vence quien acierte 4'],
+      cupid: ['Cupido', 'Hace 5 preguntas de música, cine y series, 2 fáciles y 1 difícil. Lo vence quien acierte 3'],
+      smith: ['Herrero', 'Hace 5 preguntas de ciencia y cultura general, 1 fácil y 1 difícil. Lo vence quien acierte 4'],
+      inca: ['Guerrero del Sol', 'Hace 5 preguntas de América e historia, 1 fácil y 1 difícil. Lo vence quien acierte 4'],
+      pirate: ['Capitana pirata', 'Hace 5 preguntas de geografía y de los continentes, 2 difíciles. La vence quien acierte 4'],
+      pumpkin: ['Señor Calabaza', 'Hace 5 preguntas de cine y mitología, 1 fácil y 2 difíciles. Lo vence quien acierte 4'],
+      catrina: ['Catrina', 'Hace 5 preguntas de historia y música, 2 difíciles. La vence quien acierte 4'],
+      nicholas: ['San Nicolás', 'Hace 4 preguntas de todos los temas y 1 palabra, 2 difíciles. Lo vence quien acierte 4'],
+      jester: ['Bufón', 'Hace 5 preguntas de videojuegos, 4 fáciles. Lo vence quien acierte 3'],
+      bard: ['Juglaresa', 'Hace 5 preguntas de música, 2 fáciles y 1 difícil. La vence quien acierte 3'],
+      alchemist: ['Alquimista', 'Hace 5 preguntas de ciencia y misterios, 3 fáciles. Lo vence quien acierte 3'],
+      archer: ['Arquero', 'Hace 5 preguntas de cine y series, 1 difícil. Lo vence quien acierte 4'],
+      viking: ['Vikingo', 'Hace 5 preguntas de geografía, 1 fácil y 1 difícil. Lo vence quien acierte 4'],
+      dragon_baby: ['Dragón bebé', 'Pequeño, pero ya muerde: hace 3 preguntas y 2 palabras, 2 difíciles. Lo vence quien acierte 4'],
+      knight: ['Caballero', 'Hace 5 preguntas, 3 difíciles. Lo vence quien acierte 4'],
+      sorceress: ['Hechicera', 'Hace 5 preguntas difíciles, con solo 8 segundos cada una. La vence quien acierte 4'],
+      griffin: ['Grifo', 'Hace 5 preguntas difíciles, con solo 7 segundos cada una. Lo vence quien acierte 4'],
+      dragon_elder: ['Dragón anciano', 'Guarda la sabiduría de los siglos: hace 5 preguntas, las más difíciles del juego, que nadie más conoce. Lo vence quien acierte 3'],
+      dragon: ['Dragón adulto', 'El guardián más fuerte: hace 3 preguntas y 2 palabras, todas difíciles. Lo vence quien acierte las 5'],
       kingdom_name: ['Nombre de tu reino', 'Ponle otro nombre a tu reino'],
-      wall: ['Muralla', 'Aguanta 10 golpes antes de que caiga una aldea'],
-      tower: ['Torre de vigía', 'Va en una tierra: detiene el primer asalto que te ganen ahí, y cae la torre en vez de tus aldeas'],
-      moat: ['Foso', 'Va en una tierra: el primer rival que falle ahí deja hasta 30 de plata, que son para ti'],
-      farm: ['Granja real', 'Va en una tierra: da 5 monedas de oro al día mientras siga en pie. No va en el castillo'],
-      barracks: ['Cuartel', 'Suma 5 golpes a todas tus murallas en pie, hasta 15 cada una'],
       truce: ['Tregua', 'Una niebla esconde tu reino 24 horas y nadie puede atacarte. Una cada 3 días; termina si atacas'],
-      catapult: ['Catapulta', 'Al atacar, cada acierto vale por dos golpes. Una al día; se gasta solo si ganas'],
-      village: ['Pueblo', 'Levanta un territorio en ruinas con 5 aldeas, o repara al momento todas las destruidas de un territorio'],
+      catapult: ['Catapulta', 'Al atacar una ciudad, te hace falta un acierto menos. Una al día; se gasta solo si ganas'],
+      war: ['Pergamino de guerra', 'Un ataque más a la ciudad de un rival. Cada día tienes 3; los que compras se guardan'],
+      energy: ['Energía real', '20 de energía para construir, cobrar y cosechar en tu ciudad'],
+      grain: ['Suministros', '100 suministros para abrir tus comercios'],
       hint: ['Pista', 'Un dato más en Pergamino Roto'],
       letter: ['Letra', 'Completa una letra en Pergamino Roto'],
       answer: ['Respuesta correcta', 'Marca la correcta por ti. Uno por partida; no vale en todo o nada'],
@@ -482,7 +479,8 @@ const TEXT = {
       conquestOne: 'Juega una partida de Conquista',
       lands: 'Conquista {n} territorios en Conquista',
       story: 'Acierta {n} preguntas en el modo historia',
-      kingdom: 'Acierta {n} preguntas en Mi reino',
+      kingdom: 'Acierta {n} preguntas al atacar o reparar en Mi reino',
+      city: 'Cobra o cosecha {n} veces en Mi reino',
       raids: 'Vence a {n} guardianes en Mi reino',
       days: 'Cumple las 5 misiones del día, {n} días',
       friends: 'Gana {n} veces a amigos en salas, retos o por equipos',
@@ -627,9 +625,9 @@ const TEXT = {
       'Con Doble oportunidad puedes fallar una vez.',
       'Entra 7 días seguidos y gana 1 diamante.',
       'Cumple las 5 misiones del día y gana 1 diamante.',
-      'En Mi reino, solo puedes perder un territorio al día.',
+      'En Mi reino, jugar cualquier modo te da energía para construir.',
       'Tus guardianes defienden tu reino mientras no estás.',
-      'Una muralla aguanta 10 golpes antes de que caiga una aldea.',
+      'Las murallas y las torres protegen el oro de tus comercios.',
       'Llega a 100 aciertos en Supervivencia y gana 500 diamantes.',
       'Juega con amigos para ganar monedas de plata y de oro.',
       'Reúne hasta 4 jugadores por equipo y conquista la sala.',
@@ -727,11 +725,9 @@ const TEXT = {
       words: ['Pergamino Roto', 'Lo que suman tus palabras completadas.'],
       conquest: ['Conquista', 'Lo que suman tus partidas en el mapa.'],
       story: ['Historia', 'Lo que suman tus mejores marcas en cada nivel del modo historia.'],
-      kingdom: ['Mi reino', 'Lo que suman los ataques a otros reinos. Bajo cada nombre, lo que tiene hoy el suyo.']
+      kingdom: ['Mi reino', 'Lo que suman los ataques a otros reinos. Bajo cada nombre, cómo está hoy el suyo.']
     },
-    boardLands: ['1 tierra', '{n} tierras'],
-    boardVillages: ['1 aldea', '{n} aldeas'],
-    boardRuins: 'En ruinas',
+    boardBuilt: ['1 edificio', '{n} edificios'],
     week: 'Esta semana',
     allTime: 'Histórico',
     allCategories: 'Todas las categorías',
@@ -955,8 +951,8 @@ const TEXT = {
     earnToday: 'Today: {n}',
     earnWays: {
       diamonds: [['Complete the 5 daily missions', 1], ['Complete every weekly mission', 3], ['Come back 7 days in a row', 1], ['All the stars of an era in Story mode', 1], ['All 75 stars of Prehistory', 4], ['Reach 100 right answers in Survival (only once)', 500]],
-      coins: [['Leveling up', '20–100'], ['Each correct answer in “Start Duel”', 1], ['Every 3 correct answers in games with friends', 1], ['Every 3 correct answers in Survival or 60 seconds', 1], ['Reaching 5, 10, 15, 20 and 30 right answers in Survival', '5–50'], ['Every 3 words in Torn Scroll', 1], ['Each Torn Scroll word you complete without free letters', 1], ['Every 3 correct answers in Conquest', 1], ['Winning a Conquest', 5], ['Beating a guardian in My Kingdom', '1–15'], ['Bringing down a territory', 10], ['Bringing down a castle', 30], ['Beating the challenge of an era in Story mode', '20–100'], ['All the stars of an era in Story mode', 30], ['Each daily mission', 10], ['Each weekly mission', 30]],
-      silver: [['Leveling up', '40–200'], ['Each correct answer in private rooms, teams and friend challenges', 1], ['Winning one of those games', 3], ['Each letter you fill in in Torn Scroll', 1], ['Each correct answer in Conquest', 1], ['Winning a Conquest', 3], ['Each right answer and village you bring down when attacking a kingdom', 1], ['Every 4 villages of your kingdom, per day', 1], ['Each time your guardian holds', 2], ['Each new star in Story mode', 4], ['Each daily mission', 10], ['Each weekly mission', 30]]
+      coins: [['Leveling up', '20–100'], ['Each correct answer in “Start Duel”', 1], ['Every 3 correct answers in games with friends', 1], ['Every 3 correct answers in Survival or 60 seconds', 1], ['Reaching 5, 10, 15, 20 and 30 right answers in Survival', '5–50'], ['Every 3 words in Torn Scroll', 1], ['Each Torn Scroll word you complete without free letters', 1], ['Every 3 correct answers in Conquest', 1], ['Winning a Conquest', 5], ['The shops of your city in My Kingdom, per day', '11–110'], ['Beating the guardian of another city', '1–15'], ['What you loot in that city', '2–22'], ['Beating the challenge of an era in Story mode', '20–100'], ['All the stars of an era in Story mode', 30], ['Each daily mission', 10], ['Each weekly mission', 30]],
+      silver: [['Leveling up', '40–200'], ['Each correct answer in private rooms, teams and friend challenges', 1], ['Winning one of those games', 3], ['Each letter you fill in in Torn Scroll', 1], ['Each correct answer in Conquest', 1], ['Winning a Conquest', 3], ['Each right answer when attacking a city', 1], ['Every 4 people in your city, per day', 1], ['Leveling up your city', '12–110'], ['Helping a friend in their city', 2], ['Each time your guardian holds', 2], ['Each new star in Story mode', 4], ['Each daily mission', 10], ['Each weekly mission', 30]]
     },
     earnMore: 'In tournaments, the top places share the pot. In the shop, “Double coins” and the Scrolls of Silver and Gold double what you earn.',
     diamondsSoon: 'Buying diamonds is coming soon.',
@@ -974,40 +970,37 @@ const TEXT = {
       half: ['50:50', 'Removes two wrong answers'],
       chance: ['Double Chance', 'If you miss, choose again'],
       raptor: ['Raptor', 'Fast: asks 5 questions about dinosaurs, 1 of them hard, with only 8 seconds each. Beaten with 3 right answers'],
-      mammoth: ['Mammoth', 'Asks 6 questions about mammals and the ice age, 4 of them easy. Beaten with 4 right answers'],
-      chief: ['Tribe Chief', 'Asks 6 questions about all of Prehistory, of medium difficulty. Beaten with 4 right answers'],
-      monk: ['Scribe Monk', 'Asks 6 questions about history, 2 of them easy. Beaten with 4 right answers'],
-      tamer: ['Beast Tamer', 'Asks 7 questions about Pokémon, Yu-Gi-Oh! and Digimon, 2 of them hard. Beaten with 5 right answers'],
-      captain: ['Siege Captain', 'Asks 7 general knowledge questions, 2 of them hard. Beaten with 5 right answers'],
-      minotaur: ['Minotaur', 'Asks 7 questions about mythology, 5 of them hard, and gives only 8 seconds. Beaten with 5 right answers'],
-      golem: ['Stone Golem', 'Asks 6 questions and 2 words, 3 of them hard. Beaten with 6 right answers'],
-      cupid: ['Cupid', 'Asks 6 questions about music, movies and series, 2 easy and 1 hard. Beaten with 4 right answers'],
-      smith: ['Blacksmith', 'Asks 7 questions about science and general knowledge, 2 easy and 2 hard. Beaten with 5 right answers'],
-      inca: ['Sun Warrior', 'Asks 7 questions about the Americas and history, 1 easy and 2 hard. Beaten with 5 right answers'],
-      pirate: ['Pirate Captain', 'Asks 7 questions about geography and the continents, 3 of them hard. Beaten with 5 right answers'],
-      pumpkin: ['Lord Pumpkin', 'Asks 7 questions about movies and mythology, 1 easy and 4 hard. Beaten with 5 right answers'],
-      catrina: ['La Catrina', 'Asks 7 questions about history and music, 4 of them hard. Beaten with 5 right answers'],
-      nicholas: ['Saint Nicholas', 'Asks 6 questions about every theme and 1 word, 3 of them hard. Beaten with 5 right answers'],
-      jester: ['Jester', 'Asks 6 questions about video games, 4 of them easy. Beaten with 4 right answers'],
-      bard: ['Bard', 'Asks 6 questions about music, 2 easy and 2 hard. Beaten with 4 right answers'],
-      alchemist: ['Alchemist', 'Asks 6 questions about science and mysteries, 3 easy and 1 hard. Beaten with 4 right answers'],
-      archer: ['Archer', 'Asks 7 questions about movies and series, 2 of them hard. Beaten with 5 right answers'],
-      viking: ['Viking', 'Asks 7 questions about geography, 1 easy and 2 hard. Beaten with 5 right answers'],
-      dragon_baby: ['Baby Dragon', 'Small, but it already bites: asks 5 questions and 2 words, 3 of them hard. Beaten with 5 right answers'],
-      knight: ['Knight', 'Asks 8 questions, 5 of them hard. Beaten with 6 right answers'],
-      sorceress: ['Sorceress', 'Asks 8 hard questions, with only 8 seconds each. Beaten with 6 right answers'],
-      griffin: ['Griffin', 'Asks 9 hard questions. Beaten with 7 right answers'],
-      dragon_elder: ['Elder Dragon', 'It keeps the wisdom of centuries: asks 7 questions, the hardest in the game, that no one else knows. Beaten with 5 right answers'],
-      dragon: ['Adult Dragon', 'The strongest guardian: asks 7 questions and 5 words, all hard. Beaten with 10 right answers'],
+      mammoth: ['Mammoth', 'Asks 5 questions about mammals and the ice age, 3 of them easy. Beaten with 3 right answers'],
+      chief: ['Tribe Chief', 'Asks 5 questions about all of Prehistory, of medium difficulty. Beaten with 3 right answers'],
+      monk: ['Scribe Monk', 'Asks 5 questions about history, 2 of them easy. Beaten with 3 right answers'],
+      tamer: ['Beast Tamer', 'Asks 5 questions about Pokémon, Yu-Gi-Oh! and Digimon, 1 of them hard. Beaten with 4 right answers'],
+      captain: ['Siege Captain', 'Asks 5 general knowledge questions, 1 of them hard. Beaten with 4 right answers'],
+      minotaur: ['Minotaur', 'Asks 5 questions about mythology, 3 of them hard, and gives only 8 seconds. Beaten with 4 right answers'],
+      golem: ['Stone Golem', 'Asks 4 questions and 1 word, 3 of them hard. Beaten with 4 right answers'],
+      cupid: ['Cupid', 'Asks 5 questions about music, movies and series, 2 easy and 1 hard. Beaten with 3 right answers'],
+      smith: ['Blacksmith', 'Asks 5 questions about science and general knowledge, 1 easy and 1 hard. Beaten with 4 right answers'],
+      inca: ['Sun Warrior', 'Asks 5 questions about the Americas and history, 1 easy and 1 hard. Beaten with 4 right answers'],
+      pirate: ['Pirate Captain', 'Asks 5 questions about geography and the continents, 2 of them hard. Beaten with 4 right answers'],
+      pumpkin: ['Lord Pumpkin', 'Asks 5 questions about movies and mythology, 1 easy and 2 hard. Beaten with 4 right answers'],
+      catrina: ['La Catrina', 'Asks 5 questions about history and music, 2 of them hard. Beaten with 4 right answers'],
+      nicholas: ['Saint Nicholas', 'Asks 4 questions about every theme and 1 word, 2 of them hard. Beaten with 4 right answers'],
+      jester: ['Jester', 'Asks 5 questions about video games, 4 of them easy. Beaten with 3 right answers'],
+      bard: ['Bard', 'Asks 5 questions about music, 2 easy and 1 hard. Beaten with 3 right answers'],
+      alchemist: ['Alchemist', 'Asks 5 questions about science and mysteries, 3 of them easy. Beaten with 3 right answers'],
+      archer: ['Archer', 'Asks 5 questions about movies and series, 1 of them hard. Beaten with 4 right answers'],
+      viking: ['Viking', 'Asks 5 questions about geography, 1 easy and 1 hard. Beaten with 4 right answers'],
+      dragon_baby: ['Baby Dragon', 'Small, but it already bites: asks 3 questions and 2 words, 2 of them hard. Beaten with 4 right answers'],
+      knight: ['Knight', 'Asks 5 questions, 3 of them hard. Beaten with 4 right answers'],
+      sorceress: ['Sorceress', 'Asks 5 hard questions, with only 8 seconds each. Beaten with 4 right answers'],
+      griffin: ['Griffin', 'Asks 5 hard questions, with only 7 seconds each. Beaten with 4 right answers'],
+      dragon_elder: ['Elder Dragon', 'It keeps the wisdom of centuries: asks 5 questions, the hardest in the game, that no one else knows. Beaten with 3 right answers'],
+      dragon: ['Adult Dragon', 'The strongest guardian: asks 3 questions and 2 words, all hard. Beaten with 5 out of 5'],
       kingdom_name: ['Name of your kingdom', 'Give your kingdom another name'],
-      wall: ['Wall', 'Takes 10 hits before a village falls'],
-      tower: ['Watchtower', 'Goes on one land: stops the first attack won there, and the tower falls instead of your villages'],
-      moat: ['Moat', 'Goes on one land: the first rival who fails there leaves up to 30 silver, which is yours'],
-      farm: ['Royal farm', 'Goes on one land: gives 5 gold coins a day while it stands. Not for the castle'],
-      barracks: ['Barracks', 'Adds 5 hits to all your standing walls, up to 15 each'],
       truce: ['Truce', 'A fog hides your kingdom for 24 hours and nobody can attack you. One every 3 days; ends if you attack'],
-      catapult: ['Catapult', 'When you attack, each right answer counts as two hits. One a day; used up only if you win'],
-      village: ['Town', 'Raises a territory in ruins with 5 villages, or repairs all the ruined villages of a territory at once'],
+      catapult: ['Catapult', 'When you attack a city, you need one right answer fewer. One a day; used up only if you win'],
+      war: ['War Scroll', 'One more attack on a rival’s city. You get 3 every day; the ones you buy are kept'],
+      energy: ['Royal Energy', '20 energy to build, collect and harvest in your city'],
+      grain: ['Supplies', '100 supplies to open your shops'],
       hint: ['Hint', 'One more clue in Torn Scroll'],
       letter: ['Letter', 'Fills in one letter in Torn Scroll'],
       answer: ['Right answer', 'Picks the right one for you. One per game; not in all or nothing'],
@@ -1200,7 +1193,8 @@ const TEXT = {
       conquestOne: 'Play a game of Conquest',
       lands: 'Conquer {n} territories in Conquest',
       story: 'Get {n} questions right in Story mode',
-      kingdom: 'Get {n} questions right in My Kingdom',
+      kingdom: 'Get {n} questions right attacking or repairing in My Kingdom',
+      city: 'Collect or harvest {n} times in My Kingdom',
       raids: 'Beat {n} guardians in My Kingdom',
       days: 'Complete the 5 daily missions on {n} days',
       friends: 'Beat friends {n} times in rooms, challenges or teams',
@@ -1345,9 +1339,9 @@ const TEXT = {
       'With Double chance you can miss once.',
       'Sign in 7 days in a row and earn 1 diamond.',
       'Complete the 5 daily missions and earn 1 diamond.',
-      'In My Kingdom, you can only lose one territory a day.',
+      'In My Kingdom, playing any mode gives you energy to build.',
       'Your guardians defend your kingdom while you are away.',
-      'A wall takes 10 hits before a village falls.',
+      'Walls and towers protect the gold in your shops.',
       'Reach 100 right answers in Survival and earn 500 diamonds.',
       'Play with friends to earn silver and gold coins.',
       'Gather up to 4 players per team and conquer the room.',
@@ -1445,11 +1439,9 @@ const TEXT = {
       words: ['Torn Scroll', 'What the words you complete add up to.'],
       conquest: ['Conquest', 'What your games on the map add up to.'],
       story: ['Story', 'What your best results on every level of Story mode add up to.'],
-      kingdom: ['My kingdom', 'What attacks on other kingdoms add up to. Below each name, what theirs has today.']
+      kingdom: ['My kingdom', 'What attacks on other kingdoms add up to. Below each name, how theirs is doing today.']
     },
-    boardLands: ['1 land', '{n} lands'],
-    boardVillages: ['1 village', '{n} villages'],
-    boardRuins: 'In ruins',
+    boardBuilt: ['1 building', '{n} buildings'],
     week: 'This week',
     allTime: 'All time',
     allCategories: 'All categories',
@@ -1546,7 +1538,7 @@ function chosenCategory() {
 /** También de un tema de Pergamino Roto ('words_pokemon') o de un modo rápido ('survival_words'). */
 const categoryName = (id) => id.split('_').map((part) => part.split('+').map((name) => TEXT[state.lang].categories[name] || t(name)).join(' + ')).join(' · ');
 
-for (const lang of ['es', 'en']) Object.assign(TEXT[lang], READY_TEXT[lang], REALM_TEXT[lang], KINGDOM_TEXT[lang], STORY_TEXT[lang], QUEST_TEXT[lang], CHAT_TEXT[lang], MUNDO_TEXT[lang]); // los de «Conquista», «Mi reino», el modo historia, el planeta, los guardianes de las misiones y el chat están en sus archivos
+for (const lang of ['es', 'en']) Object.assign(TEXT[lang], READY_TEXT[lang], REALM_TEXT[lang], KINGDOM_TEXT[lang], CITY_TEXT[lang], STORY_TEXT[lang], QUEST_TEXT[lang], CHAT_TEXT[lang], MUNDO_TEXT[lang]); // los de «Conquista», «Mi reino», el modo historia, el planeta, los guardianes de las misiones y el chat están en sus archivos
 
 /* ---------- 5. Estado ---------- */
 const state = {
@@ -2246,6 +2238,7 @@ function renderHome() {
   $('orGuest').hidden = mustJoin;
   $('joinWhy').hidden = !mustJoin;
   $('joinWhy').textContent = t(IN_APP ? 'joinInApp' : 'joinWhy');
+  $('cityTrial').hidden = !mustJoin || !motor.works;
   $('homeUser').hidden = !ready || !online.nickname;
   setAvatar($('homeAvatar'), online.nickname || '', online.avatar, myFrame());
   shortPurse($('homePurse'));
@@ -2487,7 +2480,7 @@ function renderRival() {
   const inGroup = Boolean(room && room.players);
   $('scoreBar').hidden = !sides;
   $('screen-game').classList.toggle('is-versus', Boolean(sides));
-  $('screen-game').classList.toggle('is-raid', Boolean(game.siege && ['attack', 'quest'].includes(game.siege.kind)));
+  $('screen-game').classList.toggle('is-raid', Boolean(game.siege && ['raid', 'quest'].includes(game.siege.kind)));
   $('pips').hidden = Boolean(game.run || (sides && !inGroup));
   $('rivalBar').hidden = true;
   $('barReady').hidden = !inGroup;
@@ -2830,8 +2823,7 @@ function renderRanking() {
     avatar.setAttribute('aria-hidden', 'true');
     item.children[0].after(setAvatar(avatar, row.nickname, row.avatar, row.frame));
     const count = (n, [one, many]) => n === 1 ? one : many.replace('{n}', n);
-    const { boardLands, boardVillages } = TEXT[state.lang];
-    const names = mode === 'kingdom' ? [!row.kingdom ? '' : !row.kingdom.lands ? t('boardRuins') : count(row.kingdom.lands, boardLands), row.kingdom && row.kingdom.lands && count(row.kingdom.villages, boardVillages)].filter(Boolean)
+    const names = mode === 'kingdom' ? row.kingdom ? [t('kingdomLevel', { n: row.kingdom.level }), count(row.kingdom.buildings, TEXT[state.lang].boardBuilt)] : []
       : [Number.isFinite(row.total) && ranks.title(row.total), row.title && TEXT[state.lang].items[row.title] && TEXT[state.lang].items[row.title][0]].filter(Boolean);
     if (names.length) {
       const title = document.createElement('small');
@@ -3198,6 +3190,7 @@ function showScreen(name) {
   stage.top();
   if (['lobby', 'team', 'game'].includes(name) && globe.is(state.category)) globe.prepare();
   if (name !== 'game') globe.rest();
+  if (name !== 'kingdom') kingdom.rest();
 }
 
 /* ---------- 8. Reloj ----------
@@ -3696,7 +3689,7 @@ const menu = {
     Al añadir algo a un tutorial, se pone en él y también aquí: a quien ya lo vio solo se le enseña lo nuevo.
     «quest» no es un tutorial: qué guardianes de las misiones se le han presentado, un bit por cada uno (quests.greet). */
 const lessons = {
-  NEWS: { intro: [], menu: [['tutMenuFriends', '#friendsNav', { next: 'tutMenuGo' }], ['tutMenuStory', '#storyOpen', { next: 'tutMenuGo' }], ['tutMenuPowers', '#shopNav', { next: 'tutMenuGo' }], ['tutMenuGlobe', '#triviaOpen', { next: 'tutMenuGo' }], ['tutMenuQuests', '.home-form [data-missions]:not([hidden])', { next: 'tutMenuGo' }]], words: [], realm: [], kingdom: [['tutKingdomGrow', '#kingdomMap'], ['tutKingdomMend', '#kingdomMap'], ['tutKingdomDragons'], ['tutKingdomAlbum', '#kingdomGuards'], ['tutKingdomWorks', '#kingdomMap']], story: [['tutStoryPrize', '#storyCount', { next: 'tutMenuGo' }]], quest: [] }, // lo añadido, por orden: [clave del texto, qué señala, opciones de coach.say]
+  NEWS: { intro: [], menu: [['tutMenuFriends', '#friendsNav', { next: 'tutMenuGo' }], ['tutMenuStory', '#storyOpen', { next: 'tutMenuGo' }], ['tutMenuPowers', '#shopNav', { next: 'tutMenuGo' }], ['tutMenuGlobe', '#triviaOpen', { next: 'tutMenuGo' }], ['tutMenuQuests', '.home-form [data-missions]:not([hidden])', { next: 'tutMenuGo' }]], words: [], realm: [], city: [], story: [['tutStoryPrize', '#storyCount', { next: 'tutMenuGo' }]], quest: [] }, // lo añadido, por orden: [clave del texto, qué señala, opciones de coach.say]
   here: {}, // los de esta visita, aunque el navegador no deje guardar nada
 
   key: (name) => (name === 'intro' ? name : 'tut-' + name),
@@ -6217,7 +6210,7 @@ const back = {
     const cup = game && ['game', 'results'].includes(state.screen) && game.tournament;
     if (['game', 'bet'].includes(state.screen)) {
       this.hold();
-      if (!await ask(t(cup ? 'quitTourney' : game.siege ? ({ attack: 'quitRaid', build: 'quitBuild', place: 'quitPlace', story: 'quitStory', quest: 'quitQuest' }[game.siege.kind]) : game.run ? 'quitRun' : 'quitGame')) || state.game !== game || !['game', 'bet'].includes(state.screen)) return;
+      if (!await ask(t(cup ? 'quitTourney' : game.siege ? ({ raid: 'quitRaid', cure: 'quitCure', story: 'quitStory', quest: 'quitQuest' }[game.siege.kind]) : game.run ? 'quitRun' : 'quitGame')) || state.game !== game || !['game', 'bet'].includes(state.screen)) return;
     }
     if (game && game.siege) { siege.quit(); return; }
     if (game && game.live) live.leave();

@@ -542,8 +542,8 @@ const album = {
     const head = document.createElement('p');
     head.className = 'quest-name';
     const say = (tag, text) => Object.assign(document.createElement(tag), { textContent: text });
-    const post = own && kingdom.mine && kingdom.mine.realm && kingdom.all(kingdom.mine).find((land) => land.guardian === id);
-    const how = own ? t('ownedGuard') + (post && id !== 'soldier' ? '. ' + t('guardBusy', { land: kingdom.land(post) }) : '')
+    const isHere = own && online.kingdom && online.kingdom.guardian === id;
+    const how = own ? t('ownedGuard') + (isHere ? '. ' + t('guardOnDuty') : '')
       : group === 'story' ? story.wins(id)
         : group === 'shop' ? (online.wallet && levelReached(online.wallet) < item.level ? t('levelBuy', { n: item.level }) : '')
           : !quest ? '' : quest.ready ? t('questReady') : quest.open ? t('questOpen') + ': ' + quest.tasks.filter(({ done, goal }) => done >= goal).length + '/' + quest.tasks.length : t('questAt', { n: quest.level });

@@ -28,7 +28,7 @@ const online = {
   status: 'loading', // loading | ready | failed
   user: null,
   nickname: null,
-  kingdom: null,    // resumen para el inicio: { villages, silver, news }
+  kingdom: null,    // resumen para el inicio: { name, level, guardian, ready, harmed, news }
   story: null,      // resumen del modo historia: { done, stars, total }
   wallet: null,      // monedas, diamantes, comodines y artículos; null sin cuenta
   items: [],         // lo que se vende en la tienda
