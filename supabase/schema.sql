@@ -76,6 +76,7 @@ alter table private.rounds add column if not exists rushing      boolean  not nu
 alter table private.rounds add column if not exists rushed_by    text;                            -- quién se la lanzó a él, para esta pregunta
 alter table private.rounds add column if not exists shielded     boolean  not null default false; -- pero su escudo la paró
 alter table private.rounds add column if not exists shift_ms     integer  not null default 0;     -- tiempo de más o de menos
+alter table private.rounds add column if not exists pin          real[];                          -- en el planeta: latitud y longitud que señaló
 alter table private.rounds add column if not exists veiled       smallint;                        -- posición de una incorrecta que ya sale tachada
 
 -- Sala de duelo en vivo: cada jugador tiene su propia partida con las mismas
@@ -301,16 +302,20 @@ alter table private.questions drop constraint if exists questions_category_check
 alter table private.questions add constraint questions_category_check
   check (category in ('general', 'history', 'geography', 'science', 'football', 'movies', 'music', 'sports', 'myths', 'games', 'pokemon', 'yugioh', 'digimon',
     'america', 'europe', 'asia', 'africa', 'argentina', 'brazil', 'chile', 'colombia', 'cuba', 'ecuador', 'spain', 'usa', 'morocco', 'mexico',
-    'peru', 'venezuela', 'words', 'elder')); -- 'elder': las más difíciles, solo del dragón anciano
--- En 'words' («Pergamino Roto») no hay opciones: es_options y en_options solo tienen la palabra que hay que completar
+    'peru', 'venezuela', 'words', 'elder', 'globe')); -- 'elder': las más difíciles, solo del dragón anciano
+-- En 'words' («Pergamino Roto») no hay opciones: es_options y en_options solo tienen la palabra que hay que completar.
+-- En 'globe' tampoco: hay que señalar un lugar en el planeta. es_options y en_options tienen su nombre y spot, su latitud y longitud
+alter table private.questions add column if not exists spot real[];
+alter table private.questions drop constraint if exists questions_spot_check;
+alter table private.questions add constraint questions_spot_check check ((category = 'globe') = (coalesce(cardinality(spot), 0) = 2));
 alter table private.questions add column if not exists es_hint text;
 alter table private.questions add column if not exists en_hint text;
 alter table private.questions drop constraint if exists questions_es_options_check;
 alter table private.questions add constraint questions_es_options_check
-  check (cardinality(es_options) = case category when 'words' then 1 else 4 end);
+  check (cardinality(es_options) = case when category in ('words', 'globe') then 1 else 4 end);
 alter table private.questions drop constraint if exists questions_en_options_check;
 alter table private.questions add constraint questions_en_options_check
-  check (cardinality(en_options) = case category when 'words' then 1 else 4 end);
+  check (cardinality(en_options) = case when category in ('words', 'globe') then 1 else 4 end);
 
 -- Las salas usan el mismo tipo de código, corto para poder dictarlo
 alter table private.rooms alter column code set default private.new_code();
@@ -1131,7 +1136,7 @@ end $$;
 create or replace function private.track_hit()
 returns trigger language plpgsql set search_path = '' as $$
 begin
-  perform private.track(g.user_id, jsonb_build_object('hits', 1, q.category, 1, 'whole', new.whole::integer))
+  perform private.track(g.user_id, jsonb_build_object('hits', 1, case q.category when 'globe' then 'geography' else q.category end, 1, 'whole', new.whole::integer))
   from private.games g, private.questions q where g.id = new.game_id and q.id = new.question_id;
   return null;
 end $$;
@@ -1288,6 +1293,7 @@ create or replace function private.valid_category(p_category text)
 returns boolean language sql stable set search_path = '' as $$
   select coalesce(cardinality(p) = 1 or cardinality(p) = 2 and p[1] < p[2] collate "C"
         and (p_category like 'words\_%' or p[1] <> 'words' and p[2] <> 'words' and p[2] not like 'words\_%'), false)
+    and not 'globe' = any (p) -- estas solo salen dentro de geografía
     and not exists (select 1 from unnest(p) x where not exists (select 1 from private.questions_of(x)))
   from private.parts(p_category) p;
 $$;
@@ -1366,7 +1372,7 @@ $$;
 -- ---------- Tiempo de cada pregunta ----------
 create or replace function private.limit_ms(p_round private.rounds)
 returns integer language sql immutable set search_path = '' as $$
-  select case when cardinality(p_round.option_order) = 1 then 25000 else 10000 end
+  select case cardinality(p_round.option_order) when 1 then 25000 when 2 then 20000 else 10000 end
     + case when p_round.extra_time then 5000 else 0 end + p_round.shift_ms;
 $$;
 
@@ -1472,6 +1478,7 @@ $$;
 create or replace function private.new_order(p_category text)
 returns smallint[] language sql volatile set search_path = '' as $$
   select case when p_category like 'words%' then private.new_salt()
+    when p_category = 'globe' then '{1,2}'::smallint[] -- dos números, ninguno 0: no hay opciones ni ninguna puede acertar
     else array(select x::smallint from generate_series(0, 3) as x order by random()) end;
 $$;
 
@@ -1492,6 +1499,35 @@ returns void language sql volatile set search_path = '' as $$
   from (select id, false as last from easy
         where k <= private.game_length(p_category) / cardinality(private.parts(p_category)) - (part in (select part from hard))::integer
         union all select id, true from hard) q;
+  -- En geografía, dos se responden en el planeta. Nunca la 3, la 6 (las del vidente, que tacha opciones) ni la última
+  update private.rounds r set question_id = p.id, option_order = private.new_order('globe')
+  from (select id, row_number() over (order by random()) as k from private.question_pool(p_game, 'globe')) p,
+    (select x.n, row_number() over (order by random()) as k from private.rounds x join private.questions q on q.id = x.question_id
+     where x.game_id = p_game and q.category = 'geography' and x.n not in (3, 6, private.game_length(p_category))) s
+  where p.k = s.k and s.k <= 2 and r.game_id = p_game and r.n = s.n;
+$$;
+
+-- ---------- El planeta ----------
+create or replace function private.kilometers(a real[], b real[])
+returns integer language sql immutable set search_path = '' as $$
+  select round(12742 * asin(least(1, sqrt(sin(radians(b[1] - a[1]) / 2) ^ 2
+    + cos(radians(a[1])) * cos(radians(b[1])) * sin(radians(b[2] - a[2]) / 2) ^ 2))))::integer;
+$$;
+-- 200 puntos a menos de 50 km y cada vez menos cuanto más lejos; a más de 3000, ninguno. Así gana quien más se acerca
+create or replace function private.near_points(p_km integer)
+returns integer language sql immutable set search_path = '' as $$
+  select case when p_km <= 3000 then round(200 * exp(-greatest(0, p_km - 50) / 1200.0))::integer else 0 end;
+$$;
+-- Lo que señala el jugador, «latitud,longitud»; null si no es un lugar
+create or replace function private.read_pin(p_text text)
+returns real[] language sql immutable set search_path = '' as $$
+  select case when p_text ~ '^-?\d{1,2}(\.\d{1,6})?,-?\d{1,3}(\.\d{1,6})?$' then string_to_array(p_text, ',')::real[] end;
+$$;
+-- El lugar correcto y lo lejos que quedó el jugador
+create or replace function private.place_json(p_round private.rounds)
+returns jsonb language sql stable set search_path = '' as $$
+  select jsonb_build_object('es', es_options[1], 'en', en_options[1], 'at', to_jsonb(spot), 'pin', to_jsonb(p_round.pin), 'km', private.kilometers(p_round.pin, spot))
+  from private.questions where id = p_round.question_id and cardinality(p_round.option_order) = 2;
 $$;
 
 -- Las mismas preguntas para los dos jugadores de una sala, contando lo que ya vio cada uno
@@ -1513,6 +1549,8 @@ returns jsonb language sql stable set search_path = '' as $$
       'q', q.es_q, 'options', '[]'::jsonb, 'hint', case when p_round.hinted or p_round.veiled is not null then q.es_hint end),
     'en', private.word_json(q.en_options[1], 'AEIOURSTNLCDMPBGHFWKY', p_round) || jsonb_build_object(
       'q', q.en_q, 'options', '[]'::jsonb, 'hint', case when p_round.hinted or p_round.veiled is not null then q.en_hint end))
+  when q.category = 'globe' then jsonb_build_object('globe', true,
+    'es', jsonb_build_object('q', q.es_q, 'options', '[]'::jsonb), 'en', jsonb_build_object('q', q.en_q, 'options', '[]'::jsonb))
   else jsonb_build_object(
     'es', jsonb_build_object('q', q.es_q, 'options',
       (select jsonb_agg(q.es_options[o + 1] order by i) from unnest(p_round.option_order) with ordinality as t(o, i))),
@@ -1597,7 +1635,7 @@ end $$;
 -- por partida. Al usar uno, el reloj se congela 3 segundos. half y chance no se pueden
 -- juntar en la misma pregunta, porque asegurarían el acierto.
 drop function if exists public.use_powerup(uuid, integer, text); -- antes de «Pergamino Roto»
--- «Prisa»: el rival empieza la pregunta siguiente con menos tiempo (10 → 6 segundos; 25 → 15 en «Pergamino Roto»).
+-- «Prisa»: el rival empieza la pregunta siguiente con menos tiempo (10 → 6 segundos; 25 → 15 en «Pergamino Roto»; 20 → 12 en el planeta).
 -- Entre varios rivales, al que va ganando. p_again: reintento de red, ya se aplicó.
 create or replace function private.rush(p_game private.games, p_n integer, p_again boolean)
 returns jsonb language plpgsql volatile set search_path = '' as $$
@@ -1607,6 +1645,7 @@ declare
   v_mine   text;
   v_round  private.rounds;
   v_bet    integer;
+  v_less   integer := (select case cardinality(option_order) when 1 then 10 when 2 then 8 else 4 end from private.rounds where game_id = p_game.id and n = p_n + 1);
 begin
   -- Contra una partida grabada cambia lo que hizo el rival: 4 segundos menos son 40 puntos, o no llegó a tiempo
   if p_game.rival_points is not null and not p_game.in_room then
@@ -1616,7 +1655,7 @@ begin
     v_bet := p_game.rival_bet * case when p_game.rival_points[cardinality(p_game.rival_points)] > 0 then 1 else -1 end;
     p_game.rival_score := v_bet + (select sum(x) from unnest(p_game.rival_points) x);
     update private.games set rival_points = p_game.rival_points, rival_score = p_game.rival_score where id = p_game.id;
-    return jsonb_build_object('blocked', false,
+    return jsonb_build_object('blocked', false, 'seconds', v_less,
       'rival', jsonb_build_object('points', p_game.rival_points, 'bet_points', v_bet, 'score', p_game.rival_score));
   end if;
 
@@ -1634,12 +1673,12 @@ begin
   end if;
   if not p_again then
     update private.rounds r set rushed_by = v_mine, shielded = coalesce(g.scroll = 'scroll_shield', false),
-      shift_ms = r.shift_ms - case when g.scroll = 'scroll_shield' then 0 when cardinality(r.option_order) = 1 then 10000 else 4000 end
+      shift_ms = r.shift_ms - case when g.scroll = 'scroll_shield' then 0 when cardinality(r.option_order) = 1 then 10000 when cardinality(r.option_order) = 2 then 8000 else 4000 end
     from private.games g where g.id = v_target and r.game_id = g.id and r.n = p_n + 1 and r.served_at is null and r.rushed_by is null;
     if not found then raise exception 'powerup_unavailable'; end if;
   end if;
   select * into v_round from private.rounds where game_id = v_target and n = p_n + 1;
-  return jsonb_build_object('name', v_name, 'blocked', coalesce(v_round.shielded, false));
+  return jsonb_build_object('name', v_name, 'seconds', v_less, 'blocked', coalesce(v_round.shielded, false));
 end $$;
 
 create or replace function public.use_powerup(p_game uuid, p_n integer, p_kind text, p_at integer default null)
@@ -1659,7 +1698,7 @@ begin
   end if;
   v_word := cardinality(v_round.option_order) = 1;
   if (p_kind = 'half' and v_round.second_chance) or (p_kind = 'chance' and v_round.removed is not null)
-     or (p_kind in ('half', 'chance') and v_word) or (p_kind in ('hint', 'letter') and not v_word)
+     or (p_kind in ('half', 'chance') and cardinality(v_round.option_order) < 4) or (p_kind in ('hint', 'letter') and not v_word)
      or (p_kind = 'letter' and v_round.letter is null and not private.can_open(v_round, p_at))
      or (p_kind = 'answer' and (v_game.user_id is null -- los invitados no tienen de dónde gastarlo
        or v_game.tournament is not null -- hay premio en juego
@@ -1709,7 +1748,8 @@ begin
   return jsonb_build_object('removed', v_round.removed,
     'revealed', case when v_round.revealed then array_position(v_round.option_order, 0::smallint) - 1 end,
     'question', case when v_word then private.question_json(v_round) end,
-    'word', case when v_word and v_round.revealed then private.word_answer(v_round.question_id) end, 'rush', v_rush);
+    'word', case when v_word and v_round.revealed then private.word_answer(v_round.question_id) end,
+    'place', case when v_round.revealed then private.place_json(v_round) end, 'rush', v_rush);
 end $$;
 
 -- Las letras que ya reaparecieron en una pregunta en curso, sea de un duelo o de un modo en
@@ -1738,6 +1778,7 @@ end $$;
 -- El servidor mide el tiempo. Del que declara el navegador solo se acepta
 -- una diferencia de hasta 1,5 s, para compensar conexiones lejanas.
 -- p_text: la palabra completa, en «Pergamino Roto». Vacía si pasa; null si se acabó el tiempo.
+-- En el planeta, «latitud,longitud» de lo que señaló, aunque sea al acabarse el tiempo: ahí no cuenta la rapidez.
 drop function if exists public.answer_question(uuid, integer, integer, integer);
 create or replace function public.answer_question(p_game uuid, p_n integer, p_choice integer, p_elapsed_ms integer, p_text text default null)
 returns jsonb language plpgsql volatile security definer set search_path = '' as $$
@@ -1750,6 +1791,7 @@ declare
   v_coins    integer := 0;
   v_silver   integer := 0;
   v_word     boolean;
+  v_globe    boolean;
   v_found    text;
   v_hit      boolean;
   v_flame    integer := 0;
@@ -1760,15 +1802,22 @@ begin
   if not found or v_round.served_at is null then raise exception 'not_served'; end if;
   v_correct := array_position(v_round.option_order, 0::smallint) - 1;
   v_word := cardinality(v_round.option_order) = 1;
+  v_globe := cardinality(v_round.option_order) = 2;
 
   -- Si ya estaba respondida (reintento de red) se devuelve el mismo resultado
   if v_round.answered_at is null then
     v_limit := private.limit_ms(v_round);
     v_elapsed := greatest(coalesce(p_elapsed_ms, 0), 0,
       extract(epoch from clock_timestamp() - v_round.served_at) * 1000 - 1500 - private.free_ms(v_round));
-    v_round.timed_out := case when v_word then p_text is null else p_choice is null end or v_elapsed >= v_limit;
+    if v_globe then
+      v_round.pin := private.read_pin(p_text);
+      v_round.timed_out := v_round.pin is null or v_elapsed >= v_limit + 1500;
+      v_round.points := private.near_points((private.place_json(v_round) ->> 'km')::integer);
+    else
+      v_round.timed_out := case when v_word then p_text is null else p_choice is null end or v_elapsed >= v_limit;
+    end if;
     v_found := case when v_word then private.word_hit(v_round.question_id, p_text) end;
-    v_hit := not v_round.timed_out and case when v_word then v_found is not null else p_choice = v_correct end;
+    v_hit := not v_round.timed_out and case when v_word then v_found is not null when v_globe then v_round.points > 0 else p_choice = v_correct end;
     -- Una palabra se puede volver a intentar mientras quede tiempo
     if v_word and not v_hit and not v_round.timed_out and p_text <> '' then return jsonb_build_object('retry', true); end if;
 
@@ -1782,7 +1831,7 @@ begin
 
     v_round.answered_at := clock_timestamp();
     v_round.choice := case when p_choice between 0 and 3 then p_choice end;
-    v_round.points := case when not v_hit then 0
+    v_round.points := case when not v_hit then 0 when v_globe then v_round.points
       when v_word then 100 + 10 * ceil(least(v_limit - v_elapsed, 25000) / 2500)
       else (100 + 10 * ceil(least(v_limit - v_elapsed, 10000) / 1000)) / case when v_round.first_choice is null then 1 else 2 end end;
     -- Pergamino de la llama: 20 puntos más desde el tercer acierto seguido
@@ -1799,7 +1848,7 @@ begin
 
     update private.rounds
     set answered_at = v_round.answered_at, timed_out = v_round.timed_out,
-        choice = v_round.choice, points = v_round.points, letters = v_round.letters, whole = v_round.whole
+        choice = v_round.choice, pin = v_round.pin, points = v_round.points, letters = v_round.letters, whole = v_round.whole
     where game_id = p_game and n = p_n;
 
     update private.games
@@ -1845,6 +1894,8 @@ begin
   return jsonb_build_object('correct', v_correct, 'points', v_round.points, 'timed_out', v_round.timed_out,
     'second', v_round.first_choice is not null, 'flame', v_flame,
     'word', case when v_word then private.word_answer(v_round.question_id) end,
+    'place', private.place_json(v_round), 'rival_pin', case when v_globe then (select to_jsonb(r.pin) from private.rounds r -- contra una partida ya jugada
+      where r.game_id in (v_game.rival_game, (select sender_game from private.duels where receiver_game = p_game)) and r.n = p_n and r.question_id = v_round.question_id) end,
     'letters', v_round.letters * v_shine, 'gold', case when v_game.scroll = 'scroll_gold' or v_game.boosted then 2 else 1 end, 'whole', v_round.whole, 'letter_silver', v_silver, -- pagada ya; la de las salas va en silver
     'coins', v_coins + case when v_game.in_room then 0 else private.friend_gold(p_game) end,
     'silver', (select silver from private.games where id = p_game),
@@ -2137,6 +2188,7 @@ returns jsonb language sql stable set search_path = '' as $$
     'correct', case when p_round.answered_at is not null then array_position(p_round.option_order, 0::smallint) - 1 end,
     'word', case when p_round.revealed or p_round.answered_at is not null then
       case when cardinality(p_round.option_order) = 1 then private.word_answer(p_round.question_id) end end,
+    'place', case when p_round.revealed or p_round.answered_at is not null then private.place_json(p_round) end,
     'used', (select jsonb_build_object('hint', coalesce(bool_or(hinted), false), 'letter', coalesce(bool_or(letter is not null), false), 'half', coalesce(bool_or(removed is not null), false),
                'time', coalesce(bool_or(extra_time), false), 'chance', coalesce(bool_or(second_chance), false),
                'answer', coalesce(bool_or(revealed), false), 'rush', coalesce(bool_or(rushing), false))
@@ -2289,6 +2341,7 @@ begin
       'answered', v_other.answered_at is not null, 'points', v_other.points,
       -- Qué eligió el rival solo se ve después de responder
       'choice', case when v_mine.answered_at is not null then v_other.choice end,
+      'pin', case when v_mine.answered_at is not null then to_jsonb(v_other.pin) end,
       'rematch', case when v_is_host then v_room.guest_rematch else v_room.host_rematch end) end);
 end $$;
 
@@ -2480,7 +2533,7 @@ begin
   if v_question is null then
     select id into v_question from private.questions q
     left join (select x.question_id, max(x.at) as at from unnest(v_users) u, private.seen_questions(u) x group by 1) s on s.question_id = q.id
-    where active and (category = 'words') = v_run.words and category <> 'elder' and id <> all (v_run.asked)
+    where active and (category = 'words') = v_run.words and category not in ('elder', 'globe') and id <> all (v_run.asked)
     order by case when v_run.mode = 'survival'
                then abs(level - case when v_run.n < 10 then 1 when v_run.n < 25 then 2 else 3 end) else 0 end,
       -- Primero las que nunca vio y luego las que hace más tiempo que vio, en cualquier modo de juego
@@ -3144,7 +3197,7 @@ begin
         'host', p.game_id = v_host, 'avatar', private.avatar(g.user_id), 'frame', private.frame(g.user_id), 'shield', private.shield(g.user_id),
         'contact', private.contact(g.user_id),
         'score', case when v_race then coalesce(u.score, 0) else g.score end, -- en una carrera, los aciertos
-        'answered', case when v_race then u.finished_at is not null or p.has_left else r.answered_at is not null end, 'online', p.seen > v_now - interval '8 seconds',
+        'answered', case when v_race then u.finished_at is not null or p.has_left else r.answered_at is not null end, 'pin', case when v_round.answered_at is not null then to_jsonb(r.pin) end, 'online', p.seen > v_now - interval '8 seconds',
         'emote', private.emote_json(g)) order by p.joined_at)
       from private.team_players p join private.games g on g.id = p.game_id
       left join private.rounds r on r.game_id = p.game_id and r.n = v_room.n

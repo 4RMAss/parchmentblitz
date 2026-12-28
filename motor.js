@@ -610,6 +610,14 @@ const motor = (() => {
     return 6371 * Math.acos(Math.max(-1, Math.min(1, p[0] * q[0] + p[1] * q[1] + p[2] * q[2])));
   };
 
+  /** El punto que hay entre dos lugares, por el camino corto. part: de 0 (el primero) a 1. */
+  const middle = (a, b, part = 0.5) => {
+    const [p, q] = [toBall(a.lat, a.lon), toBall(b.lat, b.lon)];
+    const far = Math.acos(Math.max(-1, Math.min(1, p[0] * q[0] + p[1] * q[1] + p[2] * q[2]))) || 1e-6;
+    const [x, y, z] = [0, 1, 2].map((i) => (p[i] * Math.sin((1 - part) * far) + q[i] * Math.sin(part * far)) / Math.sin(far));
+    return { lat: Math.asin(Math.max(-1, Math.min(1, y))) / RAD, lon: Math.atan2(x, z) / RAD };
+  };
+
   class Globe {
     /** picture: el mapa, con las longitudes de -180 a 180 a lo ancho. Se dibuja centrado en x, y con ese radio. */
     constructor(stage, picture) {
@@ -754,7 +762,7 @@ const motor = (() => {
 
   let works = null;
   return {
-    Stage, Shade, Globe, noise, ease, mix, kilometers,
+    Stage, Shade, Globe, noise, ease, mix, kilometers, middle,
     /** ¿Puede este aparato? Se prueba una sola vez. */
     get works() {
       if (works === null) {

@@ -18,6 +18,7 @@ const CONFIG = {
   BASE_POINTS: 100,      // igual que en supabase/schema.sql
   POINTS_PER_SECOND: 10,
   FEEDBACK_MS: 2400,
+  GLOBE_MS: 3800,        // en el planeta hay que ver dónde estaba
   BET_MS: 9000,          // para apostar contra una partida grabada; en vivo lo marca la sala
   EXTRA_SECONDS: 5,      // comodín de tiempo
   RUSH_SECONDS: 4,       // lo que quita «Prisa»; en «Pergamino Roto», RUSH_WORD_SECONDS
@@ -1545,7 +1546,7 @@ function chosenCategory() {
 /** También de un tema de Pergamino Roto ('words_pokemon') o de un modo rápido ('survival_words'). */
 const categoryName = (id) => id.split('_').map((part) => part.split('+').map((name) => TEXT[state.lang].categories[name] || t(name)).join(' + ')).join(' · ');
 
-for (const lang of ['es', 'en']) Object.assign(TEXT[lang], READY_TEXT[lang], REALM_TEXT[lang], KINGDOM_TEXT[lang], STORY_TEXT[lang], QUEST_TEXT[lang], CHAT_TEXT[lang]); // los de «Conquista», «Mi reino», el modo historia, los guardianes de las misiones y el chat están en sus archivos
+for (const lang of ['es', 'en']) Object.assign(TEXT[lang], READY_TEXT[lang], REALM_TEXT[lang], KINGDOM_TEXT[lang], STORY_TEXT[lang], QUEST_TEXT[lang], CHAT_TEXT[lang], MUNDO_TEXT[lang]); // los de «Conquista», «Mi reino», el modo historia, el planeta, los guardianes de las misiones y el chat están en sus archivos
 
 /* ---------- 5. Estado ---------- */
 const state = {
@@ -2534,6 +2535,7 @@ function renderGame() {
   const outcome = state.outcome;
 
   const isWord = Boolean(question.bank);
+  const isGlobe = Boolean(round.globe);
 
   const { run, siege: battle } = state.game;
   $('progressText').textContent = t(run ? 'runProgress' : 'progress', { n: state.current + 1, total });
@@ -2559,11 +2561,15 @@ function renderGame() {
     stock.hidden = !online.wallet;
     stock.textContent = online.wallet ? t('stock', { n: online.wallet.unlimited ? '∞' : online.wallet.powers[kind] }) : '';
     button.setAttribute('aria-label', [...TEXT[state.lang].items[kind], stock.textContent].filter(Boolean).join('. '));
+    if (isGlobe && !GLOBE_POWERS.includes(kind)) button.hidden = true;
     if (kind === 'answer') button.hidden = Boolean(run || battle || state.game.tournament) || (!state.used.answer && !(online.wallet && online.wallet.powers.answer)); // solo lo ve quien lo tiene
     if (kind === 'rush') button.hidden = !hasRival() || (!state.used.rush && !online.wallet.powers.rush);
   });
 
-  $('options').hidden = isWord;
+  $('options').hidden = isWord || isGlobe;
+  $('globeBoard').hidden = !isGlobe;
+  $('screen-game').classList.toggle('is-globe', isGlobe);
+  if (isGlobe) globe.draw(round); else globe.rest();
   $('cells').hidden = !isWord;
   $('wordBoard').hidden = !isWord;
   $('screen-game').classList.toggle('is-word', isWord);
@@ -2589,20 +2595,21 @@ function renderGame() {
 
   const feedback = $('feedback');
   const retrying = Number.isInteger(round.firstChoice);
-  feedback.className = 'feedback' + (answered ? (outcome.type === 'good' ? ' good' : ' bad') : Number.isInteger(round.revealed) || round.word ? ' given' : retrying || round.missed ? ' bad' : '');
+  feedback.className = 'feedback' + (answered ? (outcome.type === 'good' ? ' good' : ' bad') : Number.isInteger(round.revealed) || round.word || round.place ? ' given' : retrying || round.missed ? ' bad' : '');
   const waiting = answered && room && room.phase === 'question' && room.rival && room.rival.hits.length <= state.current;
   const waitingTeams = answered && room && room.players && room.phase === 'question' && room.n === state.current + 1;
   const paid = answered && outcome.letters && online.wallet;
   const whole = paid && outcome.whole ? t('wordWhole', { n: outcome.letters, gold: outcome.gold }) : '';
   const silver = paid && !whole ? ' · ' + t('wordSilver', { n: outcome.letters }) : '';
-  feedback.textContent = answered && battle ? siege.outcomeText(outcome) : answered && run ? (whole || t({ good: 'runGood', bad: 'runBad', timeout: 'runTimeout' }[outcome.type]) + silver) + (outcome.prize ? ' · ' + t('goalWon', { n: state.score, coins: outcome.prize }) : '') + (outcome.gems ? ' · ' + t('grandWon', { n: outcome.gems }) : '') : answered
+  feedback.textContent = answered && isGlobe ? globe.outcome(outcome, round.place) + (outcome.flame ? ' · ' + t('flame', { n: outcome.flame }) : '') + (waiting ? ' · ' + t('waitAnswer', { name: room.rival.name }) : waitingTeams ? ' · ' + t('waitTeams') : '')
+    : answered && battle ? siege.outcomeText(outcome) : answered && run ? (whole || t({ good: 'runGood', bad: 'runBad', timeout: 'runTimeout' }[outcome.type]) + silver) + (outcome.prize ? ' · ' + t('goalWon', { n: state.score, coins: outcome.prize }) : '') + (outcome.gems ? ' · ' + t('grandWon', { n: outcome.gems }) : '') : answered
     ? (whole ? '+' + outcome.points + ' · ' + whole : t(outcome.second && outcome.type === 'good' ? 'goodSecond' : isWord && outcome.type === 'bad' ? 'wordPassed' : outcome.type,
       { points: outcome.points, base: CONFIG.BASE_POINTS, bonus: outcome.points - CONFIG.BASE_POINTS - outcome.flame }))
       + (outcome.flame ? ' · ' + t('flame', { n: outcome.flame }) : '')
       + silver
       + (outcome.bet ? ' · ' + t(outcome.bet > 0 ? 'betWon' : 'betLost', { n: Math.abs(outcome.bet) }) : '')
       + (waiting ? ' · ' + t('waitAnswer', { name: room.rival.name }) : waitingTeams ? ' · ' + t('waitTeams') : '')
-    : checking ? t('checking') : round.word ? t('wordOn') : round.missed ? t('wordRetry') : Number.isInteger(round.revealed) ? t('answerOn', { letter: LETTERS[round.revealed] }) : round.revealing ? t('answerWait') : retrying ? t('chanceRetry') : round.secondChance ? t('chanceOn') : question.hint ? t('hintText', { hint: question.hint }) : rushText(round) || (Number.isInteger(round.veiled) ? t('veiledOn') : '');
+    : checking ? t('checking') : round.place ? t('globeOn', { place: round.place[state.lang] }) : round.word ? t('wordOn') : round.missed ? t('wordRetry') : Number.isInteger(round.revealed) ? t('answerOn', { letter: LETTERS[round.revealed] }) : round.revealing ? t('answerWait') : retrying ? t('chanceRetry') : round.secondChance ? t('chanceOn') : question.hint ? t('hintText', { hint: question.hint }) : rushText(round) || (Number.isInteger(round.veiled) ? t('veiledOn') : '');
   const plain = feedback.className === 'feedback';
   feedback.classList.toggle('hint', Boolean(question.hint) && plain);
   feedback.classList.toggle('rushed', plain && !question.hint && Boolean(round.rushed_by) && !round.shielded && !answered && !checking && !round.secondChance);
@@ -2611,7 +2618,7 @@ function renderGame() {
 
 /** Aviso de la prisa que lanzó un rival para esta pregunta. */
 function rushText(round) {
-  return round.rushed_by ? t(round.shielded ? 'rushShielded' : 'rushedBy', { name: round.rushed_by, n: CONFIG[round.es.bank ? 'RUSH_WORD_SECONDS' : 'RUSH_SECONDS'] }) : '';
+  return round.rushed_by ? t(round.shielded ? 'rushShielded' : 'rushedBy', { name: round.rushed_by, n: round.globe ? globe.RUSH : CONFIG[round.es.bank ? 'RUSH_WORD_SECONDS' : 'RUSH_SECONDS'] }) : '';
 }
 
 /** Apuesta antes de la última pregunta. */
@@ -3189,6 +3196,8 @@ function showScreen(name) {
   else music.update();
   if (['home', 'results', 'run', 'shop', 'guards'].includes(name)) missions.refresh();
   stage.top();
+  if (['lobby', 'team', 'game'].includes(name) && globe.is(state.category)) globe.prepare();
+  if (name !== 'game') globe.rest();
 }
 
 /* ---------- 8. Reloj ----------
@@ -3397,8 +3406,8 @@ function resetDuel() {
 
 /** shift: milisegundos de más (Pergamino del Tiempo) o de menos («Prisa» del rival). */
 function questionSeconds() {
-  const { es, shift = 0 } = state.round[state.current];
-  return (es.bank ? CONFIG.WORD_SECONDS : CONFIG.SECONDS) + shift / 1000;
+  const { es, shift = 0, globe: isGlobe } = state.round[state.current];
+  return (es.bank ? CONFIG.WORD_SECONDS : isGlobe ? globe.SECONDS : CONFIG.SECONDS) + shift / 1000;
 }
 
 function beginQuestion(left = questionSeconds(), limit = questionSeconds()) {
@@ -3496,6 +3505,7 @@ const powerTip = {
   }
 };
 
+const GLOBE_POWERS = ['time', 'rush', 'answer']; // los que valen en el planeta
 const SIEGE_POWERS = ['half', 'hint', 'letter']; // los que valen en «Mi reino» y en el modo historia
 
 function canUsePower(kind) {
@@ -3504,6 +3514,7 @@ function canUsePower(kind) {
   const isWord = Boolean(round.es.bank);
   if (state.game.siege && !SIEGE_POWERS.includes(kind)) return false;
   if (state.game.run && !(isWord && ['hint', 'letter'].includes(kind))) return false;
+  if (round.globe && !GLOBE_POWERS.includes(kind)) return false;
   if ((isWord ? ['half', 'chance'] : ['hint', 'letter']).includes(kind)) return false;
   if (state.phase !== 'question' || state.used[kind]) return false;
   if (kind === 'letter' && words.gaps(round[state.lang].shown) < 2) return false; // la última la pone el jugador
@@ -3511,7 +3522,7 @@ function canUsePower(kind) {
   if (kind === 'rush' && (!hasRival() || state.current + 1 === gameLength(state.category))) return false;
   if (online.wallet ? !online.wallet.powers[kind] : kind === 'answer') return false;
   if (kind === 'answer' && inBetRound()) return false;
-  if (round.revealing || round.word || Number.isInteger(round.revealed)) return false; // con la respuesta a la vista, otro comodín se desperdiciaría
+  if (round.revealing || round.word || round.place || Number.isInteger(round.revealed)) return false; // con la respuesta a la vista, otro comodín se desperdiciaría
   // Juntos en la misma pregunta asegurarían el acierto
   return !((kind === 'half' && round.secondChance) || (kind === 'chance' && (round.removed || round.halving)));
 }
@@ -3555,12 +3566,15 @@ function usePower(kind) {
     if (kind === 'answer') {
       round.word = result.word;
       round.revealed = result.revealed;
-      if (!round.word) optionButtons[round.revealed].button.scrollIntoView({ block: 'nearest' });
+      if (result.place) round.place = result.place;
+      if (!round.word && !round.place) optionButtons[round.revealed].button.scrollIntoView({ block: 'nearest' });
       // Se ve cuál es mientras el reloj sigue detenido y se marca sola; con el tiempo casi agotado, al momento
       const pause = Math.max(clock.remaining() > 1.5 ? 900 : 0, Math.min(CONFIG.REVEAL_MS, clock.frozenUntil - performance.now() - 200));
       setTimeout(() => {
         if (state.round[state.current] !== round) return;
-        if (round.word) finishQuestion(null, round.word[state.lang]); else answer(round.revealed);
+        if (round.word) finishQuestion(null, round.word[state.lang]);
+        else if (round.place) finishQuestion(null, round.place.at.join(','));
+        else answer(round.revealed);
       }, pause);
     }
   }, (error) => {
@@ -3583,7 +3597,7 @@ function usePower(kind) {
 }
 
 /** El servidor ya le quitó tiempo al rival, para la pregunta que sigue a la n. */
-function rushed({ name, blocked, rival }, n) {
+function rushed({ name, blocked, rival, seconds }, n) {
   if (blocked) {
     if (online.wallet) online.wallet.powers.rush++;
     toast(t('rushBlocked', { name }));
@@ -3595,7 +3609,7 @@ function rushed({ name, blocked, rival }, n) {
     Object.assign(challenge, rival);
     challenge.times[n] = Math.min(challenge.times[n], 1000 * (isWord ? CONFIG.WORD_SECONDS - CONFIG.RUSH_WORD_SECONDS : CONFIG.SECONDS - CONFIG.RUSH_SECONDS));
   }
-  toast(t('rushSent', { name: name || (challenge && challenge.name), n: CONFIG[isWord ? 'RUSH_WORD_SECONDS' : 'RUSH_SECONDS'] }));
+  toast(t('rushSent', { name: name || (challenge && challenge.name), n: seconds || CONFIG[isWord ? 'RUSH_WORD_SECONDS' : 'RUSH_SECONDS'] }));
 }
 
 /* ---------- Pergamino Roto ----------
@@ -3682,7 +3696,7 @@ const menu = {
     Al añadir algo a un tutorial, se pone en él y también aquí: a quien ya lo vio solo se le enseña lo nuevo.
     «quest» no es un tutorial: qué guardianes de las misiones se le han presentado, un bit por cada uno (quests.greet). */
 const lessons = {
-  NEWS: { intro: [], menu: [['tutMenuFriends', '#friendsNav', { next: 'tutMenuGo' }], ['tutMenuStory', '#storyOpen', { next: 'tutMenuGo' }], ['tutMenuPowers', '#shopNav', { next: 'tutMenuGo' }], ['tutMenuQuests', '.home-form [data-missions]:not([hidden])', { next: 'tutMenuGo' }]], words: [], realm: [], kingdom: [['tutKingdomGrow', '#kingdomMap'], ['tutKingdomMend', '#kingdomMap'], ['tutKingdomDragons'], ['tutKingdomAlbum', '#kingdomGuards'], ['tutKingdomWorks', '#kingdomMap']], story: [['tutStoryPrize', '#storyCount', { next: 'tutMenuGo' }]], quest: [] }, // lo añadido, por orden: [clave del texto, qué señala, opciones de coach.say]
+  NEWS: { intro: [], menu: [['tutMenuFriends', '#friendsNav', { next: 'tutMenuGo' }], ['tutMenuStory', '#storyOpen', { next: 'tutMenuGo' }], ['tutMenuPowers', '#shopNav', { next: 'tutMenuGo' }], ['tutMenuGlobe', '#triviaOpen', { next: 'tutMenuGo' }], ['tutMenuQuests', '.home-form [data-missions]:not([hidden])', { next: 'tutMenuGo' }]], words: [], realm: [], kingdom: [['tutKingdomGrow', '#kingdomMap'], ['tutKingdomMend', '#kingdomMap'], ['tutKingdomDragons'], ['tutKingdomAlbum', '#kingdomGuards'], ['tutKingdomWorks', '#kingdomMap']], story: [['tutStoryPrize', '#storyCount', { next: 'tutMenuGo' }]], quest: [] }, // lo añadido, por orden: [clave del texto, qué señala, opciones de coach.say]
   here: {}, // los de esta visita, aunque el navegador no deje guardar nada
 
   key: (name) => (name === 'intro' ? name : 'tut-' + name),
@@ -4122,6 +4136,8 @@ async function finishQuestion(position, text = null) {
   const elapsed = Math.round((clock.limit - left) * 1000);
   const { game, current } = state;
   const isWord = Boolean(state.round[current].es.bank);
+  const isGlobe = Boolean(state.round[current].globe);
+  if (isGlobe && text === null) text = globe.answer(); // si se acaba el tiempo, vale lo que ya había señalado
   clock.draw();
   if (!isWord) clock.stop(); // una palabra se puede volver a intentar: el reloj no espera
 
@@ -4138,7 +4154,7 @@ async function finishQuestion(position, text = null) {
   try {
     await powerRequest; // el comodín debe llegar al servidor antes que la respuesta
     result = await online.call('answer_question', {
-      p_game: game.id, p_n: current + 1, p_choice: position, p_elapsed_ms: elapsed, ...(isWord && { p_text: text })
+      p_game: game.id, p_n: current + 1, p_choice: position, p_elapsed_ms: elapsed, ...((isWord || isGlobe) && { p_text: text })
     }, 2);
   } catch {
     if (!game.live && state.game === game) abortDuel(); // en vivo, la sala se pone al día sola
@@ -4168,7 +4184,7 @@ async function finishQuestion(position, text = null) {
   earnSilver(result.letter_silver);
   if (!game.live) earnSilver(result.silver);
   showOutcome(result, position);
-  if (!game.live) advanceId = setTimeout(nextStep, CONFIG.FEEDBACK_MS);
+  if (!game.live) advanceId = setTimeout(nextStep, isGlobe ? CONFIG.GLOBE_MS : CONFIG.FEEDBACK_MS);
 }
 
 /** Plata que ya pagó el servidor. */
@@ -4180,8 +4196,8 @@ function earnSilver(silver) {
 }
 
 /** Muestra si la respuesta fue correcta. */
-function showOutcome({ points, correct, timed_out: timedOut, second, flame = 0, bet_points: betPoints = 0, word, letters, gold = 1, whole, prize, gems }, chosen) {
-  Object.assign(state.round[state.current], { correct, word });
+function showOutcome({ points, correct, timed_out: timedOut, second, flame = 0, bet_points: betPoints = 0, word, place, rival_pin: rivalPin, letters, gold = 1, whole, prize, gems }, chosen) {
+  Object.assign(state.round[state.current], { correct, word, place, rivalPin });
   state.betPoints = betPoints;
   state.outcome = { type: points > 0 ? 'good' : timedOut ? 'timeout' : 'bad', chosen, points, second, flame, bet: betPoints, letters, gold, whole, prize, gems };
   state.phase = 'answered';
@@ -4778,7 +4794,7 @@ const live = {
       state.stake = me.bet || 0;
       state.results = me.hits;
       state.used = me.used;
-      state.round[n - 1] = { ...room.question, removed: me.removed, extraTime: me.extra_time, secondChance: me.second_chance, revealed: me.revealed, firstChoice: me.first_choice, word: me.word };
+      state.round[n - 1] = { ...room.question, removed: me.removed, extraTime: me.extra_time, secondChance: me.second_chance, revealed: me.revealed, firstChoice: me.first_choice, word: me.word, place: me.place };
       const limit = questionSeconds() + (me.extra_time ? CONFIG.EXTRA_SECONDS : 0);
       state.phase = 'checking';
       state.outcome = { chosen: me.choice };
@@ -6757,6 +6773,7 @@ $('tourneyBtn').addEventListener('click', () => { sound.unlock(); tourney.openLi
 realm.init();
 kingdom.init();
 story.init();
+globe.init();
 album.init();
 chat.start();
 $('tourneysRetry').addEventListener('click', () => { if (online.status === 'failed') window.location.reload(); else tourney.refresh(); });

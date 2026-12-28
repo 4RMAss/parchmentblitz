@@ -27,7 +27,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Lora:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'"> <!-- sin retrasar la pantalla de carga -->
-  <link rel="stylesheet" href="styles.css?v=a6d665ab">
+  <link rel="stylesheet" href="styles.css?v=516d6c32">
 </head>
 <body>
 
@@ -721,6 +721,16 @@
         </div>
 
         <div class="options" id="options"></div>
+        <div class="globe-board" id="globeBoard" hidden>
+          <canvas id="globeCanvas" tabindex="0" role="img" data-i18n-aria="globeLabel"></canvas>
+          <div class="globe-flat" id="globeFlat" hidden><img alt="" draggable="false"></div>
+          <p class="globe-hint" id="globeHint"></p>
+          <div class="globe-zoom">
+            <button type="button" id="globeCloser" data-i18n-aria="globeCloser">+</button>
+            <button type="button" id="globeFarther" data-i18n-aria="globeFarther">−</button>
+          </div>
+          <button type="button" class="btn btn-small globe-send" id="globeSend" data-i18n="globeSend" disabled></button>
+        </div>
         <div class="word-board" id="wordBoard" hidden>
           <div class="tiles" id="tiles" role="group" data-i18n-aria="tiles"></div>
           <div class="word-actions">
@@ -1493,12 +1503,14 @@
   <script src="online.js?v=365a752d"></script>
   <script src="vivo.js?v=75a08900"></script>
   <script src="cuenta.js?v=bdd44473"></script>
+  <script src="motor.js?v=02b9d571"></script>
   <script src="efectos.js?v=27e657b3"></script>
+  <script src="mundo.js?v=782fa7ca"></script>
   <script src="conquista.js?v=f093ce53"></script>
   <script src="reinos.js?v=785c27cc"></script>
   <script src="historia.js?v=7aa47449"></script>
   <script src="guardianes.js?v=6a3f1b18"></script>
   <script src="chat.js?v=f94ddcae"></script>
-  <script src="script.js?v=005cc62a"></script>
+  <script src="script.js?v=21a43f80"></script>
 </body>
 </html>

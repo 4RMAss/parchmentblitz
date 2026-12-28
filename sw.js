@@ -3,22 +3,24 @@
 // (ver «updates» en script.js): nunca se mezclan archivos de dos versiones.
 // version.sh actualiza estas líneas:
 const FILES = [
-  'styles.css?v=a6d665ab',
+  'styles.css?v=516d6c32',
   'pantalla.js?v=f1d2bf5a',
   'arte.js?v=3b1fb544',
   'online.js?v=365a752d',
   'vivo.js?v=75a08900',
   'cuenta.js?v=bdd44473',
+  'motor.js?v=02b9d571',
   'efectos.js?v=27e657b3',
+  'mundo.js?v=782fa7ca',
   'conquista.js?v=f093ce53',
   'reinos.js?v=785c27cc',
   'historia.js?v=7aa47449',
   'guardianes.js?v=6a3f1b18',
   'chat.js?v=f94ddcae',
-  'script.js?v=005cc62a',
+  'script.js?v=21a43f80',
   'vendor/supabase.js?v=af329581'
 ];
-const VERSION = 'fdf0616e';
+const VERSION = '4b0a3fe1';
 const MUSIC = 'musica-1'; // música e ilustraciones: cambiar si se sustituye alguna (y su ?v=)
 
 const OFFLINE = `<!DOCTYPE html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>ParchmentBlitz</title>
