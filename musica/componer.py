@@ -168,7 +168,7 @@ class Piece:
         print(f'{name}: {self.n / SR:.3f} s, pico {np.abs(out).max():.2f}, {os.path.getsize(path) // 1024} KB')
 
 
-CHORDS = dict(Am=('A2', 'E3', 'A3', 'C4', 'E4'), G=('G2', 'D3', 'G3', 'B3', 'D4'), E=('E2', 'B2', 'G#3', 'B3', 'E4'),
+CHORDS = dict(A=('A2', 'E3', 'A3', 'C#4', 'E4'), Am=('A2', 'E3', 'A3', 'C4', 'E4'), G=('G2', 'D3', 'G3', 'B3', 'D4'), E=('E2', 'B2', 'G#3', 'B3', 'E4'),
               C=('C3', 'G3', 'C4', 'E4', 'G4'), F=('F2', 'C3', 'F3', 'A3', 'C4'), D=('D3', 'A3', 'D4', 'A4', 'D4'),
               Dm=('D3', 'A3', 'D4', 'F4', 'A4'), Df=('D3', 'A3', 'D4', 'F#4', 'A4'),
               Em=('E2', 'B2', 'E3', 'G3', 'B3'), Bm=('B2', 'F#3', 'B3', 'D4', 'F#4'))
@@ -251,6 +251,38 @@ def scriptorium():
             if i % 8 == 0:
                 p.add(here, bell(hz('E4'), 3), 0.09, -0.4)
     p.save('letras', room=0.4, decay=2.0, level=-20)
+
+
+def fair():
+    """Los minijuegos: una tarantela de feria, con flauta y laúd."""
+    e = 0.17  # corchea de 6/8
+    a = ('D5 F#5 A5 A5 F#5 D5 | E5 G5 B5 A5:3 | D5 F#5 A5 G5 E5 C#5 | D5:3 A4:3 |'
+         'B4 D5 G5 F#5 E5 D5 | C#5 E5 A5 G5:3 | F#5 A5 F#5 E5 D5 C#5 | D5:4 -:2 |')
+    b = ('B4 B4 C#5 D5:3 | A4 B4 C#5 D5 E5 F#5 | G5 F#5 E5 D5 C#5 B4 | A4:3 E5:3 |'
+         'B4 B4 C#5 D5:3 | F#5 E5 D5 G5:3 | F#5 D5 E5 C#5 A4 C#5 | D5:4 -:2 |')
+    chords = 'Df G Df Df G A Df Df'.split(), 'Bm Df G A Bm G A Df'.split()
+    p = Piece(48 * 6 * e)
+    block = 8 * 6 * e
+    for turn, (tune, part) in enumerate(((a, 0), (a, 0), (b, 1), (b, 1), (a, 0), (a, 0))):
+        at = turn * block
+        if turn in (0, 2, 5):
+            p.melody(tune, e, lambda f, d: lute(f, d + 0.4, 1.3), 0.5, at, 0.15)
+        if turn in (1, 3, 4, 5):
+            p.melody(tune, e, flute, 0.2, at, 0.25)
+        if turn in (3, 5):
+            p.melody(tune, e, lambda f, d: viol(f / 2, d, 0.7), 0.045, at, -0.35)
+        for i, chord in enumerate(chords[part]):
+            here = at + i * 6 * e
+            notes = CHORDS[chord]
+            for k, beat in enumerate((0, 3)):
+                p.add(here + beat * e, lute(hz(notes[k]), 0.9, 0.8), 0.46, -0.25)
+                p.add(here + beat * e, drum(96 if k == 0 else 120, 0.28), 0.3 if k == 0 else 0.18)
+                for j in (1, 2):
+                    p.add(here + (beat + j) * e + rng.normal(0, 0.003), lute(hz(notes[2 + j]), 0.5, 0.95), 0.15, -0.3)
+            if turn:
+                for j in range(6):
+                    p.add(here + j * e, jingle(0.1), 0.08 if j % 3 == 0 else 0.04, 0.4)
+    p.save('feria', room=0.22, decay=0.9, level=-20)
 
 
 def shop():
@@ -512,6 +544,6 @@ def defeat():
 
 
 if __name__ == '__main__':
-    for piece in (menu, halls, scriptorium, camp, court, road, shop, duel, battle, torn_scroll, victory, defeat):
+    for piece in (menu, halls, scriptorium, camp, court, road, fair, shop, duel, battle, torn_scroll, victory, defeat):
         if len(sys.argv) == 1 or piece.__name__ in sys.argv[1:]:
             piece()

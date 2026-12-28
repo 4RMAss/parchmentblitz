@@ -215,7 +215,7 @@ const motor = (() => {
     }
 
     /* ---- Reloj ---- */
-    /** draw(step): dibuja un fotograma; step, segundos desde el anterior. */
+    /** draw(step): dibuja un fotograma; step, segundos desde el anterior. Si el juego pone en calm una función y da true, nada se mueve: se deja el último, para no gastar batería. */
     start(draw) {
       this.draw = draw || this.draw;
       this.last = this.beat = 0;
@@ -235,6 +235,7 @@ const motor = (() => {
       if (this.fps && this.last && now - this.last < 1000 / this.fps - 5) return;
       const step = this.last ? Math.min(0.06, (now - this.last) / 1000) : 0;
       this.last = now;
+      if (this.isFit && this.calm && this.calm()) return;
       this.render(step);
     }
 

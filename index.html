@@ -27,7 +27,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Lora:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'"> <!-- sin retrasar la pantalla de carga -->
-  <link rel="stylesheet" href="styles.css?v=c2c32a14">
+  <link rel="stylesheet" href="styles.css?v=9c2ec017">
 </head>
 <body>
 
@@ -112,6 +112,9 @@
       <symbol id="icon-fort" viewBox="0 0 48 48"><path d="M8 42V18H5V7h6v5h6V7h6v5h2V7h6v5h6V7h6v11h-3v24H29V32a5 5 0 0 0-10 0v10z"/></symbol>
     <symbol id="icon-story" viewBox="0 0 24 24">
       <path d="M4.500 20.500c5.500 0 9.500-1 9.500-4s-7-2.500-7-5.500 4-3.500 8-3.500"/><path d="M16 11V3l5 2.200-5 2.300"/><circle cx="4.500" cy="20.500" r="1.400"/>
+    </symbol>
+    <symbol id="icon-fair" viewBox="0 0 24 24">
+      <path d="M12 6L3 12.500h18L12 6zM4.500 12.500V21h15v-8.500M12 6V2.500l4 1.500-4 1.500M9 12.500L10 21M15 12.500L14 21M7.500 9.300L6 12.500M16.500 9.300l1.500 3.200"/>
     </symbol>
     <symbol id="icon-lock" viewBox="0 0 24 24">
       <path d="M6 10.500h12v9.500H6zM8.500 10.500V8a3.500 3.500 0 0 1 7 0v2.500M12 14v2.500"/>
@@ -341,6 +344,10 @@
                 </svg>
                 <span class="story-label"><strong data-i18n="story"></strong><span id="storyHint" data-i18n="storyCard"></span><em id="storyStats" hidden></em></span>
               </button>
+              <button type="button" class="story-card fair-card" id="fairOpen">
+                <img class="story-strip" src="menu/feria.webp?v=1" width="1280" height="232" alt="">
+                <span class="story-label"><strong data-i18n="fair"></strong><span id="fairHint" data-i18n="fairCard"></span><em id="fairStats" hidden></em></span>
+              </button>
             </div>
             <div class="join" id="joinField">
               <label for="joinInput" data-i18n="joinLabel"></label>
@@ -535,6 +542,41 @@
           </div>
         </div>
         <button type="button" class="btn" id="storyHome" data-i18n="home"></button>
+      </section>
+
+      <!-- ============ MINIJUEGOS ============ -->
+      <section class="screen fair" id="screen-fair" hidden>
+        <h2 class="duel-title" id="fairHead" tabindex="-1"></h2>
+        <p class="board-message" id="fairMessage" role="status"></p>
+        <button type="button" class="btn btn-small" id="fairRetry" data-i18n="retry" hidden></button>
+        <div class="fair-games" id="fairGames" hidden></div>
+        <div id="fairLevels" hidden>
+          <div class="fair-info">
+            <span class="story-chest" id="fairChest"></span>
+            <p id="fairChestText"></p>
+            <button type="button" class="btn btn-small" id="fairLearn" data-i18n="fairLearn"></button>
+          </div>
+          <div class="fair-grid" id="fairGrid" role="group"></div>
+        </div>
+        <button type="button" class="btn" id="fairHome" data-i18n="fairBack"></button>
+      </section>
+      <section class="screen" id="screen-mini" hidden>
+        <div class="mini" id="miniBox">
+          <canvas id="miniCanvas" role="img"></canvas>
+          <div class="mini-top">
+            <button type="button" class="city-round" id="miniQuit"><span aria-hidden="true">‹</span></button>
+            <h2 class="mini-title" id="miniTitle"></h2>
+            <div class="mini-time" id="miniTime">
+              <img src="juegos/vela.webp?v=1" width="69" height="93" alt="">
+              <span class="mini-bar" aria-hidden="true"><i id="miniWick"></i><b class="mini-mark" id="miniMark3">★</b><b class="mini-mark is-two" id="miniMark2">★</b></span>
+              <span class="mini-left" id="miniLeft" role="timer"></span>
+            </div>
+            <button type="button" class="city-round mini-reset" id="miniReset" data-i18n-aria="miniReset"><svg class="icon" aria-hidden="true"><use href="#icon-refresh"/></svg></button>
+            <button type="button" class="btn btn-small" id="miniSkip" data-i18n="miniSkip" hidden></button>
+          </div>
+          <div class="mini-hint" id="miniHint" role="status" hidden><img src="reino/jester-cara.webp?v=1" width="192" height="192" alt=""><p id="miniHintText"></p></div>
+          <div class="mini-spot" id="miniSpot"></div>
+        </div>
       </section>
 
       <section class="screen kingdom" id="screen-kingdom" hidden>
@@ -1246,6 +1288,22 @@
       </div>
     </form>
   </dialog>
+  <dialog class="popup story-popup mini-popup" id="miniDialog" aria-labelledby="miniEnd miniTale">
+    <form class="parchment" method="dialog">
+      <span class="story-seal" aria-hidden="true"><img id="miniSeal" alt=""></span>
+      <p class="story-era" id="miniKicker"></p>
+      <h2 class="popup-title" id="miniEnd"></h2>
+      <p class="story-stars" id="miniStars" role="img"></p>
+      <p id="miniTale"></p>
+      <p class="mission-prize" id="miniPrize" hidden></p>
+      <ul class="siege-lines" id="miniLines"></ul>
+      <button type="button" class="btn btn-primary" id="miniNext"></button>
+      <div class="action-row">
+        <button type="button" class="btn btn-small" id="miniAgain" data-i18n="miniAgain"></button>
+        <button type="submit" class="btn btn-small" data-i18n="miniBack"></button>
+      </div>
+    </form>
+  </dialog>
   <dialog class="popup quest-popup" id="questDialog" aria-labelledby="questTitle">
     <form class="parchment" method="dialog">
       <span class="quest-stage" aria-hidden="true"><img class="guard-figure" id="questArt" alt=""></span>
@@ -1497,18 +1555,19 @@
   <noscript>ParchmentBlitz necesita JavaScript para funcionar. / ParchmentBlitz needs JavaScript to run.</noscript>
   <script src="vendor/supabase.js?v=af329581"></script>
   <script src="arte.js?v=3b1fb544"></script>
-  <script src="online.js?v=e09f1c81"></script>
+  <script src="online.js?v=09ba5446"></script>
   <script src="vivo.js?v=75a08900"></script>
   <script src="cuenta.js?v=7470ecbd"></script>
-  <script src="motor.js?v=33e19a1c"></script>
+  <script src="motor.js?v=602fb00c"></script>
   <script src="efectos.js?v=27e657b3"></script>
   <script src="mundo.js?v=782fa7ca"></script>
   <script src="conquista.js?v=f093ce53"></script>
   <script src="reinos.js?v=bc36bca8"></script>
   <script src="ciudad.js?v=17343ce1"></script>
   <script src="historia.js?v=7aa47449"></script>
+  <script src="juegos.js?v=88e3e5a8"></script>
   <script src="guardianes.js?v=f67a7c5a"></script>
   <script src="chat.js?v=f94ddcae"></script>
-  <script src="script.js?v=32019651"></script>
+  <script src="script.js?v=ad4a26c8"></script>
 </body>
 </html>

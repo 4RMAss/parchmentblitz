@@ -236,9 +236,9 @@ const TEXT = {
     earnStreak: 'Llevas {n} de 7 días',
     earnToday: 'Hoy llevas {n}',
     earnWays: {
-      diamonds: [['Cumplir las 5 misiones del día', 1], ['Cumplir todas las misiones de la semana', 3], ['Entrar 7 días seguidos', 1], ['Todas las estrellas de una era del modo historia', 1], ['Las 75 estrellas de la Prehistoria', 4], ['Llegar a 100 aciertos en Supervivencia (una sola vez)', 500]],
-      coins: [['Subir de nivel', '20–100'], ['Cada acierto en «Iniciar duelo»', 1], ['Cada 3 aciertos en partidas con amigos', 1], ['Cada 3 aciertos en Supervivencia o 60 segundos', 1], ['Llegar a 5, 10, 15, 20 y 30 aciertos en Supervivencia', '5–50'], ['Cada 3 palabras de Pergamino Roto', 1], ['Cada palabra de Pergamino Roto que completes sin letras regaladas', 1], ['Cada 3 aciertos en Conquista', 1], ['Ganar una Conquista', 5], ['Los comercios de tu ciudad en Mi reino, al día', '11–110'], ['Vencer al guardián de otra ciudad', '1–15'], ['Lo que saquees en esa ciudad', '2–22'], ['Superar el reto de una era en el modo historia', '20–100'], ['Todas las estrellas de una era del modo historia', 30], ['Cada misión del día', 10], ['Cada misión de la semana', 30]],
-      silver: [['Subir de nivel', '40–200'], ['Cada acierto en salas privadas, equipos y retos con amigos', 1], ['Ganar una de esas partidas', 3], ['Cada letra que completes en Pergamino Roto', 1], ['Cada acierto en Conquista', 1], ['Ganar una Conquista', 3], ['Cada acierto al atacar una ciudad', 1], ['Cada 4 habitantes de tu ciudad, por día', 1], ['Subir de nivel tu ciudad', '12–110'], ['Ayudar a un amigo en su ciudad', 2], ['Cada vez que tu guardián resista', 2], ['Cada estrella nueva en el modo historia', 4], ['Cada misión del día', 10], ['Cada misión de la semana', 30]]
+      diamonds: [['Cumplir las 5 misiones del día', 1], ['Cumplir todas las misiones de la semana', 3], ['Entrar 7 días seguidos', 1], ['Todas las estrellas de una era del modo historia', 1], ['Las 75 estrellas de la Prehistoria', 4], ['Las 90 estrellas de un minijuego', 2], ['Llegar a 100 aciertos en Supervivencia (una sola vez)', 500]],
+      coins: [['Subir de nivel', '20–100'], ['Cada acierto en «Iniciar duelo»', 1], ['Cada 3 aciertos en partidas con amigos', 1], ['Cada 3 aciertos en Supervivencia o 60 segundos', 1], ['Llegar a 5, 10, 15, 20 y 30 aciertos en Supervivencia', '5–50'], ['Cada 3 palabras de Pergamino Roto', 1], ['Cada palabra de Pergamino Roto que completes sin letras regaladas', 1], ['Cada 3 aciertos en Conquista', 1], ['Ganar una Conquista', 5], ['Los comercios de tu ciudad en Mi reino, al día', '11–110'], ['Vencer al guardián de otra ciudad', '1–15'], ['Lo que saquees en esa ciudad', '2–22'], ['Superar el reto de una era en el modo historia', '20–100'], ['Todas las estrellas de una era del modo historia', 30], ['Superar el nivel 10, 20 o 30 de un minijuego', '10–30'], ['Las 90 estrellas de un minijuego', 100], ['Cada misión del día', 10], ['Cada misión de la semana', 30]],
+      silver: [['Subir de nivel', '40–200'], ['Cada acierto en salas privadas, equipos y retos con amigos', 1], ['Ganar una de esas partidas', 3], ['Cada letra que completes en Pergamino Roto', 1], ['Cada acierto en Conquista', 1], ['Ganar una Conquista', 3], ['Cada acierto al atacar una ciudad', 1], ['Cada 4 habitantes de tu ciudad, por día', 1], ['Subir de nivel tu ciudad', '12–110'], ['Ayudar a un amigo en su ciudad', 2], ['Cada vez que tu guardián resista', 2], ['Cada estrella nueva en el modo historia', 4], ['Cada estrella nueva en los minijuegos', 2], ['Cada misión del día', 10], ['Cada misión de la semana', 30]]
     },
     earnMore: 'En los torneos, los primeros puestos se reparten el pozo. En la tienda, el «Doble de monedas» y los pergaminos de la Plata y del Oro duplican lo que ganas.',
     diamondsSoon: 'Próximamente podrás comprar diamantes.',
@@ -479,6 +479,7 @@ const TEXT = {
       conquestOne: 'Juega una partida de Conquista',
       lands: 'Conquista {n} territorios en Conquista',
       story: 'Acierta {n} preguntas en el modo historia',
+      minis: 'Supera {n} niveles de los minijuegos',
       kingdom: 'Acierta {n} preguntas al atacar o reparar en Mi reino',
       city: 'Cobra o cosecha {n} veces en Mi reino',
       raids: 'Vence a {n} guardianes en Mi reino',
@@ -725,6 +726,7 @@ const TEXT = {
       words: ['Pergamino Roto', 'Lo que suman tus palabras completadas.'],
       conquest: ['Conquista', 'Lo que suman tus partidas en el mapa.'],
       story: ['Historia', 'Lo que suman tus mejores marcas en cada nivel del modo historia.'],
+      minis: ['Feria', 'Lo que suman tus estrellas en los minijuegos.'],
       kingdom: ['Mi reino', 'Lo que suman los ataques a otros reinos. Bajo cada nombre, cómo está hoy el suyo.']
     },
     boardBuilt: ['1 edificio', '{n} edificios'],
@@ -950,9 +952,9 @@ const TEXT = {
     earnStreak: 'Day {n} of 7',
     earnToday: 'Today: {n}',
     earnWays: {
-      diamonds: [['Complete the 5 daily missions', 1], ['Complete every weekly mission', 3], ['Come back 7 days in a row', 1], ['All the stars of an era in Story mode', 1], ['All 75 stars of Prehistory', 4], ['Reach 100 right answers in Survival (only once)', 500]],
-      coins: [['Leveling up', '20–100'], ['Each correct answer in “Start Duel”', 1], ['Every 3 correct answers in games with friends', 1], ['Every 3 correct answers in Survival or 60 seconds', 1], ['Reaching 5, 10, 15, 20 and 30 right answers in Survival', '5–50'], ['Every 3 words in Torn Scroll', 1], ['Each Torn Scroll word you complete without free letters', 1], ['Every 3 correct answers in Conquest', 1], ['Winning a Conquest', 5], ['The shops of your city in My Kingdom, per day', '11–110'], ['Beating the guardian of another city', '1–15'], ['What you loot in that city', '2–22'], ['Beating the challenge of an era in Story mode', '20–100'], ['All the stars of an era in Story mode', 30], ['Each daily mission', 10], ['Each weekly mission', 30]],
-      silver: [['Leveling up', '40–200'], ['Each correct answer in private rooms, teams and friend challenges', 1], ['Winning one of those games', 3], ['Each letter you fill in in Torn Scroll', 1], ['Each correct answer in Conquest', 1], ['Winning a Conquest', 3], ['Each right answer when attacking a city', 1], ['Every 4 people in your city, per day', 1], ['Leveling up your city', '12–110'], ['Helping a friend in their city', 2], ['Each time your guardian holds', 2], ['Each new star in Story mode', 4], ['Each daily mission', 10], ['Each weekly mission', 30]]
+      diamonds: [['Complete the 5 daily missions', 1], ['Complete every weekly mission', 3], ['Come back 7 days in a row', 1], ['All the stars of an era in Story mode', 1], ['All 75 stars of Prehistory', 4], ['All 90 stars of a minigame', 2], ['Reach 100 right answers in Survival (only once)', 500]],
+      coins: [['Leveling up', '20–100'], ['Each correct answer in “Start Duel”', 1], ['Every 3 correct answers in games with friends', 1], ['Every 3 correct answers in Survival or 60 seconds', 1], ['Reaching 5, 10, 15, 20 and 30 right answers in Survival', '5–50'], ['Every 3 words in Torn Scroll', 1], ['Each Torn Scroll word you complete without free letters', 1], ['Every 3 correct answers in Conquest', 1], ['Winning a Conquest', 5], ['The shops of your city in My Kingdom, per day', '11–110'], ['Beating the guardian of another city', '1–15'], ['What you loot in that city', '2–22'], ['Beating the challenge of an era in Story mode', '20–100'], ['All the stars of an era in Story mode', 30], ['Beating level 10, 20 or 30 of a minigame', '10–30'], ['All 90 stars of a minigame', 100], ['Each daily mission', 10], ['Each weekly mission', 30]],
+      silver: [['Leveling up', '40–200'], ['Each correct answer in private rooms, teams and friend challenges', 1], ['Winning one of those games', 3], ['Each letter you fill in in Torn Scroll', 1], ['Each correct answer in Conquest', 1], ['Winning a Conquest', 3], ['Each right answer when attacking a city', 1], ['Every 4 people in your city, per day', 1], ['Leveling up your city', '12–110'], ['Helping a friend in their city', 2], ['Each time your guardian holds', 2], ['Each new star in Story mode', 4], ['Each new star in the minigames', 2], ['Each daily mission', 10], ['Each weekly mission', 30]]
     },
     earnMore: 'In tournaments, the top places share the pot. In the shop, “Double coins” and the Scrolls of Silver and Gold double what you earn.',
     diamondsSoon: 'Buying diamonds is coming soon.',
@@ -1193,6 +1195,7 @@ const TEXT = {
       conquestOne: 'Play a game of Conquest',
       lands: 'Conquer {n} territories in Conquest',
       story: 'Get {n} questions right in Story mode',
+      minis: 'Beat {n} minigame levels',
       kingdom: 'Get {n} questions right attacking or repairing in My Kingdom',
       city: 'Collect or harvest {n} times in My Kingdom',
       raids: 'Beat {n} guardians in My Kingdom',
@@ -1439,6 +1442,7 @@ const TEXT = {
       words: ['Torn Scroll', 'What the words you complete add up to.'],
       conquest: ['Conquest', 'What your games on the map add up to.'],
       story: ['Story', 'What your best results on every level of Story mode add up to.'],
+      minis: ['Fair', 'What your stars in the minigames add up to.'],
       kingdom: ['My kingdom', 'What attacks on other kingdoms add up to. Below each name, how theirs is doing today.']
     },
     boardBuilt: ['1 building', '{n} buildings'],
@@ -1538,7 +1542,7 @@ function chosenCategory() {
 /** También de un tema de Pergamino Roto ('words_pokemon') o de un modo rápido ('survival_words'). */
 const categoryName = (id) => id.split('_').map((part) => part.split('+').map((name) => TEXT[state.lang].categories[name] || t(name)).join(' + ')).join(' · ');
 
-for (const lang of ['es', 'en']) Object.assign(TEXT[lang], READY_TEXT[lang], REALM_TEXT[lang], KINGDOM_TEXT[lang], CITY_TEXT[lang], STORY_TEXT[lang], QUEST_TEXT[lang], CHAT_TEXT[lang], MUNDO_TEXT[lang]); // los de «Conquista», «Mi reino», el modo historia, el planeta, los guardianes de las misiones y el chat están en sus archivos
+for (const lang of ['es', 'en']) Object.assign(TEXT[lang], READY_TEXT[lang], REALM_TEXT[lang], KINGDOM_TEXT[lang], CITY_TEXT[lang], STORY_TEXT[lang], QUEST_TEXT[lang], FAIR_TEXT[lang], CHAT_TEXT[lang], MUNDO_TEXT[lang]); // los de «Conquista», «Mi reino», el modo historia, los minijuegos, el planeta, los guardianes de las misiones y el chat están en sus archivos
 
 /* ---------- 5. Estado ---------- */
 const state = {
@@ -1589,13 +1593,14 @@ const music = {
     campamento: { length: 53.76, volume: 0.36 },
     corte: { length: 51.2, volume: 0.36 },
     camino: { length: 51.84, volume: 0.34 },
+    feria: { length: 48.96, volume: 0.32 },
     duelo: { length: 45.12, volume: 0.3 },
     batalla: { length: 46.592, volume: 0.34 },
     pergamino: { length: 48, volume: 0.31 },
     victoria: { volume: 0.5 },
     derrota: { volume: 0.55 }
   },
-  PLACES: { shop: 'tienda', lobby: 'duelo', team: 'duelo', game: 'duelo', bet: 'duelo', tourneys: 'salon', tourney: 'salon', realm: 'campamento', kingdom: 'corte', story: 'camino' },
+  PLACES: { shop: 'tienda', lobby: 'duelo', team: 'duelo', game: 'duelo', bet: 'duelo', tourneys: 'salon', tourney: 'salon', realm: 'campamento', kingdom: 'corte', story: 'camino', fair: 'feria', mini: 'feria' },
   MENUS: { trivia: 'salon', words: 'letras' }, // menú de cada modalidad
   buffers: new Map(),
   current: '',      // pieza elegida
@@ -1834,7 +1839,7 @@ function renderTheme() {
 }
 
 // En horizontal, el botón de volver también está en la barra lateral
-const HOME_BUTTONS = { ranking: 'rankHome', shop: 'shopHome', friends: 'friendsHome', tourneys: 'tourneysHome', tourney: 'tourneyBack', kingdom: 'kingdomHome', story: 'storyHome', guards: 'albumBack', results: 'homeBtn', run: 'runHome' };
+const HOME_BUTTONS = { ranking: 'rankHome', shop: 'shopHome', friends: 'friendsHome', tourneys: 'tourneysHome', tourney: 'tourneyBack', kingdom: 'kingdomHome', story: 'storyHome', fair: 'fairHome', guards: 'albumBack', results: 'homeBtn', run: 'runHome' };
 
 function render() {
   document.documentElement.lang = state.lang;
@@ -1855,9 +1860,9 @@ function render() {
   if (!['home', 'friends', 'tourney'].includes(state.screen)) $('openApp').hidden = true; // ya está jugando aquí
   renderSound();
 
-  for (const name of ['home', 'lobby', 'game', 'bet', 'results', 'ranking', 'shop', 'friends', 'team', 'run', 'tourneys', 'tourney', 'realm', 'kingdom', 'story', 'guards']) $('screen-' + name).hidden = state.screen !== name;
+  for (const name of ['home', 'lobby', 'game', 'bet', 'results', 'ranking', 'shop', 'friends', 'team', 'run', 'tourneys', 'tourney', 'realm', 'kingdom', 'story', 'fair', 'mini', 'guards']) $('screen-' + name).hidden = state.screen !== name;
   ({ home: renderHome, lobby: renderLobby, game: renderGame, bet: renderBet, results: renderResults, ranking: renderRanking, shop: renderShop, friends: renderFriends, team: renderTeam, run: renderRun,
-    tourneys: () => tourney.drawList(), tourney: () => tourney.draw(), realm: () => realm.draw(), kingdom: () => kingdom.draw(), story: () => story.draw(), guards: () => album.draw() })[state.screen]();
+    tourneys: () => tourney.drawList(), tourney: () => tourney.draw(), realm: () => realm.draw(), kingdom: () => kingdom.draw(), story: () => story.draw(), fair: () => fair.draw(), mini: () => mini.draw(), guards: () => album.draw() })[state.screen]();
   renderBadge();
   ranks.draw();
   renderEarn();
@@ -2269,6 +2274,8 @@ function renderHome() {
   kingdom.drawCard();
   $('storyOpen').disabled = loading;
   story.drawCard();
+  $('fairOpen').disabled = loading;
+  fair.drawCard();
   $('realmOpen').disabled = loading;
   $('wordsHead').hidden = !inWords;
   if ($('moreCountries')) $('moreCountriesText').textContent = t(myCountry ? 'moreCountries' : 'pickCountry');
@@ -3191,6 +3198,7 @@ function showScreen(name) {
   if (['lobby', 'team', 'game'].includes(name) && globe.is(state.category)) globe.prepare();
   if (name !== 'game') globe.rest();
   if (name !== 'kingdom') kingdom.rest();
+  if (name !== 'mini') mini.rest();
 }
 
 /* ---------- 8. Reloj ----------
@@ -3249,7 +3257,7 @@ const clock = {
   burn() {
     const left = this.remaining();
     const timing = { delay: Math.max(0, this.frozenUntil - performance.now()), duration: left * 1000, fill: 'forwards' };
-    const places = [(part) => part - 1, (part) => 1 - part, (part) => part]; // el borde, el dibujo de la cuerda y la chispa
+    const places = [(part) => part - 1, (part) => 1 - part, (part) => part - 1]; // el borde, el dibujo de la cuerda y la chispa
     this.flames.forEach((flame) => flame.cancel());
     this.flames = [];
     document.querySelectorAll('.fuse-rope b, .fuse-rope i, .fuse-spark').forEach((el, n) => {
@@ -3674,6 +3682,8 @@ const menu = {
       if (gone()) return;
       await coach.say('tutMenuStory', '#storyOpen');
       if (gone()) return;
+      await coach.say('tutMenuFair', '#fairOpen');
+      if (gone()) return;
       if (quests.list.length) await coach.say('tutMenuQuests', '.home-form [data-missions]:not([hidden])');
       if (gone()) return;
       await coach.say('tutMenuFriends', '#friendsNav');
@@ -3689,7 +3699,7 @@ const menu = {
     Al añadir algo a un tutorial, se pone en él y también aquí: a quien ya lo vio solo se le enseña lo nuevo.
     «quest» no es un tutorial: qué guardianes de las misiones se le han presentado, un bit por cada uno (quests.greet). */
 const lessons = {
-  NEWS: { intro: [], menu: [['tutMenuFriends', '#friendsNav', { next: 'tutMenuGo' }], ['tutMenuStory', '#storyOpen', { next: 'tutMenuGo' }], ['tutMenuPowers', '#shopNav', { next: 'tutMenuGo' }], ['tutMenuGlobe', '#triviaOpen', { next: 'tutMenuGo' }], ['tutMenuQuests', '.home-form [data-missions]:not([hidden])', { next: 'tutMenuGo' }]], words: [], realm: [], city: [], story: [['tutStoryPrize', '#storyCount', { next: 'tutMenuGo' }]], quest: [] }, // lo añadido, por orden: [clave del texto, qué señala, opciones de coach.say]
+  NEWS: { intro: [], menu: [['tutMenuFriends', '#friendsNav', { next: 'tutMenuGo' }], ['tutMenuStory', '#storyOpen', { next: 'tutMenuGo' }], ['tutMenuPowers', '#shopNav', { next: 'tutMenuGo' }], ['tutMenuGlobe', '#triviaOpen', { next: 'tutMenuGo' }], ['tutMenuFair', '#fairOpen', { next: 'tutMenuGo' }], ['tutMenuQuests', '.home-form [data-missions]:not([hidden])', { next: 'tutMenuGo' }]], fair: [], memory: [], ropes: [], paths: [], words: [], realm: [], city: [], story: [['tutStoryPrize', '#storyCount', { next: 'tutMenuGo' }]], quest: [] }, // lo añadido, por orden: [clave del texto, qué señala, opciones de coach.say]
   here: {}, // los de esta visita, aunque el navegador no deje guardar nada
 
   key: (name) => (name === 'intro' ? name : 'tut-' + name),
@@ -4316,6 +4326,7 @@ const coach = {
     const { game, menu: open, screen } = state;
     if (screen === 'kingdom') return 'dragon_baby';
     if (screen === 'story') return 'alchemist';
+    if (screen === 'fair') return 'jester';
     if (game && game.realm || screen === 'realm') return 'viking';
     if (screen === 'home' ? open === 'words' : game && game.words) return 'sorceress';
     return screen === 'home' && !open ? 'soldier' : 'knight';
@@ -6206,6 +6217,8 @@ const back = {
     if (state.screen === 'tourney') { tourney.openList(); return; }
     if (state.screen === 'realm') { if (realm.playing) this.hold(); realm.back(); return; }
     if (state.screen === 'guards') { this.hold(); album.back(); return; }
+    if (state.screen === 'mini') { this.hold(); mini.quit(); return; }
+    if (state.screen === 'fair') { if (fair.back()) showScreen('home'); else this.hold(); return; }
     if (state.screen === 'kingdom') { if (kingdom.back()) showScreen('home'); else this.hold(); return; }
     const cup = game && ['game', 'results'].includes(state.screen) && game.tournament;
     if (['game', 'bet'].includes(state.screen)) {
@@ -6766,6 +6779,8 @@ $('tourneyBtn').addEventListener('click', () => { sound.unlock(); tourney.openLi
 realm.init();
 kingdom.init();
 story.init();
+fair.init();
+mini.init();
 globe.init();
 album.init();
 chat.start();
@@ -6842,7 +6857,7 @@ $('homeRetry').addEventListener('click', () => window.location.reload());
 $('saveRanking').addEventListener('click', openRanking);
 $('rankHome').addEventListener('click', () => showScreen('home'));
 $('boardRetry').addEventListener('click', loadBoard);
-$('boardModes').append(...Object.entries({ all: 'trophy', trivia: 'general', words: 'scroll', conquest: 'conquest', kingdom: 'fort', story: 'story' }).map(([mode, icon]) => {
+$('boardModes').append(...Object.entries({ all: 'trophy', trivia: 'general', words: 'scroll', conquest: 'conquest', kingdom: 'fort', story: 'story', minis: 'fair' }).map(([mode, icon]) => {
   const button = document.createElement('button');
   button.type = 'button';
   button.dataset.mode = mode;

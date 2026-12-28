@@ -834,6 +834,32 @@ create table if not exists private.story (
   score   integer not null,
   primary key (user_id, level)
 );
+-- Minijuegos ('memory', 'ropes' y 'paths'): la mejor marca de cada nivel, los tableros y las partidas
+create table if not exists private.minis (
+  user_id uuid not null references auth.users (id) on delete cascade,
+  game    text not null check (game in ('memory', 'ropes', 'paths')),
+  level   smallint not null,
+  stars   smallint not null check (stars between 1 and 3),
+  ms      integer not null, -- lo menos que ha tardado
+  primary key (user_id, game, level)
+);
+create table if not exists private.mini_boards (
+  game  text not null,
+  level smallint not null,
+  board jsonb not null,
+  primary key (game, level)
+);
+create table if not exists private.mini_runs (
+  id          uuid primary key default gen_random_uuid(),
+  user_id     uuid not null references auth.users (id) on delete cascade,
+  game        text not null,
+  level       smallint not null,
+  deck        smallint[],                                  -- «Memoria»: qué dibujo hay en cada carta
+  started_at  timestamptz not null default clock_timestamp(),
+  finished_at timestamptz,
+  result      jsonb                                        -- lo que se respondió al terminar, por si se pierde en el camino
+);
+create index if not exists mini_runs_user on private.mini_runs (user_id);
 -- Lo que lleva cada jugador de las misiones de un guardián, desde que le apareció
 create table if not exists private.quests (
   user_id  uuid not null references auth.users (id) on delete cascade,
@@ -850,6 +876,9 @@ alter table private.kingdoms enable row level security;
 alter table private.sieges   enable row level security;
 alter table private.story    enable row level security;
 alter table private.quests   enable row level security;
+alter table private.minis       enable row level security;
+alter table private.mini_boards enable row level security;
+alter table private.mini_runs   enable row level security;
 alter table private.duels add column if not exists realm_id uuid references private.realms (id) on delete cascade; -- reto en vivo a una «Conquista»
 create index if not exists duels_realm_idx on private.duels (realm_id);
 -- Las misiones de la semana se guardan junto a las del día, con el lunes como fecha
@@ -995,7 +1024,7 @@ $$;
 -- Una misión por modalidad. Al agregar una modalidad nueva, darle aquí su misión del día y la de la semana.
 -- kind: 'duels' (partidas terminadas), 'hits' (aciertos), 'wins' (ganadas), 'friend' (ganadas con amigos), 'survival' y
 -- 'sprint' (aciertos en una sola), 'whole' (palabras sin letras regaladas), 'conquest' (partidas de «Conquista»), 'lands' (territorios
--- conquistados en ellas), 'story' (aciertos en el modo historia), 'kingdom' (al atacar otra ciudad o reparar la suya), 'raids' (ataques ganados), 'city' (cobros y cosechas), 'days' (días con todas las
+-- conquistados en ellas), 'story' (aciertos en el modo historia), 'minis' (minijuegos superados), 'kingdom' (al atacar otra ciudad o reparar la suya), 'raids' (ataques ganados), 'city' (cobros y cosechas), 'days' (días con todas las
 -- misiones cumplidas) o una categoría (aciertos en ella). Para las de los guardianes, además: 'streak' y 'crowns' (ver private.quest_tasks)
 create or replace function private.missions(p_day date)
 returns table (id integer, kind text, goal integer) language sql immutable set search_path = '' as $$
@@ -1009,7 +1038,9 @@ returns table (id integer, kind text, goal integer) language sql immutable set s
   union all
   select 14, (array['conquest', 'lands'])[n % 2 + 1], (array[1, 3])[n % 2 + 1] from d
   union all
-  select 15, (array['survival', 'story', 'kingdom', 'sprint', 'city'])[n % 5 + 1], (array[6, 5, 8, 8, 8])[n % 5 + 1] from d;
+  select 15, (array['survival', 'story', 'kingdom', 'sprint', 'city'])[n % 5 + 1], (array[6, 5, 8, 8, 8])[n % 5 + 1] from d where n < 6
+  union all -- desde el 30 de diciembre de 2026, también los minijuegos
+  select 15, (array['minis', 'survival', 'story', 'kingdom', 'sprint', 'city'])[n % 6 + 1], (array[3, 6, 5, 8, 8, 8])[n % 6 + 1] from d where n >= 6;
 $$;
 
 -- p_week: el lunes. Empiezan el 28 de diciembre de 2026
@@ -1024,7 +1055,7 @@ returns table (id integer, kind text, goal integer) language sql immutable set s
   union all
   select 24, (array['raids', 'city', 'kingdom'])[n % 3 + 1], (array[4, 40, 30])[n % 3 + 1] from w where n >= 0
   union all
-  select 25, (array['days', 'story', 'survival', 'friend'])[n % 4 + 1], (array[4, 25, 15, 3])[n % 4 + 1] from w where n >= 0;
+  select 25, (array['days', 'minis', 'story', 'survival', 'friend'])[n % 5 + 1], (array[4, 15, 25, 15, 3])[n % 5 + 1] from w where n >= 0;
 $$;
 
 create or replace function private.mission_list(p_weekly boolean, p_start date)
@@ -2059,7 +2090,8 @@ begin
         'news', (select count(*) from private.sieges where kingdom = k.id and kind = 'raid' and finished_at > k.seen_at)
           + (select count(*) from private.city_log where kingdom = k.id and created_at > k.seen_at))
       from private.kingdoms k where k.user_id = v_uid),
-    'story', (select jsonb_build_object('done', count(*), 'stars', coalesce(sum(stars), 0), 'total', cardinality(private.story_path())) from private.story where user_id = v_uid));
+    'story', (select jsonb_build_object('done', count(*), 'stars', coalesce(sum(stars), 0), 'total', cardinality(private.story_path())) from private.story where user_id = v_uid),
+    'minis', (select jsonb_build_object('stars', coalesce(sum(stars), 0), 'total', 3 * private.mini_levels() * 3) from private.minis where user_id = v_uid));
 end $$;
 
 create or replace function public.read_notice(p_id bigint)
@@ -2796,7 +2828,7 @@ create or replace function private.level(p_user uuid)
 returns integer language sql stable set search_path = '' as $$
   select coalesce(sum(best), 0)::int from (
     select max(score) as best from private.games
-    where user_id = p_user and ranked and finished_at is not null and not private.is_race(category) and category not in ('conquest', 'kingdom', 'story')
+    where user_id = p_user and ranked and finished_at is not null and not private.is_race(category) and category not in ('conquest', 'kingdom', 'story', 'minis')
       and category not like '%+%' -- esas son más largas
     group by split_part(category, '_', 1)) c;
 $$;
@@ -3540,10 +3572,10 @@ end $$;
 -- ---------- Ranking ----------
 -- Suma los puntos de todas las partidas (o las de una categoría, si se indica).
 -- La semana empieza el lunes a las 00:00 UTC. En empate, gana quien llegó antes.
--- Modalidad de una partida, para el ranking: 'words' (Pergamino Roto), 'conquest', 'kingdom' (ataques a otros reinos), 'story' (modo historia) o 'trivia'
+-- Modalidad de una partida, para el ranking: 'words' (Pergamino Roto), 'conquest', 'kingdom' (ataques a otros reinos), 'story' (modo historia), 'minis' (minijuegos) o 'trivia'
 create or replace function private.mode_of(p_category text)
 returns text language sql immutable set search_path = '' as $$
-  select case when p_category in ('conquest', 'kingdom', 'story') then p_category when p_category like '%words%' then 'words' else 'trivia' end;
+  select case when p_category in ('conquest', 'kingdom', 'story', 'minis') then p_category when p_category like '%words%' then 'words' else 'trivia' end;
 $$;
 
 -- p_category: null para todo, una modalidad de mode_of o un tema
@@ -4361,7 +4393,8 @@ create or replace function private.charge_by_playing(p_user uuid, p_counts jsonb
 returns void language plpgsql volatile set search_path = '' as $$
 declare
   v_id uuid;
-  v_n  numeric := coalesce((p_counts ->> 'hits')::numeric, 0) / 2 + coalesce((p_counts ->> 'duels')::numeric, 0) + 3 * coalesce((p_counts ->> 'wins')::numeric, 0);
+  v_n  numeric := coalesce((p_counts ->> 'hits')::numeric, 0) / 2 + coalesce((p_counts ->> 'duels')::numeric, 0) + 3 * coalesce((p_counts ->> 'wins')::numeric, 0)
+    + coalesce((p_counts ->> 'minis')::numeric, 0);
 begin
   if v_n <= 0 then return; end if;
   select id into v_id from private.kingdoms where user_id = p_user for update skip locked; -- si está ocupado, no se espera: las partidas mandan
@@ -5409,6 +5442,226 @@ begin
   return jsonb_build_object('id', v_id, 'need', cardinality(v_list) - 2, 'total', cardinality(v_list), 'question', private.next_siege_question(v_id, private.ready_ms()), 'starts_in', private.ready_ms());
 end $$;
 
+-- ---------- Minijuegos ----------
+-- Tres juegos de 30 niveles: 'memory' (parejas de cartas), 'ropes' (desenredar cuerdas) y 'paths' (unir caminos). El teléfono envía la solución
+-- y aquí se comprueba. Cuanto antes, más estrellas. Los tableros se generaron con solución, de menos a más difícil
+insert into private.mini_boards (game, level, board) values
+  ('paths', 1, '{"w":6,"h":5,"pairs":[[0,12],[2,10],[22,18],[21,3]]}'),
+  ('paths', 2, '{"w":6,"h":5,"pairs":[[24,21],[8,0],[2,10],[20,4]]}'),
+  ('paths', 3, '{"w":6,"h":5,"pairs":[[6,4],[5,9],[14,27],[22,8]]}'),
+  ('paths', 4, '{"w":6,"h":5,"pairs":[[15,1],[13,26],[0,24],[5,14]]}'),
+  ('paths', 5, '{"w":7,"h":5,"pairs":[[29,25],[10,26],[6,0],[34,22]]}'),
+  ('paths', 6, '{"w":7,"h":5,"pairs":[[33,21],[8,24],[13,34],[2,22]]}'),
+  ('paths', 7, '{"w":7,"h":5,"pairs":[[28,16],[23,8],[4,30],[3,21]]}'),
+  ('paths', 8, '{"w":7,"h":5,"pairs":[[16,12],[25,6],[27,31],[21,11]]}'),
+  ('paths', 9, '{"w":7,"h":5,"pairs":[[7,30],[9,0],[4,31],[22,2]]}'),
+  ('paths', 10, '{"w":7,"h":5,"pairs":[[29,27],[19,7],[17,28],[14,26]]}'),
+  ('paths', 11, '{"w":8,"h":6,"pairs":[[14,35],[4,8],[7,30],[33,12],[11,34]]}'),
+  ('paths', 12, '{"w":8,"h":6,"pairs":[[23,46],[6,8],[32,30],[36,7],[25,40]]}'),
+  ('paths', 13, '{"w":8,"h":6,"pairs":[[20,7],[17,34],[19,21],[44,0],[1,38]]}'),
+  ('paths', 14, '{"w":8,"h":6,"pairs":[[29,23],[19,15],[16,14],[36,24],[0,4]]}'),
+  ('paths', 15, '{"w":8,"h":6,"pairs":[[23,36],[27,39],[22,17],[42,29],[3,15]]}'),
+  ('paths', 16, '{"w":8,"h":6,"pairs":[[7,38],[14,28],[34,12],[6,0],[29,17],[31,32]]}'),
+  ('paths', 17, '{"w":8,"h":6,"pairs":[[26,44],[38,13],[25,46],[12,43],[14,0],[7,47]]}'),
+  ('paths', 18, '{"w":8,"h":6,"pairs":[[7,25],[46,31],[14,11],[9,41],[8,13],[42,37]]}'),
+  ('paths', 19, '{"w":8,"h":6,"pairs":[[18,40],[14,16],[0,12],[44,41],[13,38],[39,26]]}'),
+  ('paths', 20, '{"w":8,"h":6,"pairs":[[35,22],[34,5],[6,37],[18,29],[40,36],[45,39]]}'),
+  ('paths', 21, '{"w":9,"h":6,"pairs":[[15,43],[3,0],[30,23],[8,4],[29,39],[44,41],[25,50]]}'),
+  ('paths', 22, '{"w":9,"h":6,"pairs":[[12,33],[28,48],[43,16],[29,44],[46,9],[19,0],[31,5]]}'),
+  ('paths', 23, '{"w":9,"h":6,"pairs":[[35,29],[5,16],[18,47],[3,9],[0,12],[7,32],[44,39]]}'),
+  ('paths', 24, '{"w":9,"h":6,"pairs":[[24,5],[29,42],[13,18],[43,12],[33,6],[46,27],[53,7]]}'),
+  ('paths', 25, '{"w":9,"h":6,"pairs":[[17,43],[33,48],[4,8],[10,38],[3,37],[23,26],[19,0]]}'),
+  ('paths', 26, '{"w":10,"h":7,"pairs":[[55,8],[39,57],[59,67],[12,34],[50,27],[31,16],[13,18],[63,66]]}'),
+  ('paths', 27, '{"w":10,"h":7,"pairs":[[32,66],[57,45],[69,15],[64,23],[28,24],[47,67],[14,62],[3,9]]}'),
+  ('paths', 28, '{"w":10,"h":7,"pairs":[[30,0],[7,47],[2,28],[48,25],[6,23],[63,42],[53,41],[66,45]]}'),
+  ('paths', 29, '{"w":10,"h":7,"pairs":[[5,36],[17,38],[0,2],[44,40],[15,19],[20,52],[59,43],[18,57]]}'),
+  ('paths', 30, '{"w":10,"h":7,"pairs":[[12,27],[53,65],[51,63],[44,0],[14,39],[10,43],[61,42],[16,8]]}'),
+  ('ropes', 1, '{"ropes":[[0,2],[1,4],[3,4],[1,3],[3,2],[1,0]],"at":[[848,406],[70,280],[367,76],[367,484],[848,154]]}'),
+  ('ropes', 2, '{"ropes":[[3,4],[1,0],[2,4],[0,3],[3,1],[1,4],[3,2]],"at":[[848,154],[70,280],[367,76],[367,484],[848,406]]}'),
+  ('ropes', 3, '{"ropes":[[1,0],[1,4],[0,4],[4,5],[5,1],[3,4],[2,1],[2,3],[2,0]],"at":[[128,172],[500,495],[872,172],[128,388],[872,388],[500,65]]}'),
+  ('ropes', 4, '{"ropes":[[1,5],[2,3],[1,4],[0,3],[2,4],[3,5],[0,1],[2,0]],"at":[[128,172],[872,388],[872,172],[500,495],[128,388],[500,65]]}'),
+  ('ropes', 5, '{"ropes":[[3,1],[1,0],[5,1],[0,6],[5,6],[4,2],[1,4],[4,5],[3,2],[3,6]],"at":[[596,490],[596,70],[887,187],[232,448],[70,280],[887,373],[232,112]]}'),
+  ('ropes', 6, '{"ropes":[[6,2],[3,5],[4,1],[0,2],[1,0],[3,4],[5,6],[0,6],[1,5],[4,0],[4,2]],"at":[[70,280],[887,373],[232,448],[596,490],[596,70],[232,112],[887,187]]}'),
+  ('ropes', 7, '{"ropes":[[3,4],[0,3],[2,6],[5,7],[5,2],[7,1],[7,0],[4,7],[0,6],[1,2],[5,0]],"at":[[665,479],[897,198],[335,479],[103,198],[897,362],[335,81],[665,81],[103,362]]}'),
+  ('ropes', 8, '{"ropes":[[0,4],[0,3],[6,0],[1,6],[1,7],[5,7],[7,2],[0,2],[3,6],[6,5],[7,4],[1,2]],"at":[[103,198],[335,81],[665,479],[897,362],[897,198],[665,81],[335,479],[103,362]]}'),
+  ('ropes', 9, '{"ropes":[[2,6],[4,2],[6,5],[3,2],[4,7],[1,3],[5,0],[6,4],[0,1],[5,2],[0,3],[7,2],[1,7]],"at":[[897,198],[335,81],[665,81],[335,479],[103,198],[103,362],[897,362],[665,479]]}'),
+  ('ropes', 10, '{"ropes":[[0,4],[2,5],[1,4],[7,6],[7,0],[1,6],[8,6],[3,7],[2,3],[4,2],[8,0],[5,0],[4,8]],"at":[[904,354],[904,206],[715,94],[715,466],[171,418],[70,280],[425,492],[171,142],[425,68]]}'),
+  ('ropes', 11, '{"ropes":[[8,7],[6,5],[3,2],[1,4],[2,1],[3,7],[5,7],[3,4],[8,2],[8,6],[7,0],[0,3],[0,2],[6,2]],"at":[[715,466],[70,280],[904,206],[171,142],[904,354],[425,492],[425,68],[715,94],[171,418]]}'),
+  ('ropes', 12, '{"ropes":[[2,4],[2,5],[0,6],[1,0],[0,3],[0,5],[8,6],[2,6],[8,4],[7,1],[7,8],[1,6],[3,7],[6,7],[2,8]],"at":[[715,94],[70,280],[425,68],[171,418],[904,354],[425,492],[715,466],[904,206],[171,142]]}'),
+  ('ropes', 13, '{"ropes":[[8,7],[6,0],[0,2],[6,2],[6,4],[0,4],[3,2],[3,1],[8,6],[1,7],[9,5],[5,1],[0,9],[9,3],[2,8]],"at":[[247,106],[753,106],[909,346],[91,346],[909,214],[91,214],[247,454],[500,495],[500,65],[753,454]]}'),
+  ('ropes', 14, '{"ropes":[[5,8],[2,3],[0,9],[3,4],[4,8],[0,1],[1,7],[9,6],[3,7],[5,0],[3,0],[5,4],[9,1],[2,0],[6,5],[5,3]],"at":[[500,495],[247,106],[753,106],[91,214],[909,346],[500,65],[247,454],[753,454],[91,346],[909,214]]}'),
+  ('ropes', 15, '{"ropes":[[4,5],[7,3],[3,0],[2,7],[6,1],[8,2],[9,4],[8,3],[9,7],[6,2],[3,2],[1,7],[3,4],[1,9],[0,5],[8,0],[8,5]],"at":[[909,346],[753,454],[909,214],[500,65],[500,495],[247,106],[91,214],[91,346],[247,454],[753,106]]}'),
+  ('ropes', 16, '{"ropes":[[9,10],[7,0],[8,2],[0,10],[1,10],[0,3],[7,6],[9,1],[6,3],[1,4],[5,1],[5,4],[2,9],[3,2],[6,2],[4,8],[8,9]],"at":[[70,280],[321,84],[561,493],[782,118],[321,476],[782,442],[138,164],[913,219],[561,67],[138,396],[913,341]]}'),
+  ('ropes', 17, '{"ropes":[[3,5],[9,1],[6,4],[8,10],[8,0],[6,3],[10,3],[6,5],[7,1],[10,0],[4,7],[3,7],[0,7],[2,9],[0,2],[5,10],[5,8],[1,0]],"at":[[138,396],[138,164],[561,67],[321,84],[70,280],[321,476],[913,219],[782,442],[782,118],[561,493],[913,341]]}'),
+  ('ropes', 18, '{"ropes":[[2,3],[1,6],[1,3],[7,4],[1,2],[7,6],[6,5],[6,9],[9,1],[8,0],[7,0],[8,4],[0,6],[4,0],[10,5],[7,9],[2,10],[5,8],[10,3]],"at":[[321,476],[138,396],[782,442],[561,67],[913,219],[561,493],[782,118],[138,164],[321,84],[913,341],[70,280]]}'),
+  ('ropes', 19, '{"ropes":[[8,9],[6,11],[10,0],[3,8],[0,4],[9,10],[2,6],[1,8],[4,3],[11,4],[0,9],[2,5],[2,7],[9,1],[7,10],[11,0],[6,5],[10,1],[11,5]],"at":[[915,336],[915,224],[611,72],[804,128],[85,336],[196,432],[804,432],[389,488],[85,224],[611,488],[196,128],[389,72]]}'),
+  ('ropes', 20, '{"ropes":[[9,1],[5,6],[4,10],[3,9],[0,7],[0,8],[6,8],[7,4],[5,4],[3,2],[8,2],[5,8],[11,3],[2,11],[11,8],[10,7],[1,7],[0,5],[10,6],[11,0]],"at":[[389,72],[196,128],[804,128],[85,336],[915,224],[196,432],[611,72],[611,488],[389,488],[804,432],[85,224],[915,336]]}'),
+  ('ropes', 21, '{"ropes":[[2,8],[4,9],[10,6],[0,1],[1,3],[5,2],[4,1],[8,6],[6,2],[10,7],[8,11],[0,4],[11,2],[0,9],[1,7],[10,0],[3,7],[5,6],[5,0],[0,2],[9,8]],"at":[[85,224],[915,336],[915,224],[85,336],[389,488],[611,488],[196,128],[611,72],[196,432],[804,128],[804,432],[389,72]]}'),
+  ('ropes', 22, '{"ropes":[[11,4],[1,9],[7,2],[8,2],[12,11],[2,4],[4,8],[3,5],[9,0],[3,4],[0,10],[8,12],[7,12],[6,0],[10,2],[2,1],[10,6],[12,4],[1,3],[11,5],[8,7]],"at":[[448,67],[918,229],[119,180],[256,103],[652,481],[119,380],[256,457],[822,137],[918,331],[448,493],[822,423],[652,79],[70,280]]}'),
+  ('ropes', 23, '{"ropes":[[0,2],[3,1],[10,4],[3,6],[8,1],[6,8],[9,0],[1,12],[7,10],[7,8],[5,9],[2,8],[12,11],[6,7],[4,7],[1,6],[12,10],[7,2],[11,5],[11,1],[3,10],[5,2]],"at":[[448,67],[256,103],[652,481],[918,331],[822,137],[652,79],[448,493],[119,180],[918,229],[119,380],[70,280],[256,457],[822,423]]}'),
+  ('ropes', 24, '{"ropes":[[2,4],[0,12],[6,7],[3,9],[9,5],[5,10],[5,8],[6,8],[7,8],[12,11],[4,11],[10,3],[2,6],[0,11],[5,2],[2,9],[7,12],[3,0],[7,1],[6,11],[12,1],[6,1],[3,5]],"at":[[256,457],[822,423],[822,137],[652,79],[119,180],[70,280],[256,103],[119,380],[918,229],[448,493],[652,481],[918,331],[448,67]]}'),
+  ('ropes', 25, '{"ropes":[[1,8],[5,12],[0,7],[12,6],[13,9],[12,3],[13,12],[11,8],[6,10],[7,8],[7,13],[9,0],[5,9],[9,7],[1,0],[3,10],[1,11],[4,12],[4,3],[8,10],[5,4],[8,2],[2,10]],"at":[[687,86],[164,414],[919,232],[81,232],[836,146],[81,328],[500,65],[313,474],[313,86],[919,328],[500,495],[836,414],[687,474],[164,146]]}'),
+  ('ropes', 26, '{"ropes":[[0,4],[0,5],[7,5],[11,3],[8,1],[10,0],[4,2],[13,5],[9,10],[7,8],[1,13],[6,12],[1,5],[0,12],[6,3],[11,2],[7,3],[4,9],[2,13],[1,2],[5,12],[4,10],[8,11],[7,12]],"at":[[500,495],[836,146],[919,328],[836,414],[81,232],[81,328],[164,146],[500,65],[687,474],[313,474],[687,86],[313,86],[919,232],[164,414]]}'),
+  ('ropes', 27, '{"ropes":[[5,12],[4,13],[4,5],[12,11],[7,2],[8,3],[6,9],[12,10],[13,5],[8,4],[9,8],[4,7],[0,10],[2,1],[6,11],[10,8],[0,12],[2,13],[7,9],[5,1],[1,12],[13,7],[6,2],[4,10],[5,0],[3,10]],"at":[[81,328],[164,414],[687,86],[313,474],[500,65],[919,328],[500,495],[836,414],[919,232],[81,232],[687,474],[836,146],[313,86],[164,146]]}'),
+  ('ropes', 28, '{"ropes":[[4,5],[0,12],[1,4],[7,0],[8,2],[7,11],[9,1],[10,1],[11,2],[12,9],[8,13],[6,10],[3,13],[14,3],[13,5],[12,11],[9,4],[6,13],[14,4],[8,11],[12,7],[7,2],[6,1],[10,4],[14,0]],"at":[[848,154],[367,76],[107,367],[367,484],[212,440],[921,325],[70,280],[545,494],[715,466],[921,235],[848,406],[545,66],[107,193],[715,94],[212,120]]}'),
+  ('ropes', 29, '{"ropes":[[5,1],[6,2],[4,12],[1,6],[7,13],[14,3],[8,3],[12,5],[3,0],[4,5],[7,0],[9,10],[8,11],[3,7],[14,2],[11,2],[14,8],[11,6],[7,4],[11,1],[0,8],[9,4],[1,0],[10,4],[0,11],[5,13],[9,12]],"at":[[921,325],[212,440],[367,76],[107,367],[107,193],[545,66],[70,280],[848,154],[212,120],[715,94],[545,494],[848,406],[715,466],[367,484],[921,235]]}'),
+  ('ropes', 30, '{"ropes":[[10,3],[13,7],[9,13],[11,5],[14,2],[5,1],[7,12],[4,9],[2,4],[12,6],[0,2],[10,14],[14,0],[7,11],[1,11],[6,7],[8,3],[8,4],[6,0],[12,10],[9,0],[5,7],[8,2],[10,0],[14,3],[12,11],[2,9],[5,13]],"at":[[545,66],[212,120],[70,280],[107,193],[848,154],[921,235],[107,367],[367,76],[715,466],[921,325],[545,494],[367,484],[715,94],[212,440],[848,406]]}')
+on conflict (game, level) do update set board = excluded.board;
+
+create or replace function private.mini_levels()
+returns integer language sql immutable set search_path = '' as $$ select 30; $$;
+
+-- Parejas de cartas de cada nivel: de 4 a 15
+create or replace function private.mini_pairs(p_level integer)
+returns integer language sql immutable set search_path = '' as $$
+  select (array[4, 5, 6, 6, 7, 8, 8, 8, 9, 9, 10, 10, 10, 10, 12, 12, 12, 12, 12, 12, 14, 14, 14, 14, 14, 15, 15, 15, 15, 15])[p_level];
+$$;
+
+-- Segundos para tres estrellas, para dos y hasta que se apaga la vela
+create or replace function private.mini_times(p_game text, p_level integer)
+returns integer[] language sql stable set search_path = '' as $$
+  select array[a, round(a * 1.7), greatest(60, round(a * 2.8))]::integer[] from (select case p_game
+    when 'memory' then round(private.mini_pairs(p_level) * (5 - p_level * 0.035))
+    when 'ropes' then (select round(9 + 5.5 * k + 0.4 * k * k) from (select jsonb_array_length(board -> 'at') - 4 as k from private.mini_boards where game = 'ropes' and level = p_level) x)
+    else 14 + 2 * p_level end as a) t;
+$$;
+
+create or replace function private.mini_open(p_user uuid, p_game text)
+returns integer language sql stable set search_path = '' as $$
+  select least(private.mini_levels(), case when exists (select 1 from private.wallets where user_id = p_user and creator) then 1000
+    else coalesce((select max(level) from private.minis where user_id = p_user and game = p_game), 0) + 1 end);
+$$;
+
+create or replace function public.get_minis()
+returns jsonb language plpgsql stable security definer set search_path = '' as $$
+declare v_uid uuid := auth.uid();
+begin
+  if v_uid is null then raise exception 'not_signed_in'; end if;
+  return jsonb_build_object('levels', private.mini_levels(), 'games', (select jsonb_object_agg(g, jsonb_build_object('open', private.mini_open(v_uid, g),
+      'stars', coalesce((select jsonb_object_agg(level, stars) from private.minis where user_id = v_uid and game = g), '{}'::jsonb),
+      'best', coalesce((select jsonb_object_agg(level, ms) from private.minis where user_id = v_uid and game = g), '{}'::jsonb)))
+    from unnest(array['memory', 'ropes', 'paths']) g));
+end $$;
+
+create or replace function public.start_mini(p_game text, p_level integer)
+returns jsonb language plpgsql volatile security definer set search_path = '' as $$
+declare
+  v_uid   uuid := auth.uid();
+  v_id    uuid;
+  v_deck  smallint[];
+  v_board jsonb;
+begin
+  if v_uid is null then raise exception 'not_signed_in'; end if;
+  if p_game is null or p_game not in ('memory', 'ropes', 'paths') or p_level is null or p_level not between 1 and private.mini_levels() then raise exception 'bad_level'; end if;
+  perform private.open_wallet(v_uid);
+  if p_level > private.mini_open(v_uid, p_game) then raise exception 'level_locked'; end if;
+  delete from private.mini_runs where user_id = v_uid and (finished_at is null or finished_at < now() - interval '1 day');
+  if p_game = 'memory' then -- las cartas van numeradas de dos en dos: 0 y 1 son pareja
+    select array_agg(c / 2 order by random()) into v_deck from generate_series(0, private.mini_pairs(p_level) * 2 - 1) c;
+    v_board := jsonb_build_object('deck', v_deck);
+  else
+    select board into v_board from private.mini_boards where game = p_game and level = p_level;
+  end if;
+  insert into private.mini_runs (user_id, game, level, deck) values (v_uid, p_game, p_level, v_deck) returning id into v_id;
+  return jsonb_build_object('id', v_id, 'board', v_board, 'times', private.mini_times(p_game, p_level), 'starts_in', private.ready_ms());
+end $$;
+
+-- ¿Resuelve el tablero? p_proof: 'memory' {flips: cartas que se volvieron}; 'ropes' {at: [x, y] de cada anillo}; 'paths' {paths: casillas de cada camino}
+create or replace function private.mini_solved(p_run private.mini_runs, p_proof jsonb)
+returns boolean language plpgsql stable set search_path = '' as $$
+declare
+  v_board jsonb;
+  v_flips integer[];
+  v_done  boolean[];
+  v_at    point[];
+  v_cells integer[];
+  v_all   integer[] := '{}';
+  v_wide  integer;
+  v_n     integer;
+begin
+  if p_run.game = 'memory' then
+    v_flips := array(select x::integer + 1 from jsonb_array_elements_text(p_proof -> 'flips') with ordinality e (x, i) order by i);
+    v_n := cardinality(p_run.deck);
+    if cardinality(v_flips) < v_n or cardinality(v_flips) > 2000 then return false; end if;
+    v_done := array_fill(false, array[v_n]);
+    for i in 1 .. cardinality(v_flips) - 1 by 2 loop
+      if v_flips[i] = v_flips[i + 1] or v_done[v_flips[i]] is distinct from false or v_done[v_flips[i + 1]] is distinct from false then return false; end if;
+      if p_run.deck[v_flips[i]] = p_run.deck[v_flips[i + 1]] then v_done[v_flips[i]] := true; v_done[v_flips[i + 1]] := true; end if;
+    end loop;
+    return true = all (v_done);
+  end if;
+  select board into v_board from private.mini_boards where game = p_run.game and level = p_run.level;
+  if p_run.game = 'ropes' then -- ninguna cuerda toca a otra; las que salen del mismo anillo, solo en él
+    v_at := array(select point((x ->> 0)::float8, (x ->> 1)::float8) from jsonb_array_elements(p_proof -> 'at') with ordinality e (x, i) order by i);
+    if cardinality(v_at) <> jsonb_array_length(v_board -> 'at') or exists (select 1 from unnest(v_at) p where (p <@ box '(0,0),(1000,560)') is not true) then return false; end if;
+    return not exists (
+      with rope as (select i, (x ->> 0)::integer + 1 as a, (x ->> 1)::integer + 1 as b from jsonb_array_elements(v_board -> 'ropes') with ordinality e (x, i))
+      select 1 from rope r join rope s on s.i > r.i
+      cross join lateral (select case when r.a in (s.a, s.b) then r.b else r.a end as far, case when s.a in (r.a, r.b) then s.b else s.a end as tip) f
+      where case when r.a in (s.a, s.b) or r.b in (s.a, s.b) then least(v_at[f.far] <-> lseg(v_at[s.a], v_at[s.b]), v_at[f.tip] <-> lseg(v_at[r.a], v_at[r.b]))
+        else lseg(v_at[r.a], v_at[r.b]) <-> lseg(v_at[s.a], v_at[s.b]) end < 12);
+  end if;
+  v_wide := (v_board ->> 'w')::integer; -- 'paths': de una punta a la otra, casilla a casilla, y sin pisarse
+  v_n := jsonb_array_length(v_board -> 'pairs');
+  if jsonb_array_length(p_proof -> 'paths') <> v_n then return false; end if;
+  for i in 0 .. v_n - 1 loop
+    v_cells := array(select x::integer from jsonb_array_elements_text(p_proof -> 'paths' -> i) with ordinality e (x, k) order by k);
+    if cardinality(v_cells) < 2 or v_cells[1] <> (v_board -> 'pairs' -> i ->> 0)::integer or v_cells[cardinality(v_cells)] <> (v_board -> 'pairs' -> i ->> 1)::integer then return false; end if;
+    if exists (select 1 from generate_series(2, cardinality(v_cells)) k where v_cells[k] is null
+      or abs(v_cells[k] % v_wide - v_cells[k - 1] % v_wide) + abs(v_cells[k] / v_wide - v_cells[k - 1] / v_wide) <> 1) then return false; end if;
+    v_all := v_all || v_cells;
+  end loop;
+  return 0 <= all (v_all) and (v_wide * (v_board ->> 'h')::integer) > all (v_all) and cardinality(v_all) = (select count(distinct c) from unnest(v_all) c);
+exception when invalid_text_representation or numeric_value_out_of_range or null_value_not_allowed or invalid_parameter_value then return false; -- lo recibido no se entiende
+end $$;
+
+-- p_ms: lo que tardó según el teléfono; se admiten 6 segundos de diferencia con el reloj del servidor. Premia solo lo que mejora la marca: 2 de plata
+-- y 50 puntos por estrella, oro la primera vez que se superan los niveles 10, 20 y 30, y un cofre con las 90 estrellas del juego
+create or replace function public.finish_mini(p_id uuid, p_ms integer, p_proof jsonb)
+returns jsonb language plpgsql volatile security definer set search_path = '' as $$
+declare
+  v_run    private.mini_runs;
+  v_old    private.minis;
+  v_times  integer[];
+  v_real   integer;
+  v_ms     integer;
+  v_stars  integer;
+  v_more   integer;
+  v_coins  integer := 0;
+  v_gems   integer := 0;
+begin
+  select * into v_run from private.mini_runs where id = p_id and user_id = auth.uid() for update;
+  if not found then raise exception 'game_not_found'; end if;
+  if v_run.finished_at is not null then return v_run.result; end if;
+  v_real := extract(epoch from clock_timestamp() - v_run.started_at) * 1000 - private.ready_ms();
+  if v_real < 500 or p_ms is null or p_proof is null or not private.mini_solved(v_run, p_proof) then raise exception 'not_solved'; end if;
+  v_times := private.mini_times(v_run.game, v_run.level);
+  v_ms := greatest(p_ms, v_real - 6000, 500);
+  if v_ms > v_times[3] * 1000 + 1000 then raise exception 'too_late'; end if;
+  v_stars := case when v_ms <= v_times[1] * 1000 then 3 when v_ms <= v_times[2] * 1000 then 2 else 1 end;
+  perform private.open_wallet(v_run.user_id);
+  perform 1 from private.wallets where user_id = v_run.user_id for update; -- dos partidas a la vez cobran por turno
+  select * into v_old from private.minis where user_id = v_run.user_id and game = v_run.game and level = v_run.level;
+  v_more := greatest(0, v_stars - coalesce(v_old.stars, 0));
+  insert into private.minis (user_id, game, level, stars, ms) values (v_run.user_id, v_run.game, v_run.level, v_stars, v_ms)
+  on conflict (user_id, game, level) do update set stars = greatest(minis.stars, excluded.stars), ms = least(minis.ms, excluded.ms);
+  if v_old.level is null and v_run.level % 10 = 0 then v_coins := v_run.level; end if;
+  if v_more > 0 and (select sum(stars) from private.minis where user_id = v_run.user_id and game = v_run.game) = 3 * private.mini_levels() then
+    v_coins := v_coins + 100;
+    v_gems := 2;
+  end if;
+  perform private.add_silver(v_run.user_id, 2 * v_more);
+  update private.wallets set coins = coins + v_coins, diamonds = diamonds + v_gems where user_id = v_run.user_id;
+  if v_more > 0 then
+    insert into private.games (user_id, category, ranked, score, finished_at) values (v_run.user_id, 'minis', true, 50 * v_more, clock_timestamp());
+  end if;
+  perform private.track(v_run.user_id, '{"minis": 1}');
+  update private.mini_runs set finished_at = now(), result = jsonb_build_object('stars', v_stars, 'best', greatest(v_stars, coalesce(v_old.stars, 0)), 'first', v_old.level is null,
+    'ms', v_ms, 'record', v_ms < v_old.ms, 'silver', 2 * v_more, 'coins', v_coins, 'diamonds', v_gems, 'points', 50 * v_more, 'chest', v_gems > 0) where id = p_id
+  returning result into v_run.result;
+  return v_run.result;
+end $$;
+
 -- ---------- Duelos con los guardianes que se ganan con misiones ----------
 -- El primer triunfo lo une al jugador; los demás dan plata, una vez al día
 create or replace function private.end_quest(p_siege private.sieges)
@@ -5478,7 +5731,8 @@ revoke all on function public.start_game(text, text), public.next_question(uuid)
   public.city_plot(integer, text), public.city_mend(integer, boolean), public.city_help(uuid, integer), public.city_guardian(text), public.city_item(text), public.city_layout(jsonb),
   public.start_attack(uuid, boolean), public.start_cure(integer), public.name_kingdom(text, text),
   public.answer_siege(uuid, integer, integer, integer, text), public.siege_power(uuid, integer, text, integer), public.leave_siege(uuid),
-  public.get_story(), public.start_story(integer), public.start_quest(text), public.say(uuid, text), public.report_message(uuid, bigint)
+  public.get_story(), public.start_story(integer), public.start_quest(text), public.say(uuid, text), public.report_message(uuid, bigint),
+  public.get_minis(), public.start_mini(text, integer), public.finish_mini(uuid, integer, jsonb)
   from public, anon, authenticated;
 grant execute on function public.next_question(uuid),
   public.answer_question(uuid, integer, integer, integer, text), public.use_powerup(uuid, integer, text, integer), public.word_letters(uuid, integer),
@@ -5505,4 +5759,5 @@ grant execute on function public.claim_game(uuid), public.get_profile(),
   public.city_plot(integer, text), public.city_mend(integer, boolean), public.city_help(uuid, integer), public.city_guardian(text), public.city_item(text), public.city_layout(jsonb),
   public.start_attack(uuid, boolean), public.start_cure(integer), public.name_kingdom(text, text),
   public.answer_siege(uuid, integer, integer, integer, text), public.siege_power(uuid, integer, text, integer), public.leave_siege(uuid),
-  public.get_story(), public.start_story(integer), public.start_quest(text), public.say(uuid, text), public.report_message(uuid, bigint) to authenticated;
+  public.get_story(), public.start_story(integer), public.start_quest(text), public.say(uuid, text), public.report_message(uuid, bigint),
+  public.get_minis(), public.start_mini(text, integer), public.finish_mini(uuid, integer, jsonb) to authenticated;
