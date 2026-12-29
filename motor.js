@@ -25,7 +25,7 @@ const motor = (() => {
     `;
   const FRAGMENT = PRECISION + `varying vec2 uv;varying vec4 box;varying float soft;varying vec4 tint;uniform sampler2D image;
     void main(){
-      vec4 color=texture2D(image,uv);
+      vec4 color=texture2D(image,uv,-.6);
       if(soft>0.){
         vec2 q=abs(uv)-box.xy+box.z;
         float d=length(max(q,0.))+min(max(q.x,q.y),0.)-box.z;

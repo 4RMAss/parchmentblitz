@@ -1953,7 +1953,7 @@ body.in-realm .app, body.in-realm .toast { visibility: hidden; }
 .city-stats b { font: 700 .95rem/1 var(--body); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .city-stats .city-pic { width: 28px; height: 28px; }
 .city-stats .is-low { border-color: #ff96a4; background: linear-gradient(#8e1b2c, #4d0d18); }
-.city-pic { flex: none; display: inline-block; width: 60px; height: 60px; background: url("ciudad/iconos.webp?v=1") 0 0 / 800% 600%; vertical-align: middle; }
+.city-pic { flex: none; display: inline-block; width: 60px; height: 60px; background: url("ciudad/iconos.webp?v=2") 0 0 / 800% 600%; vertical-align: middle; }
 .city-wait { grid-row: 2; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center; }
 .city-wait p { max-width: 24em; padding: 10px 18px; border-radius: 10px; background: rgba(27, 17, 12, .82); font-weight: 600; }
 .city-wait [hidden], .city > [hidden] { display: none; }

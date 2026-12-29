@@ -352,69 +352,70 @@ const CITY_TEXT = {
 
 /* ---------- El mapa ----------
    36 × 36 casillas en 81 parcelas de 4 × 4. Cada casilla es un rombo de 64 × 37 unidades del dibujo. */
-const CITY_SHEET = 'ciudad/edificios.webp?v=1';
+const CITY_SHEET = 'ciudad/edificios.webp?v=2';
 const CITY_ICONS = 'castle works sign hut cottage stone timber guild manor palace bakery tavern smithy tailor alchemist market goldsmith garden farm mill vineyard pond stable granary flowers well wall statue tower fountain barracks cathedral sack energy war build xp bucket plague people coin silver gem'.split(' '); // en este orden en ciudad/iconos.webp, 8 por fila
 /** Cada dibujo en la lámina: x, y, ancho y alto; dónde está su esquina de delante, de 0 a 1; qué parte de su ancho ocupa la base, y cuánto sube. */
 const CITY_ART = {
-  castle: [12, 12, 653, 691, 0.55, 0.98, 3],
-  mill: [677, 12, 486, 679, 0.5, 0.74, 4],
-  palace: [1175, 12, 480, 569, 0.55, 0.98, 2],
-  cathedral: [1667, 12, 470, 544, 0.489, 1, 1],
-  guild: [2149, 12, 375, 527, 0.492, 0.96, 1, 0.65, 0.03],
-  alchemist: [2536, 12, 414, 513, 0.45, 0.87, 3, 0.22, 0.03],
-  statue: [2962, 12, 191, 455, 0.51, 1.1, 1],
-  timber: [3165, 12, 391, 446, 0.5, 0.92, 1, 0.68, 0.03],
-  tailor: [3568, 12, 439, 444, 0.45, 0.82, 1, 0.29, 0.04],
-  cottage: [12, 715, 387, 436, 0.52, 0.93, 1, 0.62, 0.03],
-  goldsmith: [411, 715, 414, 433, 0.45, 0.87, 1.5, 0.2, 0.35],
-  granary: [837, 715, 490, 431, 0.488, 0.96, 1],
-  market: [1339, 715, 480, 423, 0.5, 0.98, 1],
-  stone: [1831, 715, 387, 416, 0.5, 0.93, 1, 0.67, 0.03],
-  tavern: [2230, 715, 439, 413, 0.42, 0.82, 1, 0.3, 0.04],
-  bakery: [2681, 715, 429, 412, 0.44, 0.84, 1, 0.22, 0.03],
-  tower: [3122, 715, 221, 407, 0.51, 0.95, 0],
-  works: [3355, 715, 391, 401, 0.5, 0.92, 2],
-  barracks: [12, 1163, 429, 390, 0.53, 0.84, 1, 0.59, 0.04],
-  fountain: [453, 1163, 353, 387, 0.505, 1.02, 5],
-  hut: [818, 1163, 391, 377, 0.49, 0.92, 1],
-  farm: [1221, 1163, 470, 375, 0.575, 1, 1],
-  manor: [1703, 1163, 480, 372, 0.51, 0.98, 1, 0.2, 0.05],
-  smithy: [2195, 1163, 429, 370, 0.44, 0.84, 1, 0.23, 0.04],
-  stable: [2636, 1163, 470, 355, 0.68, 1, 1],
-  vineyard: [3118, 1163, 470, 325, 0.507, 1, 1],
-  pond: [3600, 1163, 470, 312, 0.506, 1, 1],
-  sign: [12, 1565, 190, 308, 0.5, 1, 0],
-  well: [214, 1565, 206, 284, 0.51, 1.02, 4],
-  pine: [432, 1565, 190, 260, 0.507, 1.3, 5],
-  garden: [634, 1565, 360, 252, 0.506, 1, 1],
-  wall: [1006, 1565, 210, 217, 0.505, 1, 0],
-  oak: [1228, 1565, 190, 205, 0.528, 1, 5],
-  bucket: [1430, 1565, 150, 198],
-  energy: [1592, 1565, 150, 192],
-  sack: [1754, 1565, 150, 165],
-  bush: [1916, 1565, 190, 164, 0.5, 1.2, 5],
-  flowers: [2118, 1565, 206, 154, 0.5, 1.02, 5],
-  coin: [2336, 1565, 150, 150],
-  gem: [2498, 1565, 145, 150],
-  silver: [2655, 1565, 150, 149],
-  xp: [2817, 1565, 150, 146],
-  rocks: [2979, 1565, 190, 141, 0.5, 1.2, 5],
-  war: [3181, 1565, 150, 139],
-  flame: [3343, 1565, 89, 138],
-  flameLeft: [3444, 1565, 115, 138],
-  flameRight: [3571, 1565, 81, 138],
-  gullUp: [3664, 1565, 129, 138],
-  build: [3805, 1565, 150, 137],
-  puff: [12, 1885, 138, 134],
-  plague: [162, 1885, 150, 133],
-  people: [324, 1885, 150, 129],
-  gullDown: [486, 1885, 138, 106]
+  castle: [12, 12, 959, 1014, 0.55, 0.98, 3],
+  mill: [983, 12, 709, 990, 0.5, 0.74, 4],
+  palace: [1704, 12, 699, 829, 0.55, 0.98, 2],
+  cathedral: [2415, 12, 685, 793, 0.489, 1, 1],
+  guild: [3112, 12, 547, 768, 0.492, 0.96, 1, 0.65, 0.03],
+  alchemist: [12, 1038, 603, 748, 0.45, 0.87, 3, 0.22, 0.03],
+  timber: [627, 1038, 571, 650, 0.5, 0.92, 1, 0.68, 0.03],
+  statue: [1210, 1038, 273, 649, 0.51, 1.1, 1],
+  tailor: [1495, 1038, 640, 648, 0.45, 0.82, 1, 0.29, 0.04],
+  cottage: [2147, 1038, 565, 636, 0.52, 0.93, 1, 0.62, 0.03],
+  goldsmith: [2724, 1038, 603, 631, 0.45, 0.87, 1.5, 0.2, 0.35],
+  granary: [3339, 1038, 714, 628, 0.488, 0.96, 1],
+  market: [12, 1798, 699, 617, 0.5, 0.98, 1],
+  stone: [723, 1798, 565, 606, 0.5, 0.93, 1, 0.67, 0.03],
+  tavern: [1300, 1798, 640, 602, 0.42, 0.82, 1, 0.3, 0.04],
+  bakery: [1952, 1798, 625, 601, 0.44, 0.84, 1, 0.22, 0.03],
+  works: [2589, 1798, 571, 584, 0.5, 0.92, 2],
+  tower: [3172, 1798, 316, 582, 0.51, 0.95, 0],
+  barracks: [12, 2427, 625, 568, 0.53, 0.84, 1, 0.59, 0.04],
+  fountain: [649, 2427, 515, 565, 0.505, 1.02, 5],
+  hut: [1176, 2427, 571, 549, 0.49, 0.92, 1],
+  farm: [1759, 2427, 685, 546, 0.575, 1, 1],
+  manor: [2456, 2427, 699, 542, 0.51, 0.98, 1, 0.2, 0.05],
+  smithy: [3167, 2427, 625, 539, 0.44, 0.84, 1, 0.23, 0.04],
+  stable: [12, 3007, 685, 518, 0.68, 1, 1],
+  vineyard: [709, 3007, 685, 474, 0.507, 1, 1],
+  pond: [1406, 3007, 685, 455, 0.506, 1, 1],
+  sign: [2103, 3007, 250, 405, 0.5, 1, 0],
+  well: [2365, 3007, 294, 405, 0.51, 1.02, 4],
+  garden: [2671, 3007, 525, 368, 0.506, 1, 1],
+  pine: [3208, 3007, 250, 342, 0.507, 1.3, 5],
+  wall: [3470, 3007, 300, 311, 0.505, 1, 0],
+  oak: [3782, 3007, 250, 270, 0.528, 1, 5],
+  bucket: [12, 3537, 190, 250],
+  energy: [214, 3537, 190, 244],
+  flowers: [416, 3537, 294, 221, 0.5, 1.02, 5],
+  bush: [722, 3537, 250, 215, 0.5, 1.2, 5],
+  sack: [984, 3537, 190, 209],
+  rocks: [1186, 3537, 250, 186, 0.5, 1.2, 5],
+  xp: [1448, 3537, 190, 185],
+  war: [1650, 3537, 190, 176],
+  build: [1852, 3537, 190, 173],
+  plague: [2054, 3537, 190, 168],
+  people: [2256, 3537, 190, 163],
+  coin: [2458, 3537, 150, 150],
+  gem: [2620, 3537, 145, 150],
+  silver: [2777, 3537, 150, 149],
+  flame: [2939, 3537, 89, 138],
+  flameLeft: [3040, 3537, 115, 138],
+  flameRight: [3167, 3537, 81, 138],
+  gullUp: [3260, 3537, 129, 138],
+  puff: [3401, 3537, 138, 134],
+  gullDown: [3551, 3537, 138, 106]
 };
 
 class CityMap {
   constructor(canvas, { onTap, onPlace }) {
     Object.assign(this, { canvas, onTap, onPlace, city: null, things: [], rises: [], ghost: null, plots: null, cam: { x: 0, y: 666, zoom: 1 }, speed: null, drag: null, focus: null });
     this.pictures = {};
+    this.roads = new CityRoads(this);
     this.stage = new motor.Stage(canvas, { sharp: 3, most: 3.2e6 });
     this.stage.touch({
       down: (spot, event) => this.press(spot, event),
@@ -434,8 +435,9 @@ class CityMap {
   /** Las imágenes; se piden al entrar en el reino. Falla si no llegan. */
   async load() {
     if (!this.loading) {
-      this.loading = Promise.all([motor.load(CITY_SHEET), motor.load('ciudad/suelo.webp?v=1')]).then(([sheet, ground]) => {
-        this.sheet = this.stage.picture(sheet, { mips: true });
+      this.loading = Promise.all([motor.load(CITY_SHEET), motor.load('ciudad/suelo.webp?v=1'), motor.load(ROAD_SHEET)]).then(([sheet, ground, roads]) => {
+        this.sheet = this.big(sheet);
+        this.streets = this.big(roads);
         this.ground = this.stage.picture(ground, { tile: true, mips: true });
         const small = Object.assign(document.createElement('canvas'), { width: sheet.width / 8, height: sheet.height / 8 }); // para saber qué dibujo se tocó
         const pen = small.getContext('2d', { willReadFrequently: true });
@@ -445,6 +447,15 @@ class CityMap {
       this.loading.catch(() => { this.loading = null; });
     }
     await this.loading;
+  }
+
+  /** Una lámina grande. En teléfonos con poca memoria, a la mitad; sus medidas siguen siendo las mismas. */
+  big(image) {
+    const { width, height } = image;
+    if (!(navigator.deviceMemory < 4)) return this.stage.picture(image, { mips: true });
+    const half = Object.assign(document.createElement('canvas'), { width: width / 2, height: height / 2 });
+    half.getContext('2d').drawImage(image, 0, 0, half.width, half.height);
+    return Object.assign(this.stage.picture(half, { mips: true }), { width, height });
   }
 
   start() { if (this.sheet) this.stage.start((step) => this.draw(step)); }
@@ -460,13 +471,18 @@ class CityMap {
       return Object.assign(thing, { kind: one.k, x: one.x, y: one.y, size: CityMap.size(one.k), data: one });
     });
     things.push({ id: 0, kind: 'castle', x: 16, y: 16, size: 4, pop: 0, data: {} });
-    this.things = [...things, ...this.wild()];
+    this.roads.update();
+    this.things = [...things, ...this.wild(), ...this.roads.props];
     this.sort();
     this.edges = this.fence();
     if (!keep) this.home(true);
   }
 
-  sort() { this.things.sort((a, b) => a.x + a.y + a.size - b.x - b.y - b.size || a.x - b.x); }
+  /** De atrás adelante. Los estanques, que son planos, antes que lo que tienen encima: los puentes y su gente. */
+  sort() {
+    const near = ({ kind, x, y, size }) => x + y + (kind === 'pond' ? 0.99 : size);
+    this.things.sort((a, b) => near(a) - near(b) || a.x - b.x);
+  }
 
   /** Árboles y piedras en lo que no es del jugador: siempre los mismos en el mismo sitio. */
   wild() {
@@ -480,7 +496,7 @@ class CityMap {
         for (let i = inside ? 6 : 9; i > 0; i--) this.forest.push({ kind: kinds[Math.floor(next() * kinds.length)], x: bx * 4 + 0.2 + next() * 2.9, y: by * 4 + 0.2 + next() * 2.9, size: 0.8, big: 0.8 + next() * 0.45, plot: inside ? by * 9 + bx : -1 });
       }
     }
-    return this.forest.filter(({ plot }) => !this.own.has(plot));
+    return this.forest.filter(({ plot, x, y }) => !this.own.has(plot) && !this.roads.blocks(x + 0.4, y + 0.4));
   }
 
   /** Bordes de lo que es suyo: [x1, y1, x2, y2] en casillas. */
@@ -516,14 +532,18 @@ class CityMap {
   }
 
   /* ---- Vista ---- */
-  get reach() { return { low: Math.max(0.3, Math.min(this.stage.width / 2500, this.stage.height / 1500)), high: 2.4 }; }
+  /** Cuánto se aleja y se acerca la vista. Con pantallas muy finas se acerca menos: los dibujos se verían borrosos. */
+  get reach() {
+    const { width, height, scale } = this.stage;
+    return { low: Math.max(0.3, Math.min(width / 2500, height / 1500)), high: Math.max(1.7, Math.min(2.4, 4.4 / scale)) };
+  }
 
-  /** Vuelve al castillo, con la ciudad entera a la vista. */
-  home(now) {
+  /** Vuelve al castillo, con la ciudad entera a la vista. covered: lo que tapa la ficha a la derecha, en píxeles. */
+  home(now, covered = 0) {
     const { stage } = this;
     if (!stage.width) stage.fit();
-    const zoom = Math.max(0.55, Math.min(1.5, stage.width / 560, stage.height / 430));
-    const to = { x: 0, y: 648, zoom };
+    const zoom = Math.max(0.55, Math.min(1.5, (stage.width - covered) / 560, stage.height / 430));
+    const to = { x: covered / 2 / zoom, y: 648, zoom };
     this.speed = null;
     if (now) Object.assign(this.cam, to); else stage.go(this.cam, to, 0.5);
   }
@@ -628,6 +648,7 @@ class CityMap {
 
   /** Izquierda, arriba, ancho y alto de un dibujo. */
   frameOf(thing) {
+    if (thing.art) return CityRoads.frame(thing);
     const { x, y, size, big = 1 } = thing;
     const [, , w, h, at, base, up] = CITY_ART[this.look2(thing)];
     const wide = size * 64 / base * big;
@@ -683,7 +704,15 @@ class CityMap {
       return l < right && l + w > left && t < bottom && t + h > top - 40;
     });
     seen.forEach((one) => { if (one.id !== undefined) this.drawYard(one); });
-    seen.forEach((one) => this.drawThing(one));
+    this.roads.drawTiles(left, top, right, bottom);
+    if (this.focus) this.things.filter(({ id }) => id === this.focus).forEach(({ x, y, size }) => this.outline(x, y, size, '#ffd23e'));
+    this.roads.walk(step);
+    const crowd = this.roads.crowd().sort((a, b) => a.x + a.y - b.x - b.y);
+    seen.forEach((one) => {
+      while (crowd.length && one.kind !== 'pond' && crowd[0].x + crowd[0].y < one.x + one.y + one.size) this.roads.drawPerson(crowd.shift());
+      if (one.art) this.roads.drawProp(one); else this.drawThing(one);
+    });
+    crowd.forEach((one) => this.roads.drawPerson(one));
     if (this.ghost) this.drawGhost();
     seen.forEach((one) => { if (one.id !== undefined) this.drawBubble(one, step); });
     if (this.plots) this.drawSigns();
@@ -693,13 +722,12 @@ class CityMap {
   }
 
   /** Tierra pisada y sombra bajo un edificio. */
-  drawYard({ kind, x, y, size, id }) {
+  drawYard({ kind, x, y, size }) {
     const { stage } = this;
     const [cx, cy] = CityMap.spot(x + size / 2, y + size / 2);
     if (kind === 'wall') { stage.oval(cx, cy + 3, 74, 44, '#2c3512', { alpha: 0.35, soft: 16 }); return; }
-    stage.oval(cx, cy + 2, size * 62, size * 37, '#c7a066', { alpha: 0.75, soft: size * 9 });
-    stage.oval(cx + size * 5, cy + 4, size * 52, size * 30, '#3a3a18', { alpha: 0.32, soft: size * 12 });
-    if (id && id === this.focus) this.outline(x, y, size, '#ffd23e');
+    stage.oval(cx, cy + 2, size * 56, size * 33, '#b99a5c', { alpha: 0.42, soft: 26 });
+    stage.oval(cx + size * 4, cy + 4, size * 50, size * 28, '#33361a', { alpha: 0.38, soft: 24 });
   }
 
   outline(x, y, size, color, alpha = 0.95) {
@@ -1071,13 +1099,14 @@ const kingdom = {
     if (!this.map) return;
     try { await this.map.load(); } catch { this.failed = true; }
     if (state.screen !== 'kingdom' || !this.shown) return;
+    const isSame = keep && this.map.city;
     if (!this.failed) {
-      const isSame = keep && this.map.city;
       this.map.show(this.shown, isSame);
       this.map.start();
     }
     if (!this.tickId) this.tickId = setInterval(() => this.tick(), 1000);
     this.draw();
+    if (this.other && !isSame && !this.failed && stage.low) this.map.home(true, $('cityCard').offsetWidth); // la ficha del rival tapa un lado: la ciudad se corre al otro
   },
 
   tick() {
