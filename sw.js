@@ -21,7 +21,7 @@ const FILES = [
   'historia.js?v=7aa47449',
   'juegos.js?v=1d63029b',
   'mina.js?v=eb471951',
-  'arena.js?v=722c6dbf',
+  'arena.js?v=b14006e5',
   'habilidades.js?v=2ba1325f',
   'mensajes.js?v=e1f0130b',
   'guardianes.js?v=f67a7c5a',
@@ -29,7 +29,7 @@ const FILES = [
   'script.js?v=bc44c36f',
   'vendor/supabase.js?v=af329581'
 ];
-const VERSION = 'a9fdc729';
+const VERSION = 'fd30c9f3';
 const MUSIC = 'musica-1'; // música e ilustraciones: cambiar si se sustituye alguna (y su ?v=)
 
 const OFFLINE = `<!DOCTYPE html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>ParchmentBlitz</title>

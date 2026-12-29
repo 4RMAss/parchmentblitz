@@ -50,7 +50,9 @@ const ARENA_TEXT = {
   }
 };
 
-const ARENA_ART = 'v=1';
+// Al cambiar un dibujo se le sube el número, para que los dispositivos lo descarguen de nuevo
+const ARENA_DRAWN = { trident: 2, trident2: 2, 'figura-trident': 2 };
+const arenaArt = (name) => `arena/${name}.webp?v=${ARENA_DRAWN[name] || 1}`;
 /** Cada postura en la hoja de su gladiador: x, y, ancho y alto; después, dónde pisa (x desde la izquierda y altura del suelo). Miran a la derecha.
     reach: hasta dónde llega su arma, en alturas; tip: su punta al golpear. */
 const FIGHTERS = {
@@ -61,8 +63,8 @@ const FIGHTERS = {
   },
   trident: {
     tall: 470, reach: 1.16, tip: [0.82, 0.62], swing: 'thrust',
-    guard: [1100, 2, 343, 470, 188, 462], run: [1453, 2, 506, 469, 215, 462], strike: [4, 582, 628, 398, 232, 390],
-    hurt: [641, 2, 449, 485, 285, 472], fallen: [348, 2, 283, 491, 125, 482], cheer: [4, 2, 334, 570, 150, 562]
+    guard: [1098, 2, 342, 470, 188, 462], run: [1450, 2, 507, 469, 215, 462], strike: [4, 583, 629, 398, 232, 390],
+    hurt: [639, 2, 449, 486, 285, 472], fallen: [347, 2, 282, 492, 125, 482], cheer: [4, 2, 333, 571, 150, 562]
   },
   // paid: se compran en la tienda (fighter_…)
   mace: {
@@ -76,7 +78,7 @@ const FIGHTERS = {
     hurt: [4, 570, 515, 448, 290, 440], fallen: [529, 570, 414, 401, 175, 392], cheer: [4, 2, 401, 558, 211, 550]
   }
 };
-const fighterArt = (id) => `arena/figura-${id}.webp?${ARENA_ART}`;
+const fighterArt = (id) => arenaArt(`figura-${id}`);
 
 /** Color del aura de los pergaminos que valen en Trivia: los de monedas. Los demás actúan en otros modos y aquí no se ven. */
 const SCROLL_LIGHT = { scroll_fortune: '#ffd75e', scroll_silver: '#dbe8f5', scroll_gold: '#ffc93d' };
@@ -107,7 +109,7 @@ class ArenaScene {
     const wanted = [[this.me, mine, mine], [this.foe, theirs, theirs === mine ? theirs + '2' : theirs]];
     await Promise.all(wanted.map(async ([fighter, kind, sheet]) => {
       fighter.wanted = sheet;
-      this.sheets[sheet] = this.sheets[sheet] || motor.load(`arena/${sheet}.webp?${ARENA_ART}`).then((image) => this.stage.picture(image, { mips: true }));
+      this.sheets[sheet] = this.sheets[sheet] || motor.load(arenaArt(sheet)).then((image) => this.stage.picture(image, { mips: true }));
       const picture = await this.sheets[sheet].catch(() => { this.sheets[sheet] = null; return null; });
       if (picture && fighter.wanted === sheet) Object.assign(fighter, { kind, sheet: picture });
     }));
@@ -532,7 +534,7 @@ const arena = {
   warm() {
     if (this.isWarm) return;
     this.isWarm = true;
-    ['fondo', ...new Set([this.mine, 'lion', 'trident'])].forEach((name) => { new Image().src = `arena/${name}.webp?${ARENA_ART}`; });
+    ['fondo', ...new Set([this.mine, 'lion', 'trident'])].forEach((name) => { new Image().src = arenaArt(name); });
   },
 
   /** Con cada cambio de la partida (renderGame). */
