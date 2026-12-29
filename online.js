@@ -14,7 +14,7 @@ const ONLINE_CONFIG = {
 /** Peticiones a Supabase. La sesión se mide con el reloj del aparato, que puede estar mal puesto. */
 async function request(url, options) {
   // Los demás idiomas se piden aparte: el servidor manda siempre las preguntas en español e inglés
-  if (String(url).includes('/rpc/') && !['es', 'en'].includes(state.lang)) options.headers.set('x-lang', state.lang);
+  if (String(url).includes('/rpc/') && state.lang !== 'es') options.headers.set('x-lang', state.lang);
   const response = await fetch(url, options);
   if (!String(url).includes('/auth/v1/token') || (!response.ok && response.status !== 429)) return response;
   const body = await response.json();

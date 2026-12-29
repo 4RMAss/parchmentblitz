@@ -344,6 +344,7 @@ const TEXT = {
       title_blitz: ['Rayo del Pergamino'],
       title_time: ['Viajero del Tiempo', 'Se gana al completar la Prehistoria en el modo historia'],
       title_sea: ['Señor de los Mares', 'Se gana con las 36 estrellas de la Campaña de Conquista'],
+      title_books: ['Guardián de los Libros', 'Se gana al reparar las 12 láminas de la Biblioteca perdida'],
       frame_shield: ['Escudo del guardián'],
       frame_swords: ['Espadas cruzadas'],
       frame_castle: ['Murallas del castillo'],
@@ -484,6 +485,8 @@ const TEXT = {
       sprint: 'Logra {n} aciertos en 60 segundos',
       words: 'Completa {n} palabras en Pergamino Roto',
       whole: 'Completa {n} palabras de Pergamino Roto sin letras regaladas',
+      pieces: 'Repara {n} trozos en la Biblioteca perdida',
+      plates: 'Completa {n} láminas de la Biblioteca perdida',
       conquest: 'Juega {n} partidas de Conquista',
       conquestOne: 'Juega una partida de Conquista',
       lands: 'Conquista {n} territorios en Conquista',
@@ -1071,6 +1074,7 @@ const TEXT = {
       title_blitz: ['Parchment Lightning'],
       title_time: ['Time Traveler', 'Won by completing Prehistory in Story mode'],
       title_sea: ['Lord of the Seas', 'Won with all 36 stars of the Conquest Campaign'],
+      title_books: ['Keeper of the Books', 'Won by mending all 12 plates of the Lost Library'],
       frame_shield: ['Guardian’s shield'],
       frame_swords: ['Crossed swords'],
       frame_castle: ['Castle walls'],
@@ -1211,6 +1215,8 @@ const TEXT = {
       sprint: 'Get {n} correct answers in 60 seconds',
       words: 'Complete {n} words in Torn Scroll',
       whole: 'Complete {n} Torn Scroll words without free letters',
+      pieces: 'Mend {n} pieces in the Lost Library',
+      plates: 'Complete {n} plates of the Lost Library',
       conquest: 'Play {n} games of Conquest',
       conquestOne: 'Play a game of Conquest',
       lands: 'Conquer {n} territories in Conquest',
@@ -1565,7 +1571,7 @@ function chosenCategory() {
 /** También de un tema de Pergamino Roto ('words_pokemon') o de un modo rápido ('survival_words'). */
 const categoryName = (id) => id.split('_').map((part) => part.split('+').map((name) => TEXT[state.lang].categories[name] || t(name)).join(' + ')).join(' · ');
 
-for (const lang of ['es', 'en']) Object.assign(TEXT[lang], READY_TEXT[lang], REALM_TEXT[lang], KINGDOM_TEXT[lang], CITY_TEXT[lang], CAMPAIGN_TEXT[lang], STORY_TEXT[lang], QUEST_TEXT[lang], FAIR_TEXT[lang], MINE_TEXT[lang], ARENA_TEXT[lang], TALENT_TEXT[lang], INBOX_TEXT[lang], CHAT_TEXT[lang], MUNDO_TEXT[lang]); // los de «Conquista», «Mi reino», el modo historia, los minijuegos, la mina, el planeta, los guardianes de las misiones y el chat están en sus archivos
+for (const lang of ['es', 'en']) Object.assign(TEXT[lang], READY_TEXT[lang], REALM_TEXT[lang], KINGDOM_TEXT[lang], CITY_TEXT[lang], CAMPAIGN_TEXT[lang], BOOKS_TEXT[lang], STORY_TEXT[lang], QUEST_TEXT[lang], FAIR_TEXT[lang], MINE_TEXT[lang], ARENA_TEXT[lang], TALENT_TEXT[lang], INBOX_TEXT[lang], CHAT_TEXT[lang], MUNDO_TEXT[lang]); // los de «Conquista», «Mi reino», el modo historia, los minijuegos, la mina, el planeta, los guardianes de las misiones y el chat están en sus archivos
 
 /* En una computadora: los textos que hablan de tocar o del dedo, dichos para ratón y teclado. Los de los demás
    idiomas, en «mouse», en sus archivos. */
@@ -1597,6 +1603,7 @@ const MOUSE_TEXT = {
     helpLeft: 'Haz clic en un edificio para ayudar. Te quedan {n}.',
     trialHelp: 'Haz clic en un edificio para moverlo. Al registrarte, tu ciudad quedará como la dejes aquí.',
     tutCity2: 'Este es tu castillo. Mueve el mapa arrastrándolo con el ratón y acércalo con la rueda. Haz clic en cualquier edificio para verlo, moverlo o cobrarlo.',
+    tutPage2: 'Haz clic en un trozo y repáralo. Si aciertas, el trozo vuelve a su sitio y ganas plata y puntos. Si fallas, cambia de tema.',
     tutCity7: 'Empieza por hacer clic en los edificios que tienen un icono encima: ya están listos. Si pasas 2 días sin venir, algo se puede incendiar. ¡Y visita Camelot, la ciudad del rey Arturo!',
     tutCityRoads: 'En «Caminos» trazas las calles de tu reino con el ratón, de tierra o de adoquines. Es gratis, y si no quieres hacerlo se trazan solas.',
     tutStoryPrize: 'Cada era tiene un cofre que se abre con todas sus estrellas. Da oro, un diamante y, en algunas, un guardián que no se vende. Aquí arriba está el mayor, el de toda la Prehistoria. Haz clic en ellos para ver su premio.',
@@ -1635,6 +1642,7 @@ const MOUSE_TEXT = {
     helpLeft: 'Click a building to help. You have {n} left.',
     trialHelp: 'Click a building to move it. When you sign up, your city will stay the way you leave it here.',
     tutCity2: 'This is your castle. Drag the map with the mouse to move it and zoom with the wheel. Click any building to see it, move it or collect from it.',
+    tutPage2: 'Click a piece and mend it. If you get it right, the piece goes back in place and you win silver and points. If you miss, its theme changes.',
     tutCity7: 'Start by clicking the buildings with an icon above them: they are ready. If you stay away for 2 days, something may catch fire. And visit Camelot, King Arthur’s city!',
     tutCityRoads: 'In “Paths” you draw the streets of your kingdom with the mouse, dirt or cobblestone. It is free, and if you would rather not, they draw themselves.',
     tutStoryPrize: 'Every era has a chest that opens with all its stars. It gives gold, a diamond and, in some, a guardian that is not for sale. Up here is the biggest one, for all of Prehistory. Click them to see their prize.',
@@ -1653,11 +1661,11 @@ const MOUSE_TEXT = {
    y lo que alguno no tenga traducido sale en inglés. */
 const languages = {
   FILES: { // version.sh pone las versiones
-    pt: 'idiomas/pt.json?v=23f41e28',
-    fr: 'idiomas/fr.json?v=e359ab16',
-    zh: 'idiomas/zh.json?v=abf0e9fe',
-    ja: 'idiomas/ja.json?v=70f83816',
-    ko: 'idiomas/ko.json?v=2ecf670a'
+    pt: 'idiomas/pt.json?v=5bc0c5b2',
+    fr: 'idiomas/fr.json?v=f32d5db7',
+    zh: 'idiomas/zh.json?v=2da9e66b',
+    ja: 'idiomas/ja.json?v=7f9e2a47',
+    ko: 'idiomas/ko.json?v=e08ec736'
   },
   SHORT: { zh: '中文', ja: '日本', ko: '한국' }, // en la barra; los demás, sus dos letras
 
@@ -1762,7 +1770,7 @@ const music = {
     victoria: { volume: 0.5 },
     derrota: { volume: 0.55 }
   },
-  PLACES: { shop: 'tienda', lobby: 'duelo', team: 'duelo', game: 'duelo', bet: 'duelo', tourneys: 'salon', tourney: 'salon', realm: 'campamento', campaign: 'campamento', kingdom: 'corte', story: 'camino', fair: 'feria', mini: 'feria', mine: 'mina' },
+  PLACES: { shop: 'tienda', lobby: 'duelo', team: 'duelo', game: 'duelo', bet: 'duelo', tourneys: 'salon', tourney: 'salon', realm: 'campamento', campaign: 'campamento', kingdom: 'corte', story: 'camino', fair: 'feria', mini: 'feria', mine: 'mina', books: 'letras', page: 'letras' },
   MENUS: { trivia: 'salon', words: 'letras' }, // menú de cada modalidad
   buffers: new Map(),
   current: '',      // pieza elegida
@@ -1773,7 +1781,7 @@ const music = {
   get wanted() {
     if (!this.on || sound.muted) return '';
     const { screen, game } = state;
-    if (realm.playing || (screen === 'game' && game && game.siege && !['story', 'mine'].includes(game.siege.kind))) return 'batalla'; // Conquista y Mi reino
+    if (realm.playing || (screen === 'game' && game && game.siege && !['story', 'mine', 'page'].includes(game.siege.kind))) return 'batalla'; // Conquista y Mi reino
     if (screen === 'game' && game && game.siege && game.siege.kind === 'mine') return 'mina';
     const round = screen === 'game' ? state.round[state.current] : screen === 'bet' && state.round[0];
     if (round && round.es.bank) return 'pergamino'; // Pergamino Roto
@@ -2002,7 +2010,7 @@ function renderTheme() {
 }
 
 // En horizontal, el botón de volver también está en la barra lateral
-const HOME_BUTTONS = { ranking: 'rankHome', shop: 'shopHome', friends: 'friendsHome', inbox: 'inboxHome', tourneys: 'tourneysHome', tourney: 'tourneyBack', kingdom: 'kingdomHome', story: 'storyHome', fair: 'fairHome', mine: 'mineHome', guards: 'albumBack', results: 'homeBtn', run: 'runHome' };
+const HOME_BUTTONS = { ranking: 'rankHome', shop: 'shopHome', friends: 'friendsHome', inbox: 'inboxHome', tourneys: 'tourneysHome', tourney: 'tourneyBack', kingdom: 'kingdomHome', story: 'storyHome', fair: 'fairHome', mine: 'mineHome', books: 'booksHome', page: 'pageBack', guards: 'albumBack', results: 'homeBtn', run: 'runHome' };
 
 function render() {
   document.documentElement.lang = state.lang;
@@ -2026,15 +2034,16 @@ function render() {
   if (!['home', 'friends', 'tourney'].includes(state.screen)) $('openApp').hidden = true; // ya está jugando aquí
   renderSound();
 
-  for (const name of ['home', 'lobby', 'game', 'bet', 'results', 'ranking', 'shop', 'friends', 'inbox', 'team', 'run', 'tourneys', 'tourney', 'realm', 'campaign', 'kingdom', 'story', 'fair', 'mini', 'mine', 'guards']) $('screen-' + name).hidden = state.screen !== name;
+  for (const name of ['home', 'lobby', 'game', 'bet', 'results', 'ranking', 'shop', 'friends', 'inbox', 'team', 'run', 'tourneys', 'tourney', 'realm', 'campaign', 'kingdom', 'story', 'fair', 'mini', 'mine', 'books', 'page', 'guards']) $('screen-' + name).hidden = state.screen !== name;
   ({ home: renderHome, lobby: renderLobby, game: renderGame, bet: renderBet, results: renderResults, ranking: renderRanking, shop: renderShop, friends: renderFriends, inbox: () => inbox.draw(), team: renderTeam, run: renderRun,
-    tourneys: () => tourney.drawList(), tourney: () => tourney.draw(), realm: () => realm.draw(), campaign: () => campaign.draw(), kingdom: () => kingdom.draw(), story: () => story.draw(), fair: () => fair.draw(), mini: () => mini.draw(), mine: () => mine.draw(), guards: () => album.draw() })[state.screen]();
+    tourneys: () => tourney.drawList(), tourney: () => tourney.draw(), realm: () => realm.draw(), campaign: () => campaign.draw(), kingdom: () => kingdom.draw(), story: () => story.draw(), fair: () => fair.draw(), mini: () => mini.draw(), mine: () => mine.draw(), books: () => books.draw(), page: () => books.drawPage(), guards: () => album.draw() })[state.screen]();
   renderBadge();
   ranks.draw();
   renderEarn();
   missions.draw();
   fitUser();
   if ($('duelDialog').open) renderDuelDialog();
+  books.drawHelp();
   if ($('intro').open) renderIntro();
   if ($('tourneyDialog').open) tourney.drawForm();
   if (coach.step) coach.draw();
@@ -2452,14 +2461,17 @@ function renderHome() {
   if ($('moreCountries')) $('moreCountriesText').textContent = t(myCountry ? 'moreCountries' : 'pickCountry');
   $('startBtn').hidden = !ready || mustJoin;
   $('startBtn').disabled = loading || mustJoin;
-  $('startBtn').textContent = t(loading ? 'preparing' : invite ? 'joinRoom' : challenge ? 'accept' : 'start');
+  $('startBtn').textContent = t(loading ? 'preparing' : invite && invite.page ? 'pageJoin' : invite ? 'joinRoom' : challenge ? 'accept' : 'start');
   $('roomBtns').hidden = !free;
   $('soloModes').hidden = !free;
   $('mineOpen').hidden = !free || inWords;
-  $('fighters').hidden = !ready || mustJoin || inWords;
+  $('fighters').hidden = !ready || mustJoin || inWords || Boolean(invite && invite.page);
   arena.drawPicks();
   $('mineOpen').disabled = loading;
   mine.drawCard();
+  $('booksOpen').hidden = !inWords;
+  $('booksOpen').disabled = loading;
+  books.drawCard();
   document.querySelectorAll('[data-mode]').forEach((button) => { button.disabled = loading; });
   $('liveBtn').disabled = loading;
   $('teamBtn').disabled = loading;
@@ -2468,13 +2480,13 @@ function renderHome() {
   $('joinField').hidden = !atMain;
   $('declineBtn').hidden = !challenge && !invite;
   $('rulesText').hidden = mustJoin && !challenge && !invite;
-  $('rulesText').textContent = invite && invite.isle ? t('campRoomHelp') : invite && invite.realm ? TEXT[state.lang].realmHow[4] + ' ' + t('realmRoomHelp') : invite && invite.team ? teamRules(invite.category, invite.melee) : invite ? t('rulesLive', { n: gameLength(invite.category) })
+  $('rulesText').textContent = invite && invite.page ? t('pageJoinHelp') : invite && invite.isle ? t('campRoomHelp') : invite && invite.realm ? TEXT[state.lang].realmHow[4] + ' ' + t('realmRoomHelp') : invite && invite.team ? teamRules(invite.category, invite.melee) : invite ? t('rulesLive', { n: gameLength(invite.category) })
     : challenge ? t('rulesChallenge', { name: challenge.name, n: gameLength(challenge.category) }) : t(inWords ? 'wordsRules' : 'rules', { n: gameLength(chosenCategory()) });
   themes.render();
 
   $('challengeBox').hidden = !challenge && !invite;
-  $('challengeTitle').textContent = t(invite ? 'liveTitle' : 'challengeTitle');
-  $('challengeText').textContent = invite && invite.isle ? t('campInvite', { name: invite.name, isle: campaign.name(invite.isle) }) : invite ? t(invite.realm ? 'realmInvite' : invite.melee ? 'meleeInvite' : invite.team ? 'teamInvite' : 'liveInvite', { name: invite.name, category: categoryName(invite.category) })
+  $('challengeTitle').textContent = t(invite && invite.page ? 'library' : invite ? 'liveTitle' : 'challengeTitle');
+  $('challengeText').textContent = invite && invite.page ? t('pageInvite', { name: invite.name, plate: books.name(invite.page) }) : invite && invite.isle ? t('campInvite', { name: invite.name, isle: campaign.name(invite.isle) }) : invite ? t(invite.realm ? 'realmInvite' : invite.melee ? 'meleeInvite' : invite.team ? 'teamInvite' : 'liveInvite', { name: invite.name, category: categoryName(invite.category) })
     : challenge ? t('challenge', { name: challenge.name, score: challenge.score, category: categoryName(challenge.category) }) : '';
   showGift();
   menu.tour();
@@ -2880,6 +2892,7 @@ function renderResults() {
   const { live: isLive, ranked, saved, friend, open, tournament } = state.game;
   const isRoom = isLive && !open; // sala privada: se puede pedir la revancha
   renderEarned($('earned'));
+  books.drawClaim();
   $('saveText').textContent = friend && !state.challenge ? t('saveSent', { name: friend }) : t(tournament ? 'tourneySaved' : !ranked ? 'saveFriendly' : saved ? 'saveDone' : 'saveInvite', { n: score });
   $('saveSignIn').hidden = !ranked || saved;
   $('saveRanking').hidden = Boolean(friend) || (ranked && !saved);
@@ -3367,6 +3380,7 @@ function lostDuel() {
 
 function showScreen(name) {
   const finished = name === 'results' && state.screen === 'game';
+  if (finished) books.claim();
   state.screen = name;
   coach.moved();
   if (online.wallet && online.wallet.effect) EffectParty.load(online.wallet.effect).catch(() => {}); // que al ganar no haya que esperarlas
@@ -3891,7 +3905,7 @@ const menu = {
     Al añadir algo a un tutorial, se pone en él y también aquí: a quien ya lo vio solo se le enseña lo nuevo.
     «quest» no es un tutorial: qué guardianes de las misiones se le han presentado, un bit por cada uno (quests.greet). */
 const lessons = {
-  NEWS: { intro: [], menu: [['tutMenuFriends', '#friendsNav', { next: 'tutMenuGo' }], ['tutMenuStory', '#storyOpen', { next: 'tutMenuGo' }], ['tutMenuPowers', '#shopNav', { next: 'tutMenuGo' }], ['tutMenuGlobe', '#triviaOpen', { next: 'tutMenuGo' }], ['tutMenuFair', '#fairOpen', { next: 'tutMenuGo' }], ['tutMenuMine', '#triviaOpen', { next: 'tutMenuGo' }], ['tutMenuInbox', '#inboxNav', { next: 'tutMenuGo' }], ['tutMenuArena', '#triviaOpen', { next: 'tutMenuGo' }], ['tutMenuTalent', '#triviaOpen', { next: 'tutMenuGo' }], ['tutMenuQuests', '.home-form [data-missions]:not([hidden])', { next: 'tutMenuGo' }]], fair: [], mine: [], memory: [], ropes: [], paths: [], words: [], realm: [['tutRealmCamp', '#campaignOpen', { next: 'tutMenuGo' }]], campaign: [['tutCamp5', '.camp-node', { next: 'tutMenuGo' }]], city: [['tutCityLands', '#cityLand', { next: 'tutMenuGo' }], ['tutCityMoat', '#cityBuild', { next: 'tutMenuGo' }], ['tutCityGold', '#cityBuild', { next: 'tutMenuGo' }], ['tutCityRoads', '#cityBuild', { next: 'tutMenuGo' }], ['tutCityCollect', '#cityCollect', { next: 'tutMenuGo' }]], story: [['tutStoryPrize', '#storyCount', { next: 'tutMenuGo' }]], quest: [] }, // lo añadido, por orden: [clave del texto, qué señala, opciones de coach.say]
+  NEWS: { intro: [], menu: [['tutMenuFriends', '#friendsNav', { next: 'tutMenuGo' }], ['tutMenuStory', '#storyOpen', { next: 'tutMenuGo' }], ['tutMenuPowers', '#shopNav', { next: 'tutMenuGo' }], ['tutMenuGlobe', '#triviaOpen', { next: 'tutMenuGo' }], ['tutMenuFair', '#fairOpen', { next: 'tutMenuGo' }], ['tutMenuMine', '#triviaOpen', { next: 'tutMenuGo' }], ['tutMenuInbox', '#inboxNav', { next: 'tutMenuGo' }], ['tutMenuArena', '#triviaOpen', { next: 'tutMenuGo' }], ['tutMenuTalent', '#triviaOpen', { next: 'tutMenuGo' }], ['tutMenuBooks', '#wordsOpen', { next: 'tutMenuGo' }], ['tutMenuQuests', '.home-form [data-missions]:not([hidden])', { next: 'tutMenuGo' }]], fair: [], mine: [], memory: [], ropes: [], paths: [], words: [['tutWordsBooks', '#booksOpen', { next: 'tutMenuGo' }]], library: [], page: [], realm: [['tutRealmCamp', '#campaignOpen', { next: 'tutMenuGo' }]], campaign: [['tutCamp5', '.camp-node', { next: 'tutMenuGo' }]], city: [['tutCityLands', '#cityLand', { next: 'tutMenuGo' }], ['tutCityMoat', '#cityBuild', { next: 'tutMenuGo' }], ['tutCityGold', '#cityBuild', { next: 'tutMenuGo' }], ['tutCityRoads', '#cityBuild', { next: 'tutMenuGo' }], ['tutCityCollect', '#cityCollect', { next: 'tutMenuGo' }]], story: [['tutStoryPrize', '#storyCount', { next: 'tutMenuGo' }]], quest: [] }, // lo añadido, por orden: [clave del texto, qué señala, opciones de coach.say]
   here: {}, // los de esta visita, aunque el navegador no deje guardar nada
 
   key: (name) => (name === 'intro' ? name : 'tut-' + name),
@@ -4528,6 +4542,7 @@ const coach = {
     if (screen === 'fair') return 'jester';
     if (screen === 'mine') return 'miner';
     if (game && game.realm || ['realm', 'campaign'].includes(screen)) return 'viking';
+    if (['books', 'page'].includes(screen)) return 'sorceress';
     if (screen === 'home' ? open === 'words' : game && game.words) return 'sorceress';
     return screen === 'home' && !open ? 'soldier' : 'knight';
   },
@@ -4723,7 +4738,12 @@ const tutorial = {
     await this.pause(CONFIG.FEEDBACK_MS);
     if (gone()) return;
     await coach.say('tutWords6', null, { next: 'tutPlay', last: true });
-    if (!gone()) this.stop();
+    if (gone()) return;
+    this.stop();
+    if (state.screen !== 'home' || state.menu !== 'words' || $('booksOpen').hidden) return;
+    coach.begin(() => state.screen !== 'home' || state.menu !== 'words');
+    await coach.say('tutWordsBooks', '#booksOpen', { next: 'tutMenuGo', last: true });
+    stage.top();
   },
 
   /** Práctica de «Conquista»: un ataque, con el mapa de la presentación. */
@@ -5298,6 +5318,7 @@ function roomLink(code) {
 async function startLive(team, melee) {
   if (state.phase === 'loading') return;
   if (state.invite && state.invite.realm) { realm.join(state.invite.code); return; }
+  if (state.invite && state.invite.page) { books.join(state.invite.code); return; }
   state.phase = 'loading';
   renderHome();
   try {
@@ -5331,18 +5352,22 @@ async function loadInvite(code) {
     const info = room || await online.call('team_info', { p_code: code }, 2);
     const land = info ? null : await online.call('realm_info', { p_code: code }, 2);
     const cup = info || land ? null : await online.call('tournament_info', { p_code: code }, 2);
+    const page = info || land || cup ? null : await online.call('folio_info', { p_code: code }, 2);
     if (cup) {
       clearChallenge();
       tourney.open(code, cup);
     } else if (land) {
       menu.set('');
       state.invite = { code, name: land.host, category: land.category, realm: true, isle: land.isle };
+    } else if (page && page.open) {
+      menu.set('');
+      state.invite = { code, name: page.host, category: 'words', page: page.plate };
     } else if (info) {
       menu.set('');
       state.invite = { code, name: info.host, category: info.category, team: !room, melee: Boolean(info.melee) };
     } else {
       clearChallenge();
-      toast(t('room_unavailable'));
+      toast(t(page ? 'pageFull' : 'room_unavailable'));
     }
   } catch {
     toast(t('offline'));
@@ -5668,6 +5693,7 @@ const social = {
     if (state.screen === 'friends') renderFriends();
     if (realm.waiting) realm.draw();
     if ($('duelDialog').open) renderDuelDialog();
+    books.drawHelp();
   },
 
   /** Avisa de lo nuevo y muestra el duelo en vivo que esté esperando. */
@@ -6455,12 +6481,13 @@ const back = {
     if (state.screen === 'guards') { this.hold(); album.back(); return; }
     if (state.screen === 'mini') { this.hold(); mini.quit(); return; }
     if (state.screen === 'mine') { this.hold(); mine.leave(); return; }
+    if (['books', 'page'].includes(state.screen)) { this.hold(); books.leave(); return; }
     if (state.screen === 'fair') { if (fair.back()) showScreen('home'); else this.hold(); return; }
     if (state.screen === 'kingdom') { if (kingdom.back()) showScreen('home'); else this.hold(); return; }
     const cup = game && ['game', 'results'].includes(state.screen) && game.tournament;
     if (['game', 'bet'].includes(state.screen)) {
       this.hold();
-      if (!await ask(t(cup ? 'quitTourney' : game.siege ? ({ raid: 'quitRaid', cure: 'quitCure', story: 'quitStory', quest: 'quitQuest', mine: 'quitMine' }[game.siege.kind]) : game.run ? 'quitRun' : 'quitGame')) || state.game !== game || !['game', 'bet'].includes(state.screen)) return;
+      if (!await ask(t(cup ? 'quitTourney' : game.siege ? ({ raid: 'quitRaid', cure: 'quitCure', story: 'quitStory', quest: 'quitQuest', mine: 'quitMine', page: 'quitPage' }[game.siege.kind]) : game.run ? 'quitRun' : 'quitGame')) || state.game !== game || !['game', 'bet'].includes(state.screen)) return;
     }
     if (game && game.siege) { siege.quit(); return; }
     if (game && game.live) live.leave();
@@ -7022,6 +7049,7 @@ story.init();
 fair.init();
 mini.init();
 mine.init();
+books.init();
 inbox.init();
 exchange.init();
 globe.init();

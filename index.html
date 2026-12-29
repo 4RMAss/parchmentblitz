@@ -28,7 +28,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Lora:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'"> <!-- sin retrasar la pantalla de carga -->
-  <link rel="stylesheet" href="styles.css?v=33f43cce">
+  <link rel="stylesheet" href="styles.css?v=40455457">
 </head>
 <body>
 
@@ -490,6 +490,10 @@
                 <img src="mina/carreta.webp?v=1" loading="lazy" width="293" height="260" alt="">
                 <span><strong data-i18n="mine"></strong><span id="mineHint"></span></span>
               </button>
+              <button type="button" class="mine-card books-card" id="booksOpen" hidden>
+                <img src="biblioteca/libro.webp?v=1" loading="lazy" width="300" height="230" alt="">
+                <span><strong data-i18n="library"></strong><span id="booksHint"></span></span>
+              </button>
               <div class="solo" id="soloModes">
                 <p data-i18n="soloTitle"></p>
                 <div class="action-row">
@@ -560,6 +564,48 @@
               </div>
               <button type="button" class="btn btn-small" id="realmCancel" data-i18n="leave"></button>
             </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ LA BIBLIOTECA PERDIDA ============ -->
+      <section class="screen story books" id="screen-books" hidden>
+        <div class="story-head">
+          <h2 class="duel-title" id="booksHead" tabindex="-1" data-i18n="library"></h2>
+          <span class="story-chest story-count" id="booksCount" role="img"></span>
+        </div>
+        <p class="board-message" id="booksMessage" role="status"></p>
+        <button type="button" class="btn btn-small" id="booksRetry" data-i18n="retry" hidden></button>
+        <div class="books-shelf" id="booksShelf" hidden></div>
+        <div class="camp-foot">
+          <button type="button" class="link-btn" id="booksLearn" data-i18n="modeTutorial"></button>
+          <button type="button" class="btn" id="booksHome" data-i18n="bookBack"></button>
+        </div>
+      </section>
+      <section class="screen page" id="screen-page" hidden>
+        <div class="page-board">
+          <svg class="page-art" id="pageArt" viewBox="0 0 1280 960" aria-hidden="true"></svg>
+          <div class="page-spots" id="pageSpots"></div>
+        </div>
+        <div class="parchment page-side">
+          <p class="page-tome" id="pageTome"></p>
+          <h2 class="page-name" id="pageName" tabindex="-1"></h2>
+          <div class="page-info" id="pageInfo">
+            <p class="page-count" id="pageCount"></p>
+            <p class="page-news" id="pageNews" role="status" hidden></p>
+            <p class="page-seal" id="pageSeal"></p>
+            <ul class="page-prizes" id="pagePrizes" hidden></ul>
+            <ul class="page-crew" id="pageCrew" hidden></ul>
+            <p class="page-legend" id="pageLegend" hidden></p>
+            <p class="page-pick" id="pagePick" role="status"></p>
+          </div>
+          <div class="page-buttons">
+            <button type="button" class="btn btn-primary" id="pageGo" data-i18n="pieceGo"></button>
+            <button type="button" class="btn btn-primary" id="pageNext" data-i18n="pageNext" hidden></button>
+            <button type="button" class="btn btn-small" id="pageWear" hidden></button>
+            <button type="button" class="btn btn-small" id="pageAgain" data-i18n="pageAgain" hidden></button>
+            <button type="button" class="btn btn-small" id="pageHelp" data-i18n="pageHelp"></button>
+            <button type="button" class="btn btn-small" id="pageBack" data-i18n="pageBack"></button>
           </div>
         </div>
       </section>
@@ -1001,6 +1047,7 @@
         <div class="side">
           <button type="button" class="rank-card" id="resultRank" data-ranks hidden></button>
           <p class="earned" id="earned" hidden></p>
+          <button type="button" class="result-piece" id="resultPiece" hidden></button>
           <button type="button" class="missions-btn" data-missions hidden><svg class="icon" aria-hidden="true"><use href="#icon-mission"/></svg><span data-i18n="missions"></span><span class="pips"></span></button>
           <div class="save-box">
             <p id="saveText"></p>
@@ -1441,6 +1488,22 @@
       </div>
     </form>
   </dialog>
+  <dialog class="popup" id="helpDialog" aria-labelledby="helpTitle">
+    <form class="parchment" method="dialog">
+      <h2 class="popup-title" id="helpTitle" data-i18n="pageHelpTitle"></h2>
+      <p id="helpText"></p>
+      <div class="realm-friends help-friends"><div id="helpFriends"></div></div>
+      <div class="help-share" id="helpShare">
+        <p class="help-code"><span data-i18n="pageCode"></span> <strong id="helpCode"></strong></p>
+        <div class="action-row">
+          <a class="btn btn-small" id="helpWhats" target="_blank" rel="noopener">WhatsApp</a>
+          <button type="button" class="btn btn-small" id="helpCopy" data-i18n="copyCode"></button>
+        </div>
+        <input class="link-field" id="helpField" type="text" readonly hidden data-i18n-aria="copyCode">
+      </div>
+      <button type="submit" class="btn btn-small" data-i18n="close"></button>
+    </form>
+  </dialog>
   <dialog class="popup story-popup" id="storyDialog" aria-labelledby="storyTitle">
     <form class="parchment" method="dialog">
       <span class="story-seal" id="storySeal" aria-hidden="true"><img id="storySealArt" alt=""></span>
@@ -1760,16 +1823,17 @@
   </noscript>
   <script src="vendor/supabase.js?v=af329581"></script>
   <script src="arte.js?v=e303c80f"></script>
-  <script src="online.js?v=4e204404"></script>
+  <script src="online.js?v=3176b1b9"></script>
   <script src="vivo.js?v=2aa961cc"></script>
-  <script src="cuenta.js?v=f35f7992"></script>
+  <script src="cuenta.js?v=49f6e33e"></script>
   <script src="motor.js?v=9f37df99"></script>
   <script src="efectos.js?v=640f821c"></script>
   <script src="victoria.js?v=748f38a1"></script>
   <script src="mundo.js?v=6427659e"></script>
   <script src="conquista.js?v=4fdb6f1d"></script>
   <script src="campana.js?v=2c05ea6c"></script>
-  <script src="reinos.js?v=776a13bf"></script>
+  <script src="biblioteca.js?v=2f9c98fa"></script>
+  <script src="reinos.js?v=3eb99f19"></script>
   <script src="calles.js?v=7afe7b4f"></script>
   <script src="tierras.js?v=e86e2d3a"></script>
   <script src="ciudad.js?v=d59077bc"></script>
@@ -1778,9 +1842,9 @@
   <script src="mina.js?v=eb471951"></script>
   <script src="arena.js?v=b14006e5"></script>
   <script src="habilidades.js?v=2ba1325f"></script>
-  <script src="mensajes.js?v=e1f0130b"></script>
+  <script src="mensajes.js?v=57be3a03"></script>
   <script src="guardianes.js?v=f67a7c5a"></script>
   <script src="chat.js?v=f94ddcae"></script>
-  <script src="script.js?v=7b552eb2"></script>
+  <script src="script.js?v=f85facd0"></script>
 </body>
 </html>

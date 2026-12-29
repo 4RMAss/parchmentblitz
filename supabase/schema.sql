@@ -717,7 +717,8 @@ insert into private.items (id, kind, coins, diamonds, silver, sort) values
   ('grain',     'supply',   30,   2,   90,   24),
   ('kingdom_name', 'name',  1000, 50,  3000, 31), -- el primero es gratis
   ('title_time', 'title',   null, null, null, 14), -- se gana al acabar la Prehistoria en el modo historia
-  ('title_sea', 'title',    null, null, null, 15) -- y este, con todas las estrellas de la Campaña
+  ('title_sea', 'title',    null, null, null, 15), -- y este, con todas las estrellas de la Campaña
+  ('title_books', 'title',  null, null, null, 16) -- y este, con las 12 láminas de la Biblioteca
 on conflict (id) do update set kind = excluded.kind, coins = excluded.coins, diamonds = excluded.diamonds, silver = excluded.silver, sort = excluded.sort;
 
 -- Reinos permanentes: cada uno es una ciudad en una cuadrícula de 36×36 casillas, partida en 81 parcelas de 4×4 (de 0 a 80, por filas).
@@ -898,7 +899,7 @@ returns integer language sql immutable set search_path = '' as $$
 $$;
 -- Rondas de preguntas contra un guardián: ataques a otras ciudades ('raid'), retos para reparar un edificio propio ('cure'; at es su número),
 -- niveles del modo historia ('story'; at es el nivel y no hay reino), duelos con los guardianes que se ganan con misiones ('quest')
--- y niveles de la «Mina de plata» ('mine'; at es el nivel)
+-- niveles de la «Mina de plata» ('mine'; at es el nivel) y palabras de la Biblioteca ('page'; at es el trozo)
 create table if not exists private.sieges (
   id           uuid primary key default gen_random_uuid(),               -- secreto del jugador
   kind         text not null,
@@ -930,7 +931,7 @@ create table if not exists private.sieges (
 alter table private.sieges alter column at type integer;
 alter table private.sieges add column if not exists scroll boolean not null default false; -- gastó un pergamino de guerra comprado
 alter table private.sieges drop constraint if exists sieges_kind_check;
-alter table private.sieges add constraint sieges_kind_check check (kind in ('raid', 'cure', 'story', 'quest', 'mine')) not valid; -- quedan asaltos del reino anterior
+alter table private.sieges add constraint sieges_kind_check check (kind in ('raid', 'cure', 'story', 'quest', 'mine', 'page')) not valid; -- quedan asaltos del reino anterior
 -- Mejor marca de cada jugador en cada nivel superado del modo historia
 create table if not exists private.story (
   user_id uuid not null references auth.users (id) on delete cascade,
@@ -979,6 +980,54 @@ create table if not exists private.mines (
 );
 create unique index if not exists mines_open_idx on private.mines (user_id) where state = 'open';
 create index if not exists mines_user_idx on private.mines (user_id, level desc);
+-- «La Biblioteca perdida»: cada lámina que se está reparando, quiénes la reparan, sus 9 trozos, a quién se pidió ayuda y el álbum de cada jugador
+create table if not exists private.folios (
+  id          uuid primary key default gen_random_uuid(),
+  code        text not null unique default private.new_code(), -- para invitar
+  plate       smallint not null check (plate between 1 and 12),
+  created_at  timestamptz not null default now(),
+  finished_at timestamptz,
+  finished_by uuid references auth.users (id) on delete set null
+);
+create table if not exists private.folio_players (
+  folio     uuid not null references private.folios (id) on delete cascade,
+  user_id   uuid not null references auth.users (id) on delete cascade,
+  seat      smallint not null default 0 check (seat between 0 and 2),
+  misses    smallint not null default 0,
+  prize     jsonb,                          -- lo que ganó al completarla
+  seen      boolean not null default false, -- ya vio ese premio
+  joined_at timestamptz not null default now(),
+  primary key (folio, user_id)
+);
+create index if not exists folio_players_user_idx on private.folio_players (user_id);
+create table if not exists private.folio_pieces (
+  folio   uuid not null references private.folios (id) on delete cascade,
+  at      smallint not null check (at between 1 and 9),
+  theme   text not null,
+  siege   uuid references private.sieges (id) on delete set null, -- la última palabra que se pidió
+  done_by uuid references auth.users (id) on delete set null,
+  done_at timestamptz,
+  game    uuid references private.games (id) on delete set null,  -- la partida que lo reparó, si no fue aquí
+  primary key (folio, at)
+);
+create index if not exists folio_pieces_siege_idx on private.folio_pieces (siege);
+create index if not exists folio_pieces_game_idx  on private.folio_pieces (game);
+create index if not exists folio_pieces_done_idx  on private.folio_pieces (done_by);
+create table if not exists private.folio_invites (
+  folio      uuid not null references private.folios (id) on delete cascade,
+  user_id    uuid not null references auth.users (id) on delete cascade,
+  sender     uuid not null references auth.users (id) on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (folio, user_id)
+);
+create index if not exists folio_invites_user_idx on private.folio_invites (user_id);
+create table if not exists private.plates (
+  user_id    uuid not null references auth.users (id) on delete cascade,
+  plate      smallint not null check (plate between 1 and 12),
+  seal       smallint not null check (seal between 1 and 3), -- 3, oro; 2, plata; 1, rojo
+  created_at timestamptz not null default now(),
+  primary key (user_id, plate)
+);
 -- Lo que lleva cada jugador de las misiones de un guardián, desde que le apareció
 create table if not exists private.quests (
   user_id  uuid not null references auth.users (id) on delete cascade,
@@ -999,6 +1048,11 @@ alter table private.minis       enable row level security;
 alter table private.mini_boards enable row level security;
 alter table private.mini_runs   enable row level security;
 alter table private.mines       enable row level security;
+alter table private.folios enable row level security;
+alter table private.folio_players enable row level security;
+alter table private.folio_pieces enable row level security;
+alter table private.folio_invites enable row level security;
+alter table private.plates enable row level security;
 alter table private.duels add column if not exists realm_id uuid references private.realms (id) on delete cascade; -- reto en vivo a una «Conquista»
 create index if not exists duels_realm_idx on private.duels (realm_id);
 -- Las misiones de la semana se guardan junto a las del día, con el lunes como fecha
@@ -1149,7 +1203,7 @@ $$;
 
 -- Una misión por modalidad. Al agregar una modalidad nueva, darle aquí su misión del día y la de la semana.
 -- kind: 'duels' (partidas terminadas), 'hits' (aciertos), 'wins' (ganadas), 'friend' (ganadas con amigos), 'survival' y
--- 'sprint' (aciertos en una sola), 'whole' (palabras sin letras regaladas), 'conquest' (partidas de «Conquista»), 'lands' (territorios
+-- 'sprint' (aciertos en una sola), 'whole' (palabras sin letras regaladas), 'pieces' y 'plates' (trozos y láminas de la Biblioteca), 'conquest' (partidas de «Conquista»), 'lands' (territorios
 -- conquistados en ellas), 'isles' (islas ganadas en la Campaña), 'story' (aciertos en el modo historia), 'minis' (minijuegos superados), 'mine' (niveles de la mina), 'kingdom' (al atacar otra ciudad o reparar la suya), 'raids' (ataques ganados), 'city' (cobros y cosechas), 'days' (días con todas las
 -- misiones cumplidas) o una categoría (aciertos en ella). Para las de los guardianes, además: 'streak' y 'crowns' (ver private.quest_tasks)
 create or replace function private.missions(p_day date)
@@ -1160,7 +1214,9 @@ returns table (id integer, kind text, goal integer) language sql immutable set s
   select 12, (array['movies', 'myths', 'general', 'games', 'america', 'history', 'europe', 'music', 'asia', 'geography',
     'africa', 'sports', 'science', 'football', 'pokemon', 'yugioh', 'digimon'])[n % 17 + 1], 5 from d
   union all
-  select 13, (array['words', 'whole', 'words', 'words'])[n % 4 + 1], (array[5, 2, 8, 6])[n % 4 + 1] from d -- «Pergamino Roto»
+  select 13, (array['words', 'whole', 'words', 'words'])[n % 4 + 1], (array[5, 2, 8, 6])[n % 4 + 1] from d where n < 7 -- «Pergamino Roto»
+  union all -- desde el 31 de diciembre de 2026, también la Biblioteca
+  select 13, (array['words', 'pieces', 'whole'])[(n - 7) % 3 + 1], (array[6, 3, 2])[(n - 7) % 3 + 1] from d where n >= 7
   union all
   select 14, (array['conquest', 'lands'])[n % 2 + 1], (array[1, 3])[n % 2 + 1] from d where n < 8
   union all -- desde el 1 de enero de 2027, también la Campaña
@@ -1179,7 +1235,7 @@ returns table (id integer, kind text, goal integer) language sql immutable set s
   with w as (select (p_week - date '2026-12-28') / 7 as n)
   select 21, (array['duels', 'wins'])[n % 2 + 1], (array[20, 8])[n % 2 + 1] from w where n >= 0
   union all
-  select 22, (array['words', 'whole'])[n % 2 + 1], (array[30, 10])[n % 2 + 1] from w where n >= 0
+  select 22, (array['words', 'plates', 'whole'])[n % 3 + 1], (array[30, 2, 10])[n % 3 + 1] from w where n >= 0
   union all
   select 23, (array['conquest', 'isles', 'lands'])[n % 3 + 1], (array[4, 4, 12])[n % 3 + 1] from w where n >= 0
   union all
@@ -2386,7 +2442,8 @@ begin
       from private.kingdoms k where k.user_id = v_uid),
     'story', (select jsonb_build_object('done', count(*), 'stars', coalesce(sum(stars), 0), 'total', cardinality(private.story_path())) from private.story where user_id = v_uid),
     'minis', (select jsonb_build_object('stars', coalesce(sum(stars), 0), 'total', 3 * private.mini_levels() * 3) from private.minis where user_id = v_uid),
-    'mine', (select jsonb_build_object('best', coalesce(max(level), 0), 'pot', max((private.mine_pots())[level]) filter (where state = 'open')) from private.mines where user_id = v_uid));
+    'mine', (select jsonb_build_object('best', coalesce(max(level), 0), 'pot', max((private.mine_pots())[level]) filter (where state = 'open')) from private.mines where user_id = v_uid),
+    'books', (select jsonb_build_object('done', count(*), 'total', 12) from private.plates where user_id = v_uid));
 end $$;
 
 create or replace function public.read_notice(p_id bigint)
@@ -3138,7 +3195,7 @@ create or replace function private.level(p_user uuid)
 returns integer language sql stable set search_path = '' as $$
   select coalesce(sum(best), 0)::int from (
     select max(score) as best from private.games
-    where user_id = p_user and ranked and finished_at is not null and not private.is_race(category) and category not in ('conquest', 'kingdom', 'story', 'minis', 'mine')
+    where user_id = p_user and ranked and finished_at is not null and not private.is_race(category) and category not in ('conquest', 'kingdom', 'story', 'minis', 'mine', 'words_library')
       and category not like '%+%' -- esas son más largas
     group by split_part(category, '_', 1)) c;
 $$;
@@ -5593,6 +5650,14 @@ returns table (at timestamptz, kind text, entry jsonb) language sql stable set s
   union all
   select c.created_at, c.what, jsonb_build_object('kind', c.kind, 'name', p.nickname)
   from private.kingdoms k join private.city_log c on c.kingdom = k.id left join private.profiles p on p.user_id = c.who where k.user_id = p_user and c.created_at > p_since
+  union all -- le piden ayuda con una lámina, o un amigo terminó la que reparaban juntos
+  select i.created_at, 'page', private.player_json(i.sender) || jsonb_build_object('id', f.code, 'plate', f.plate, 'open', f.finished_at is null and private.are_friends(i.sender, p_user)
+    and (select count(*) from private.folio_players where folio = f.id) < 3)
+  from private.folio_invites i join private.folios f on f.id = i.folio where i.user_id = p_user and i.created_at > p_since
+  union all
+  select f.finished_at, 'plate', jsonb_build_object('id', f.id, 'name', r.nickname, 'plate', f.plate, 'prize', p.prize)
+  from private.folio_players p join private.folios f on f.id = p.folio left join private.profiles r on r.user_id = f.finished_by
+  where p.user_id = p_user and p.prize is not null and f.finished_by is distinct from p_user and f.finished_at > p_since
   union all -- el guardián del mes
   select n.day::timestamp at time zone 'America/Lima', 'guardian', jsonb_build_object('id', n.guardian)
   from private.next_guardians() n where n.day <= private.mission_day() and n.day::timestamp at time zone 'America/Lima' > p_since;
@@ -6151,6 +6216,8 @@ begin
     v_siege.place := private.end_quest(v_siege);
   elsif v_siege.kind = 'mine' then
     v_siege.place := private.end_mine(v_siege);
+  elsif v_siege.kind = 'page' then
+    v_siege.place := private.end_page(v_siege);
   end if;
   update private.sieges set won = v_siege.won, place = v_siege.place, broken = v_siege.broken, taken = v_siege.taken, finished_at = clock_timestamp()
   where id = p_id returning * into v_siege;
@@ -6260,6 +6327,7 @@ declare
   v_next    jsonb;
 begin
   if (v_siege.last ->> 'n')::int = p_n then return v_siege.last; end if; -- reintento de red
+  if v_siege.kind = 'page' then perform 1 from private.folios where id = (select folio from private.folio_pieces where siege = p_id) for update; end if; -- antes que nada: puede ser de varios
   if v_siege.finished_at is not null or p_n is distinct from v_siege.n then raise exception 'not_served'; end if;
   v_elapsed := greatest(coalesce(p_elapsed_ms, 0), 0, private.word_ms(v_round) - 1500);
   v_late := case when v_word then p_text is null else p_choice is null end or v_elapsed >= private.siege_limit(v_siege);
@@ -6269,7 +6337,7 @@ begin
   update private.sieges set hits = v_siege.hits where id = p_id;
   if v_siege.kind = 'raid' then perform private.lock_cities(v_siege); end if; -- acertar da energía a la propia: se toman las dos en orden
   if v_hit then
-    perform private.track(v_siege.user_id, jsonb_build_object('hits', 1, case v_siege.kind when 'story' then 'story' when 'quest' then 'quest' when 'mine' then 'digs' else 'kingdom' end, 1, category, 1)) from private.questions where id = v_round.question_id;
+    perform private.track(v_siege.user_id, jsonb_build_object('hits', 1, case v_siege.kind when 'story' then 'story' when 'quest' then 'quest' when 'mine' then 'digs' when 'page' then 'pieces' else 'kingdom' end, 1, category, 1)) from private.questions where id = v_round.question_id;
   end if;
 
   -- Acaba con la última pregunta, si ya no puede vencer al guardián, si lo vence en un duelo de misiones o en un reto, o si pasa de nivel en la mina
@@ -6280,7 +6348,7 @@ begin
   end if;
   v_siege.last := jsonb_build_object('n', p_n, 'correct', v_correct, 'hit', v_hit, 'timed_out', v_late, 'score', v_siege.hits, 'question', v_next,
     'word', case when v_word then private.word_answer(v_round.question_id) end,
-    'end', case when v_next is not null then null when v_siege.kind in ('story', 'quest', 'mine') then v_siege.place else jsonb_build_object('won', v_siege.won, 'burned', v_siege.broken, 'loot', v_siege.taken,
+    'end', case when v_next is not null then null when v_siege.kind in ('story', 'quest', 'mine', 'page') then v_siege.place else jsonb_build_object('won', v_siege.won, 'burned', v_siege.broken, 'loot', v_siege.taken,
       'silver', case when v_siege.kind = 'raid' then v_siege.hits else 0 end, 'coins', private.siege_gold(v_siege), 'xp', case when v_siege.kind = 'raid' and v_siege.won then 10 end,
       'points', case when v_siege.kind = 'raid' then v_siege.hits * 50 + case when v_siege.won
         then 100 + 25 * (select prize from private.guardian_rules(v_siege.guardian)) else 0 end else 0 end) end);
@@ -6888,6 +6956,353 @@ begin
   return private.start_siege(v_uid, 'quest', null, 0, p_guardian, v_rule.need, v_rule.levels, v_rule.limit_ms);
 end $$;
 
+-- ---------- La Biblioteca perdida ----------
+-- 12 láminas en 3 tomos. Cada una está rota en 9 trozos, y cada trozo se repara acertando una palabra de «Pergamino Roto»: corta (1), mediana (2)
+-- o larga (3), del tema que toque. Hasta 3 jugadores pueden reparar la misma, a la vez o en distintos momentos (biblioteca.js)
+create or replace function private.piece_sizes()
+returns integer[] language sql immutable set search_path = '' as $$ select '{3,1,2,2,3,1,1,2,3}'::integer[]; $$;
+
+-- Corta, mediana o larga: en japonés, coreano y chino, las palabras tienen menos caracteres
+create or replace function private.word_size(p_word text)
+returns integer language sql immutable set search_path = '' as $$
+  select case when p_word ~ '[ぁ-んァ-ヶ]' then case when n <= 3 then 1 when n = 4 then 2 else 3 end
+    when p_word ~ '[一-龥가-힣]' then greatest(1, least(3, n - 1))
+    when n <= 5 then 1 when n <= 7 then 2 else 3 end from (select length(p_word) as n) l;
+$$;
+
+-- p_not: el tema que no se repite
+create or replace function private.piece_theme(p_not text default null)
+returns text language sql volatile set search_path = '' as $$
+  select x from unnest('{general,history,geography,science,myths,music,movies,sports}'::text[]) x where x is distinct from p_not order by random() limit 1;
+$$;
+
+-- La palabra de un trozo, en el idioma del jugador: primero las que nunca vio y luego las que hace más tiempo que vio
+create or replace function private.page_word(p_user uuid, p_size integer, p_theme text)
+returns integer language sql volatile set search_path = '' as $$
+  select q.id from private.questions q left join private.translations t on t.question_id = q.id and t.lang = private.lang()
+  left join private.seen_questions(p_user) s on s.question_id = q.id
+  where q.active and q.category = 'words' and q.theme = p_theme
+  order by abs(private.word_size(coalesce(t.options[1], case when nullif(current_setting('request.headers', true), '')::json ->> 'x-lang' = 'en' then q.en_options[1] else q.es_options[1] end)) - p_size),
+    s.at nulls first, random() limit 1;
+$$;
+
+-- Tomos abiertos: el siguiente se abre al completar el anterior
+create or replace function private.open_tomes(p_user uuid)
+returns integer language sql stable set search_path = '' as $$
+  select case when exists (select 1 from private.wallets where user_id = p_user and creator) then 3
+    else 1 + (n1 = 4)::integer + (n1 = 4 and n2 = 4)::integer end
+  from (select count(*) filter (where plate <= 4) as n1, count(*) filter (where plate between 5 and 8) as n2 from private.plates where user_id = p_user) p;
+$$;
+
+create or replace function private.new_folio(p_user uuid, p_plate integer)
+returns uuid language plpgsql volatile set search_path = '' as $$
+declare v_id uuid;
+begin
+  delete from private.folios f where f.created_at < now() - interval '1 day' and not exists (select 1 from private.folio_players where folio = f.id); -- de cuentas borradas
+  insert into private.folios (plate) values (p_plate) returning id into v_id;
+  insert into private.folio_players (folio, user_id) values (v_id, p_user);
+  insert into private.folio_pieces (folio, at, theme)
+  select v_id, i, coalesce(t.x, private.piece_theme()) from generate_series(1, 9) i left join (
+    select x, row_number() over (order by random()) as k from unnest('{general,history,geography,science,myths,music,movies,sports}'::text[]) x) t on t.k = i;
+  return v_id;
+end $$;
+
+-- La lámina sin acabar que tiene el jugador
+create or replace function private.my_folio(p_user uuid, p_plate integer)
+returns uuid language sql stable set search_path = '' as $$
+  select f.id from private.folios f join private.folio_players p on p.folio = f.id
+  where p.user_id = p_user and f.plate = p_plate and f.finished_at is null order by f.created_at desc limit 1;
+$$;
+
+-- Quién tiene un trozo en las manos: null si nadie. El plazo da de sobra para la cuenta atrás y los 25 segundos
+create or replace function private.piece_holder(p_siege uuid)
+returns uuid language sql stable set search_path = '' as $$
+  select user_id from private.sieges where id = p_siege and finished_at is null and served_at > clock_timestamp() - interval '35 seconds';
+$$;
+
+create or replace function private.plate_chest(p_plate integer)
+returns integer language sql immutable set search_path = '' as $$ select 10 + 2 * p_plate; $$;
+
+create or replace function private.folio_json(p_folio uuid, p_user uuid)
+returns jsonb language sql stable set search_path = '' as $$
+  select jsonb_build_object('id', f.id, 'code', f.code, 'plate', f.plate, 'finished', f.finished_at is not null, 'chest', private.plate_chest(f.plate::integer),
+    'seal', (select seal from private.plates where user_id = p_user and plate = f.plate),
+    'pieces', (select jsonb_agg(jsonb_build_object('size', (private.piece_sizes())[c.at], 'theme', c.theme, 'done', c.done_at is not null,
+        'by', case when c.done_at is not null then (select seat from private.folio_players where folio = f.id and user_id = c.done_by) end,
+        'held', (select seat from private.folio_players where folio = f.id and user_id = private.piece_holder(c.siege) and c.done_at is null and user_id <> p_user)) order by c.at)
+      from private.folio_pieces c where c.folio = f.id),
+    'players', (select jsonb_agg(jsonb_build_object('seat', p.seat, 'me', p.user_id = p_user, 'name', r.nickname, 'avatar', private.avatar(p.user_id), 'frame', private.frame(p.user_id),
+        'contact', private.contact(p.user_id), 'pieces', (select count(*) from private.folio_pieces c where c.folio = f.id and c.done_by = p.user_id), 'misses', p.misses) order by p.seat)
+      from private.folio_players p left join private.profiles r on r.user_id = p.user_id where p.folio = f.id),
+    'prize', (select prize from private.folio_players where folio = f.id and user_id = p_user))
+  from private.folios f where f.id = p_folio;
+$$;
+
+create or replace function private.own_folio(p_id uuid)
+returns private.folios language plpgsql volatile set search_path = '' as $$
+declare v_folio private.folios;
+begin
+  if auth.uid() is null then raise exception 'not_signed_in'; end if;
+  select * into v_folio from private.folios where id = p_id and exists (select 1 from private.folio_players where folio = p_id and user_id = auth.uid()) for update;
+  if not found then raise exception 'page_gone'; end if;
+  return v_folio;
+end $$;
+
+-- Una lámina recién reparada entra en el álbum. Sello: oro sin fallos, plata con uno o dos y, si no, rojo. El cofre, solo la primera vez
+create or replace function private.award_plate(p_user uuid, p_plate integer, p_misses integer)
+returns jsonb language plpgsql volatile set search_path = '' as $$
+declare
+  v_seal  integer := case when p_misses = 0 then 3 when p_misses <= 2 then 2 else 1 end;
+  v_old   integer := (select seal from private.plates where user_id = p_user and plate = p_plate);
+  v_chest integer := 0;
+  v_bonus integer := case when v_seal = 3 and coalesce(v_old, 0) < 3 then 10 else 0 end;
+  v_tome  boolean := false;
+  v_all   boolean := false;
+  v_gems  integer;
+begin
+  insert into private.plates (user_id, plate, seal) values (p_user, p_plate, v_seal)
+  on conflict (user_id, plate) do update set seal = greatest(plates.seal, excluded.seal);
+  perform private.open_wallet(p_user);
+  if v_old is null then
+    v_chest := private.plate_chest(p_plate) + private.lucky(p_user, private.plate_chest(p_plate));
+    select count(*) filter (where (plate - 1) / 4 = (p_plate - 1) / 4) = 4, count(*) = 12 into v_tome, v_all from private.plates where user_id = p_user;
+  end if;
+  v_gems := 2 * v_tome::integer + 4 * v_all::integer;
+  update private.wallets set coins = coins + v_chest + v_bonus, diamonds = diamonds + v_gems,
+    owned = case when v_all and not ('title_books' = any (owned)) then owned || 'title_books'::text else owned end
+  where user_id = p_user;
+  perform private.track(p_user, '{"plates": 1}');
+  return jsonb_build_object('first', v_old is null, 'seal', v_seal, 'best', greatest(v_seal, coalesce(v_old, 0)), 'chest', v_chest, 'bonus', v_bonus,
+    'coins', v_chest + v_bonus, 'diamonds', v_gems, 'tome', v_tome, 'all', v_all);
+end $$;
+
+-- Pone un trozo en su sitio. Con el último, la lámina es de todos los que repararon al menos 2
+create or replace function private.set_piece(p_folio uuid, p_at integer, p_user uuid, p_game uuid)
+returns void language plpgsql volatile set search_path = '' as $$
+declare
+  v_plate integer;
+  v_one   record;
+begin
+  update private.folio_pieces set done_by = p_user, done_at = clock_timestamp(), game = p_game where folio = p_folio and at = p_at and done_at is null;
+  if not found or exists (select 1 from private.folio_pieces where folio = p_folio and done_at is null) then return; end if;
+  update private.folios set finished_at = clock_timestamp(), finished_by = p_user where id = p_folio returning plate into v_plate;
+  for v_one in select p.user_id, p.misses from private.folio_players p where p.folio = p_folio
+    and (select count(*) from private.folio_pieces c where c.folio = p_folio and c.done_by = p.user_id) >= 2 order by p.user_id
+  loop
+    update private.folio_players set prize = private.award_plate(v_one.user_id, v_plate, v_one.misses), seen = v_one.user_id = p_user where folio = p_folio and user_id = v_one.user_id;
+  end loop;
+end $$;
+
+-- Resultado de la palabra de un trozo: la plata y los puntos, como en «Pergamino Roto». Si falla, el trozo cambia de tema
+create or replace function private.end_page(p_siege private.sieges)
+returns jsonb language plpgsql volatile set search_path = '' as $$
+declare
+  v_piece  private.folio_pieces;
+  v_round  private.rounds := private.siege_round(p_siege);
+  v_word   text;
+  v_ms     numeric := greatest(0, private.word_ms(v_round) - 1000);
+  v_letters integer;
+  v_whole  boolean;
+  v_silver integer;
+  v_points integer;
+begin
+  select * into v_piece from private.folio_pieces where siege = p_siege.id;
+  if not found then return null; end if;
+  if p_siege.hits = 0 then
+    update private.folio_pieces set siege = null, theme = private.piece_theme(theme) where folio = v_piece.folio and at = v_piece.at and done_at is null;
+    update private.folio_players set misses = misses + 1 where folio = v_piece.folio and user_id = p_siege.user_id;
+    return jsonb_build_object('won', false, 'at', v_piece.at, 'folio', private.folio_json(v_piece.folio, p_siege.user_id));
+  end if;
+  select coalesce(t.options[1], case when nullif(current_setting('request.headers', true), '')::json ->> 'x-lang' = 'en' then q.en_options[1] else q.es_options[1] end) into v_word
+  from private.questions q left join private.translations t on t.question_id = q.id and t.lang = private.lang() where q.id = v_round.question_id;
+  v_letters := cardinality(private.blanks(v_word, v_round, v_ms));
+  v_whole := v_letters = length(v_word);
+  v_silver := v_letters * (1 + v_whole::integer) * private.tile_silver(v_word);
+  v_points := 100 + 10 * ceil(greatest(0, 25000 - v_ms) / 2500);
+  perform private.open_wallet(p_siege.user_id);
+  perform private.add_silver(p_siege.user_id, v_silver);
+  if v_whole then update private.wallets set coins = coins + 1 where user_id = p_siege.user_id; end if;
+  insert into private.games (user_id, category, ranked, score, finished_at) values (p_siege.user_id, 'words_library', true, v_points, clock_timestamp());
+  if v_whole then perform private.track(p_siege.user_id, '{"whole": 1}'); end if;
+  perform private.set_piece(v_piece.folio, v_piece.at, p_siege.user_id, null);
+  return jsonb_build_object('won', true, 'at', v_piece.at, 'silver', v_silver, 'whole', v_whole, 'coins', v_whole::integer, 'points', v_points, 'folio', private.folio_json(v_piece.folio, p_siege.user_id));
+end $$;
+
+-- Todas las láminas del jugador. news: las que terminaron sus amigos desde la última vez que entró
+create or replace function public.get_library()
+returns jsonb language plpgsql volatile security definer set search_path = '' as $$
+declare
+  v_uid  uuid := auth.uid();
+  v_news jsonb;
+begin
+  if v_uid is null then raise exception 'not_signed_in'; end if;
+  with fresh as (
+    update private.folio_players p set seen = true from private.folios f where f.id = p.folio and p.user_id = v_uid and not p.seen and p.prize is not null
+    returning f.plate, p.prize, f.finished_by, f.finished_at)
+  select jsonb_agg(jsonb_build_object('plate', plate, 'prize', prize, 'name', (select nickname from private.profiles where user_id = finished_by)) order by finished_at) into v_news from fresh;
+  return jsonb_build_object('open', private.open_tomes(v_uid), 'chests', (select jsonb_agg(private.plate_chest(n) order by n) from generate_series(1, 12) n),
+    'plates', coalesce((select jsonb_object_agg(plate, seal) from private.plates where user_id = v_uid), '{}'::jsonb),
+    'folios', coalesce((select jsonb_object_agg(plate, jsonb_build_object('id', id, 'done', done, 'friends', friends)) from (
+      select distinct on (f.plate) f.plate, f.id, (select jsonb_agg(at order by at) from private.folio_pieces where folio = f.id and done_at is not null) as done,
+        (select count(*) - 1 from private.folio_players where folio = f.id) as friends
+      from private.folios f join private.folio_players p on p.folio = f.id where p.user_id = v_uid and f.finished_at is null order by f.plate, f.created_at desc) x), '{}'::jsonb),
+    'news', v_news);
+end $$;
+
+-- Sigue con la lámina que tenía a medias o empieza una
+create or replace function public.open_plate(p_plate integer)
+returns jsonb language plpgsql volatile security definer set search_path = '' as $$
+declare
+  v_uid uuid := auth.uid();
+  v_id  uuid;
+begin
+  if v_uid is null then raise exception 'not_signed_in'; end if;
+  if p_plate is null or p_plate not between 1 and 12 then raise exception 'bad_level'; end if;
+  perform private.open_wallet(v_uid);
+  perform 1 from private.wallets where user_id = v_uid for update; -- que dos toques seguidos no abran dos
+  v_id := private.my_folio(v_uid, p_plate);
+  if v_id is null then
+    if (p_plate - 1) / 4 >= private.open_tomes(v_uid) and not exists (select 1 from private.plates where user_id = v_uid and plate = p_plate) then raise exception 'level_locked'; end if;
+    v_id := private.new_folio(v_uid, p_plate);
+  end if;
+  return private.folio_json(v_id, v_uid);
+end $$;
+
+create or replace function public.folio_state(p_id uuid)
+returns jsonb language plpgsql volatile security definer set search_path = '' as $$
+declare v_folio private.folios := private.own_folio(p_id);
+begin
+  if v_folio.finished_at is not null then update private.folio_players set seen = true where folio = p_id and user_id = auth.uid() and not seen; end if;
+  return private.folio_json(p_id, auth.uid());
+end $$;
+
+-- A quién ayuda quien abre un enlace
+create or replace function public.folio_info(p_code text)
+returns jsonb language sql stable security definer set search_path = '' as $$
+  select jsonb_build_object('host', (select r.nickname from private.folio_players p join private.profiles r on r.user_id = p.user_id where p.folio = f.id order by p.seat limit 1), 'plate', f.plate,
+    'open', (select count(*) from private.folio_players where folio = f.id) < 3 or exists (select 1 from private.folio_players where folio = f.id and user_id = auth.uid()))
+  from private.folios f where f.code = upper(p_code) and f.finished_at is null;
+$$;
+
+-- Se une a la lámina de un amigo. Lo que ya hubiera reparado de la suya se suma a esta
+create or replace function public.join_folio(p_code text)
+returns jsonb language plpgsql volatile security definer set search_path = '' as $$
+declare
+  v_uid   uuid := auth.uid();
+  v_folio private.folios;
+  v_old   uuid;
+  v_seat  integer;
+  v_piece record;
+begin
+  if v_uid is null then raise exception 'not_signed_in'; end if;
+  perform private.player_name(null); -- hace falta tener nombre
+  select id into v_old from private.folios where code = upper(p_code);
+  perform 1 from private.folios f where f.id = v_old or f.id = private.my_folio(v_uid, (select plate from private.folios where id = v_old)) order by id for update;
+  select * into v_folio from private.folios where code = upper(p_code) and finished_at is null;
+  if not found then raise exception 'page_gone'; end if;
+  if not exists (select 1 from private.folio_players where folio = v_folio.id and user_id = v_uid) then
+    select s into v_seat from generate_series(0, 2) s where not exists (select 1 from private.folio_players where folio = v_folio.id and seat = s) order by s limit 1;
+    if v_seat is null then raise exception 'page_full'; end if;
+    v_old := private.my_folio(v_uid, v_folio.plate);
+    insert into private.folio_players (folio, user_id, seat, misses) values (v_folio.id, v_uid, v_seat, coalesce((select misses from private.folio_players where folio = v_old and user_id = v_uid), 0));
+    if v_old is not null then
+      for v_piece in select at, game from private.folio_pieces where folio = v_old and done_by = v_uid order by at loop
+        perform private.set_piece(v_folio.id, v_piece.at, v_uid, v_piece.game);
+      end loop;
+      delete from private.folio_players where folio = v_old and user_id = v_uid;
+      delete from private.folios f where id = v_old and not exists (select 1 from private.folio_players where folio = v_old);
+    end if;
+  end if;
+  delete from private.folio_invites where folio = v_folio.id and user_id = v_uid;
+  return private.folio_json(v_folio.id, v_uid);
+end $$;
+
+-- Pide ayuda a un amigo: le llega a «Mensajes», aunque no esté conectado
+create or replace function public.invite_folio(p_id uuid, p_code text)
+returns void language plpgsql volatile security definer set search_path = '' as $$
+declare
+  v_folio private.folios := private.own_folio(p_id);
+  v_other uuid := private.user_by_code(p_code);
+begin
+  if v_folio.finished_at is not null then raise exception 'page_gone'; end if;
+  if v_other is null or not private.are_friends(auth.uid(), v_other) then raise exception 'friend_not_found'; end if;
+  if (select count(*) from private.folio_players where folio = p_id) >= 3 then raise exception 'page_full'; end if;
+  if exists (select 1 from private.folio_players where folio = p_id and user_id = v_other) then return; end if;
+  insert into private.folio_invites (folio, user_id, sender) values (p_id, v_other, auth.uid())
+  on conflict (folio, user_id) do update set sender = excluded.sender, created_at = now() where folio_invites.created_at < now() - interval '1 hour';
+end $$;
+
+-- Toma un trozo y sirve su palabra. p_quick: sin cuenta atrás, desde el segundo trozo seguido
+create or replace function public.start_page(p_id uuid, p_at integer, p_quick boolean default false)
+returns jsonb language plpgsql volatile security definer set search_path = '' as $$
+declare
+  v_uid   uuid := auth.uid();
+  v_folio private.folios := private.own_folio(p_id);
+  v_piece private.folio_pieces;
+  v_siege private.sieges;
+  v_old   uuid;
+  v_wait  integer := case when p_quick then 0 else private.ready_ms() end;
+  v_next  jsonb;
+begin
+  if v_folio.finished_at is not null then raise exception 'page_done'; end if;
+  select * into v_piece from private.folio_pieces where folio = p_id and at = p_at;
+  if not found then raise exception 'bad_target'; end if;
+  if v_piece.done_at is not null then raise exception 'piece_done'; end if;
+  select * into v_siege from private.sieges where id = v_piece.siege and user_id = v_uid and finished_at is null and served_at > clock_timestamp() - interval '4 seconds';
+  if found then -- acaba de recibirla: es un reintento de red
+    v_wait := greatest(0, extract(epoch from v_siege.served_at - clock_timestamp()) * 1000);
+    v_next := private.question_json(private.siege_round(v_siege)) || jsonb_build_object('limit', private.siege_limit(v_siege));
+  else
+    if private.piece_holder(v_piece.siege) <> v_uid then raise exception 'piece_held'; end if;
+    for v_old in select id from private.sieges where user_id = v_uid and kind = 'page' and finished_at is null for update skip locked loop -- lo que dejó a medias cuenta como fallo
+      perform private.close_siege(v_old);
+    end loop;
+    if v_piece.siege is not null then -- a otro se le pasó el tiempo. Si está respondiendo justo ahora, no se le espera: él espera a esta lámina
+      perform 1 from private.sieges where id = v_piece.siege for update skip locked;
+      if not found then raise exception 'piece_held'; end if;
+      perform private.close_siege(v_piece.siege);
+    end if;
+    select * into v_piece from private.folio_pieces where folio = p_id and at = p_at;
+    delete from private.sieges where user_id = v_uid and kind = 'page' and created_at < now() - interval '60 days';
+    insert into private.sieges (kind, user_id, at, need, limit_ms, asked)
+    values ('page', v_uid, p_at, 1, 25000, array[private.page_word(v_uid, (private.piece_sizes())[p_at], v_piece.theme)]) returning * into v_siege;
+    update private.folio_pieces set siege = v_siege.id where folio = p_id and at = p_at;
+    v_next := private.next_siege_question(v_siege.id, case when p_quick then 700 else v_wait end); -- sin cuenta atrás, lo que tarda en llegar
+  end if;
+  return jsonb_build_object('id', v_siege.id, 'at', p_at, 'theme', v_piece.theme, 'question', v_next, 'starts_in', v_wait);
+end $$;
+
+-- Una partida de «Pergamino Roto» con 3 aciertos o más también repara un trozo: el más corto que falte de la lámina que se tenía entre manos
+-- o de la primera que se pueda empezar. Null si no toca
+create or replace function public.claim_piece(p_game uuid)
+returns jsonb language plpgsql volatile security definer set search_path = '' as $$
+declare
+  v_uid   uuid := auth.uid();
+  v_folio uuid;
+  v_plate integer;
+  v_at    integer;
+begin
+  if v_uid is null then raise exception 'not_signed_in'; end if;
+  if not exists (select 1 from private.games where id = p_game and user_id = v_uid and category like 'words%' and finished_at > now() - interval '15 minutes') or private.hit_count(p_game) < 3 then return null; end if;
+  perform pg_advisory_xact_lock(hashtext('claim:' || p_game)); -- si se repite la llamada, de una en una
+  perform private.open_wallet(v_uid);
+  select folio, at into v_folio, v_at from private.folio_pieces where game = p_game;
+  if found then return jsonb_build_object('at', v_at, 'folio', private.folio_json(v_folio, v_uid)); end if; -- reintento de red
+  select f.id into v_folio from private.folios f join private.folio_players p on p.folio = f.id and p.user_id = v_uid where f.finished_at is null
+  order by coalesce((select max(done_at) from private.folio_pieces where folio = f.id and done_by = v_uid), p.joined_at) desc limit 1;
+  if v_folio is null then
+    select n into v_plate from generate_series(1, 4 * private.open_tomes(v_uid)) n where not exists (select 1 from private.plates where user_id = v_uid and plate = n) order by n limit 1;
+    if v_plate is null then return null; end if; -- ya las tiene todas
+    v_folio := private.new_folio(v_uid, v_plate);
+  end if;
+  perform 1 from private.folios where id = v_folio for update;
+  select at into v_at from private.folio_pieces where folio = v_folio and done_at is null and private.piece_holder(siege) is null order by (private.piece_sizes())[at], at limit 1;
+  if v_at is null then return null; end if;
+  perform private.track(v_uid, '{"pieces": 1}');
+  perform private.set_piece(v_folio, v_at, v_uid, p_game);
+  return jsonb_build_object('at', v_at, 'folio', private.folio_json(v_folio, v_uid));
+end $$;
+
 -- ---------- Permisos: solo lo imprescindible ----------
 revoke all on all functions in schema private from public, anon, authenticated;
 revoke all on function public.start_game(text, text), public.next_question(uuid),
@@ -6912,7 +7327,9 @@ revoke all on function public.start_game(text, text), public.next_question(uuid)
   public.get_story(), public.start_story(integer), public.start_quest(text), public.say(uuid, text), public.report_message(uuid, bigint),
   public.get_minis(), public.start_mini(text, integer), public.finish_mini(uuid, integer, jsonb),
   public.get_mine(), public.dig_mine(boolean), public.leave_mine(), public.get_campaign(), public.start_isle(integer),
-  public.open_isle(integer), public.pick_isle(uuid, integer), public.invite_realm(uuid, text)
+  public.open_isle(integer), public.pick_isle(uuid, integer), public.invite_realm(uuid, text),
+  public.get_library(), public.open_plate(integer), public.folio_state(uuid), public.folio_info(text), public.join_folio(text), public.invite_folio(uuid, text),
+  public.start_page(uuid, integer, boolean), public.claim_piece(uuid)
   from public, anon, authenticated;
 grant execute on function public.next_question(uuid),
   public.answer_question(uuid, integer, integer, integer, text), public.use_powerup(uuid, integer, text, integer), public.word_letters(uuid, integer),
@@ -6922,7 +7339,7 @@ grant execute on function public.next_question(uuid),
   public.get_records(), public.answer_run(uuid, integer, integer, integer, text), public.use_run_power(uuid, integer, text, integer),
   public.place_bet(uuid, integer), public.choose_strike(uuid, integer, boolean), public.use_skill(uuid, integer), public.team_info(text), public.switch_team(uuid),
   public.start_team(uuid), public.team_again(uuid), public.leave_team(uuid), public.team_state(uuid),
-  public.list_tournaments(), public.tournament_info(text), public.realm_info(text) to anon, authenticated;
+  public.list_tournaments(), public.tournament_info(text), public.realm_info(text), public.folio_info(text) to anon, authenticated;
 -- Empezar una partida pide cuenta. Para dejar jugar a invitados: estas ocho, también a anon, y CONFIG.GUESTS en script.js
 grant execute on function public.start_game(text, text), public.find_rival(text, text), public.play_recorded(uuid), public.start_run(text, boolean),
   public.create_room(text, text), public.join_room(text, text), public.create_team(text, text, boolean), public.join_team(text, text) to authenticated;
@@ -6942,4 +7359,5 @@ grant execute on function public.choose_fighter(text), public.claim_game(uuid), 
   public.answer_siege(uuid, integer, integer, integer, text), public.siege_power(uuid, integer, text, integer), public.leave_siege(uuid), public.exchange_money(text, integer), public.get_inbox(),
   public.get_story(), public.start_story(integer), public.start_quest(text), public.say(uuid, text), public.report_message(uuid, bigint),
   public.get_minis(), public.start_mini(text, integer), public.finish_mini(uuid, integer, jsonb),
-  public.get_mine(), public.dig_mine(boolean), public.leave_mine() to authenticated;
+  public.get_mine(), public.dig_mine(boolean), public.leave_mine(),
+  public.get_library(), public.open_plate(integer), public.folio_state(uuid), public.join_folio(text), public.invite_folio(uuid, text), public.start_page(uuid, integer, boolean), public.claim_piece(uuid) to authenticated;

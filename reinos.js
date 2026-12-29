@@ -130,6 +130,7 @@ const siege = {
     if (kind === 'story') return story.back();
     if (kind === 'quest') return quests.back();
     if (kind === 'mine') return mine.back();
+    if (kind === 'page') return books.back();
     Object.assign(kingdom, { other: null, panel: null });
     showScreen('kingdom');
     kingdom.show(true);
@@ -137,7 +138,7 @@ const siege = {
   },
 
   abort() {
-    toast(t(state.game.siege.kind === 'mine' ? 'mineOffline' : 'siegeOffline'));
+    toast(t({ mine: 'mineOffline', page: 'pieceBreak' }[state.game.siege.kind] || 'siegeOffline'));
     this.close();
   },
 
@@ -150,6 +151,7 @@ const siege = {
     if (info.kind === 'story') { story.finish(info, end, hits); return; }
     if (info.kind === 'quest') { quests.finish(info, end, hits); return; }
     if (info.kind === 'mine') { mine.finish(info, end, hits); return; }
+    if (info.kind === 'page') { books.finish(info, end); return; }
     const { kind, guardian, need, target } = info;
     const isRaid = kind === 'raid';
     const good = isRaid ? end.won : hits >= need;
@@ -182,6 +184,7 @@ const siege = {
     if (info.kind === 'story') return t('storyLevel', { n: info.level }) + ' · ' + story.name(info.level);
     if (info.kind === 'quest') return quests.text(info.guardian).theme;
     if (info.kind === 'mine') return mine.headline(info);
+    if (info.kind === 'page') return books.headline(info);
     return info.kind === 'raid' ? t('siegeRaid') + ' · ' + info.target : t('siegeCure', { what: info.target });
   },
 

@@ -156,6 +156,8 @@ const inbox = {
         const what = kingdom.what(one.kind);
         return { title: t({ help: 'logHelp', fire: 'logFire', plague: 'logPlague' }[one.what], { name: name || '—', what }), pic: icon({ fire: 'bucket', plague: 'plague' }[one.what] || one.kind), buttons: [city] };
       }
+      case 'page': return { title: t('msgPage', { name }), lines: [books.name(one.plate), !one.open && t('msgPageClosed')], pic: face(), buttons: [one.open && [t('msgPageGo'), () => books.join(one.id)]] };
+      case 'plate': return { title: t('msgPlate', { name: name || '—' }), lines: [books.name(one.plate)], pic: sign('scroll'), prize: one.prize, buttons: [[t('see'), () => books.open(), true]] };
       case 'guardian': return { title: t('msgGuard', { name: TEXT[state.lang].items[one.id][0] }), lines: [t('msgGuardHint')], pic: art(artUrl('guard_' + one.id)), buttons: [[t('see'), () => missions.open('guards')]] };
       case 'gift': {
         const [title, text] = TEXT[state.lang].gifts[one.id] || TEXT[state.lang].gifts.answer;

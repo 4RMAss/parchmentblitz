@@ -3,19 +3,20 @@
 // (ver «updates» en script.js): nunca se mezclan archivos de dos versiones.
 // version.sh actualiza estas líneas:
 const FILES = [
-  'styles.css?v=33f43cce',
+  'styles.css?v=40455457',
   'pantalla.js?v=e8e32121',
   'arte.js?v=e303c80f',
-  'online.js?v=4e204404',
+  'online.js?v=3176b1b9',
   'vivo.js?v=2aa961cc',
-  'cuenta.js?v=f35f7992',
+  'cuenta.js?v=49f6e33e',
   'motor.js?v=9f37df99',
   'efectos.js?v=640f821c',
   'victoria.js?v=748f38a1',
   'mundo.js?v=6427659e',
   'conquista.js?v=4fdb6f1d',
   'campana.js?v=2c05ea6c',
-  'reinos.js?v=776a13bf',
+  'biblioteca.js?v=2f9c98fa',
+  'reinos.js?v=3eb99f19',
   'calles.js?v=7afe7b4f',
   'tierras.js?v=e86e2d3a',
   'ciudad.js?v=d59077bc',
@@ -24,13 +25,13 @@ const FILES = [
   'mina.js?v=eb471951',
   'arena.js?v=b14006e5',
   'habilidades.js?v=2ba1325f',
-  'mensajes.js?v=e1f0130b',
+  'mensajes.js?v=57be3a03',
   'guardianes.js?v=f67a7c5a',
   'chat.js?v=f94ddcae',
-  'script.js?v=7b552eb2',
+  'script.js?v=f85facd0',
   'vendor/supabase.js?v=af329581'
 ];
-const VERSION = 'c8fa6447';
+const VERSION = '70aa5aa6';
 const MUSIC = 'musica-1'; // música e ilustraciones: cambiar si se sustituye alguna (y su ?v=)
 
 const OFFLINE = `<!DOCTYPE html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>ParchmentBlitz</title>

@@ -81,6 +81,20 @@ const READY_GROUND = {
   mist() { return this.isles(this.hills(40, 7)); },
   ice() { return this.isles(this.range(90, 20, 120, 4)); }, // témpanos
   fire() { return this.isles(this.p()[0]); },
+  book() { // estantes llenos de libros y, delante, velas y libros apilados
+    let shelves = '';
+    for (let row = 0; row < 3; row++) {
+      shelves += `M-20 ${row * 74 + 68}H1220v8H-20Z`;
+      for (let x = -20, i = row * 60; x < 1220; i++) {
+        const [wide, tall] = [9 + this.chance(i + 3) * 13, 34 + this.chance(i + 91) * 22];
+        if (this.chance(i + 17) > 0.1) shelves += `M${x} ${row * 74 + 68}v${-tall}h${wide}v${tall}Z`;
+        x += wide + 2;
+      }
+    }
+    const pile = (x, k) => [0, 1, 2].map((i) => `M${x - (46 - i * 9) * k} ${220 - i * 17 * k}v${-15 * k}h${(92 - i * 13) * k}v${15 * k}Z`).join('');
+    const candle = (x, k) => `M${x - 9 * k} 220v${-62 * k}h${18 * k}v${62 * k}ZM${x} ${156 - 40 * k}q${11 * k} ${20 * k} 0 ${32 * k}q${-11 * k} ${-12 * k} 0 ${-32 * k}Z`;
+    return [shelves, 'M-20 220V206H1220V220Z' + this.row(5, 9, pile) + this.row(4, 21, candle)];
+  },
   duel() { // almenas
     const wall = (top, size) => { let d = 'M-20 220'; for (let x = -20; x < 1220; x += size * 2) d += `V${top}h${size}V${top + size * 0.8}h${size}`; return d + 'V220Z'; };
     const tower = (x, k) => `M${x - 44 * k} 220V${220 - 150 * k}h-9V${220 - 188 * k}h${22 * k}v14h${20 * k}v-14h${22 * k}v14h${20 * k}v-14h${22 * k}V${220 - 150 * k}h-9V220Z`;
@@ -100,6 +114,7 @@ const starter = {
     wood() { sound.tone(210, { length: 0.16, volume: 0.45, slideTo: 90 }); sound.knock(950, 1.3, 0.06); },
     water() { sound.knock(620, 0.9, 0.3); sound.knock(1500, 0.5, 0.18); sound.tone(330, { type: 'sine', delay: 0.05, length: 0.18, volume: 0.16, slideTo: 620 }); },
     isle() { sound.tone(120, { length: 0.4, volume: 0.5, slideTo: 60 }); sound.knock(620, 0.8, 0.3); sound.knock(1500, 0.4, 0.18); }, // tambor de remeros y una ola
+    book() { sound.knock(3600, 0.7, 0.16); sound.knock(2100, 0.5, 0.1); sound.tone(196, { type: 'sine', delay: 0.04, length: 0.5, volume: 0.2 }); sound.tone(294, { type: 'sine', delay: 0.04, length: 0.4, volume: 0.1 }); }, // una hoja que pasa
     duel() { sound.tone(135, { length: 0.32, volume: 0.5, slideTo: 68 }); sound.knock(320, 1, 0.09); }
   },
 
@@ -260,6 +275,7 @@ const starter = {
     const { kind, guardian, need, total } = info;
     if (kind === 'story') return story.ready(info);
     if (kind === 'mine') return mine.ready(info);
+    if (kind === 'page') return books.ready(info);
     const isRaid = kind === 'raid';
     const isGuarded = isRaid || kind === 'quest';
     const look = { art: isGuarded ? figureUrl(guardian) : figureUrl('mend'), big: figureUrl('grande/' + (isGuarded ? guardian : 'mend')), life: isGuarded ? (LIFE[guardian] ? guardian : 'guard') : '' };
