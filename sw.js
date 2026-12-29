@@ -27,7 +27,7 @@ const FILES = [
   'script.js?v=c1e3c45c',
   'vendor/supabase.js?v=af329581'
 ];
-const VERSION = '52d4bfdb';
+const VERSION = 'be4f1922';
 const MUSIC = 'musica-1'; // música e ilustraciones: cambiar si se sustituye alguna (y su ?v=)
 
 const OFFLINE = `<!DOCTYPE html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>ParchmentBlitz</title>
