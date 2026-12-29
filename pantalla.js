@@ -21,6 +21,7 @@ const stage = {
     this.low = this.width > this.height && (this.touch.matches || this.height < 560);
     const root = document.documentElement;
     root.classList.toggle('low', this.low);
+    root.classList.toggle('squat', this.low && this.height < 350);
     root.classList.toggle('upright', !this.low && this.width < 600);
     root.classList.toggle('short', this.height <= 700);
     for (const n of [360, 390, 460, 600, 768, 900]) root.classList.toggle('min-' + n, this.width >= n);

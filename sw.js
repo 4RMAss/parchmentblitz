@@ -3,31 +3,31 @@
 // (ver «updates» en script.js): nunca se mezclan archivos de dos versiones.
 // version.sh actualiza estas líneas:
 const FILES = [
-  'styles.css?v=2c53bc90',
-  'pantalla.js?v=f1d2bf5a',
+  'styles.css?v=bebedeac',
+  'pantalla.js?v=b7275fc5',
   'arte.js?v=8d308192',
-  'online.js?v=8c5be7fb',
+  'online.js?v=4e204404',
   'vivo.js?v=2aa961cc',
   'cuenta.js?v=b69d6d74',
   'motor.js?v=9f37df99',
   'efectos.js?v=640f821c',
   'victoria.js?v=748f38a1',
-  'mundo.js?v=782fa7ca',
-  'conquista.js?v=f093ce53',
+  'mundo.js?v=6427659e',
+  'conquista.js?v=c6e7d349',
   'reinos.js?v=776a13bf',
   'calles.js?v=7afe7b4f',
   'tierras.js?v=e86e2d3a',
-  'ciudad.js?v=247b7eeb',
+  'ciudad.js?v=21fbfec0',
   'historia.js?v=7aa47449',
   'juegos.js?v=1d63029b',
   'mina.js?v=585c792e',
-  'mensajes.js?v=f9504c68',
+  'mensajes.js?v=e1f0130b',
   'guardianes.js?v=f67a7c5a',
   'chat.js?v=f94ddcae',
-  'script.js?v=1e90d0ef',
+  'script.js?v=bc0c8b46',
   'vendor/supabase.js?v=af329581'
 ];
-const VERSION = 'c80fbe25';
+const VERSION = 'b4d6c256';
 const MUSIC = 'musica-1'; // música e ilustraciones: cambiar si se sustituye alguna (y su ?v=)
 
 const OFFLINE = `<!DOCTYPE html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>ParchmentBlitz</title>
@@ -65,7 +65,11 @@ async function playSaved(request) {
   const saved = await cache.match(request);
   if (saved) return saved;
   const response = await fetch(request);
-  if (response.status === 200) await cache.put(request, response.clone());
+  if (response.status === 200) {
+    const { pathname } = new URL(request.url);
+    if (pathname.startsWith('/idiomas/')) await cache.delete(request, { ignoreSearch: true }); // la versión anterior
+    await cache.put(request, response.clone());
+  }
   return response;
 }
 
@@ -86,7 +90,7 @@ self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.method !== 'GET' || new URL(request.url).origin !== self.location.origin) return;
   if (request.mode === 'navigate') event.respondWith(openPage(request));
-  else if (/^\/(musica|reino|historia|tienda|mapa|ciudad|juegos|mina)\//.test(new URL(request.url).pathname)) event.respondWith(playSaved(request));
+  else if (/^\/(musica|reino|historia|tienda|mapa|ciudad|juegos|mina|idiomas)\//.test(new URL(request.url).pathname)) event.respondWith(playSaved(request));
   else if (['script', 'style'].includes(request.destination)) {
     event.respondWith(caches.match(request).then((saved) => saved || fresh(request)));
   }

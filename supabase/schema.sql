@@ -1562,6 +1562,32 @@ returns numeric language sql volatile set search_path = '' as $$
   select extract(epoch from clock_timestamp() - p_round.served_at) * 1000 - private.free_ms(p_round);
 $$;
 
+-- ---------- Idiomas ----------
+-- Las preguntas se escriben en español e inglés; aquí, sus traducciones a los demás idiomas. El juego dice en cuál juega cada uno
+-- con la cabecera x-lang. Quien no tenga traducida una pregunta la recibe en inglés, y siempre le tocan antes las traducidas
+create table if not exists private.translations (
+  lang        text not null check (lang in ('pt', 'fr', 'zh', 'ja', 'ko')),
+  question_id integer not null references private.questions (id) on delete cascade,
+  q           text not null,
+  options     text[] not null check (cardinality(options) in (1, 4)), -- en el orden de es_options: la correcta va primero
+  hint        text,
+  primary key (lang, question_id)
+);
+create table if not exists private.number_translations (
+  lang      text not null check (lang in ('pt', 'fr', 'zh', 'ja', 'ko')),
+  number_id integer not null references private.numbers (id) on delete cascade,
+  q         text not null,
+  primary key (lang, number_id)
+);
+alter table private.translations        enable row level security;
+alter table private.number_translations enable row level security;
+
+-- Idioma de quien hace la petición; null si juega en español o en inglés
+create or replace function private.lang()
+returns text language sql stable set search_path = '' as $$
+  select substring(nullif(current_setting('request.headers', true), '')::json ->> 'x-lang' from '^(pt|fr|zh|ja|ko)$');
+$$;
+
 -- ---------- Pergamino Roto ----------
 -- Hay que escribir la palabra que responde a la pregunta, con fichas de letras. En estas preguntas
 -- option_order guarda un solo número, al azar y nunca 0, del que salen las fichas: así todos los
@@ -1573,7 +1599,24 @@ $$;
 
 create or replace function private.plain(p_word text)
 returns text language sql immutable set search_path = '' as $$
-  select upper(translate(p_word, 'áéíóúüãñÁÉÍÓÚÜÃ', 'aeiouuaÑAEIOUUA'));
+  select upper(translate(p_word, 'áéíóúüãñÁÉÍÓÚÜÃàâäçèêëìîïòôöõùûÀÂÄÇÈÊËÌÎÏÒÔÖÕÙÛ', 'aeiouuaÑAEIOUUAaaaceeeiiioooouuAAACEEEIIIOOOOUU'));
+$$;
+
+-- Fichas de sobra para mezclar con las de la palabra, según cómo se escriba
+create or replace function private.spare_tiles(p_word text)
+returns text language sql immutable set search_path = '' as $$
+  select case
+    when p_word ~ '[가-힣]' then '가나다라마바사아자하고노도로모보소오조호구누두루무부수우주기니디리미비시이지트스드그크프르대해제세'
+    when p_word ~ '[ぁ-ん]' then 'あいうえおかきくけこさしすせそたちつてとなにのはひふまみむめもやゆよらりるれろわん'
+    when p_word ~ '[ァ-ヶ]' then 'アイウエオカキクケコサシスセソタチツテトナニノハヒフマミムメモヤユヨラリルレロワンー'
+    when p_word ~ '[一-龥]' then '大山水火人天地王城花木金石月星马龙海风雨云光明心书门中东南西北小长白黑红国家日田车手目鱼鸟林河江'
+    else 'AEIOURSTNLCDMPBGVFHJ' end;
+$$;
+
+-- Plata por cada ficha bien puesta: un carácter chino o una sílaba coreana valen por varias letras
+create or replace function private.tile_silver(p_word text)
+returns integer language sql immutable set search_path = '' as $$
+  select case when p_word ~ '[ぁ-んァ-ヶ]' then 1 when p_word ~ '[一-龥]' then 3 when p_word ~ '[가-힣]' then 2 else 1 end;
 $$;
 
 -- Casillas que siguen vacías. Al empezar, todas; con el tiempo se descubre hasta la mitad de la
@@ -1603,14 +1646,16 @@ $$;
 
 create or replace function private.word_answer(p_question integer)
 returns jsonb language sql stable set search_path = '' as $$
-  select jsonb_build_object('es', es_options[1], 'en', en_options[1]) from private.questions where id = p_question;
+  select jsonb_build_object('es', q.es_options[1], 'en', q.en_options[1]) || case when t.lang is null then '{}' else jsonb_build_object(t.lang, t.options[1]) end
+  from private.questions q left join private.translations t on t.question_id = q.id and t.lang = private.lang() where q.id = p_question;
 $$;
 
 -- La palabra que acertó, en cualquiera de los dos idiomas; null si no es ninguna
 create or replace function private.word_hit(p_question integer, p_text text)
 returns text language sql stable set search_path = '' as $$
-  select w from private.questions q, unnest(q.es_options || q.en_options) with ordinality as t(w, i)
-  where q.id = p_question and private.plain(w) = private.plain(p_text) order by i limit 1;
+  select w from (select es_options || en_options as list, 1 as i from private.questions where id = p_question
+    union all select options, 2 from private.translations where question_id = p_question) x, unnest(x.list) as w
+  where private.plain(w) = private.plain(p_text) order by i limit 1;
 $$;
 
 -- El comodín destapa la casilla que elige el jugador, si sigue borrada y no es la última
@@ -1618,7 +1663,8 @@ create or replace function private.can_open(p_round private.rounds, p_at integer
 returns boolean language sql volatile set search_path = '' as $$
   select coalesce(bool_or(p_at = any (b) and cardinality(b) > 1), false) from (
     select private.blanks(w, p_round, private.word_ms(p_round)) as b
-    from private.questions q, unnest(q.es_options || q.en_options) as w where q.id = p_round.question_id) x;
+    from private.questions q left join private.translations t on t.question_id = q.id and t.lang = private.lang(),
+      unnest(q.es_options || q.en_options || coalesce(t.options, '{}')) as w where q.id = p_round.question_id) x;
 $$;
 
 -- Las cuentas que van a responder las preguntas de esta partida: la suya, la del rival o las del grupo
@@ -1641,10 +1687,14 @@ returns table (id integer, level smallint) language sql volatile set search_path
   with seen as materialized (
     select s.question_id, max(s.at) as at from private.players(p_game) p, private.seen_questions(p.user_id) s group by 1
   ), pool as (
-    select q.id, q.level, seen.at from private.questions_of(p_category) q left join seen on seen.question_id = q.id
+    select q.id, q.level, seen.at, t.lang is null as alien -- sin traducir al idioma de quien juega
+    from private.questions_of(p_category) q left join seen on seen.question_id = q.id
+    left join private.translations t on t.question_id = q.id and t.lang = (select private.lang())
+  ), fit as (
+    select * from pool where not alien or (select count(*) from pool where not alien) < 14
   )
-  select id, level from pool order by at nulls first, random()
-  limit (select greatest(14, count(*)) from pool where at is null);
+  select id, level from fit order by alien, at nulls first, random()
+  limit (select greatest(14, count(*)) from fit where at is null);
 $$;
 
 create or replace function private.new_order(p_category text)
@@ -1698,7 +1748,7 @@ $$;
 -- El lugar correcto y lo lejos que quedó el jugador
 create or replace function private.place_json(p_round private.rounds)
 returns jsonb language sql stable set search_path = '' as $$
-  select jsonb_build_object('es', es_options[1], 'en', en_options[1], 'at', to_jsonb(spot), 'pin', to_jsonb(p_round.pin), 'km', private.kilometers(p_round.pin, spot))
+  select private.word_answer(id) || jsonb_build_object('at', to_jsonb(spot), 'pin', to_jsonb(p_round.pin), 'km', private.kilometers(p_round.pin, spot))
   from private.questions where id = p_round.question_id and cardinality(p_round.option_order) = 2;
 $$;
 
@@ -1728,6 +1778,11 @@ returns jsonb language sql stable set search_path = '' as $$
       (select jsonb_agg(q.es_options[o + 1] order by i) from unnest(p_round.option_order) with ordinality as t(o, i))),
     'en', jsonb_build_object('q', q.en_q, 'options',
       (select jsonb_agg(q.en_options[o + 1] order by i) from unnest(p_round.option_order) with ordinality as t(o, i)))) end
+  || coalesce((select jsonb_build_object(t.lang, case when q.category = 'words' then private.word_json(t.options[1], private.spare_tiles(t.options[1]), p_round) || jsonb_build_object(
+      'q', t.q, 'options', '[]'::jsonb, 'hint', case when p_round.hinted or p_round.veiled is not null then t.hint end)
+    when q.category = 'globe' then jsonb_build_object('q', t.q, 'options', '[]'::jsonb)
+    else jsonb_build_object('q', t.q, 'options', (select jsonb_agg(t.options[o + 1] order by i) from unnest(p_round.option_order) with ordinality as x(o, i))) end)
+    from private.translations t where t.question_id = q.id and t.lang = private.lang()), '{}')
   from private.questions q where q.id = p_round.question_id;
 $$;
 
@@ -2015,7 +2070,7 @@ begin
     if v_word and v_hit and not v_round.revealed then
       v_round.letters := cardinality(private.blanks(v_found, v_round, v_elapsed - 1000)) /* lo que tarda en verse una letra */;
       v_round.whole := v_round.letters = length(v_found);
-      v_round.letters := v_round.letters * (1 + v_round.whole::integer);
+      v_round.letters := v_round.letters * (1 + v_round.whole::integer) * private.tile_silver(v_found);
     end if;
 
     update private.rounds
@@ -2710,8 +2765,9 @@ begin
   if v_question is null then
     select id into v_question from private.questions q
     left join (select x.question_id, max(x.at) as at from unnest(v_users) u, private.seen_questions(u) x group by 1) s on s.question_id = q.id
+    left join private.translations t on t.question_id = q.id and t.lang = private.lang()
     where active and (category = 'words') = v_run.words and category not in ('elder', 'globe') and id <> all (v_run.asked)
-    order by case when v_run.mode = 'survival'
+    order by t.lang is null, case when v_run.mode = 'survival'
                then abs(level - case when v_run.n < 10 then 1 when v_run.n < 25 then 2 else 3 end) else 0 end,
       -- Primero las que nunca vio y luego las que hace más tiempo que vio, en cualquier modo de juego
       s.at nulls first, random()
@@ -2852,7 +2908,7 @@ begin
     if v_found is not null and not v_late then
       v_letters := cardinality(private.blanks(v_found, v_round, v_elapsed - 1000)) /* lo que tarda en verse una letra */;
       v_whole := v_letters = length(v_found);
-      v_letters := v_letters * (1 + v_whole::integer);
+      v_letters := v_letters * (1 + v_whole::integer) * private.tile_silver(v_found);
     end if;
   end if;
   v_hit := not v_late and case when v_run.words then v_found is not null else p_choice = v_correct end;
@@ -4039,9 +4095,9 @@ begin
   v_realm.question := null;
   v_realm.number := null;
   if private.realm_siege(v_realm.owner, p_target) is not null then
-    select n.* into v_number from private.numbers n
+    select n.* into v_number from private.numbers n left join private.number_translations t on t.number_id = n.id and t.lang = private.lang()
     where n.active and n.id <> all (v_realm.numbers)
-    order by (select count(*) from private.realm_players me join private.realm_players was on was.user_id = me.user_id
+    order by t.lang is null, (select count(*) from private.realm_players me join private.realm_players was on was.user_id = me.user_id
         join private.realms r on r.id = was.realm where me.realm = p_realm and n.id = any (r.numbers)), random() limit 1;
     v_realm.number := v_number.id;
   end if;
@@ -4051,7 +4107,8 @@ begin
     select q.id into v_realm.question from private.questions_of(v_theme) q left join (
       select x.question_id, max(x.at) as at from private.realm_players p, private.seen_questions(p.user_id) x
       where p.realm = p_realm and p.user_id is not null group by 1) s on s.question_id = q.id
-    order by q.id = any (v_realm.asked), q.level = 1, s.at nulls first, random() limit 1;
+    left join private.translations t on t.question_id = q.id and t.lang = private.lang()
+    order by q.id = any (v_realm.asked), t.lang is null, q.level = 1, s.at nulls first, random() limit 1;
   end if;
   update private.realms set phase = 'question', target = p_target, winged = p_winged, theme = v_theme, outcome = null,
     question = v_realm.question, number = v_realm.number, options = private.new_order('general'),
@@ -4266,10 +4323,13 @@ begin
     'limit', private.realm_limit(v_realm),
     'question', case when v_shown and v_realm.number is not null then (
         select jsonb_build_object('es', jsonb_build_object('q', es_q), 'en', jsonb_build_object('q', en_q), 'low', low, 'high', high)
+          || coalesce((select jsonb_build_object(t.lang, jsonb_build_object('q', t.q)) from private.number_translations t where t.number_id = id and t.lang = private.lang()), '{}')
         from private.numbers where id = v_realm.number)
       when v_shown then (select jsonb_build_object(
           'es', jsonb_build_object('q', es_q, 'options', (select jsonb_agg(es_options[o + 1] order by i) from unnest(v_realm.options) with ordinality as t(o, i))),
           'en', jsonb_build_object('q', en_q, 'options', (select jsonb_agg(en_options[o + 1] order by i) from unnest(v_realm.options) with ordinality as t(o, i))))
+          || coalesce((select jsonb_build_object(t.lang, jsonb_build_object('q', t.q, 'options', (select jsonb_agg(t.options[o + 1] order by i) from unnest(v_realm.options) with ordinality as x(o, i))))
+            from private.translations t where t.question_id = id and t.lang = private.lang()), '{}')
         from private.questions where id = v_realm.question) end,
     'outcome', case when v_realm.phase = 'reveal' then v_realm.outcome end, 'places', v_realm.places,
     'chat', private.chat_json(p_id),
@@ -4751,11 +4811,12 @@ returns integer[] language sql volatile set search_path = '' as $$
   with want as (
     select l, i, row_number() over (partition by l order by i) as k from unnest(p_levels) with ordinality as t(l, i)
   ), pool as (
-    select q.id, q.l, row_number() over (partition by q.l order by s.at nulls first, random()) as k
+    select q.id, q.l, row_number() over (partition by q.l order by t.lang is null, s.at nulls first, random()) as k
     from (select id, level + case when category = 'words' then 10 else 0 end as l from private.questions
       where active and case when p_theme is null then category = 'words' or category = any (private.mix())
         when p_theme like 'story:%' then lesson ~ ('^[' || substr(p_theme, 7) || ']') else category = any (string_to_array(p_theme, ',')) end) q
     left join private.seen_questions(p_user) s on s.question_id = q.id
+    left join private.translations t on t.question_id = q.id and t.lang = private.lang()
     where q.l = any (p_levels)
   )
   select array_agg(pool.id order by want.i) from want join pool using (l, k);
@@ -5913,8 +5974,9 @@ begin
   if p_level > private.story_open(v_uid) then raise exception 'level_locked'; end if;
   select array_agg(id order by level, k, random()) into v_list from (
     select id, level, k from (
-      select q.id, q.level, row_number() over (partition by q.lesson order by s.at nulls first, random()) as k
+      select q.id, q.level, row_number() over (partition by q.lesson order by t.lang is null, s.at nulls first, random()) as k
       from private.questions q left join private.seen_questions(v_uid) s on s.question_id = q.id
+      left join private.translations t on t.question_id = q.id and t.lang = private.lang()
       where q.active and q.lesson = any (private.story_lessons(p_level)) and (q.level > 1 or not v_boss)) x
     order by k, random() limit case when v_boss then 7 else 5 end) y; -- en un reto, de todos los temas por igual
   insert into private.sieges (kind, user_id, at, need, limit_ms, asked)
@@ -6165,11 +6227,12 @@ returns integer[] language sql volatile set search_path = '' as $$
   with want as (
     select l, i, row_number() over (partition by l order by i) as k from unnest(private.mine_mix(p_level)) with ordinality as t(l, i)
   ), pool as (
-    select q.id, q.l, row_number() over (partition by q.l order by s.at nulls first, random()) as k
+    select q.id, q.l, row_number() over (partition by q.l order by t.lang is null, s.at nulls first, random()) as k
     from (select id, case category when 'elder' then 4 else level end as l from private.questions
       where active and category in ('general', 'history', 'geography', 'science', 'football', 'movies', 'music', 'sports', 'myths', 'games',
         'america', 'europe', 'asia', 'africa', 'elder')) q
     left join private.seen_questions(p_user) s on s.question_id = q.id
+    left join private.translations t on t.question_id = q.id and t.lang = private.lang()
     where q.l = any (private.mine_mix(p_level))
   )
   select array_agg(pool.id order by want.i) from want join pool using (l, k);

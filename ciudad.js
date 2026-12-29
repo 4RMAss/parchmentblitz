@@ -1080,7 +1080,7 @@ const kingdom = {
   stock(kind) { return online.wallet.unlimited ? '∞' : online.wallet.powers[kind] || 0; },
   time(seconds) {
     const minutes = Math.max(1, Math.ceil(seconds / 60));
-    return minutes >= 60 ? Math.floor(minutes / 60) + '\u00a0h' + (minutes % 60 && minutes < 600 ? '\u00a0' + minutes % 60 + '\u00a0min' : '') : minutes + '\u00a0min';
+    return t(minutes < 60 ? 'minutes' : minutes % 60 && minutes < 600 ? 'hours' : 'hoursOnly', { h: Math.floor(minutes / 60), m: minutes % 60 }).replace(/ /g, '\u00a0');
   },
   ago(seconds) {
     const minutes = Math.floor(seconds / 60);

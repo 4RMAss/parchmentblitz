@@ -30,6 +30,8 @@ Otros guardianes se ganan con misiones, en la pestaña «Guardianes» del aviso 
 
 Cada día hay 5 misiones y cada semana otras 5, iguales para todos: rotan con la fecha en `private.missions` y `private.week_missions`, una por modalidad. Al añadir un modo de juego hay que darle sus misiones y su práctica guiada (`TUTORIAL`, `TUTORIAL_WORDS`, `TUTORIAL_REALM` en `script.js` y `kingdom.tour` en `ciudad.js`). Qué tutoriales vio o saltó cada jugador se guarda en su cuenta (`private.wallets.lessons`, `learn`) y no se repiten. Al añadir algo a un tutorial, ponlo también en `lessons.NEWS` (`script.js`): quien ya lo vio solo verá ese paso. En los bocadillos habla un guardián, uno por modalidad (`coach.guide`).
 
+El juego está en 7 idiomas. Español e inglés van en `script.js` (`TEXT`); portugués, francés, chino, japonés y coreano, en `idiomas/*.json`, que solo se descargan al elegirlos y toman del inglés lo que les falte. El servidor sabe el idioma por la cabecera `x-lang` y busca la pregunta en `private.translations`; si no está traducida, se ve en inglés.
+
 Además de los temas hay categorías por región (`america`, `europe`, `asia`, `africa`) y por país (`COUNTRIES` en `script.js`). La portada enseña primero el país del jugador, deducido de la zona horaria de su aparato: no se pide la ubicación ni se envía a ningún sitio. Para añadir un país: preguntas nuevas, su id en la restricción `questions_category_check` y en `CATEGORIES`, su nombre en los dos idiomas y su zona horaria en `COUNTRIES`.
 
 Al repartir (`private.question_pool`) salen primero las preguntas que ningún jugador de la partida ha visto y, cuando se acaban, las que hace más tiempo que vieron.

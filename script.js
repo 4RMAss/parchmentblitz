@@ -79,6 +79,8 @@ const TEXT = {
   es: {
     pageTitle: 'ParchmentBlitz · Duelo de trivia contra el reloj',
     language: 'Idioma',
+    sampleWord: 'PER_AMI_O', // en la tarjeta de las reglas: «_» es una letra que falta
+    languageError: 'No se pudo cargar ese idioma. Revisa tu conexión e inténtalo de nuevo.',
     ad: 'Publicidad',
     tagline: 'Un duelo de saber contra el reloj',
     categoryLabel: 'Elige tu campo de batalla',
@@ -573,7 +575,7 @@ const TEXT = {
     tourneyBy: 'Torneo de {name}',
     tourneyLine: '{category} · {n} de {total} jugadores',
     tourneyLeft: 'quedan {time}',
-    days: '{d} d {h} h', hours: '{h} h {m} min', minutes: '{m} min',
+    days: '{d} d {h} h', hours: '{h} h {m} min', hoursOnly: '{h} h', minutes: '{m} min',
     tourneyDuration: { 1: '1 hora', 6: '6 horas', 24: '1 día', 72: '3 días' },
     tourneyPot: 'Pozo', tourneyEntry: 'Entrada', tourneyPlayers: 'Jugadores', tourneyEnds: 'Tiempo',
     tourneyPlaces: 'Lugares', tourneyTime: 'Duración', tourneyWho: 'Quién puede entrar',
@@ -800,6 +802,8 @@ const TEXT = {
   en: {
     pageTitle: 'ParchmentBlitz · Trivia duel against the clock',
     language: 'Language',
+    sampleWord: 'PAR_HME_T',
+    languageError: 'That language could not be loaded. Check your connection and try again.',
     ad: 'Advertisement',
     tagline: 'A duel of wits against the clock',
     categoryLabel: 'Choose your battlefield',
@@ -1294,7 +1298,7 @@ const TEXT = {
     tourneyBy: '{name}’s tournament',
     tourneyLine: '{category} · {n} of {total} players',
     tourneyLeft: '{time} left',
-    days: '{d} d {h} h', hours: '{h} h {m} min', minutes: '{m} min',
+    days: '{d} d {h} h', hours: '{h} h {m} min', hoursOnly: '{h} h', minutes: '{m} min',
     tourneyDuration: { 1: '1 hour', 6: '6 hours', 24: '1 day', 72: '3 days' },
     tourneyPot: 'Pot', tourneyEntry: 'Entry', tourneyPlayers: 'Players', tourneyEnds: 'Time',
     tourneyPlaces: 'Places', tourneyTime: 'Duration', tourneyWho: 'Who can join',
@@ -1554,6 +1558,57 @@ const categoryName = (id) => id.split('_').map((part) => part.split('+').map((na
 
 for (const lang of ['es', 'en']) Object.assign(TEXT[lang], READY_TEXT[lang], REALM_TEXT[lang], KINGDOM_TEXT[lang], CITY_TEXT[lang], STORY_TEXT[lang], QUEST_TEXT[lang], FAIR_TEXT[lang], MINE_TEXT[lang], INBOX_TEXT[lang], CHAT_TEXT[lang], MUNDO_TEXT[lang]); // los de «Conquista», «Mi reino», el modo historia, los minijuegos, la mina, el planeta, los guardianes de las misiones y el chat están en sus archivos
 
+/* ---------- 4b. Otros idiomas ----------
+   Español e inglés están en los archivos del juego. Los demás se descargan al elegirlos, de idiomas/,
+   y lo que alguno no tenga traducido sale en inglés. */
+const languages = {
+  FILES: { // version.sh pone las versiones
+    pt: 'idiomas/pt.json?v=c680bba4',
+    fr: 'idiomas/fr.json?v=c98c384f',
+    zh: 'idiomas/zh.json?v=0dca671f',
+    ja: 'idiomas/ja.json?v=3ecdb2e9',
+    ko: 'idiomas/ko.json?v=c9c1b6cb'
+  },
+  SHORT: { zh: '中文', ja: '日本', ko: '한국' }, // en la barra; los demás, sus dos letras
+
+  /** Primer idioma de la lista que el juego conoce. */
+  pick(...ids) {
+    return ids.map((id) => String(id || '').toLowerCase().split('-')[0]).find((id) => TEXT[id] || this.FILES[id]) || 'en';
+  },
+
+  join(base, own) {
+    if (Array.isArray(base)) return base.map((item, i) => this.join(item, own && own[i]));
+    if (base && typeof base === 'object') return Object.fromEntries(Object.keys(base).map((key) => [key, this.join(base[key], own && own[key])]));
+    return own || base;
+  },
+
+  async load(id) {
+    if (TEXT[id]) return;
+    const response = await fetch(this.FILES[id]);
+    if (!response.ok) throw new Error('offline');
+    const { practice, ...texts } = await response.json();
+    [TUTORIAL, TUTORIAL_WORDS, TUTORIAL_REALM].forEach((list, n) => list.forEach((question, i) => { question[id] = this.join(question.en, practice[n][i]); }));
+    TEXT[id] = this.join(TEXT.en, texts);
+  },
+
+  async choose(id) {
+    const list = document.querySelector('.langs');
+    if (list.classList.contains('is-busy')) return;
+    list.classList.add('is-busy');
+    try {
+      await this.load(id);
+      state.lang = id;
+      store.set('lang', id);
+      $('langDialog').close();
+      render();
+    } catch { toast(t('languageError')); }
+    list.classList.remove('is-busy');
+  }
+};
+/** Idioma en que se ve una pregunta o un mensaje del servidor: el elegido o, si no está traducido, inglés. */
+const tongue = (item) => (item[state.lang] ? state.lang : 'en');
+const said = (item) => item[tongue(item)];
+
 /* ---------- 5. Estado ---------- */
 const state = {
   lang: 'es',
@@ -1625,7 +1680,7 @@ const music = {
     if (realm.playing || (screen === 'game' && game && game.siege && !['story', 'mine'].includes(game.siege.kind))) return 'batalla'; // Conquista y Mi reino
     if (screen === 'game' && game && game.siege && game.siege.kind === 'mine') return 'mina';
     const round = screen === 'game' ? state.round[state.current] : screen === 'bet' && state.round[0];
-    if (round && round[state.lang].bank) return 'pergamino'; // Pergamino Roto
+    if (round && round.es.bank) return 'pergamino'; // Pergamino Roto
     const place = this.PLACES[screen];
     return place || (['home', 'results', 'run'].includes(screen) && this.MENUS[state.menu]) || 'menu';
   },
@@ -1825,8 +1880,8 @@ const optionButtons = LETTERS.map((letter, i) => {
   return { button, key, label, rival, letter };
 });
 
-document.querySelectorAll('[data-sample]').forEach((el) => {
-  el.append(...[...'PER_AMI_O'].map((letter) => {
+const drawSample = () => document.querySelectorAll('[data-sample]').forEach((el) => {
+  el.replaceChildren(...[...t('sampleWord')].map((letter) => {
     const cell = document.createElement('span');
     cell.className = 'cell' + (letter === '_' ? ' is-gap' : '');
     cell.textContent = letter === '_' ? '' : letter;
@@ -1867,9 +1922,11 @@ function render() {
   document.querySelectorAll('[data-i18n-aria]').forEach((el) => el.setAttribute('aria-label', t(el.dataset.i18nAria)));
   document.querySelectorAll('[data-cat]').forEach((el) => { el.textContent = categoryName(el.dataset.cat); });
   drawWordsArt();
+  drawSample();
   document.querySelectorAll('optgroup').forEach((el) => { el.label = categoryName(el.dataset.group); });
   document.querySelectorAll('.lang-btn').forEach((el) => el.setAttribute('aria-pressed', String(el.dataset.lang === state.lang)));
-  $('langGroup').setAttribute('aria-label', t('language'));
+  $('langNow').textContent = languages.SHORT[state.lang] || state.lang.toUpperCase();
+  $('langBtn').setAttribute('aria-label', t('language') + ': ' + document.querySelector('.lang-btn[aria-pressed="true"]').textContent);
   if (!['home', 'friends', 'tourney'].includes(state.screen)) $('openApp').hidden = true; // ya está jugando aquí
   renderSound();
 
@@ -2208,7 +2265,7 @@ function renderBuy() {
   const selling = Boolean(packs && wallet && user) && /Android/.test(navigator.userAgent);
   document.querySelectorAll('[data-buy]').forEach((link) => {
     link.hidden = !selling;
-    if (selling) link.href = `intent://comprar?usuario=${user.id}&idioma=${state.lang}#Intent;scheme=parchmentblitz;package=com.parchmentblitz.app;end`;
+    if (selling) link.href = `intent://comprar?usuario=${user.id}&idioma=${state.lang === 'es' ? 'es' : 'en'}#Intent;scheme=parchmentblitz;package=com.parchmentblitz.app;end`;
   });
 }
 
@@ -2549,7 +2606,7 @@ function renderRival() {
 
 function renderGame() {
   const round = state.round[state.current];
-  const question = round[state.lang];
+  const question = said(round);
   const total = duelLength();
   const checking = state.phase === 'checking';
   const answered = state.phase === 'answered';
@@ -2630,7 +2687,7 @@ function renderGame() {
       + silver
       + (outcome.bet ? ' · ' + t(outcome.bet > 0 ? 'betWon' : 'betLost', { n: Math.abs(outcome.bet) }) : '')
       + (waiting ? ' · ' + t('waitAnswer', { name: room.rival.name }) : waitingTeams ? ' · ' + t('waitTeams') : '')
-    : checking ? t('checking') : round.place ? t('globeOn', { place: round.place[state.lang] }) : round.word ? t('wordOn') : round.missed ? t('wordRetry') : Number.isInteger(round.revealed) ? t('answerOn', { letter: LETTERS[round.revealed] }) : round.revealing ? t('answerWait') : retrying ? t('chanceRetry') : round.secondChance ? t('chanceOn') : question.hint ? t('hintText', { hint: question.hint }) : rushText(round) || (Number.isInteger(round.veiled) ? t('veiledOn') : '');
+    : checking ? t('checking') : round.place ? t('globeOn', { place: said(round.place) }) : round.word ? t('wordOn') : round.missed ? t('wordRetry') : Number.isInteger(round.revealed) ? t('answerOn', { letter: LETTERS[round.revealed] }) : round.revealing ? t('answerWait') : retrying ? t('chanceRetry') : round.secondChance ? t('chanceOn') : question.hint ? t('hintText', { hint: question.hint }) : rushText(round) || (Number.isInteger(round.veiled) ? t('veiledOn') : '');
   const plain = feedback.className === 'feedback';
   feedback.classList.toggle('hint', Boolean(question.hint) && plain);
   feedback.classList.toggle('rushed', plain && !question.hint && Boolean(round.rushed_by) && !round.shielded && !answered && !checking && !round.secondChance);
@@ -3451,7 +3508,7 @@ function beginQuestion(left = questionSeconds(), limit = questionSeconds()) {
   $('timer').classList.toggle('rushed', Boolean(round.rushed_by) && !round.shielded);
   if (round.rushed_by) {
     sound.tick(true);
-    if (round[state.lang].hint) toast(rushText(round)); // la pista ocupa el sitio del aviso
+    if (said(round).hint) toast(rushText(round)); // la pista ocupa el sitio del aviso
   }
 }
 
@@ -3541,8 +3598,8 @@ function canUsePower(kind) {
   if (round.globe && !GLOBE_POWERS.includes(kind)) return false;
   if ((isWord ? ['half', 'chance'] : ['hint', 'letter']).includes(kind)) return false;
   if (state.phase !== 'question' || state.used[kind]) return false;
-  if (kind === 'letter' && words.gaps(round[state.lang].shown) < 2) return false; // la última la pone el jugador
-  if (kind === 'hint' && round[state.lang].hint) return false; // ya la enseñó el vidente
+  if (kind === 'letter' && words.gaps(said(round).shown) < 2) return false; // la última la pone el jugador
+  if (kind === 'hint' && said(round).hint) return false; // ya la enseñó el vidente
   if (kind === 'rush' && (!hasRival() || state.current + 1 === gameLength(state.category))) return false;
   if (online.wallet ? !online.wallet.powers[kind] : kind === 'answer') return false;
   if (kind === 'answer' && inBetRound()) return false;
@@ -3556,11 +3613,11 @@ function usePower(kind) {
   if (!canUsePower(kind)) {
     const round = state.round[state.current];
     const isOn = { half: round.removed, time: round.extraTime, chance: round.secondChance, answer: round.revealing,
-      hint: round[state.lang].hint, letter: round.lettered, rush: round.rushing }[kind];
+      hint: said(round).hint, letter: round.lettered, rush: round.rushing }[kind];
     if (state.phase === 'question' && kind === 'rush' && !state.used.rush && state.current + 1 === gameLength(state.category)) toast(t('rushLast'));
     else if (state.phase === 'question' && !state.game.tutorial && state.used[kind] && !isOn) toast(t('powerupUsed'));
     else if (state.phase === 'question' && kind === 'answer' && !state.used.answer && inBetRound()) toast(t('betNoAnswer'));
-    else if (state.phase === 'question' && kind === 'letter' && !state.used.letter && words.gaps(round[state.lang].shown) < 2) toast(t('wordLast'));
+    else if (state.phase === 'question' && kind === 'letter' && !state.used.letter && words.gaps(said(round).shown) < 2) toast(t('wordLast'));
     if (!state.game.tutorial && state.phase === 'question' && !state.used[kind] && online.wallet && !online.wallet.powers[kind]) toast(t('no_powerups'));
     return;
   }
@@ -3577,7 +3634,7 @@ function usePower(kind) {
   if (kind === 'chance') round.secondChance = true;
   if (kind === 'answer') round.revealing = true;
   if (kind === 'rush') round.rushing = true;
-  const { shown } = round[state.lang];
+  const { shown } = said(round);
   const place = kind === 'letter' && { p_at: (words.next(round) < 0 ? shown.indexOf('_') : words.next(round)) + 1 };
   if (kind === 'letter') round.lettered = true;
   renderGame();
@@ -3596,7 +3653,7 @@ function usePower(kind) {
       const pause = Math.max(clock.remaining() > 1.5 ? 900 : 0, Math.min(CONFIG.REVEAL_MS, clock.frozenUntil - performance.now() - 200));
       setTimeout(() => {
         if (state.round[state.current] !== round) return;
-        if (round.word) finishQuestion(null, round.word[state.lang]);
+        if (round.word) finishQuestion(null, said(round.word));
         else if (round.place) finishQuestion(null, round.place.at.join(','));
         else answer(round.revealed);
       }, pause);
@@ -3795,9 +3852,9 @@ const words = {
 
   /** Letras puestas y fichas que ya no sirven porque su letra apareció sola. */
   layout(round) {
-    const { shown, bank } = round[state.lang];
+    const { shown, bank } = said(round);
     round.put = round.put || {};
-    const put = (round.put[state.lang] || []).filter(({ cell }) => shown[cell] === '_');
+    const put = (round.put[tongue(round)] || []).filter(({ cell }) => shown[cell] === '_');
     const spent = [];
     [...shown].forEach((letter, cell) => {
       if (letter === '_') return;
@@ -3807,13 +3864,13 @@ const words = {
       spent.push(tile);
       if (!idle.length) put.splice(put.findIndex((move) => move.tile === tile), 1);
     });
-    round.put[state.lang] = put;
+    round.put[tongue(round)] = put;
     return { put, spent };
   },
 
   /** Casillas como las ve el jugador; '' en las vacías. */
   letters(round) {
-    const { shown, bank } = round[state.lang];
+    const { shown, bank } = said(round);
     const { put } = this.layout(round);
     return [...shown].map((letter, cell) => {
       const move = put.find((item) => item.cell === cell);
@@ -3830,7 +3887,7 @@ const words = {
     const { put, spent } = this.layout(round);
     const cell = this.next(round);
     if (cell < 0 || spent.includes(tile) || put.some((move) => move.tile === tile)) return;
-    round.put[state.lang] = [...put, { cell, tile }];
+    round.put[tongue(round)] = [...put, { cell, tile }];
     round.missed = false;
     this.changed(round);
   },
@@ -3839,9 +3896,9 @@ const words = {
   type(key) {
     const round = this.playing();
     if (!round) return;
-    const letter = key === 'Ñ' ? key : key.normalize('NFD')[0];
+    const letter = key === 'Ñ' || said(round).bank.includes(key) ? key : key.normalize('NFD')[0];
     const { put, spent } = this.layout(round);
-    const tile = [...round[state.lang].bank].findIndex((item, i) => item === letter && !spent.includes(i) && !put.some((move) => move.tile === i));
+    const tile = [...said(round).bank].findIndex((item, i) => item === letter && !spent.includes(i) && !put.some((move) => move.tile === i));
     if (tile < 0) return;
     sound.unlock();
     sound.click();
@@ -3855,7 +3912,7 @@ const words = {
     const { put } = this.layout(round);
     const i = cell === undefined ? put.length - 1 : put.findIndex((move) => move.cell === cell);
     if (i < 0) return;
-    round.put[state.lang] = put.filter((_, k) => k !== i);
+    round.put[tongue(round)] = put.filter((_, k) => k !== i);
     round.missed = false;
     renderGame();
   },
@@ -3864,7 +3921,7 @@ const words = {
   changed(round) {
     renderGame();
     const text = this.letters(round).join('');
-    if (this.playing() !== round || text.length < round[state.lang].shown.length || text === round.tried) return;
+    if (this.playing() !== round || text.length < said(round).shown.length || text === round.tried) return;
     round.tried = text;
     finishQuestion(null, text);
   },
@@ -3900,11 +3957,12 @@ const words = {
   /** Letras y pistas nuevas que manda el servidor. */
   receive(round, question) {
     let fresh = false;
-    for (const lang of ['es', 'en']) {
+    for (const lang of Object.keys(TEXT)) {
+      if (!question[lang] || !round[lang]) continue;
       if (question[lang].hint) round[lang].hint = question[lang].hint;
       if (this.gaps(question[lang].shown) >= this.gaps(round[lang].shown)) continue; // una respuesta atrasada no las borra
       round[lang].shown = question[lang].shown;
-      fresh = fresh || lang === state.lang;
+      fresh = fresh || lang === tongue(round);
     }
     if (!fresh || state.screen !== 'game' || state.round[state.current] !== round || !['question', 'checking'].includes(state.phase)) return;
     sound.tone(1175, { length: 0.3, volume: 0.16 });
@@ -3931,9 +3989,9 @@ const words = {
   },
 
   draw(round) {
-    const { shown, bank } = round[state.lang];
+    const { shown, bank } = said(round);
     const { put, spent } = this.layout(round);
-    const letters = round.word ? [...round.word[state.lang].toUpperCase()] : this.letters(round);
+    const letters = round.word ? [...said(round.word).toUpperCase()] : this.letters(round);
     const next = round.word ? -1 : letters.indexOf('');
     const fill = (list, count, className) => { // sin rehacer los botones: la sala en vivo pinta cada segundo
       while (list.children.length > count) list.lastChild.remove();
@@ -4516,7 +4574,7 @@ const tutorial = {
     await this.pause(1600);
     if (gone()) return;
     const { type } = state.outcome;
-    await coach.say(type === 'good' ? 'tutWordsGood' : 'tutWordsBad', '#cells', { vars: { word: TUTORIAL_WORDS[0][state.lang].word } });
+    await coach.say(type === 'good' ? 'tutWordsGood' : 'tutWordsBad', '#cells', { vars: { word: said(TUTORIAL_WORDS[0]).word } });
     if (gone()) return;
 
     this.put(1);
@@ -4572,7 +4630,7 @@ const tutorial = {
     state.current = n;
     const question = this.list[n];
     const torn = ({ q, word, bank }) => ({ q, bank, options: [], shown: word.replace(/./g, '_'), hint: null });
-    state.round[n] = state.game.words ? { es: torn(question.es), en: torn(question.en) } : { ...question, correct: undefined, removed: null };
+    state.round[n] = state.game.words ? Object.fromEntries(Object.keys(TEXT).map((lang) => [lang, torn(question[lang])])) : { ...question, correct: undefined, removed: null };
     state.phase = 'loading';
     state.outcome = null;
     clock.stop();
@@ -4599,7 +4657,7 @@ const tutorial = {
     const round = state.round[state.current];
     state.used[kind] = true;
     if (kind === 'half') round.removed = question.removed;
-    else for (const lang of ['es', 'en']) round[lang].hint = question[lang].hint;
+    else for (const lang of Object.keys(TEXT)) round[lang].hint = question[lang].hint;
     renderGame();
     coach.next();
   },
@@ -4611,12 +4669,12 @@ const tutorial = {
       const at = shown.lastIndexOf('_');
       return { hint, shown: words.gaps(shown) < 2 ? shown : shown.slice(0, at) + this.list[state.current][lang].word[at] + shown.slice(at + 1) };
     };
-    return { es: more('es'), en: more('en') };
+    return Object.fromEntries(Object.keys(TEXT).map((lang) => [lang, more(lang)]));
   },
 
   check(position, left, text) {
-    const { correct, es, en } = this.list[state.current];
-    const { word } = this.list[state.current][state.lang];
+    const { correct } = this.list[state.current];
+    const { word } = said(this.list[state.current]);
     if (word && text && text !== word) { words.again(true); return; }
     clock.stop();
     const hit = word ? text === word : position === correct;
@@ -4624,7 +4682,7 @@ const tutorial = {
     const betPoints = hit ? state.stake : -state.stake;
     state.score += points + betPoints;
     state.results.push(hit);
-    showOutcome({ points, correct, timed_out: word ? text === null : position === null, bet_points: betPoints, word: word && { es: es.word, en: en.word } }, position);
+    showOutcome({ points, correct, timed_out: word ? text === null : position === null, bet_points: betPoints, word: word && Object.fromEntries(Object.keys(TEXT).map((lang) => [lang, this.list[state.current][lang].word])) }, position);
     this.answered();
   },
 
@@ -5349,7 +5407,7 @@ function showGift() {
   if (!gift || !loading.done || state.screen !== 'home' || state.phase === 'loading' || store.get('room') || !dialog.showModal || dialog.open || document.querySelector('dialog[open]')) return;
   const vars = gift.rank !== undefined && { rank: ranks.name(gift.rank), n: ranks.number(ranks.points || LADDER[gift.rank]) };
   const { level } = gift;
-  const [title, text] = level ? [t('levelNew', { n: level.to }), t(level.to - level.from > 1 ? 'levelsUpText' : 'levelUpText', level)] : vars ? [t(gift.first ? 'rankFirstTitle' : 'rankUpTitle', vars), t(gift.first ? 'rankFirstText' : 'rankUpText', vars)] : gift.notice ? gift[state.lang] : TEXT[state.lang].gifts[gift.id] || ['', '']; // también, mensajes del juego
+  const [title, text] = level ? [t('levelNew', { n: level.to }), t(level.to - level.from > 1 ? 'levelsUpText' : 'levelUpText', level)] : vars ? [t(gift.first ? 'rankFirstTitle' : 'rankUpTitle', vars), t(gift.first ? 'rankFirstText' : 'rankUpText', vars)] : gift.notice ? said(gift) : TEXT[state.lang].gifts[gift.id] || ['', '']; // también, mensajes del juego
   const [one, many] = TEXT[state.lang].yearCount;
   $('giftTitle').textContent = title;
   $('giftText').textContent = text.replace('{years}', gift.years === 1 ? one : many.replace('{n}', gift.years));
@@ -6476,7 +6534,7 @@ const missions = {
   time(seconds) {
     const minutes = Math.max(1, Math.ceil(seconds / 60));
     const hours = Math.floor(minutes / 60);
-    return hours >= 48 ? t('daysLeft', { n: Math.round(hours / 24) }) : (hours ? hours + '\u00a0h\u00a0' + minutes % 60 : minutes) + '\u00a0min';
+    return hours >= 48 ? t('daysLeft', { n: Math.round(hours / 24) }) : t(hours ? 'hours' : 'minutes', { h: hours, m: minutes % 60 }).replace(/ /g, '\u00a0');
   },
 
   drawBoard(id, board) {
@@ -6592,15 +6650,20 @@ const loading = {
     if (this.steps === 3) setTimeout(() => this.ready(), 350); // deja ver la barra llena
   },
 
-  /** updated: se cumple cuando ya no hay una versión nueva que esperar. */
+  tip() {
+    if (this.done) return;
+    const { tips } = TEXT[state.lang];
+    $('loadingTip').textContent = tips[Math.floor(Math.random() * tips.length)];
+  },
+
+  /** updated: se cumple cuando ya no hay una versión nueva ni un idioma que esperar. */
   start(updated) {
     let seen = false;
     try {
       seen = Boolean(sessionStorage.getItem('parchmentblitz.splash'));
       sessionStorage.setItem('parchmentblitz.splash', '1');
     } catch { /* sin almacenamiento */ }
-    const tips = TEXT[state.lang].tips;
-    $('loadingTip').textContent = tips[Math.floor(Math.random() * tips.length)];
+    this.tip();
     $('loadingFill').style.width = '33%';
     document.querySelector('.app').inert = true;
     const loaded = new Promise((resolve) => { this.ready = resolve; });
@@ -6623,13 +6686,8 @@ document.addEventListener('click', (event) => {
   if (target && target.id !== 'soundBtn' && !target.classList.contains('option')) sound.click();
 });
 
-document.querySelectorAll('.lang-btn').forEach((button) => {
-  button.addEventListener('click', () => {
-    state.lang = button.dataset.lang;
-    store.set('lang', state.lang);
-    render();
-  });
-});
+$('langBtn').addEventListener('click', () => $('langDialog').showModal());
+document.querySelectorAll('.lang-btn').forEach((button) => button.addEventListener('click', () => languages.choose(button.dataset.lang)));
 
 document.querySelectorAll('[data-missions]').forEach((button) => button.addEventListener('click', () => missions.open()));
 document.querySelectorAll('[data-ranks]').forEach((button) => button.addEventListener('click', () => ranks.open()));
@@ -6933,13 +6991,15 @@ document.addEventListener('keydown', (event) => {
 /* ---------- 15. Arranque ---------- */
 (function init() {
   const params = new URLSearchParams(window.location.search);
-  const browserLang = (navigator.language || 'es').toLowerCase().startsWith('es') ? 'es' : 'en';
-  state.lang = [params.get('idioma'), store.get('lang'), browserLang].find((lang) => lang === 'es' || lang === 'en');
+  const lang = languages.pick(params.get('idioma'), store.get('lang'), navigator.language || 'es');
+  state.lang = TEXT[lang] ? lang : 'en';
   render();
+  const spoken = TEXT[lang] || Promise.race([languages.load(lang), new Promise((_, reject) => setTimeout(reject, 8000))])
+    .then(() => { state.lang = lang; render(); loading.tip(); }).catch(() => {}); // sin él, el juego sigue en inglés
   if (returnToApp(params)) return;
   // Al volver de Google no se busca: recargar perdería la entrada
   const canUpdate = 'serviceWorker' in navigator && window.location.protocol === 'https:' && !params.has('code') && !params.has('error');
-  loading.start(canUpdate && updates.start(window.location.href));
+  loading.start(Promise.all([canUpdate && updates.start(window.location.href), spoken]));
   loading.finished.then(() => {
     if (store.get('fresh') === '1') { store.set('fresh', ''); toast(t('updated')); }
     showGift();

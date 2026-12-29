@@ -164,7 +164,7 @@ const inbox = {
       }
       default: {
         const { level } = one;
-        const [title, text] = level ? [t('levelNew', { n: level.to }), ''] : one[state.lang] || one.es;
+        const [title, text] = level ? [t('levelNew', { n: level.to }), ''] : said(one);
         const medal = Object.assign(document.createElement('span'), { className: 'chip msg-level', textContent: level ? level.to : '' });
         return { title, lines: [text], pic: level ? medal : sign(one.prize ? MONEY_ICONS[Object.keys(one.prize)[0]] : 'letter'), prize: level || one.prize };
       }

@@ -217,7 +217,7 @@ const globe = {
 
   /** Lo que se dice al responder. */
   outcome({ type, points }, place) {
-    const name = place[state.lang];
+    const name = said(place);
     if (type === 'timeout') return t('globeLate', { place: name });
     return t(type === 'bad' ? 'globeBad' : place.km <= 50 ? 'globeRight' : 'globeGood', { place: name, km: ranks.number(place.km || 0), points });
   },

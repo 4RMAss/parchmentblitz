@@ -980,7 +980,7 @@ const realm = {
     const isOpen = Boolean(s.question) && ((s.phase === 'question' && this.shownAt > 0) || revealing);
     $('realmPanel').hidden = !isOpen;
     if (!isOpen) return;
-    const text = s.question[state.lang];
+    const text = said(s.question);
     $('realmPanelHead').textContent = this.attackText();
     $('realmPanelHead').dataset.seat = s.attacker;
     $('realmPanelTheme').textContent = s.number ? t('realmSiegeTag') : categoryName(s.theme);
