@@ -28,7 +28,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Lora:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'"> <!-- sin retrasar la pantalla de carga -->
-  <link rel="stylesheet" href="styles.css?v=c540b648">
+  <link rel="stylesheet" href="styles.css?v=9e20dda6">
 </head>
 <body>
 
@@ -517,6 +517,11 @@
             </div>
           </div>
           <div class="result-actions">
+            <button type="button" class="camp-card" id="campaignOpen">
+              <strong data-i18n="campaign"></strong>
+              <span id="campHint"></span>
+              <em id="campProgress" hidden></em>
+            </button>
             <button type="button" class="btn btn-primary" id="realmFind" data-i18n="realmFind"></button>
             <p class="share-help" data-i18n="realmFindHelp"></p>
             <div class="realm-room">
@@ -552,6 +557,26 @@
               <button type="button" class="btn btn-small" id="realmCancel" data-i18n="leave"></button>
             </div>
           </div>
+        </div>
+      </section>
+
+      <!-- ============ LA CAMPAÑA ============ -->
+      <section class="screen story" id="screen-campaign" hidden>
+        <div class="story-head">
+          <h2 class="duel-title" id="campHead" tabindex="-1" data-i18n="campaign"></h2>
+          <button type="button" class="story-chest story-count" id="campCount"></button>
+        </div>
+        <p class="board-message" id="campMessage" role="status"></p>
+        <button type="button" class="btn btn-small" id="campRetry" data-i18n="retry" hidden></button>
+        <div class="story-map camp-map" id="campMap" role="region" data-i18n-aria="campMap" hidden>
+          <div class="story-track" id="campTrack">
+            <svg class="story-art" id="campArt" aria-hidden="true"></svg>
+            <div id="campSigns"></div>
+          </div>
+        </div>
+        <div class="camp-foot">
+          <button type="button" class="link-btn" id="campLearn" data-i18n="modeTutorial"></button>
+          <button type="button" class="btn" id="campHome" data-i18n="campBack"></button>
         </div>
       </section>
 
@@ -1388,6 +1413,27 @@
     </form>
   </dialog>
 
+  <dialog class="popup isle-popup" id="isleDialog" aria-labelledby="isleTitle">
+    <form class="parchment" method="dialog">
+      <div class="isle-lord">
+        <span class="story-seal is-guard" aria-hidden="true"><img id="isleSealArt" alt=""></span>
+        <p class="isle-prize"><span id="isleChest"></span> <span class="mission-prize" id="islePrize"></span></p>
+      </div>
+      <div class="isle-head">
+        <p class="story-era" id="isleSea"></p>
+        <h2 class="popup-title" id="isleTitle"></h2>
+        <p id="isleTaunt"></p>
+        <p class="isle-facts" id="isleFacts"></p>
+      </div>
+      <ul class="isle-goals" id="isleGoals"></ul>
+      <ul class="isle-spots" id="isleSpots"></ul>
+      <button type="button" class="btn btn-primary" id="islePlay" autofocus></button>
+      <div class="action-row">
+        <button type="button" class="btn btn-small" id="isleWear" hidden></button>
+        <button type="submit" class="btn btn-small" id="isleClose" data-i18n="campMap"></button>
+      </div>
+    </form>
+  </dialog>
   <dialog class="popup story-popup" id="storyDialog" aria-labelledby="storyTitle">
     <form class="parchment" method="dialog">
       <span class="story-seal" id="storySeal" aria-hidden="true"><img id="storySealArt" alt=""></span>
@@ -1616,9 +1662,17 @@
     <div class="realm-cover" id="realmEnd" hidden>
       <div class="parchment">
         <h2 id="realmEndTitle"></h2>
+        <p class="story-stars" id="realmStars" aria-hidden="true" hidden></p>
         <ol class="realm-places" id="realmPlaces"></ol>
-        <p class="realm-prizes" id="realmPrizes"></p>
+        <div class="realm-gains">
+          <ul class="isle-goals" id="realmGoals" hidden></ul>
+          <div>
+            <p class="realm-prizes" id="realmPrizes"></p>
+            <ul class="siege-lines" id="realmLines" hidden></ul>
+          </div>
+        </div>
         <div class="action-row">
+          <button type="button" class="btn btn-small btn-primary" id="isleNext" data-i18n="campNext" hidden></button>
           <button type="button" class="btn btn-small btn-primary" id="realmAgain"></button>
           <button type="button" class="btn btn-small" id="realmFinish" data-i18n="home"></button>
         </div>
@@ -1697,15 +1751,16 @@
     <p lang="en">Medieval trivia against the clock: seven questions, ten seconds each. The game needs JavaScript to run. <a href="/guide/">How to play</a>.</p>
   </noscript>
   <script src="vendor/supabase.js?v=af329581"></script>
-  <script src="arte.js?v=8d308192"></script>
+  <script src="arte.js?v=e303c80f"></script>
   <script src="online.js?v=4e204404"></script>
   <script src="vivo.js?v=2aa961cc"></script>
-  <script src="cuenta.js?v=2d0cae13"></script>
+  <script src="cuenta.js?v=f35f7992"></script>
   <script src="motor.js?v=9f37df99"></script>
   <script src="efectos.js?v=640f821c"></script>
   <script src="victoria.js?v=748f38a1"></script>
   <script src="mundo.js?v=6427659e"></script>
-  <script src="conquista.js?v=c6e7d349"></script>
+  <script src="conquista.js?v=5c9d4045"></script>
+  <script src="campana.js?v=d4b507f4"></script>
   <script src="reinos.js?v=776a13bf"></script>
   <script src="calles.js?v=7afe7b4f"></script>
   <script src="tierras.js?v=e86e2d3a"></script>
@@ -1718,6 +1773,6 @@
   <script src="mensajes.js?v=e1f0130b"></script>
   <script src="guardianes.js?v=f67a7c5a"></script>
   <script src="chat.js?v=f94ddcae"></script>
-  <script src="script.js?v=bc44c36f"></script>
+  <script src="script.js?v=eead28d7"></script>
 </body>
 </html>

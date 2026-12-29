@@ -1,13 +1,14 @@
 /* =========================================================
    ParchmentBlitz · Conquista
    Un reino de 12 territorios para tres señores. Las reglas están en el
-   servidor (supabase/schema.sql); aquí, el mapa y la partida.
+   servidor (supabase/schema.sql); aquí, el mapa y la partida. Las islas de
+   la Campaña (campana.js) se juegan con este mismo mapa.
    ========================================================= */
 const REALM_TEXT = {
   es: {
     conquest: 'Conquista',
     mix: 'De todo un poco',
-    realmCard: 'Un mapa, tres castillos: ataca, defiende y gana territorios',
+    realmCard: 'Navega por 12 islas en la Campaña o pelea por el reino con otros',
     realmHow: [
       'Tres señores se reparten 12 territorios. Cada uno empieza con su castillo.',
       'En tu turno, toca un territorio vecino para atacarlo. Todos responden la misma pregunta.',
@@ -82,7 +83,7 @@ const REALM_TEXT = {
   en: {
     conquest: 'Conquest',
     mix: 'A bit of everything',
-    realmCard: 'One map, three castles: attack, defend and win territories',
+    realmCard: 'Sail through 12 islands in the Campaign or fight others for the realm',
     realmHow: [
       'Three lords share 12 territories. Each one starts with a castle.',
       'On your turn, tap a neighbouring territory to attack it. Everyone answers the same question.',
@@ -216,7 +217,19 @@ const REALM_MAP = {
   /** Castillo de cada señor según las torres que le quedan. */
   castle: (seat, hp) => mapUrl(hp > 0 && seat >= 0 ? `castillo_${seat}_${hp}` : 'ruinas'),
   /** Un dibujo apoyado en (x, y). */
-  sprite: ([name, x, y, width]) => `<image href="${mapUrl(name)}" x="${x - width / 2}" y="${y - width * 1.2}" width="${width}" height="${width * 1.2}" preserveAspectRatio="xMidYMax"/>`,
+  sprite: ([name, x, y, width, kind]) => `${kind ? `<ellipse class="spot" cx="${x}" cy="${y - width * 0.13}" rx="${width * 0.62}" ry="${width * 0.27}"/>` : ''}<image${kind ? ` data-spot="${kind}"` : ''} href="${kind && name.includes('/') ? name : mapUrl(name)}" x="${x - width / 2}" y="${y - width * 1.2}" width="${width}" height="${width * 1.2}" preserveAspectRatio="xMidYMax"/>`,
+  /** El mapa de una partida: el de siempre o, en la Campaña, una isla hecha con parte de sus tierras (isleBoard, en campana.js). */
+  boards: new Map(),
+  board(isle) {
+    if (!isle) return this;
+    if (!this.boards.has(isle.id)) this.boards.set(isle.id, isleBoard(isle));
+    return this.boards.get(isle.id);
+  },
+  box: [0, 0, 1000, 580],
+  names: () => TEXT[state.lang].lands,
+  /** viewBox de un tablero, apaisado o de pie. */
+  view: ([x, y, width, height], tall) => (tall ? [580 - y - height, x, height, width] : [x, y, width, height]).join(' '),
+
   /** Se piden al entrar en el modo, para que nada parpadee cuando empieza la partida. */
   preload() {
     if (this.loaded) return;
@@ -229,29 +242,34 @@ const REALM_MAP = {
   upright: 'translate(580 0) rotate(90)',
   place: ({ x, y }, tall) => (tall ? { x: 580 - y, y: x } : { x, y }),
 
-  /** Mapa completo o, para las tarjetas, solo el reparto inicial. */
-  svg(owner, small, tall) {
-    const names = small ? [] : TEXT[state.lang].lands;
-    const clips = this.lands.map((land, i) => `<clipPath id="land${small ? 's' : ''}${i}"><path d="${land.d}"/></clipPath>`).join('');
+  /** Mapa completo o, para las tarjetas, solo el reparto inicial. En una isla (board), las tierras que no tiene no se dibujan. */
+  svg(owner, small, tall, board = this) {
+    const names = small ? [] : board.names();
+    const here = board.lands.map((_, i) => i).filter((i) => owner[i] !== -2);
+    const clips = here.map((i) => `<clipPath id="land${small ? 's' : ''}${i}"><path d="${board.lands[i].d}"/></clipPath>`).join('');
     const id = small ? 's' : '';
-    const cells = this.lands.map((land, i) => `<g class="land" data-land="${i}" data-seat="${owner[i]}">
-      <path class="soil" d="${land.d}"/><path class="band" d="${land.d}" clip-path="url(#land${id}${i})"/><path class="shade" d="${land.d}"/></g>`).join('');
-    const marks = this.lands.map((land, i) => {
+    const cells = here.map((i) => { const { d } = board.lands[i]; return `<g class="land" data-land="${i}" data-seat="${owner[i]}">
+      <path class="soil" d="${d}"/><path class="band" d="${d}" clip-path="url(#land${id}${i})"/><path class="shade" d="${d}"/></g>`; }).join('');
+    const marks = here.map((i) => {
+      const land = board.lands[i];
       const seat = owner[i];
       const { x, y } = this.place(land, tall);
       const lines = small ? [] : tall ? names[i].split(' ') : [names[i]];
-      const isCastle = this.castles.includes(i);
+      const isCastle = board.castles.includes(i);
       return `<g class="mark" data-mark="${i}" data-seat="${seat}" transform="translate(${x} ${y})">
-        ${small ? '' : this.scenery[tall ? 'tall' : 'wide'][i].map(this.sprite).join('')}
+        ${small ? '' : board.scenery[tall ? 'tall' : 'wide'][i].map(this.sprite).join('')}
         ${isCastle ? `<g${small ? ' transform="translate(0 8) scale(1.45)"' : ''}><image class="castle" href="${this.castle(seat, 3)}" x="-62" y="-82" width="124" height="116"/></g>`
           : `<g${small ? ' transform="scale(1.6)"' : ''}><image class="flag" href="${mapUrl('bandera_' + Math.max(seat, 0))}" x="-24" y="-46" width="52" height="62"/></g>`}
         <image class="fort" href="${mapUrl('torre')}" x="24" y="-24" width="29" height="40"/>
         ${lines.map((line, k) => `<text y="${(isCastle ? 56 : 36) + k * 22}">${line}</text>`).join('')}</g>`;
     }).join('');
-    const boats = small ? '' : this.boats.map(([x, y, width]) => { const at = this.place({ x, y }, tall); return this.sprite(['barco', at.x, at.y, width]); }).join('');
-    return `<defs>${clips}<clipPath id="coast${id}"><path d="${this.coast}"/></clipPath></defs>
-      <g${tall ? ` transform="${this.upright}"` : ''}><path class="shore" d="${this.coast}"/><path class="shore near" d="${this.coast}"/><path class="shore sand" d="${this.coast}"/>
-      <image href="${mapUrl('tierra')}" width="1000" height="580" clip-path="url(#coast${id})"/>${cells}<path class="outline" d="${this.coast}"/></g>
+    const boats = small ? '' : board.boats.map(([x, y, width]) => { const at = this.place({ x, y }, tall); return this.sprite(['barco', at.x, at.y, width]); }).join('');
+    // El contorno de una isla es el de todas sus tierras juntas: va debajo, para que solo se vea por fuera
+    const { coast, climate } = board;
+    const outline = `<path class="outline${climate === undefined ? '' : ' under'}" d="${coast}"/>`;
+    return `<defs>${clips}<clipPath id="coast${id}"><path d="${coast}"/></clipPath></defs>
+      <g${tall ? ` transform="${this.upright}"` : ''}><path class="shore" d="${coast}"/><path class="shore near" d="${coast}"/><path class="shore sand" d="${coast}"/>${climate === undefined ? '' : outline}
+      <image href="${mapUrl('tierra')}" width="1000" height="580" clip-path="url(#coast${id})"/>${climate ? `<path class="climate" data-climate="${climate}" d="${coast}"/>` : ''}${cells}${climate === undefined ? outline : ''}</g>
       <g class="boats">${boats}</g>${marks}`;
   }
 };
@@ -288,18 +306,24 @@ const realm = {
   get mine() { return this.s.seats[this.s.me.seat]; },
   get myTurn() { return this.s.phase === 'choose' && this.s.attacker === this.s.me.seat && performance.now() >= this.startsAt; },
 
+  /** El mapa en el que se juega. */
+  get board() { return REALM_MAP.board(this.s && this.s.isle); },
+  /** En la Campaña, el guardián que manda en un puesto. */
+  lord(seat) { return this.s.isle && this.s.isle.lords[seat - 1]; },
+
   name(seat) {
     const player = this.s.seats.find((p) => p.seat === seat);
-    return !player ? '' : player.name || TEXT[state.lang].realmGuards[seat];
+    return !player ? '' : player.name || (this.s.isle ? TEXT[state.lang].guardNames[this.lord(seat)] : TEXT[state.lang].realmGuards[seat]);
   },
 
-  land(i) { return TEXT[state.lang].lands[i]; },
+  land(i) { return this.board.names()[i]; },
 
   /* ---- Entrar y salir ---- */
   async open() {
     if (!await readyName()) return;
     showScreen('realm');
     $('realmTitle').focus({ preventScroll: true });
+    campaign.load();
     lessons.teach('realm', () => tutorial.startRealm(), () => state.screen !== 'realm');
   },
 
@@ -352,6 +376,13 @@ const realm = {
     this.stage(false);
   },
 
+  /** De vuelta a donde se empezó: el inicio o, desde una isla, el mapa de la Campaña. */
+  exit() {
+    const isle = this.s && this.s.isle;
+    this.leave();
+    if (isle) campaign.back(isle.id); else showScreen('home');
+  },
+
   leave() {
     if (this.id) online.call('leave_realm', { p_id: this.id }).catch(() => {});
     this.stop();
@@ -362,12 +393,12 @@ const realm = {
   /** Botón atrás. */
   back() {
     if (this.playing) this.askLeave();
-    else { this.leave(); showScreen('home'); }
+    else this.exit();
   },
 
   askLeave() {
-    if (!this.playing) { this.leave(); showScreen('home'); return; }
-    if (this.mine.hp === 0) { this.leave(); showScreen('home'); return; }
+    if (!this.playing || this.mine.hp === 0) { this.exit(); return; }
+    $('realmAskText').textContent = t(this.s.isle ? 'campLeave' : 'realmLeave');
     $('realmAsk').hidden = false;
     $('realmStay').focus({ preventScroll: true });
   },
@@ -422,7 +453,7 @@ const realm = {
     this.s = s;
     this.startsAt = now + s.starts_in;
     this.endsAt = now + s.ends_in;
-    chat.receive(this.id, s.chat, s.seats.length > 1);
+    chat.receive(this.id, s.chat, s.seats.length > 1 && !s.isle);
     if (s.phase === 'lobby') {
       this.view = null;
       this.stage(false);
@@ -451,7 +482,12 @@ const realm = {
     this.stage(true);
     if (fresh && s.turn === 1 && s.phase === 'choose' && s.starts_in > 1500) {
       const { id } = this;
-      starter.run(s.starts_in, { icon: 'conquest', title: categoryName('conquest'), note: t('realmStart', { castle: this.land(REALM_MAP.castles[s.me.seat]) }) }, () => this.id === id);
+      const note = t('realmStart', { castle: this.land(this.board.castles[s.me.seat]) });
+      starter.run(s.starts_in, s.isle ? campaign.ready(s.isle, note) : { icon: 'conquest', title: categoryName('conquest'), note }, () => this.id === id);
+    }
+    if (fresh && s.phase === 'choose' && old && s.me.mined > old.me.mined) { // le toca y tiene la mina
+      this.say(t('campMined', { n: s.me.mined - old.me.mined }));
+      sound.success();
     }
     // Si la respuesta no trae nada nuevo, la pantalla no se toca
     const news = JSON.stringify([{ ...s, starts_in: 0, ends_in: 0 }, now < this.startsAt, now < this.settleAt, this.shownAt > 0]);
@@ -479,9 +515,11 @@ const realm = {
 
   /** De dónde sale el ataque (su territorio más cercano) y a dónde va. */
   route() {
-    const { s, view } = this;
-    const lands = REALM_MAP.lands.map((land) => REALM_MAP.place(land, this.tall));
+    const { s, view, board } = this;
+    const lands = board.lands.map((land) => REALM_MAP.place(land, this.tall));
     const to = lands[s.target];
+    const { port } = board;
+    if (port >= 0 && view.owner[port] === s.attacker && !s.winged && !board.lands[s.target].near.some((i) => view.owner[i] === s.attacker)) return [lands[port], to]; // por mar
     return [lands.filter((_, i) => view.owner[i] === s.attacker).reduce((best, land) => (Math.hypot(land.x - to.x, land.y - to.y) < Math.hypot(best.x - to.x, best.y - to.y) ? land : best)), to];
   },
 
@@ -492,7 +530,7 @@ const realm = {
     if (!this.scene || kind === 'fail' || !view.owner.includes(s.attacker)) return 0;
     const isHeld = kind === 'hold';
     const isFort = view.forts.includes(s.target);
-    const isSiege = isFort || (REALM_MAP.castles.includes(s.target) && kind !== 'conquer');
+    const isSiege = isFort || (this.board.castles.includes(s.target) && kind !== 'conquer');
     const wait = this.scene.strike(...this.route(), { isSiege, isHeld, isFort });
     if (wait) sound.tone(isSiege ? 240 : 980, { type: 'sine', length: wait / 1000, volume: 0.07, slideTo: isSiege ? 90 : 420 });
     return wait;
@@ -517,24 +555,29 @@ const realm = {
   },
 
   finish() {
-    const won = this.s.places[0].seat === this.s.me.seat;
+    const won = this.s.loot ? this.s.loot.marks > 0 : this.s.places[0].seat === this.s.me.seat;
     music.ending(won ? 'victoria' : 'derrota');
     if (won) celebrate(online.wallet && online.wallet.effect);
+    if (this.s.loot) campaign.take(this.s.isle.id, this.s.loot);
     missions.dirty = true;
     online.loadShop().then(() => { if (state.screen === 'home') render(); }).catch(() => {});
   },
 
   /* ---- Jugar ---- */
   targets() {
+    const { board } = this;
     const { owner } = this.view;
     const { seat } = this.s.me;
     if (!this.myTurn) return [];
-    return REALM_MAP.lands.map((_, i) => i).filter((i) => (this.armed === 'fort'
-      ? owner[i] === seat && i !== REALM_MAP.castles[seat] && !this.view.forts.includes(i)
-      : owner[i] !== seat && (this.armed === 'wings' || REALM_MAP.lands[i].near.some((n) => owner[n] === seat))));
+    const near = (i) => board.lands[i].near;
+    // Quien tiene el puerto de una isla llega a cualquier costa, menos a los castillos: como private.realm_targets
+    const sails = (i) => board.port >= 0 && owner[board.port] === seat && (i < 9 || near(i).some((n) => owner[n] === -2)) && !this.siege(i);
+    return board.lands.map((_, i) => i).filter((i) => owner[i] !== -2 && (this.armed === 'fort'
+      ? owner[i] === seat && i !== board.castles[seat] && !this.view.forts.includes(i)
+      : owner[i] !== seat && (this.armed === 'wings' || near(i).some((n) => owner[n] === seat) || sails(i))));
   },
 
-  siege(target) { return REALM_MAP.castles.some((at, seat) => at === target && this.s.owner[at] === seat); },
+  siege(target) { return this.board.castles.some((at, seat) => at === target && this.s.owner[at] === seat); },
 
   async tap(target) {
     if (this.sending || !this.targets().includes(target)) return;
@@ -693,10 +736,13 @@ const realm = {
     const el = $('realmStage');
     const wide = stage.width;
     const tall = stage.height > wide * 1.15;
-    if (tall !== this.tall) {
+    const { board } = this;
+    const view = REALM_MAP.view((!tall && board.wide) || board.box, tall);
+    if (tall !== this.tall || view !== this.framed) {
       this.tall = tall;
+      this.framed = view;
       el.classList.toggle('tall', tall);
-      ['realmMap', 'realmGlow', 'realmMarch'].forEach((id) => $(id).setAttribute('viewBox', tall ? '0 0 580 1000' : '0 0 1000 580'));
+      ['realmMap', 'realmGlow', 'realmMarch'].forEach((id) => $(id).setAttribute('viewBox', view));
       this.drawn = '';
       if (this.s && this.view) this.drawMap();
     }
@@ -782,6 +828,7 @@ const realm = {
   drawMenu() {
     const isLoading = state.phase === 'loading';
     if (!$('realmPreview').firstChild) this.show(null);
+    campaign.drawCard();
     REALM_MAP.preload();
     $('realmHow').replaceChildren(...TEXT[state.lang].realmHow.map((text) => Object.assign(document.createElement('li'), { textContent: text })));
     $('realmFind').disabled = $('realmRoom').disabled = isLoading;
@@ -832,18 +879,19 @@ const realm = {
   mineIn(seats) { return seats.find((p) => p.seat === this.s.me.seat) || {}; },
 
   drawMap() {
-    const { s, view } = this;
+    const { s, view, board } = this;
     const map = $('realmMap');
     if (this.drawn !== state.lang) {
       this.drawn = state.lang;
-      map.innerHTML = REALM_MAP.svg(view.owner, false, this.tall);
+      map.innerHTML = REALM_MAP.svg(view.owner, false, this.tall, board);
       $('realmGlow').dataset.for = '';
     }
     const targets = this.targets();
     map.classList.toggle('choosing', targets.length > 0);
-    REALM_MAP.lands.forEach((land, i) => {
+    board.lands.forEach((land, i) => {
       const cell = map.querySelector(`[data-land="${i}"]`);
       const mark = map.querySelector(`[data-mark="${i}"]`);
+      if (!cell) return; // no está en la isla
       cell.dataset.seat = mark.dataset.seat = view.owner[i];
       mark.classList.toggle('has-fort', view.forts.includes(i));
       const can = targets.includes(i);
@@ -853,7 +901,7 @@ const realm = {
         cell.setAttribute('tabindex', '0');
         cell.setAttribute('aria-label', this.land(i));
       } else ['role', 'tabindex', 'aria-label'].forEach((name) => cell.removeAttribute(name));
-      const seat = REALM_MAP.castles.indexOf(i);
+      const seat = board.castles.indexOf(i);
       const image = mark.querySelector('.castle, .flag');
       const href = seat >= 0 ? REALM_MAP.castle(view.owner[i], view.seats[seat] ? view.seats[seat].hp : 3) : view.owner[i] >= 0 ? mapUrl('bandera_' + view.owner[i]) : '';
       if (href && image.getAttribute('href') !== href) image.setAttribute('href', href);
@@ -862,7 +910,7 @@ const realm = {
     const glow = $('realmGlow');
     if (glow.dataset.for !== shown) {
       glow.dataset.for = shown;
-      glow.innerHTML = `<g${this.tall ? ` transform="${REALM_MAP.upright}"` : ''}>${targets.map((i) => `<path d="${REALM_MAP.lands[i].d}"/>`).join('')}</g>`;
+      glow.innerHTML = `<g${this.tall ? ` transform="${REALM_MAP.upright}"` : ''}>${targets.map((i) => `<path d="${board.lands[i].d}"/>`).join('')}</g>`;
     }
 
     this.setScene();
@@ -884,7 +932,7 @@ const realm = {
     const { settleAt } = this;
     let text = ''; // con la pregunta a la vista, lo dice ella
     if (s.phase === 'choose') {
-      text = s.turn === 1 && performance.now() < this.startsAt ? t('realmStart', { castle: this.land(REALM_MAP.castles[s.me.seat]) })
+      text = s.turn === 1 && performance.now() < this.startsAt ? t('realmStart', { castle: this.land(board.castles[s.me.seat]) })
         : isMe ? t(this.armed === 'wings' ? 'realmMineWings' : this.armed === 'fort' ? 'realmMineFort' : 'realmMine') : t('realmOther', { name: this.name(s.attacker) });
     } else if (s.phase === 'question' && !this.shownAt || this.landAt) text = this.attackText();
     else if (s.phase === 'reveal' && !settleAt) text = this.outcomeText();
@@ -912,11 +960,11 @@ const realm = {
 
   /** Lo que se mueve sobre el mapa: ver efectos.js. */
   setScene() {
-    const { view, tall } = this;
-    const place = (i) => REALM_MAP.place(REALM_MAP.lands[i], tall);
+    const { view, tall, board } = this;
+    const place = (i) => REALM_MAP.place(board.lands[i], tall);
     const chimneys = [];
     const fires = [];
-    REALM_MAP.castles.forEach((i, seat) => { // los castillos heridos arden
+    board.castles.forEach((i, seat) => { // los castillos heridos arden
       const { x, y } = place(i);
       const hp = view.seats[seat] ? view.seats[seat].hp : 3;
       if (hp < 3) chimneys.push({ x: x - 36, y: y - 26, size: 17, soot: true });
@@ -926,15 +974,18 @@ const realm = {
     });
     if (!this.scene) this.scene = new EffectScene($('realmMap'), () => !$('realmStage').hidden, () => $('realmPanel').hidden && !document.querySelector('dialog[open]'));
     this.scene.set({
-      coasts: [{ d: REALM_MAP.coast, move: tall ? [0, 1, -1, 0, 580, 0] : null }],
-      boats: REALM_MAP.boats.map(([x, y, width]) => { const at = REALM_MAP.place({ x, y }, tall); return [at.x, at.y, width]; }),
-      flags: view.owner.flatMap((seat, id) => (seat < 0 || REALM_MAP.castles.includes(id) ? [] : [{ id, seat, ...place(id) }])),
+      coasts: [{ d: board.coast, move: tall ? [0, 1, -1, 0, 580, 0] : null }],
+      boats: board.boats.map(([x, y, width]) => { const at = REALM_MAP.place({ x, y }, tall); return [at.x, at.y, width]; }),
+      flags: view.owner.flatMap((seat, id) => (seat < 0 || board.castles.includes(id) ? [] : [{ id, seat, ...place(id) }])),
       chimneys, fires
     });
   },
 
   drawSeats() {
     const { s, view } = this;
+    document.querySelector('.realm-seat[data-seat="2"]').hidden = s.seats.length < 3;
+    if (s.isle) $('realmStage').dataset.sea = campaign.sea(s.isle.id); else delete $('realmStage').dataset.sea;
+    document.querySelector('.realm-seat[data-seat="0"]').classList.toggle('at-top', this.board.corner === 'tl');
     s.seats.forEach((player) => {
       const plate = document.querySelector(`.realm-seat[data-seat="${player.seat}"]`);
       const { hp, score } = view.seats[player.seat];
@@ -944,7 +995,7 @@ const realm = {
       plate.classList.toggle('is-me', player.seat === s.me.seat);
       plate.classList.toggle('is-away', player.away);
       plate.classList.toggle('is-done', s.phase === 'question' && player.answered);
-      setAvatar(plate.querySelector('.avatar'), this.name(player.seat), player.guard ? REALM_GUARDS[player.seat] : player.avatar, player.frame);
+      setAvatar(plate.querySelector('.avatar'), this.name(player.seat), player.guard ? (s.isle ? artUrl('guard_' + this.lord(player.seat)) : REALM_GUARDS[player.seat]) : player.avatar, player.frame);
       plate.querySelector('strong').textContent = player.seat === s.me.seat ? t('realmYou') : this.name(player.seat);
       plate.querySelector('.towers').setAttribute('aria-label', t('realmTowers', { n: hp }));
       [...plate.querySelectorAll('.towers i')].forEach((el, i) => el.classList.toggle('gone', i >= hp));
@@ -1092,6 +1143,11 @@ const realm = {
     $('realmEnd').hidden = s.phase !== 'finished';
     if (s.phase !== 'finished') return;
     $('realmAsk').hidden = true;
+    $('realmStars').hidden = $('realmGoals').hidden = $('realmLines').hidden = $('isleNext').hidden = !s.isle;
+    $('realmAgain').classList.add('btn-primary');
+    $('realmPlaces').hidden = Boolean(s.isle);
+    $('realmFinish').textContent = t(s.isle ? 'campMap' : 'home');
+    if (s.isle) { campaign.drawEnd(s); return; }
     const [first] = s.places;
     const mine = s.places.find((p) => p.seat === s.me.seat);
     $('realmEndTitle').textContent = first.seat === s.me.seat ? t('realmWon') : t('realmLost', { name: this.name(first.seat) });
@@ -1120,6 +1176,7 @@ const realm = {
   init() {
     const on = (id, handler) => $(id).addEventListener('click', () => { sound.unlock(); handler(); });
     on('realmOpen', () => this.open());
+    on('campaignOpen', () => campaign.open());
     on('realmFind', () => this.find());
     on('realmRoom', () => this.create());
     on('realmTour', () => tutorial.startRealm());
@@ -1132,15 +1189,16 @@ const realm = {
     on('realmGo', () => { this.call('begin_realm', {}).catch((error) => this.fail(error)); });
     $('realmCopy').addEventListener('click', () => copyLink($('realmField'), 'inviteCopied'));
     on('realmExit', () => this.askLeave());
-    on('realmQuit', () => { this.leave(); showScreen('home'); });
+    on('realmQuit', () => this.exit());
     on('realmStay', () => { $('realmAsk').hidden = true; });
     on('realmThemesClose', () => { $('realmThemes').hidden = true; });
     on('realmSend', () => this.answer(this.value));
     on('realmLess', () => { if (this.canAnswer()) { this.moved = true; this.setValue(this.value - 1); } });
     on('realmMore', () => { if (this.canAnswer()) { this.moved = true; this.setValue(this.value + 1); } });
-    on('realmFinish', () => { this.leave(); showScreen('home'); });
+    on('realmFinish', () => this.exit());
     on('realmAgain', () => {
-      if (this.s.open) { this.stop(); render(); this.find(); } else this.call('begin_realm', {}).catch((error) => this.fail(error));
+      if (this.s.isle) campaign.play(this.s.isle.id);
+      else if (this.s.open) { this.stop(); render(); this.find(); } else this.call('begin_realm', {}).catch((error) => this.fail(error));
     });
     document.querySelectorAll('[data-realm-power]').forEach((button) => button.addEventListener('click', () => this.power(button.dataset.realmPower)));
     const landAt = (event) => { const cell = event.target.closest('[data-land]'); return cell ? Number(cell.dataset.land) : -1; };

@@ -1533,6 +1533,15 @@ html::after, .low body::after { left: auto; right: 0; transform: scaleX(-1); } /
 .ready[data-scene=duel] .ready-plate::after { inset: .11em; border: .012em dashed rgba(243, 220, 140, .7); border-radius: 50%; }
 .ready[data-scene=duel] .ready-num { color: #ffe9a8; text-shadow: 0 .03em 0 #6b4310, 0 .06em .1em #000; }
 
+/* Las islas de la Campaña: escudo de madera sobre su mar */
+.ready[data-scene=isle] { --floor: #2f6474; --sky: linear-gradient(#dfe8d8, #9fc2bd 42%, #4f8d96); --far: #46786f; --near: #17404b; --glow: #f3e3a4; }
+.ready[data-place=ice] { --floor: #dcebf2; --edge-line: #8fb4c9; --sky: linear-gradient(#1f3a58, #5c86a3 50%, #cfe6f1); --far: #7ea3ba; --near: #22445c; --glow: #fff; }
+.ready[data-place=ice] .ready-dust i { bottom: auto; top: -20px; animation-name: ready-snow; }
+.ready[data-place=fire] { --floor: #4a160c; --sky: radial-gradient(ellipse at 50% 108%, #ff9a3a, #a8351a 34%, #4c1a22 64%, #1c0d18); --far: #34121a; --near: #14060c; --glow: #ffb13b; }
+.ready[data-scene=isle] .ready-plate::before { border: .05em solid #d4af37; border-radius: 50%; background: radial-gradient(circle, #c79a3a 0 14%, transparent 15%), conic-gradient(#7a4a2a 0 25%, #2d64a0 0 50%, #7a4a2a 0 75%, #2d64a0 0); box-shadow: 0 .05em .14em rgba(0, 0, 0, .65), inset 0 0 0 .03em rgba(0, 0, 0, .35), inset 0 0 .22em rgba(0, 0, 0, .55); }
+.ready[data-place=ice] .ready-plate::before { background: radial-gradient(circle, #dfe9f0 0 14%, transparent 15%), conic-gradient(#4d6b80 0 25%, #a9c6d6 0 50%, #4d6b80 0 75%, #a9c6d6 0); }
+.ready[data-place=fire] .ready-plate::before { background: radial-gradient(circle, #ffb13b 0 14%, transparent 15%), conic-gradient(#5a0f1c 0 25%, #1f1114 0 50%, #5a0f1c 0 75%, #1f1114 0); }
+.ready[data-scene=isle] .ready-num { color: #fff6dc; text-shadow: 0 .03em 0 #2b1a10, 0 0 .09em #1a0f08, 0 0 .02em #1a0f08; }
 /* Precámbrico: lava */
 .ready[data-scene=p] { --floor: #4a160c; --sky: radial-gradient(ellipse at 50% 108%, #ff8a2a, #b5300f 32%, #54190f 62%, #240a07); --far: #3a0f0a; --near: #150504; --glow: #ffb13b; }
 .ready[data-scene=p] .ready-plate::before { border: .05em solid #ff7a22; border-radius: 48% 52% 50% 50% / 52% 48% 53% 47%; background: radial-gradient(circle, #5a1509, #1c0705 72%); box-shadow: 0 0 .22em #ff6a1f, inset 0 0 .16em #ff5a14; }
@@ -1641,6 +1650,86 @@ html::after, .low body::after { left: auto; right: 0; transform: scaleX(-1); } /
 .realm-map [data-seat="-1"] .flag { opacity: 0; }
 .realm-map .fort { display: none; }
 .realm-map .has-fort .fort { display: inline; }
+
+/* ---------- La Campaña: el mapa de las islas (campana.js) ---------- */
+.camp-card {
+  position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 1px 12px; width: 100%; padding: 10px 16px 11px; cursor: pointer; text-align: left;
+  border: 2px solid var(--gold); border-radius: 8px; background: linear-gradient(90deg, rgba(10, 32, 40, .86), rgba(10, 32, 40, .45)), #2f6474 url("mapa/mar.webp?v=1") center / cover; color: #f4e4bc; font: 600 .95rem/1.25 var(--body);
+  box-shadow: 0 4px 0 #07161b, 0 6px 9px rgba(0, 0, 0, .4);
+}
+.camp-card:active { transform: translateY(4px); box-shadow: none; }
+.camp-card strong { font: 900 1.25rem/1.2 var(--display); color: var(--gold-light); }
+.camp-card > :is(strong, span) { grid-column: 1; }
+.camp-card em { grid-area: 1 / 2 / span 2; padding: 4px 12px; border: 1px solid rgba(212, 175, 55, .7); border-radius: 14px; background: rgba(0, 0, 0, .35); font: 700 1rem/1.2 var(--display); color: var(--gold-light); white-space: nowrap; }
+.camp-map { background: #2f6474; }
+.camp-map .story-track { background: url("mapa/mar.webp?v=1") 0 0 / auto 420px; }
+.camp-sea { fill: #2c6a74; fill-opacity: .3; stroke: rgba(235, 248, 244, .4); stroke-width: 4; }
+.camp-sea[data-sea="1"] { fill: #a9cfe2; fill-opacity: .55; }
+.camp-sea[data-sea="2"] { fill: #4a1428; fill-opacity: .72; stroke: rgba(255, 170, 90, .45); }
+.camp-map.is-tight { --isle: 146px; }
+.camp-node { position: absolute; width: var(--isle, 172px); margin: calc(var(--high) / -2) 0 0 calc(var(--isle, 172px) / -2); padding: 0; border: 0; background: none; color: #fff6dc; cursor: pointer; display: flex; flex-direction: column; align-items: center; }
+.camp-isle { display: block; width: 100%; height: var(--high); overflow: visible; filter: drop-shadow(0 6px 3px rgba(6, 22, 28, .5)); }
+.camp-isle .shore { fill: none; stroke: #d5eee8; stroke-width: 64; stroke-linejoin: round; opacity: .3; }
+.camp-isle .shore.sand { stroke: #e9d29a; stroke-width: 30; opacity: 1; }
+.camp-isle .soil { fill: #93ab62; stroke: rgba(43, 26, 16, .75); stroke-width: 6; stroke-linejoin: round; }
+.camp-isle[data-climate=snow] .soil { fill: #e9f1f4; }
+.camp-isle[data-climate=snow] .shore.sand { stroke: #b9d4df; }
+.camp-isle[data-climate=sand] .soil { fill: #dcb872; }
+.camp-isle[data-climate=ash] .soil { fill: #6e5a56; }
+.camp-isle[data-climate=ash] .shore.sand { stroke: #3c2a2c; }
+.camp-lord { position: absolute; top: -4px; right: 16px; display: grid; place-items: center; width: 46px; height: 46px; border: 3px solid var(--gold); border-radius: 50%; background: radial-gradient(circle, #6b4a34, #24140c); box-shadow: 0 3px 6px rgba(0, 0, 0, .5); }
+.camp-lord img { width: 100%; height: 100%; border-radius: 50%; }
+.camp-lord svg { width: 22px; height: 22px; fill: none; stroke: #d9c6a4; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.camp-node .story-stars { min-height: 17px; margin-top: -3px; }
+.camp-node .story-name { background: rgba(8, 28, 36, .62); }
+.camp-node.is-locked .camp-isle { filter: grayscale(.85) brightness(.62); opacity: .8; }
+.camp-node.is-locked .camp-lord { border-color: #7a6a58; }
+.camp-node.is-locked .story-name { opacity: .8; }
+.camp-node.is-now .camp-isle .shore.near { stroke: #fff2a8; stroke-width: 90; animation: camp-now 1.5s ease-in-out infinite alternate; }
+@keyframes camp-now { from { opacity: .2; } to { opacity: .85; } }
+.camp-node:active:not(.is-locked) .camp-isle { transform: translateY(3px); }
+.camp-node:focus-visible { outline: 4px solid #fff; outline-offset: 3px; border-radius: 12px; }
+.camp-me { position: absolute; top: 2px; left: 18px; width: 36px; height: 36px; font-size: 1rem; animation: story-me 1.6s ease-in-out infinite; }
+.camp-foot { display: flex; align-items: center; justify-content: center; gap: 16px; margin-top: 10px; }
+.camp-foot .btn { width: auto; flex: 0 1 340px; margin: 0; }
+
+/* Aviso de una isla y final de su partida */
+.isle-popup { width: min(100% - 24px, 460px); }
+.isle-popup .parchment { gap: 9px; }
+.isle-lord { display: grid; justify-items: center; gap: 8px; }
+.isle-prize { display: grid; justify-items: center; gap: 2px; margin: 0; font-weight: 600; }
+.isle-head { display: grid; gap: 3px; }
+.isle-head p { margin: 0; }
+#isleTaunt { text-wrap: balance; }
+.isle-facts { font-weight: 700; color: var(--crimson); }
+.isle-goals, .isle-spots { display: grid; gap: 5px; width: 100%; margin: 0; padding: 0; list-style: none; text-align: left; font-weight: 600; line-height: 1.25; }
+.isle-goals li { display: flex; align-items: center; gap: 9px; }
+.isle-goals i { flex: none; font: normal 1.5rem/1 var(--body); color: rgba(43, 26, 16, .28); }
+.isle-goals .is-won i { color: #f0b91c; text-shadow: 0 1px 1px #2b1a10, 0 0 1px #2b1a10; }
+.isle-spots { padding: 7px 10px; border: 1px solid var(--edge); border-radius: 6px; background: var(--paper-veil); font-weight: 500; }
+.isle-spots li { display: flex; align-items: center; gap: 10px; }
+.isle-spots img { flex: none; width: 36px; height: 34px; object-fit: contain; }
+.realm-gains { display: flex; align-items: center; justify-content: center; gap: 0 2em; }
+.realm-cover .isle-goals { width: fit-content; gap: .3em; }
+.realm-cover .story-stars { gap: .15em; margin-top: .1em; }
+.realm-cover .story-stars i { font-size: 2em; }
+.realm-cover .siege-lines { margin-top: .4em; text-align: center; line-height: 1.35; }
+.realm-cover #isleNext:not([hidden]) ~ .btn { font-size: .9em; }
+.tall .realm-gains { flex-direction: column; gap: .3em; }
+.realm-cover .action-row:has(#isleNext:not([hidden])) { grid-template-columns: repeat(3, 1fr); }
+.tall .realm-cover .action-row:has(#isleNext:not([hidden])) { grid-template-columns: 1fr 1fr; }
+.tall .realm-cover #isleNext { grid-column: 1 / -1; }
+.realm:not(.tall) .realm-seat.at-top { top: .3em; bottom: auto; }
+
+/* El mapa de una isla: su clima y sus tierras especiales */
+.realm-map .outline.under { stroke-width: 9; }
+.realm-map .climate { mix-blend-mode: soft-light; }
+.realm-map .climate[data-climate=snow] { fill: #f4fafc; fill-opacity: .72; mix-blend-mode: normal; }
+.realm-map .climate[data-climate=sand] { fill: #e3b862; fill-opacity: .55; mix-blend-mode: normal; }
+.realm-map .climate[data-climate=ash] { fill: #43302f; fill-opacity: .66; mix-blend-mode: normal; }
+.realm-map .spot { fill: rgba(255, 236, 170, .78); stroke: #a87a1c; stroke-width: 3; }
+.realm[data-sea="1"] .realm-board { background-color: #7fb0c6; background-blend-mode: soft-light; }
+.realm[data-sea="2"] .realm-board { background-color: #b46478; background-blend-mode: multiply; }
 
 /* La partida */
 body.in-realm { overflow: hidden; }
@@ -2650,7 +2739,19 @@ button.land-view { cursor: pointer; }
 .low:not(.min-768) .board-list .add-friend { width: 34px; min-height: 34px; }
 .low .realm-preview { max-height: calc(var(--h) * .42); margin: 0 0 6px; }
 .low .realm-how { font-size: .92rem; }
-.low .realm-how ol { gap: 4px; }
+.low #realmMenu .realm-how ol { display: none; } /* acostado no cabe entera: las reglas las cuenta el tutorial */
+.low #realmMenu .realm-how p { margin: 0; padding: 0; border: 0; text-align: center; }
+.low #realmMenu .result-actions { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 10px 12px; margin-top: 8px; }
+.low #realmMenu .result-actions > :not(#realmTour, #realmHome) { grid-column: 1 / -1; }
+.low #realmMenu .share-help { margin-top: -5px; }
+.low .realm-room { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 4px 12px; }
+.low .realm-room label { grid-column: 1 / -1; }
+.squat #realmMenu .share-help { display: none; }
+.squat .camp-card { grid-template-columns: minmax(0, 1fr); padding: 5px 12px 6px; }
+.squat .camp-card em { grid-area: auto; justify-self: start; padding: 0 10px; }
+/* Con sitio de alto, primero lo que se puede jugar y después las reglas */
+:root:not(.low) #realmMenu:not([hidden]) { display: flex; flex-direction: column; }
+:root:not(.low) #realmMenu .result-actions { order: -1; margin: 0 0 16px; }
 .low .realm-wait li { min-height: 46px; padding: 3px 12px; }
 
 /* Ventanas: el pergamino se desplaza por dentro y su papel queda quieto */
@@ -2665,6 +2766,29 @@ button.land-view { cursor: pointer; }
 .low .popup .avatar { width: 56px; height: 56px; }
 .low .popup .link-btn { padding: 5px 16px; }
 /* Aviso de un nivel: el dibujo, las estrellas y el premio a la izquierda; el texto y los botones a la derecha */
+.low #screen-campaign { max-width: none; }
+.low .camp-map.across { height: max(190px, calc(var(--h) - 138px)); }
+.low .camp-foot { margin-top: 8px; }
+.low .isle-popup { width: min(calc(var(--w) - 24px), 720px); }
+.low .isle-popup .parchment { display: grid; grid-template-columns: 9.5rem minmax(0, 1fr); gap: 6px 20px; padding: 12px 22px; }
+.low .isle-popup .parchment > * { grid-column: 2; }
+.low .isle-popup .isle-lord { grid-area: 1 / 1 / span 3; align-self: center; }
+.low .isle-popup .isle-head { text-align: left; }
+.low .isle-popup .isle-spots { grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: 4px 12px; padding: 6px 8px; font-size: .9rem; }
+.low .isle-popup .isle-spots li { gap: 7px; line-height: 1.15; }
+.low .isle-popup .parchment > .btn { grid-area: 5 / 2; }
+.low .isle-popup .parchment > .action-row { grid-area: 5 / 1; margin: 0; }
+.low .isle-popup .btn { min-height: 46px; margin: 0; }
+.squat .isle-popup { width: calc(var(--w) - 12px); }
+.squat .isle-popup .parchment { grid-template-columns: 8rem minmax(0, 1fr); gap: 5px 14px; padding: 10px 16px; font-size: .92rem; }
+.squat .isle-popup .story-seal { width: 76px; height: 76px; }
+.squat .isle-popup .isle-goals { gap: 1px; line-height: 1.15; }
+.squat .isle-popup .isle-goals i { font-size: 1.2rem; }
+.squat .isle-popup .isle-head { gap: 0; line-height: 1.2; }
+.squat .isle-popup .isle-spots { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3px 8px; padding: 3px 6px; font-size: .8rem; }
+.squat .isle-popup .isle-spots img { width: 24px; height: 26px; }
+.squat .isle-popup .btn { min-height: 38px; }
+.low .isle-popup .parchment > .btn[hidden] + .action-row { grid-column: 1 / -1; }
 .low .story-popup { width: min(calc(var(--w) - 24px), 660px); }
 .low .story-popup .parchment { display: grid; grid-template-columns: 9rem minmax(0, 1fr); gap: 7px 24px; padding: 18px 24px; }
 .low .story-popup .parchment > * { grid-column: 2; }

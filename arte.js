@@ -5,7 +5,7 @@ function figureUrl(name) {
 
 /** Piezas del mapa de «Conquista», en mapa/: castillos (`castillo_<señor>_<torres>`), banderas, paisaje, suelo y mar. */
 function mapUrl(name) {
-  return `mapa/${name}.webp?v=${['fiesta', 'dragon_vuelo'].includes(name) ? 2 : 1}`;
+  return `mapa/${name}.webp?v=${/^(fiesta|dragon_vuelo|castillo|ruinas)/.test(name) ? 2 : 1}`;
 }
 
 /** Ilustraciones de la tienda y medallas de los rangos, en tienda/. Marcos: 1,7 veces el tamaño del retrato, que se ve por el hueco central (`.border`). Escudos: 400×480, con el centro oscuro porque encima van la foto y el nombre. */

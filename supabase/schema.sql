@@ -595,6 +595,19 @@ create table if not exists private.numbers (
   active boolean not null default true,
   check (answer between low and high)
 );
+-- La Campaña: una partida en solitario por cada isla (private.isles)
+alter table private.realms        add column if not exists isle smallint; -- null: Conquista de siempre
+alter table private.realms        add column if not exists loot jsonb;    -- lo que ganó en la isla, al acabar
+alter table private.realm_players add column if not exists mined smallint not null default 0; -- plata que le dio la mina
+alter table private.realm_players add column if not exists lost  smallint not null default 0; -- territorios y torres que le quitaron
+create table if not exists private.campaign (
+  user_id uuid not null references auth.users (id) on delete cascade,
+  isle    smallint not null,
+  marks   smallint not null check (marks between 1 and 7), -- estrellas: 1, la conquistó; 2, sin que le quitaran nada; 4, cumplió su encargo
+  score   integer not null,                                -- su mejor marca: al ranking solo sube lo que la mejora
+  primary key (user_id, isle)
+);
+alter table private.campaign      enable row level security;
 alter table private.realms        enable row level security;
 alter table private.realm_players enable row level security;
 alter table private.numbers       enable row level security;
@@ -699,7 +712,8 @@ insert into private.items (id, kind, coins, diamonds, silver, sort) values
   ('energy',    'supply',   40,   2,   120,  23),
   ('grain',     'supply',   30,   2,   90,   24),
   ('kingdom_name', 'name',  1000, 50,  3000, 31), -- el primero es gratis
-  ('title_time', 'title',   null, null, null, 14) -- se gana al acabar la Prehistoria en el modo historia
+  ('title_time', 'title',   null, null, null, 14), -- se gana al acabar la Prehistoria en el modo historia
+  ('title_sea', 'title',    null, null, null, 15) -- y este, con todas las estrellas de la Campaña
 on conflict (id) do update set kind = excluded.kind, coins = excluded.coins, diamonds = excluded.diamonds, silver = excluded.silver, sort = excluded.sort;
 
 -- Reinos permanentes: cada uno es una ciudad en una cuadrícula de 36×36 casillas, partida en 81 parcelas de 4×4 (de 0 a 80, por filas).
@@ -1132,7 +1146,7 @@ $$;
 -- Una misión por modalidad. Al agregar una modalidad nueva, darle aquí su misión del día y la de la semana.
 -- kind: 'duels' (partidas terminadas), 'hits' (aciertos), 'wins' (ganadas), 'friend' (ganadas con amigos), 'survival' y
 -- 'sprint' (aciertos en una sola), 'whole' (palabras sin letras regaladas), 'conquest' (partidas de «Conquista»), 'lands' (territorios
--- conquistados en ellas), 'story' (aciertos en el modo historia), 'minis' (minijuegos superados), 'mine' (niveles de la mina), 'kingdom' (al atacar otra ciudad o reparar la suya), 'raids' (ataques ganados), 'city' (cobros y cosechas), 'days' (días con todas las
+-- conquistados en ellas), 'isles' (islas ganadas en la Campaña), 'story' (aciertos en el modo historia), 'minis' (minijuegos superados), 'mine' (niveles de la mina), 'kingdom' (al atacar otra ciudad o reparar la suya), 'raids' (ataques ganados), 'city' (cobros y cosechas), 'days' (días con todas las
 -- misiones cumplidas) o una categoría (aciertos en ella). Para las de los guardianes, además: 'streak' y 'crowns' (ver private.quest_tasks)
 create or replace function private.missions(p_day date)
 returns table (id integer, kind text, goal integer) language sql immutable set search_path = '' as $$
@@ -1144,7 +1158,9 @@ returns table (id integer, kind text, goal integer) language sql immutable set s
   union all
   select 13, (array['words', 'whole', 'words', 'words'])[n % 4 + 1], (array[5, 2, 8, 6])[n % 4 + 1] from d -- «Pergamino Roto»
   union all
-  select 14, (array['conquest', 'lands'])[n % 2 + 1], (array[1, 3])[n % 2 + 1] from d
+  select 14, (array['conquest', 'lands'])[n % 2 + 1], (array[1, 3])[n % 2 + 1] from d where n < 8
+  union all -- desde el 1 de enero de 2027, también la Campaña
+  select 14, (array['lands', 'conquest', 'isles'])[n % 3 + 1], (array[3, 1, 1])[n % 3 + 1] from d where n >= 8
   union all
   select 15, (array['survival', 'story', 'kingdom', 'sprint', 'city'])[n % 5 + 1], (array[6, 5, 8, 8, 8])[n % 5 + 1] from d where n < 6
   union all -- desde el 30 de diciembre de 2026, también los minijuegos
@@ -1161,7 +1177,7 @@ returns table (id integer, kind text, goal integer) language sql immutable set s
   union all
   select 22, (array['words', 'whole'])[n % 2 + 1], (array[30, 10])[n % 2 + 1] from w where n >= 0
   union all
-  select 23, (array['conquest', 'lands'])[n % 2 + 1], (array[4, 12])[n % 2 + 1] from w where n >= 0
+  select 23, (array['conquest', 'isles', 'lands'])[n % 3 + 1], (array[4, 4, 12])[n % 3 + 1] from w where n >= 0
   union all
   select 24, (array['raids', 'city', 'kingdom'])[n % 3 + 1], (array[4, 40, 30])[n % 3 + 1] from w where n >= 0
   union all
@@ -4188,10 +4204,51 @@ returns integer[] language sql immutable set search_path = '' as $$
     '{0,1,8,10,11}', '{2,3,4,9,11}', '{5,6,7,9,10}'])[p_at + 1]::integer[];
 $$;
 
--- El castillo de cada puesto
-create or replace function private.realm_castle(p_seat integer)
+-- ---------- La Campaña ----------
+-- Doce islas en tres mares, para un jugador contra uno o dos señores. Cada isla es una parte del mapa. El orden de los señores es el de su
+-- fuerza. owner: el reparto al empezar; -1, tierra de nadie; -2, no está en la isla. skill: cuánto aciertan los señores; slow: lo que tardan
+-- en responder (ms); miss: cuánto se desvían con los números. goal: lo que pide la tercera estrella ('lands', acabar con n territorios;
+-- 'mine', 'port' y 'tower', acabar con ese territorio; 'hits', acertar n; 'bare', no usar comodines; 'siege', que los castillos enemigos pierdan n torres)
+create or replace function private.isles()
+returns table (id integer, lords text[], category text, owner integer[], castles integer[], mine integer, port integer, tower integer,
+  turns integer, skill numeric, slow integer, miss numeric, levels integer[], goal text, goal_n integer)
+language sql immutable set search_path = '' as $$
+  select i.id, i.lords::text[], i.category, i.owner::integer[], i.castles::integer[], i.mine, i.port, i.tower,
+    i.turns, i.skill, i.slow, i.miss, i.levels::integer[], i.goal, i.goal_n
+  from (values
+    (1,  '{soldier}',            'mix',       '{-2,0,-1,-1,1,-2,-2,-2,-2,-2,-1,-2}',   '{1,4}',   null, null, null, 6,  0.35, 7000, 0.42, '{1,2}', 'lands', 3),
+    (2,  '{jester}',             'games',     '{-2,-2,-2,-2,-2,0,-1,-1,1,-1,-2,-1}',  '{5,8}',   11,   null, null, 8,  0.42, 6300, 0.38, '{1,2}', 'mine',  0),
+    (3,  '{bard}',               'music',     '{-1,-1,0,-2,-2,-2,-2,1,-1,-1,-1,-2}',  '{2,7}',   null, 0,    null, 8,  0.46, 5800, 0.35, '{1,2}', 'port',  0),
+    (4,  '{alchemist}',          'science',   '{-2,-2,0,-1,-1,-1,1,-2,-2,-2,-1,-1}',  '{2,6}',   null, null, 4,    10, 0.48, 5400, 0.32, '{2}',   'tower', 0),
+    (5,  '{chief}',              'general',   '{-1,-1,-1,0,-2,-2,-2,1,-1,-1,-1,-2}',  '{3,7}',   9,    null, 0,    10, 0.56, 5000, 0.30, '{2}',   'hits',  7),
+    (6,  '{archer}',             'movies',    '{-2,-2,-2,0,-1,-1,-1,-1,1,-2,-1,-1}',  '{3,8}',   11,   5,    null, 10, 0.57, 4800, 0.28, '{2}',   'lands', 5),
+    (7,  '{mammoth,raptor}',     'history',   '{-2,-1,-1,0,-2,-2,2,-1,1,-1,-1,-1}',   '{3,8,6}', 10,   1,    9,    12, 0.60, 4600, 0.26, '{2}',   'bare',  0),
+    (8,  '{viking,archer}',      'geography', '{1,-1,2,-2,0,-1,-2,-2,-1,-1,-1,-1}',   '{4,0,2}', 10,   8,    null, 12, 0.61, 4600, 0.25, '{2}',   'mine',  0),
+    (9,  '{knight,dragon_baby}', 'mix',       '{1,-1,-1,0,-1,2,-2,-2,-1,-1,-1,-1}',   '{3,0,5}', 4,    null, 9,    12, 0.62, 4400, 0.23, '{2,3}', 'tower', 0),
+    (10, '{sorceress,jester}',   'myths',     '{-1,-2,-1,0,-2,2,-1,-1,1,-1,-1,-1}',   '{3,8,5}', 10,   0,    9,    12, 0.65, 4200, 0.21, '{2,3}', 'hits',  8),
+    (11, '{griffin,viking}',     'mix',       '{-2,-1,2,-1,0,-1,-1,-1,1,-1,-1,-1}',   '{4,8,2}', 11,   6,    9,    15, 0.68, 3900, 0.19, '{2,3}', 'lands', 5),
+    (12, '{dragon,dragon_elder}','mix',       '{1,1,-1,0,0,-1,2,-1,-1,-1,-1,-1}',     '{3,0,6}', 10,   5,    9,    15, 0.72, 3500, 0.17, '{2,3}', 'siege', 1)
+  ) as i (id, lords, category, owner, castles, mine, port, tower, turns, skill, slow, miss, levels, goal, goal_n);
+$$;
+
+-- Oro del cofre de una isla: se abre con sus tres estrellas
+create or replace function private.isle_chest(p_isle integer)
 returns integer language sql immutable set search_path = '' as $$
-  select (array[3, 6, 0])[p_seat + 1];
+  select 10 + 4 * p_isle;
+$$;
+
+-- Lo que ve el jugador de una isla
+create or replace function private.isle_json(p_isle integer)
+returns jsonb language sql immutable set search_path = '' as $$
+  select jsonb_build_object('id', id, 'lords', lords, 'category', category, 'owner', owner, 'castles', castles, 'mine', mine, 'port', port, 'tower', tower,
+    'turns', turns, 'goal', goal, 'n', goal_n, 'chest', private.isle_chest(id)) from private.isles() where id = p_isle;
+$$;
+
+-- El castillo de cada puesto
+drop function if exists private.realm_castle(integer); -- antes no había islas
+create or replace function private.realm_castle(p_seat integer, p_isle integer default null)
+returns integer language sql immutable set search_path = '' as $$
+  select case when p_isle is null then (array[3, 6, 0])[p_seat + 1] else (select castles[p_seat + 1] from private.isles() where id = p_isle) end;
 $$;
 
 -- ¿Lo mueve el servidor? Los puestos vacíos, quien se fue y quien lleva un rato sin aparecer
@@ -4200,18 +4257,24 @@ returns boolean language sql volatile set search_path = '' as $$
   select p_seat.user_id is null or p_seat.has_left or p_seat.seen < clock_timestamp() - interval '15 seconds';
 $$;
 
--- Territorios que puede atacar
-create or replace function private.realm_targets(p_owner integer[], p_seat integer, p_winged boolean)
-returns setof integer language sql immutable set search_path = '' as $$
-  select t from generate_series(0, 11) t
-  where p_owner[t + 1] <> p_seat
-    and (p_winged or exists (select 1 from unnest(private.realm_near(t)) n where p_owner[n + 1] = p_seat));
+-- Señor cuyo castillo se ataca, o null si no es el castillo de quien lo tiene
+drop function if exists private.realm_siege(integer[], integer);
+create or replace function private.realm_siege(p_owner integer[], p_target integer, p_isle integer default null)
+returns integer language sql immutable set search_path = '' as $$
+  select s from generate_series(0, 2) s where private.realm_castle(s, p_isle) = p_target and p_owner[p_target + 1] = s;
 $$;
 
--- Señor cuyo castillo se ataca, o null si no es el castillo de quien lo tiene
-create or replace function private.realm_siege(p_owner integer[], p_target integer)
-returns integer language sql immutable set search_path = '' as $$
-  select s from generate_series(0, 2) s where private.realm_castle(s) = p_target and p_owner[p_target + 1] = s;
+-- Territorios que puede atacar: los vecinos; con las alas, cualquiera, y quien tiene el puerto de una isla, los que dan al mar, menos los
+-- castillos. Al mar dan los del borde del mapa (de 0 a 8) y los que tienen al lado uno que no está en la isla
+drop function if exists private.realm_targets(integer[], integer, boolean);
+create or replace function private.realm_targets(p_owner integer[], p_seat integer, p_winged boolean, p_isle integer default null)
+returns setof integer language sql immutable set search_path = '' as $$
+  select t from generate_series(0, 11) t
+  where p_owner[t + 1] not in (p_seat, -2)
+    and (p_winged or exists (select 1 from unnest(private.realm_near(t)) n where p_owner[n + 1] = p_seat)
+      or p_isle is not null and p_owner[(select port from private.isles() where id = p_isle) + 1] = p_seat
+        and (t < 9 or exists (select 1 from unnest(private.realm_near(t)) n where p_owner[n + 1] = -2))
+        and private.realm_siege(p_owner, t, p_isle) is null);
 $$;
 
 create or replace function private.realm_limit(p_realm private.realms)
@@ -4239,11 +4302,13 @@ declare
   v_theme  text;
   v_skill  numeric;
   v_number private.numbers;
+  v_isle   record;
 begin
   select * into v_realm from private.realms where id = p_realm;
+  select * into v_isle from private.isles() where id = v_realm.isle; -- en las demás partidas, todo null
   v_realm.question := null;
   v_realm.number := null;
-  if private.realm_siege(v_realm.owner, p_target) is not null then
+  if private.realm_siege(v_realm.owner, p_target, v_realm.isle) is not null then
     select n.* into v_number from private.numbers n left join private.number_translations t on t.number_id = n.id and t.lang = private.lang()
     where n.active and n.id <> all (v_realm.numbers)
     order by t.lang is null, (select count(*) from private.realm_players me join private.realm_players was on was.user_id = me.user_id
@@ -4252,12 +4317,13 @@ begin
   end if;
   if v_realm.number is null then
     v_theme := coalesce(p_theme, nullif(v_realm.category, 'mix'), (private.mix())[1 + floor(random() * cardinality(private.mix()))::integer]);
-    -- Medias y difíciles: las fáciles, solo si ya salieron todas
+    -- Medias y difíciles: las fáciles, solo si ya salieron todas. En una isla, las de su dificultad
     select q.id into v_realm.question from private.questions_of(v_theme) q left join (
       select x.question_id, max(x.at) as at from private.realm_players p, private.seen_questions(p.user_id) x
       where p.realm = p_realm and p.user_id is not null group by 1) s on s.question_id = q.id
     left join private.translations t on t.question_id = q.id and t.lang = private.lang()
-    order by q.id = any (v_realm.asked), t.lang is null, q.level = 1, s.at nulls first, random() limit 1;
+    order by q.id = any (v_realm.asked), t.lang is null, case when v_isle.id is null then q.level = 1 else q.level <> all (v_isle.levels) end,
+      s.at nulls first, random() limit 1;
   end if;
   update private.realms set phase = 'question', target = p_target, winged = p_winged, theme = v_theme, outcome = null,
     question = v_realm.question, number = v_realm.number, options = private.new_order('general'),
@@ -4266,16 +4332,17 @@ begin
   where id = p_realm returning * into v_realm;
   update private.realms set ends_at = starts_at + private.realm_limit(v_realm) * interval '1 millisecond' + interval '1.2 seconds' where id = p_realm;
 
-  -- Los guardias aciertan más cuanto más nivel tengan los jugadores: de 5 a 7 de cada 10
+  -- Los guardias aciertan más cuanto más nivel tengan los jugadores: de 5 a 7 de cada 10. Los señores de las islas, según la isla, y el
+  -- segundo un poco menos
   select 0.5 + 0.04 * least(5, avg(private.level_of(private.points(p.user_id)))) into v_skill
   from private.realm_players p where p.realm = p_realm and p.user_id is not null;
   update private.realm_players p set choice = null, ms = null, removed = null, spied = null, frozen_ms = 0, automatic = false where p.realm = p_realm;
-  update private.realm_players p set automatic = p.user_id is not null, ms = 4000 + floor(random() * 6500)::integer,
+  update private.realm_players p set automatic = p.user_id is not null, ms = coalesce(v_isle.slow, 4000) + floor(random() * case when v_isle.id is null then 6500 else 4000 end)::integer,
     choice = case when v_realm.number is null then
-        case when random() < v_skill then array_position(v_realm.options, 0::smallint) - 1
+        case when random() < case when p.user_id is null then coalesce(v_isle.skill - case p.seat when 2 then 0.08 else 0 end, v_skill) else v_skill end then array_position(v_realm.options, 0::smallint) - 1
           else (array_position(v_realm.options, 0::smallint) + floor(random() * 3)::integer) % 4 end
       else least(v_number.high, greatest(v_number.low, v_number.answer
-        + round((random() + random() + random() - 1.5) * (v_number.high - v_number.low) * 0.25)::integer)) end
+        + round((random() + random() + random() - 1.5) * (v_number.high - v_number.low) * coalesce(v_isle.miss, 0.25))::integer)) end
   where p.realm = p_realm and p.hp > 0 and private.is_guard(p);
 end $$;
 
@@ -4296,7 +4363,7 @@ begin
   select * into v_realm from private.realms where id = p_realm;
   select * into v_number from private.numbers where id = v_realm.number;
   v_correct := coalesce(v_number.answer, array_position(v_realm.options, 0::smallint) - 1);
-  v_siege := private.realm_siege(v_realm.owner, v_realm.target);
+  v_siege := private.realm_siege(v_realm.owner, v_realm.target, v_realm.isle);
   select * into v_a from private.realm_players where realm = p_realm and seat = v_realm.attacker;
   select * into v_d from private.realm_players where realm = p_realm and seat = v_realm.owner[v_realm.target + 1];
   -- Con el Pergamino de la Llama, quien ataca responde como si hubiera tardado un segundo menos
@@ -4329,7 +4396,10 @@ begin
   else
     v_kind := 'conquer';
     v_realm.owner[v_realm.target + 1] := v_a.seat;
+    if v_realm.target = (select tower from private.isles() where id = v_realm.isle) then v_realm.forts := v_realm.forts || v_realm.target::integer; end if; -- quien toma la torre la repara
   end if;
+
+  if v_kind in ('conquer', 'siege', 'fall') then update private.realm_players set lost = lost + 1 where id = v_d.id; end if;
 
   -- Acertar da 50 puntos a cualquiera; en las de número, quedarse a menos del 5 %. Lo que responde un guardia por un ausente no le suma
   update private.realm_players p set hits = hits + x.hit::integer,
@@ -4362,6 +4432,7 @@ declare
   v_paid  boolean;
 begin
   select * into v_realm from private.realms where id = p_realm;
+  if v_realm.isle is not null then perform private.close_isle(p_realm); return; end if;
   for v_seat in
     select p.*, l.lands, row_number() over (order by p.hp > 0 desc, l.lands desc, p.hp desc, p.score desc, p.seat) as place
     from private.realm_players p, lateral (select count(*)::integer as lands from unnest(v_realm.owner) o where o = p.seat) l
@@ -4386,26 +4457,104 @@ begin
   update private.realms set phase = 'finished', places = v_list where id = p_realm;
 end $$;
 
--- Pasa al siguiente turno. En cada ronda empieza uno distinto y nadie ataca dos veces seguidas
+-- Fin de una isla: estrellas, cofre y premios. Los puntos se cuentan como siempre, pero al ranking solo sube lo que mejora la marca de la isla
+create or replace function private.close_isle(p_realm uuid)
+returns void language plpgsql volatile set search_path = '' as $$
+declare
+  v_realm  private.realms;
+  v_isle   record;
+  v_me     private.realm_players;
+  v_old    private.campaign;
+  v_places jsonb;
+  v_won    boolean;
+  v_lands  integer;
+  v_marks  integer := 0;
+  v_best   integer;
+  v_stars  integer; -- las nuevas
+  v_chest  integer := 0;
+  v_gems   integer := 0;
+  v_sea    boolean := false;
+  v_all    boolean := false;
+  v_silver integer;
+  v_coins  integer;
+  v_points integer;
+begin
+  select * into v_realm from private.realms where id = p_realm;
+  select * into v_isle from private.isles() where id = v_realm.isle;
+  select jsonb_agg(jsonb_build_object('seat', seat, 'place', place, 'lands', lands, 'score', score + 20 * lands + case when place = 1 then 200 else 0 end) order by place)
+  into v_places from (
+    select p.seat, p.score, l.lands, row_number() over (order by p.hp > 0 desc, l.lands desc, p.hp desc, p.score desc, p.seat) as place
+    from private.realm_players p, lateral (select count(*)::integer as lands from unnest(v_realm.owner) o where o = p.seat) l
+    where p.realm = p_realm) x;
+  update private.realm_players p set score = (x ->> 'score')::integer from jsonb_array_elements(v_places) x where p.realm = p_realm and p.seat = (x ->> 'seat')::integer;
+  select * into v_me from private.realm_players where realm = p_realm and seat = 0;
+  v_won := (v_places -> 0 ->> 'seat')::integer = 0 and v_me.hits > 0;
+  v_lands := (select count(*) from unnest(v_realm.owner) o where o = 0);
+  if v_won then
+    v_marks := 1 + case when v_me.lost = 0 then 2 else 0 end + case when case v_isle.goal
+      when 'lands' then v_lands >= v_isle.goal_n
+      when 'hits' then v_me.hits >= v_isle.goal_n
+      when 'bare' then cardinality(v_me.used) = 0
+      when 'siege' then (select sum(3 - hp) from private.realm_players where realm = p_realm and seat > 0) >= v_isle.goal_n
+      else v_realm.owner[case v_isle.goal when 'mine' then v_isle.mine when 'port' then v_isle.port else v_isle.tower end + 1] = 0 end then 4 else 0 end;
+  end if;
+  select * into v_old from private.campaign where user_id = v_me.user_id and isle = v_realm.isle;
+  v_best := coalesce(v_old.marks, 0) | v_marks;
+  v_stars := (select sum(((v_best >> b) & 1) - ((coalesce(v_old.marks, 0) >> b) & 1)) from generate_series(0, 2) b);
+  v_points := greatest(0, v_me.score - coalesce(v_old.score, 0));
+  if v_marks > 0 then
+    insert into private.campaign (user_id, isle, marks, score) values (v_me.user_id, v_realm.isle, v_best, v_me.score)
+    on conflict (user_id, isle) do update set marks = excluded.marks, score = greatest(campaign.score, excluded.score);
+    if v_points > 0 then
+      insert into private.games (user_id, category, ranked, score, finished_at) values (v_me.user_id, 'conquest', true, v_points, clock_timestamp());
+    end if;
+  else
+    v_points := 0;
+  end if;
+  if v_best = 7 and v_old.marks is distinct from 7 then -- el cofre de la isla y, si era la que faltaba, el de su mar y el de los tres
+    v_chest := private.isle_chest(v_realm.isle) + private.lucky(v_me.user_id, private.isle_chest(v_realm.isle));
+    select count(*) filter (where (isle - 1) / 4 = (v_realm.isle - 1) / 4) = 4, count(*) = 12 into v_sea, v_all from private.campaign where user_id = v_me.user_id and marks = 7;
+    v_gems := 2 * v_sea::integer + 4 * v_all::integer;
+  end if;
+  v_silver := v_me.hits + v_me.mined + 5 * v_stars;
+  v_coins := v_me.hits / 3 + v_chest;
+  perform private.open_wallet(v_me.user_id);
+  perform private.add_silver(v_me.user_id, v_silver);
+  update private.wallets set coins = coins + v_coins, diamonds = diamonds + v_gems,
+    owned = case when v_all and not ('title_sea' = any (owned)) then owned || 'title_sea'::text else owned end
+  where user_id = v_me.user_id;
+  if v_me.hits > 0 then
+    perform private.track(v_me.user_id, '{"duels": 1, "conquest": 1}'::jsonb || case when v_won then '{"wins": 1, "crowns": 1, "isles": 1}'::jsonb else '{}'::jsonb end);
+  end if;
+  update private.realms set phase = 'finished', places = v_places, loot = jsonb_build_object('marks', v_marks, 'best', v_best, 'stars', v_stars,
+    'first', v_won and v_old.marks is null, 'silver', v_silver, 'mined', v_me.mined, 'coins', v_coins, 'chest', v_chest, 'diamonds', v_gems,
+    'sea', v_sea, 'all', v_all, 'points', v_points) where id = p_realm;
+end $$;
+
+-- Pasa al siguiente turno. En cada ronda empieza uno distinto y nadie ataca dos veces seguidas; si son dos, se turnan
 create or replace function private.next_turn(p_realm uuid)
 returns void language plpgsql volatile set search_path = '' as $$
 declare
   v_realm private.realms;
   v_seat  integer;
+  v_isle  record;
+  v_seats integer := (select count(*) from private.realm_players where realm = p_realm);
 begin
   select * into v_realm from private.realms where id = p_realm;
+  select * into v_isle from private.isles() where id = v_realm.isle;
   loop
     v_realm.turn := v_realm.turn + 1;
-    if v_realm.turn > 15 or (select count(*) from private.realm_players where realm = p_realm and hp > 0) < 2 then
+    if v_realm.turn > coalesce(v_isle.turns, 15) or (select count(*) from private.realm_players where realm = p_realm and hp > 0) < 2 then
       perform private.close_realm(p_realm);
       return;
     end if;
-    v_seat := ((v_realm.turn - 1) % 3 + (v_realm.turn - 1) / 3) % 3;
+    v_seat := case v_seats when 2 then (v_realm.turn - 1) % 2 else ((v_realm.turn - 1) % 3 + (v_realm.turn - 1) / 3) % 3 end;
     exit when exists (select 1 from private.realm_players where realm = p_realm and seat = v_seat and hp > 0)
-      and exists (select 1 from private.realm_targets(v_realm.owner, v_seat, false));
+      and exists (select 1 from private.realm_targets(v_realm.owner, v_seat, false, v_realm.isle));
   end loop;
+  update private.realm_players set mined = mined + 3 where realm = p_realm and seat = v_seat and v_realm.owner[v_isle.mine + 1] = v_seat; -- la mina paga a quien la tiene en su turno
   update private.realms set phase = 'choose', turn = v_realm.turn, attacker = v_seat, target = null, winged = false, theme = null,
-    starts_at = clock_timestamp(), ends_at = clock_timestamp() + interval '15 seconds' where id = p_realm;
+    starts_at = clock_timestamp(), ends_at = clock_timestamp() + case when v_isle.id is null then interval '15 seconds' else interval '20 seconds' end where id = p_realm;
 end $$;
 
 -- Hace avanzar la partida hasta donde debería ir a esta hora
@@ -4424,9 +4573,10 @@ begin
     elsif v_realm.phase = 'choose' then
       select private.is_guard(p) into v_guard from private.realm_players p where realm = p_realm and seat = v_realm.attacker;
       exit when v_now < case when v_guard then least(v_realm.ends_at, v_realm.starts_at + interval '2.2 seconds') else v_realm.ends_at end;
-      -- Los guardias prefieren tierra de nadie y dejan los castillos para el final
-      perform private.open_attack(p_realm, (select t from private.realm_targets(v_realm.owner, v_realm.attacker, false) t
-        order by random() * case when v_realm.owner[t + 1] < 0 then 2 when private.realm_siege(v_realm.owner, t) is not null then 0.8 else 1 end desc
+      -- Los guardias prefieren tierra de nadie y dejan los castillos para el final. En las islas van también a por la mina, el puerto y la torre
+      perform private.open_attack(p_realm, (select t from private.realm_targets(v_realm.owner, v_realm.attacker, false, v_realm.isle) t
+        order by random() * (case when v_realm.owner[t + 1] < 0 then 2 when private.realm_siege(v_realm.owner, t, v_realm.isle) is not null then 0.8 else 1 end
+          + case when exists (select 1 from private.isles() where id = v_realm.isle and t in (mine, port, tower)) then 0.8 else 0 end) desc
         limit 1), false, null);
     elsif v_realm.phase = 'question' then
       -- Se espera a los jugadores; a los guardias, solo si no juega nadie más (lo que tardan ya está decidido)
@@ -4470,7 +4620,7 @@ begin
   v_now := clock_timestamp();
   v_shown := v_realm.phase = 'reveal' or (v_realm.phase = 'question' and v_now >= v_realm.starts_at);
   return jsonb_build_object('phase', v_realm.phase, 'code', v_realm.code, 'open', v_realm.open, 'category', v_realm.category,
-    'turn', v_realm.turn, 'turns', 15, 'attacker', v_realm.attacker, 'target', v_realm.target, 'winged', v_realm.winged,
+    'turn', v_realm.turn, 'turns', coalesce((select turns from private.isles() where id = v_realm.isle), 15), 'isle', private.isle_json(v_realm.isle), 'loot', v_realm.loot, 'attacker', v_realm.attacker, 'target', v_realm.target, 'winged', v_realm.winged,
     'theme', v_realm.theme, 'owner', v_realm.owner, 'forts', v_realm.forts, 'number', v_realm.number is not null,
     'starts_in', round(extract(epoch from v_realm.starts_at - v_now) * 1000), 'ends_in', round(extract(epoch from v_realm.ends_at - v_now) * 1000),
     'limit', private.realm_limit(v_realm),
@@ -4489,7 +4639,7 @@ begin
     'invited', case when v_realm.phase = 'lobby' and (select count(*) from private.realm_players where realm = v_realm.id) = 1 then (
       select jsonb_build_object('name', f.nickname, 'declined', d.declined)
       from private.duels d join private.profiles f on f.user_id = d.receiver where d.realm_id = v_realm.id limit 1) end,
-    'me', jsonb_build_object('seat', v_me.seat, 'choice', v_me.choice, 'answered', v_me.ms is not null, 'removed', v_me.removed, 'spied', v_me.spied, 'frozen', v_me.frozen_ms, 'used', v_me.used),
+    'me', jsonb_build_object('seat', v_me.seat, 'choice', v_me.choice, 'answered', v_me.ms is not null, 'removed', v_me.removed, 'spied', v_me.spied, 'frozen', v_me.frozen_ms, 'used', v_me.used, 'mined', v_me.mined, 'lost', v_me.lost),
     'seats', (select jsonb_agg(jsonb_build_object('seat', p.seat, 'name', p.name, 'guard', p.user_id is null, 'away', private.is_guard(p) and p.user_id is not null,
         'host', p.id = (select id from private.realm_players where realm = p.realm and user_id is not null order by joined_at limit 1),
         'avatar', private.avatar(p.user_id), 'frame', private.frame(p.user_id), 'total', case when p.user_id is not null then private.points(p.user_id) end,
@@ -4533,6 +4683,47 @@ begin
   return jsonb_build_object('id', v_me.id);
 end $$;
 
+-- Hasta qué isla puede jugar: la siguiente a la última que conquistó. El creador, todas
+create or replace function private.isle_open(p_user uuid)
+returns integer language sql stable set search_path = '' as $$
+  select case when exists (select 1 from private.wallets where user_id = p_user and creator) then 12
+    else least(12, 1 + coalesce((select max(isle) from private.campaign where user_id = p_user), 0)) end;
+$$;
+
+create or replace function public.get_campaign()
+returns jsonb language plpgsql stable security definer set search_path = '' as $$
+begin
+  if auth.uid() is null then raise exception 'not_signed_in'; end if;
+  return jsonb_build_object('open', private.isle_open(auth.uid()),
+    'marks', (select coalesce(jsonb_object_agg(isle, marks), '{}') from private.campaign where user_id = auth.uid()),
+    'isles', (select jsonb_agg(private.isle_json(id) order by id) from private.isles()));
+end $$;
+
+-- Empieza la batalla de una isla
+create or replace function public.start_isle(p_isle integer)
+returns jsonb language plpgsql volatile security definer set search_path = '' as $$
+declare
+  v_uid   uuid := auth.uid();
+  v_name  text := private.player_name(null);
+  v_isle  record;
+  v_realm uuid;
+  v_id    uuid;
+begin
+  select * into v_isle from private.isles() where id = p_isle;
+  if v_isle.id is null then raise exception 'bad_level'; end if;
+  if p_isle > private.isle_open(v_uid) then raise exception 'level_locked'; end if;
+  if (select count(*) from private.realm_players where user_id = v_uid and joined_at > now() - interval '1 hour') >= 40 then
+    raise exception 'rate_limit';
+  end if;
+  delete from private.realms where created_at < now() - case when phase = 'finished' then interval '60 days' else interval '1 day' end;
+  insert into private.realms (category, open, isle, phase, turn, attacker, owner, forts, starts_at, ends_at)
+  values (v_isle.category, true, p_isle, 'choose', 1, 0, v_isle.owner, array_remove(array[v_isle.tower], null),
+    clock_timestamp() + interval '4.5 seconds', clock_timestamp() + interval '29.5 seconds') returning id into v_realm;
+  insert into private.realm_players (realm, seat, user_id, name) values (v_realm, 0, v_uid, v_name) returning id into v_id;
+  insert into private.realm_players (realm, seat) select v_realm, s from generate_series(1, cardinality(v_isle.lords)) s;
+  return jsonb_build_object('id', v_id);
+end $$;
+
 create or replace function public.realm_info(p_code text)
 returns jsonb language sql stable security definer set search_path = '' as $$
   select jsonb_build_object('host', (select name from private.realm_players where realm = r.id order by joined_at limit 1), 'category', r.category)
@@ -4563,8 +4754,12 @@ end $$;
 
 create or replace function public.realm_state(p_id uuid)
 returns jsonb language plpgsql volatile security definer set search_path = '' as $$
+declare
+  v_me private.realm_players := private.own_seat(p_id);
 begin
-  perform private.own_seat(p_id);
+  -- En una isla no hay nadie esperando: si vuelve tras un rato fuera y le tocaba elegir, elige él
+  update private.realms set ends_at = clock_timestamp() + interval '20 seconds'
+  where id = v_me.realm and isle is not null and phase = 'choose' and attacker = v_me.seat and ends_at < clock_timestamp() and v_me.seen < ends_at - interval '4 seconds';
   update private.realm_players set seen = clock_timestamp(), has_left = false where id = p_id;
   return private.realm_json(p_id);
 end $$;
@@ -4614,13 +4809,13 @@ declare
   v_wings boolean;
 begin
   if v_realm.phase = 'choose' and v_realm.turn = p_turn and v_realm.attacker = v_me.seat then
-    if not exists (select 1 from private.realm_targets(v_realm.owner, v_me.seat, coalesce(p_winged, false)) t where t = p_target) then
+    if not exists (select 1 from private.realm_targets(v_realm.owner, v_me.seat, coalesce(p_winged, false), v_realm.isle) t where t = p_target) then
       raise exception 'bad_target';
     end if;
     -- Las alas solo se gastan si hacían falta
-    v_wings := not exists (select 1 from private.realm_targets(v_realm.owner, v_me.seat, false) t where t = p_target);
+    v_wings := not exists (select 1 from private.realm_targets(v_realm.owner, v_me.seat, false, v_realm.isle) t where t = p_target);
     if v_wings then perform private.spend_power(v_me, 'wings'); end if;
-    if p_theme is not null and private.realm_siege(v_realm.owner, p_target) is null then
+    if p_theme is not null and private.realm_siege(v_realm.owner, p_target, v_realm.isle) is null then
       if p_theme like 'words%' or p_theme like '%+%' or not private.valid_category(p_theme) then raise exception 'bad_category'; end if;
       select * into v_me from private.realm_players where id = p_id;
       perform private.spend_power(v_me, 'topic');
@@ -4660,7 +4855,7 @@ begin
   if v_realm.turn = p_turn and not (p_kind = any (v_me.used)) then -- si ya lo usó, es un reintento de red
     if p_kind = 'fort' then
       if v_realm.phase <> 'choose' or v_realm.attacker <> v_me.seat or p_at is null or p_at not between 0 and 11
-        or v_realm.owner[p_at + 1] <> v_me.seat or p_at = any (v_realm.forts) or p_at = private.realm_castle(v_me.seat) then
+        or v_realm.owner[p_at + 1] <> v_me.seat or p_at = any (v_realm.forts) or p_at = private.realm_castle(v_me.seat, v_realm.isle) then
         raise exception 'powerup_unavailable';
       end if;
       perform private.spend_power(v_me, 'fort');
@@ -6596,7 +6791,7 @@ revoke all on function public.start_game(text, text), public.next_question(uuid)
   public.answer_siege(uuid, integer, integer, integer, text), public.siege_power(uuid, integer, text, integer), public.leave_siege(uuid), public.exchange_money(text, integer), public.get_inbox(),
   public.get_story(), public.start_story(integer), public.start_quest(text), public.say(uuid, text), public.report_message(uuid, bigint),
   public.get_minis(), public.start_mini(text, integer), public.finish_mini(uuid, integer, jsonb),
-  public.get_mine(), public.dig_mine(boolean), public.leave_mine()
+  public.get_mine(), public.dig_mine(boolean), public.leave_mine(), public.get_campaign(), public.start_isle(integer)
   from public, anon, authenticated;
 grant execute on function public.next_question(uuid),
   public.answer_question(uuid, integer, integer, integer, text), public.use_powerup(uuid, integer, text, integer), public.word_letters(uuid, integer),
@@ -6617,7 +6812,7 @@ grant execute on function public.choose_fighter(text), public.claim_game(uuid), 
   public.challenge_friend(text, text, boolean), public.accept_challenge(uuid), public.decline_challenge(uuid),
   public.create_tournament(text, text, integer, integer, integer, boolean), public.join_tournament(text),
   public.play_tournament(text), public.close_tournament(text),
-  public.start_realm(text, boolean), public.join_realm(text), public.realm_state(uuid), public.begin_realm(uuid), public.leave_realm(uuid),
+  public.start_realm(text, boolean), public.join_realm(text), public.realm_state(uuid), public.begin_realm(uuid), public.leave_realm(uuid), public.get_campaign(), public.start_isle(integer),
   public.realm_attack(uuid, integer, integer, boolean, text), public.realm_answer(uuid, integer, integer, integer), public.realm_power(uuid, integer, text, integer),
   public.get_city(uuid, boolean), public.list_cities(), public.city_build(text, integer, integer, integer, boolean), public.city_move(integer, integer, integer, boolean), public.city_sell(integer), public.city_tap(integer, integer),
   public.city_collect(), public.city_roads(integer, integer[]), public.city_plot(integer, text, integer), public.city_land(integer, text), public.city_settle(integer), public.city_mend(integer, boolean), public.city_help(uuid, integer), public.city_guardian(text, integer), public.city_item(text), public.city_layout(jsonb),

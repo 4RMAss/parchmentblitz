@@ -343,6 +343,7 @@ const TEXT = {
       title_sage: ['Sabio del Reino'],
       title_blitz: ['Rayo del Pergamino'],
       title_time: ['Viajero del Tiempo', 'Se gana al completar la Prehistoria en el modo historia'],
+      title_sea: ['Señor de los Mares', 'Se gana con las 36 estrellas de la Campaña de Conquista'],
       frame_shield: ['Escudo del guardián'],
       frame_swords: ['Espadas cruzadas'],
       frame_castle: ['Murallas del castillo'],
@@ -486,6 +487,8 @@ const TEXT = {
       conquest: 'Juega {n} partidas de Conquista',
       conquestOne: 'Juega una partida de Conquista',
       lands: 'Conquista {n} territorios en Conquista',
+      isles: 'Conquista {n} islas en la Campaña',
+      isle: 'Conquista una isla en la Campaña',
       story: 'Acierta {n} preguntas en el modo historia',
       minis: 'Supera {n} niveles de los minijuegos',
       mine: 'Supera {n} niveles de la Mina de plata',
@@ -1067,6 +1070,7 @@ const TEXT = {
       title_sage: ['Sage of the Realm'],
       title_blitz: ['Parchment Lightning'],
       title_time: ['Time Traveler', 'Won by completing Prehistory in Story mode'],
+      title_sea: ['Lord of the Seas', 'Won with all 36 stars of the Conquest Campaign'],
       frame_shield: ['Guardian’s shield'],
       frame_swords: ['Crossed swords'],
       frame_castle: ['Castle walls'],
@@ -1210,6 +1214,8 @@ const TEXT = {
       conquest: 'Play {n} games of Conquest',
       conquestOne: 'Play a game of Conquest',
       lands: 'Conquer {n} territories in Conquest',
+      isles: 'Conquer {n} islands in the Campaign',
+      isle: 'Conquer an island in the Campaign',
       story: 'Get {n} questions right in Story mode',
       minis: 'Beat {n} minigame levels',
       mine: 'Pass {n} levels of the Silver Mine',
@@ -1559,7 +1565,7 @@ function chosenCategory() {
 /** También de un tema de Pergamino Roto ('words_pokemon') o de un modo rápido ('survival_words'). */
 const categoryName = (id) => id.split('_').map((part) => part.split('+').map((name) => TEXT[state.lang].categories[name] || t(name)).join(' + ')).join(' · ');
 
-for (const lang of ['es', 'en']) Object.assign(TEXT[lang], READY_TEXT[lang], REALM_TEXT[lang], KINGDOM_TEXT[lang], CITY_TEXT[lang], STORY_TEXT[lang], QUEST_TEXT[lang], FAIR_TEXT[lang], MINE_TEXT[lang], ARENA_TEXT[lang], TALENT_TEXT[lang], INBOX_TEXT[lang], CHAT_TEXT[lang], MUNDO_TEXT[lang]); // los de «Conquista», «Mi reino», el modo historia, los minijuegos, la mina, el planeta, los guardianes de las misiones y el chat están en sus archivos
+for (const lang of ['es', 'en']) Object.assign(TEXT[lang], READY_TEXT[lang], REALM_TEXT[lang], KINGDOM_TEXT[lang], CITY_TEXT[lang], CAMPAIGN_TEXT[lang], STORY_TEXT[lang], QUEST_TEXT[lang], FAIR_TEXT[lang], MINE_TEXT[lang], ARENA_TEXT[lang], TALENT_TEXT[lang], INBOX_TEXT[lang], CHAT_TEXT[lang], MUNDO_TEXT[lang]); // los de «Conquista», «Mi reino», el modo historia, los minijuegos, la mina, el planeta, los guardianes de las misiones y el chat están en sus archivos
 
 /* En una computadora: los textos que hablan de tocar o del dedo, dichos para ratón y teclado. Los de los demás
    idiomas, en «mouse», en sus archivos. */
@@ -1647,11 +1653,11 @@ const MOUSE_TEXT = {
    y lo que alguno no tenga traducido sale en inglés. */
 const languages = {
   FILES: { // version.sh pone las versiones
-    pt: 'idiomas/pt.json?v=3843c807',
-    fr: 'idiomas/fr.json?v=70737c2a',
-    zh: 'idiomas/zh.json?v=fa5481a0',
-    ja: 'idiomas/ja.json?v=f288f55d',
-    ko: 'idiomas/ko.json?v=ece75ae9'
+    pt: 'idiomas/pt.json?v=1adf8b5c',
+    fr: 'idiomas/fr.json?v=4b22da75',
+    zh: 'idiomas/zh.json?v=651c1ea9',
+    ja: 'idiomas/ja.json?v=73501964',
+    ko: 'idiomas/ko.json?v=dfebc387'
   },
   SHORT: { zh: '中文', ja: '日本', ko: '한국' }, // en la barra; los demás, sus dos letras
 
@@ -1756,7 +1762,7 @@ const music = {
     victoria: { volume: 0.5 },
     derrota: { volume: 0.55 }
   },
-  PLACES: { shop: 'tienda', lobby: 'duelo', team: 'duelo', game: 'duelo', bet: 'duelo', tourneys: 'salon', tourney: 'salon', realm: 'campamento', kingdom: 'corte', story: 'camino', fair: 'feria', mini: 'feria', mine: 'mina' },
+  PLACES: { shop: 'tienda', lobby: 'duelo', team: 'duelo', game: 'duelo', bet: 'duelo', tourneys: 'salon', tourney: 'salon', realm: 'campamento', campaign: 'campamento', kingdom: 'corte', story: 'camino', fair: 'feria', mini: 'feria', mine: 'mina' },
   MENUS: { trivia: 'salon', words: 'letras' }, // menú de cada modalidad
   buffers: new Map(),
   current: '',      // pieza elegida
@@ -2020,9 +2026,9 @@ function render() {
   if (!['home', 'friends', 'tourney'].includes(state.screen)) $('openApp').hidden = true; // ya está jugando aquí
   renderSound();
 
-  for (const name of ['home', 'lobby', 'game', 'bet', 'results', 'ranking', 'shop', 'friends', 'inbox', 'team', 'run', 'tourneys', 'tourney', 'realm', 'kingdom', 'story', 'fair', 'mini', 'mine', 'guards']) $('screen-' + name).hidden = state.screen !== name;
+  for (const name of ['home', 'lobby', 'game', 'bet', 'results', 'ranking', 'shop', 'friends', 'inbox', 'team', 'run', 'tourneys', 'tourney', 'realm', 'campaign', 'kingdom', 'story', 'fair', 'mini', 'mine', 'guards']) $('screen-' + name).hidden = state.screen !== name;
   ({ home: renderHome, lobby: renderLobby, game: renderGame, bet: renderBet, results: renderResults, ranking: renderRanking, shop: renderShop, friends: renderFriends, inbox: () => inbox.draw(), team: renderTeam, run: renderRun,
-    tourneys: () => tourney.drawList(), tourney: () => tourney.draw(), realm: () => realm.draw(), kingdom: () => kingdom.draw(), story: () => story.draw(), fair: () => fair.draw(), mini: () => mini.draw(), mine: () => mine.draw(), guards: () => album.draw() })[state.screen]();
+    tourneys: () => tourney.drawList(), tourney: () => tourney.draw(), realm: () => realm.draw(), campaign: () => campaign.draw(), kingdom: () => kingdom.draw(), story: () => story.draw(), fair: () => fair.draw(), mini: () => mini.draw(), mine: () => mine.draw(), guards: () => album.draw() })[state.screen]();
   renderBadge();
   ranks.draw();
   renderEarn();
@@ -3885,7 +3891,7 @@ const menu = {
     Al añadir algo a un tutorial, se pone en él y también aquí: a quien ya lo vio solo se le enseña lo nuevo.
     «quest» no es un tutorial: qué guardianes de las misiones se le han presentado, un bit por cada uno (quests.greet). */
 const lessons = {
-  NEWS: { intro: [], menu: [['tutMenuFriends', '#friendsNav', { next: 'tutMenuGo' }], ['tutMenuStory', '#storyOpen', { next: 'tutMenuGo' }], ['tutMenuPowers', '#shopNav', { next: 'tutMenuGo' }], ['tutMenuGlobe', '#triviaOpen', { next: 'tutMenuGo' }], ['tutMenuFair', '#fairOpen', { next: 'tutMenuGo' }], ['tutMenuMine', '#triviaOpen', { next: 'tutMenuGo' }], ['tutMenuInbox', '#inboxNav', { next: 'tutMenuGo' }], ['tutMenuArena', '#triviaOpen', { next: 'tutMenuGo' }], ['tutMenuTalent', '#triviaOpen', { next: 'tutMenuGo' }], ['tutMenuQuests', '.home-form [data-missions]:not([hidden])', { next: 'tutMenuGo' }]], fair: [], mine: [], memory: [], ropes: [], paths: [], words: [], realm: [], city: [['tutCityLands', '#cityLand', { next: 'tutMenuGo' }], ['tutCityMoat', '#cityBuild', { next: 'tutMenuGo' }], ['tutCityGold', '#cityBuild', { next: 'tutMenuGo' }], ['tutCityRoads', '#cityBuild', { next: 'tutMenuGo' }], ['tutCityCollect', '#cityCollect', { next: 'tutMenuGo' }]], story: [['tutStoryPrize', '#storyCount', { next: 'tutMenuGo' }]], quest: [] }, // lo añadido, por orden: [clave del texto, qué señala, opciones de coach.say]
+  NEWS: { intro: [], menu: [['tutMenuFriends', '#friendsNav', { next: 'tutMenuGo' }], ['tutMenuStory', '#storyOpen', { next: 'tutMenuGo' }], ['tutMenuPowers', '#shopNav', { next: 'tutMenuGo' }], ['tutMenuGlobe', '#triviaOpen', { next: 'tutMenuGo' }], ['tutMenuFair', '#fairOpen', { next: 'tutMenuGo' }], ['tutMenuMine', '#triviaOpen', { next: 'tutMenuGo' }], ['tutMenuInbox', '#inboxNav', { next: 'tutMenuGo' }], ['tutMenuArena', '#triviaOpen', { next: 'tutMenuGo' }], ['tutMenuTalent', '#triviaOpen', { next: 'tutMenuGo' }], ['tutMenuQuests', '.home-form [data-missions]:not([hidden])', { next: 'tutMenuGo' }]], fair: [], mine: [], memory: [], ropes: [], paths: [], words: [], realm: [['tutRealmCamp', '#campaignOpen', { next: 'tutMenuGo' }]], campaign: [], city: [['tutCityLands', '#cityLand', { next: 'tutMenuGo' }], ['tutCityMoat', '#cityBuild', { next: 'tutMenuGo' }], ['tutCityGold', '#cityBuild', { next: 'tutMenuGo' }], ['tutCityRoads', '#cityBuild', { next: 'tutMenuGo' }], ['tutCityCollect', '#cityCollect', { next: 'tutMenuGo' }]], story: [['tutStoryPrize', '#storyCount', { next: 'tutMenuGo' }]], quest: [] }, // lo añadido, por orden: [clave del texto, qué señala, opciones de coach.say]
   here: {}, // los de esta visita, aunque el navegador no deje guardar nada
 
   key: (name) => (name === 'intro' ? name : 'tut-' + name),
@@ -4521,7 +4527,7 @@ const coach = {
     if (screen === 'story') return 'alchemist';
     if (screen === 'fair') return 'jester';
     if (screen === 'mine') return 'miner';
-    if (game && game.realm || screen === 'realm') return 'viking';
+    if (game && game.realm || ['realm', 'campaign'].includes(screen)) return 'viking';
     if (screen === 'home' ? open === 'words' : game && game.words) return 'sorceress';
     return screen === 'home' && !open ? 'soldier' : 'knight';
   },
@@ -4745,7 +4751,7 @@ const tutorial = {
     realm.show(REALM_START.map((seat, i) => (isMine && i === target ? 0 : seat)));
     showScreen('realm');
     for (const [key, spot, options] of [[isMine ? 'tutRealmWon' : 'tutRealmLost', '#realmPreview', { vars: { land: land() } }], ['tutRealm4', '#realmPreview'], ['tutRealm5', null],
-      ['tutRealm6', null, { next: 'tutPlay', last: true }]]) {
+      ['tutRealmCamp', '#campaignOpen'], ['tutRealm6', null, { next: 'tutPlay', last: true }]]) {
       await coach.say(key, spot, options);
       if (gone()) return;
     }
@@ -6443,6 +6449,7 @@ const back = {
     const { game } = state;
     if (state.screen === 'tourney') { tourney.openList(); return; }
     if (state.screen === 'realm') { if (realm.playing) this.hold(); realm.back(); return; }
+    if (state.screen === 'campaign') { this.hold(); realm.open(); return; }
     if (state.screen === 'guards') { this.hold(); album.back(); return; }
     if (state.screen === 'mini') { this.hold(); mini.quit(); return; }
     if (state.screen === 'mine') { this.hold(); mine.leave(); return; }
@@ -6636,7 +6643,7 @@ const missions = {
 
   text({ kind, goal }) {
     const kinds = TEXT[state.lang].missionKinds;
-    const key = kind === 'wins' && goal === 1 ? 'win' : kind === 'conquest' && goal === 1 ? 'conquestOne' : kind === 'friend' && goal > 1 ? 'friends' : kinds[kind] ? kind : 'category';
+    const key = kind === 'wins' && goal === 1 ? 'win' : kind === 'conquest' && goal === 1 ? 'conquestOne' : kind === 'isles' && goal === 1 ? 'isle' : kind === 'friend' && goal > 1 ? 'friends' : kinds[kind] ? kind : 'category';
     return kinds[key].replace('{n}', goal).replace('{category}', key === 'category' ? categoryName(kind) : '');
   },
 
@@ -7007,6 +7014,7 @@ $('earnDialog').addEventListener('close', () => {
 }));
 $('tourneyBtn').addEventListener('click', () => { sound.unlock(); tourney.openList(); });
 realm.init();
+campaign.init();
 kingdom.init();
 story.init();
 fair.init();

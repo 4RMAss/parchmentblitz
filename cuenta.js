@@ -72,6 +72,15 @@ const READY_GROUND = {
     const hut = (x, k) => `M${x - 52 * k} 214v${-44 * k}h${104 * k}v${44 * k}ZM${x - 74 * k} ${174 - 0 * k}L${x} ${174 - 78 * k}L${x + 74 * k} 174Z`;
     return [this.hills(46, 5) + this.row(6, 15, hut), this.hills(14, 8) + this.row(5, 19, hut)];
   },
+  isles(far) { // islas con su torre, y olas delante
+    const isle = (x, k) => `M${x - 150 * k} 220Q${x - 96 * k} ${220 - 44 * k} ${x - 42 * k} ${220 - 58 * k}V${220 - 128 * k}h${12 * k}v${9 * k}h${10 * k}v${-9 * k}h${12 * k}v${9 * k}h${10 * k}v${-9 * k}h${12 * k}V${220 - 62 * k}Q${x + 92 * k} ${220 - 48 * k} ${x + 160 * k} 220Z`;
+    let waves = 'M-20 220V196';
+    for (let x = -20; x < 1220; x += 62) waves += 'q16 -22 31 0t31 0';
+    return [far + this.row(5, 12, isle), waves + 'V220Z'];
+  },
+  mist() { return this.isles(this.hills(40, 7)); },
+  ice() { return this.isles(this.range(90, 20, 120, 4)); }, // témpanos
+  fire() { return this.isles(this.p()[0]); },
   duel() { // almenas
     const wall = (top, size) => { let d = 'M-20 220'; for (let x = -20; x < 1220; x += size * 2) d += `V${top}h${size}V${top + size * 0.8}h${size}`; return d + 'V220Z'; };
     const tower = (x, k) => `M${x - 44 * k} 220V${220 - 150 * k}h-9V${220 - 188 * k}h${22 * k}v14h${20 * k}v-14h${22 * k}v14h${20 * k}v-14h${22 * k}V${220 - 150 * k}h-9V220Z`;
@@ -90,6 +99,7 @@ const starter = {
     h() { sound.knock(3400, 1, 0.05); sound.tone(1245, { length: 0.9, volume: 0.12 }); sound.tone(1865, { type: 'sine', length: 0.7, volume: 0.09 }); sound.tone(2960, { type: 'sine', length: 0.45, volume: 0.05 }); },
     wood() { sound.tone(210, { length: 0.16, volume: 0.45, slideTo: 90 }); sound.knock(950, 1.3, 0.06); },
     water() { sound.knock(620, 0.9, 0.3); sound.knock(1500, 0.5, 0.18); sound.tone(330, { type: 'sine', delay: 0.05, length: 0.18, volume: 0.16, slideTo: 620 }); },
+    isle() { sound.tone(120, { length: 0.4, volume: 0.5, slideTo: 60 }); sound.knock(620, 0.8, 0.3); sound.knock(1500, 0.4, 0.18); }, // tambor de remeros y una ola
     duel() { sound.tone(135, { length: 0.32, volume: 0.5, slideTo: 68 }); sound.knock(320, 1, 0.09); }
   },
 
