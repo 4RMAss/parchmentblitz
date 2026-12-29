@@ -1565,8 +1565,8 @@ const languages = {
   FILES: { // version.sh pone las versiones
     pt: 'idiomas/pt.json?v=c680bba4',
     fr: 'idiomas/fr.json?v=c98c384f',
-    zh: 'idiomas/zh.json?v=0dca671f',
-    ja: 'idiomas/ja.json?v=3ecdb2e9',
+    zh: 'idiomas/zh.json?v=bb5843b9',
+    ja: 'idiomas/ja.json?v=8cafafe7',
     ko: 'idiomas/ko.json?v=c9c1b6cb'
   },
   SHORT: { zh: '中文', ja: '日本', ko: '한국' }, // en la barra; los demás, sus dos letras

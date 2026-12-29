@@ -1560,7 +1560,7 @@ html::after, .low body::after { left: auto; right: 0; transform: scaleX(-1); } /
 .ready[data-scene=h] .ready-num { color: #26150c; text-shadow: 0 .02em 0 rgba(255, 255, 255, .55); }
 .ready[data-scene=h] .ready-burst i { width: .16em; height: .045em; border-radius: .03em; }
 
-.ready.is-go .ready-num { font-size: .48em; } /* «¡Ya!» ocupa más que un número */
+.ready.is-go .ready-num { font-size: .48em; white-space: nowrap; } /* «¡Ya!» ocupa más que un número */
 .ready.is-go:is([data-scene=m], [data-scene=s]) .ready-num { top: .3em; font-size: .4em; }
 
 /* =========================================================
