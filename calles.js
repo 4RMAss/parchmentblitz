@@ -1,6 +1,7 @@
 /* =========================================================
-   Las calles de «Mi reino»: se trazan solas, del castillo a cada edificio y a la salida, y se rehacen al construir o mover
-   algo. Son solo dibujo: no ocupan sitio ni las conoce el servidor. Las usa el mapa (CityMap, en ciudad.js).
+   Las calles de «Mi reino». Se trazan solas, del castillo a cada edificio y a la salida, y se rehacen al construir o mover
+   algo; hasta que el jugador las cambia a mano: desde entonces son las suyas (place.roads). No ocupan sitio: se puede
+   construir encima. Las usa el mapa (CityMap, en ciudad.js).
    ========================================================= */
 const ROAD_SHEET = 'ciudad/calles.webp?v=1';
 const ROAD_UNIT = 4.4; // píxeles de la lámina por unidad del dibujo
@@ -49,7 +50,7 @@ const ROAD_ART = {
 class CityRoads {
   constructor(map) {
     this.map = map;
-    this.cells = new Map(); // casilla → { x, y, ways, over: 'pond' o 'wall', far }
+    this.cells = new Map(); // casilla → { x, y, ways, paved, over: 'pond' o 'wall', far }
     this.props = [];
     this.folk = [];
   }
@@ -60,8 +61,9 @@ class CityRoads {
 
   /** Traza las calles, si algo cambió de sitio. */
   update() {
-    const { city, own, built, place, lands } = this.map;
-    const mark = JSON.stringify([place.n, place.plots, city.level >= 5, built.map((one) => [one.k, one.x, one.y, one.turned])]);
+    const { city, own, built, place, lands, brush } = this.map;
+    const laid = brush ? [...brush.cells].map(([at, paved]) => at + (paved ? 2000 : 0)) : place.roads; // x + 36·y, y 2000 más si es de adoquines
+    const mark = JSON.stringify([place.n, place.plots, city.level >= 5, built.map((one) => [one.k, one.x, one.y, one.turned]), laid, Boolean(brush)]);
     if (mark === this.mark) return;
     this.mark = mark;
     this.paved = city.level >= 5;
@@ -80,6 +82,35 @@ class CityRoads {
     }));
     // Del castillo a las afueras; si no puede salir, se empieza por una casa
     const starts = (hasMoat ? [18, 19].map((x) => ({ x, y: 22, toWay: 0, way: 2, cost: (x - 18) * 0.6 })) : this.doors(things[0])).filter(({ x, y }) => ['', 'pond'].includes(this.kinds.get(CityRoads.key(x, y))));
+    if (laid) this.join(laid, [starts, ...homes.map((one) => this.doors(one))]); else this.trace(starts, homes);
+    this.furnish(things);
+    this.folk = [];
+  }
+
+  /** ¿Se puede poner calle ahí? */
+  isOpen(x, y) { return x >= 0 && y >= 0 && x < 36 && y < 36 && ['', 'pond', 'wall'].includes(this.kinds.get(CityRoads.key(x, y))); }
+
+  /** Las que puso el jugador: se unen entre ellas, con la puerta de cada edificio que tengan al lado y con las afueras. */
+  join(laid, doors) {
+    const { lands } = this.map;
+    laid.forEach((code) => {
+      const [x, y] = [code % 2000 % 36, Math.floor(code % 2000 / 36)];
+      if (this.isOpen(x, y)) this.cell(x, y).paved = code >= 2000; // las que quedan bajo un edificio, vuelven al quitarlo
+    });
+    const cells = [...this.cells.values()];
+    cells.forEach((cell) => ROAD_WAYS.forEach(([bit, dx, dy]) => { if (this.cells.has(CityRoads.key(cell.x + dx, cell.y + dy))) cell.ways |= bit; }));
+    doors.forEach((list) => {
+      const door = list.filter(({ x, y }) => { const cell = this.cells.get(CityRoads.key(x, y)); return cell && !cell.over; }).sort((a, b) => a.cost - b.cost)[0];
+      if (door) Object.assign(this.cell(door.x, door.y), { ways: this.cell(door.x, door.y).ways | ROAD_WAYS[door.toWay][0], door: true });
+    });
+    const out = cells.filter(({ over }) => !over).flatMap(({ x, y }) => [2, 1].map((way) => ({ x, y, way, end: this.leaves(x, y, way) }))).filter(({ end }) => end).sort((a, b) => a.end.cost - b.end.cost)[0];
+    if (out && !(lands.isHarbour && out.way === 2)) this.leave({ steps: [out] });
+    else if (out) this.cell(out.x, out.y).ways |= ROAD_WAYS[2][0];
+  }
+
+  /** Las que se trazan solas. */
+  trace(starts, homes) {
+    const { lands } = this.map;
     const out = this.find(starts, (x, y, way) => (way === 2 || way === 1 ? this.leaves(x, y, way) : null));
     if (out) this.lay(out);
     else if (starts.length) this.lay({ steps: [starts.sort((a, b) => a.cost - b.cost)[0]], end: null });
@@ -102,8 +133,6 @@ class CityRoads {
       left.delete(path.end.one);
       this.lay(path);
     }
-    this.furnish(things);
-    this.folk = [];
   }
 
   /** Casillas pegadas a un edificio desde las que se entra, mejor por delante. toWay: hacia dónde queda él; way: hacia dónde se sale. */
@@ -176,7 +205,7 @@ class CityRoads {
 
   cell(x, y) {
     const key = CityRoads.key(x, y);
-    if (!this.cells.has(key)) this.cells.set(key, { x, y, ways: 0, over: this.kinds.get(key) || '' });
+    if (!this.cells.has(key)) this.cells.set(key, { x, y, ways: 0, paved: this.paved, over: this.kinds.get(key) || '' });
     return this.cells.get(key);
   }
 
@@ -219,7 +248,7 @@ class CityRoads {
     const isFree = (x, y) => this.kinds.get(CityRoads.key(x, y)) === '' && !this.cells.has(CityRoads.key(x, y)) && !(y === 22 && this.kinds.get(CityRoads.key(x, 21)) === 'moat' && x > 16 && x < 21); // delante del puente, nada
     this.cells.forEach(({ x, y, ways, over, door, far: isFar }) => {
       if (over) { if (over === 'pond') put(ways & 5 ? 'bridgeY' : 'bridgeX', x + 0.5, y + 0.5); return; }
-      if (isFar) return;
+      if (isFar || this.map.brush) return; // al trazar, solo las calles
       if (!door && far(lamps, x, y, 3.2)) { // en la orilla que no dé a una casa; mejor la de atrás
         const side = ways === 5 ? [isFree(x - 1, y) && [0.03, 0.5], isFree(x + 1, y) && [0.97, 0.5]] : ways === 10 ? [isFree(x, y - 1) && [0.5, 0.03], isFree(x, y + 1) && [0.5, 0.97]] : [];
         const at = side.find(Boolean);
@@ -244,11 +273,11 @@ class CityRoads {
   drawTiles(left, top, right, bottom) {
     const { stage } = this.map;
     const { wide, high, unit } = ROAD_TILE;
-    this.cells.forEach(({ x, y, ways, over, far }) => {
+    this.cells.forEach(({ x, y, ways, paved, over, far }) => {
       if (over) return;
       const [px, py] = CityMap.spot(x + 0.5, y + 0.5);
       if (px < left - 34 || px > right + 34 || py < top - 20 || py > bottom + 20) return;
-      const i = (this.paved && !far ? 32 : 0) + ((x + y) % 2) * 16 + ways;
+      const i = (paved && !far ? 32 : 0) + ((x + y) % 2) * 16 + ways;
       stage.sprite(this.sheet, px, py, wide / unit, high / unit, { from: [i % 8 * wide, Math.floor(i / 8) * high, wide, high] });
     });
   }
