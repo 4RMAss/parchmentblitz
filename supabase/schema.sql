@@ -5311,6 +5311,96 @@ begin
   return private.city_change(v_king.id, p_id, jsonb_build_object(case v_plan.kind when 'farm' then 'supplies' else 'coins' end, v_n, 'used', nullif(v_used, 0),
     'xp', v_plan.xp, 'up', v_up));
 end $$;
+-- «Recoger todo»: de una vez y en todas sus tierras, lo mismo que tocar cada cosa lista. Primero lo que no gasta energía; luego el oro de los comercios, los que más dan
+-- por delante; después, las cosechas; y abre los que estén cerrados mientras haya suministros. Lo que apenas cabría en el almacén (menos de la mitad) lo deja para otro rato.
+create or replace function public.city_collect()
+returns jsonb language plpgsql volatile security definer set search_path = '' as $$
+declare
+  v_king   private.kingdoms := private.own_city();
+  v        record;
+  v_n      integer;
+  v_silver integer := private.city_tax(v_king);
+  v_coins  integer := 0; -- oro de los comercios, que tiene tope
+  v_extra  integer := 0; -- y el de las fortalezas, que no
+  v_power  integer := 0;
+  v_have   integer := v_king.supplies;
+  v_got    integer := 0; -- lo cosechado
+  v_store  integer := private.city_store(v_king);
+  v_gold   integer := private.gold_left(v_king);
+  v_energy integer;
+  v_used   integer := 0;
+  v_times  integer := 0;
+  v_xp     integer := 0;
+  v_up     integer;
+  v_new    boolean := false;
+  v_taken  jsonb := '[]'; -- lo que dio cada edificio
+  v_city   jsonb;
+begin
+  if v_silver < greatest(1, private.city_people(v_king.id) / 8) then v_silver := 0; end if; -- si no, por recoger a menudo se perderían los picos
+  if v_silver > 0 then update private.kingdoms set paid_at = now() where id = v_king.id; v_new := true; end if;
+  for v in select g.land, r.gives, r.n from private.regions g join private.land_rules() r on r.land = g.land
+    where g.kingdom = v_king.id and g.land <> v_king.home and r.gives <> 'supplies' and g.taken_at <= now() - r.hours * interval '1 hour' for update of g loop
+    if v.gives = 'energy' then
+      continue when private.city_energy(v_king) + v_power + v.n > 99;
+      v_power := v_power + v.n;
+    elsif v.gives = 'silver' then v_silver := v_silver + v.n;
+    else v_extra := v_extra + v.n; end if;
+    update private.regions set taken_at = now() where kingdom = v_king.id and land = v.land;
+    v_times := v_times + 1; v_xp := v_xp + 5;
+  end loop;
+  v_energy := floor(private.city_energy(v_king) + v_power);
+
+  for v in select b.id, p.xp, y.n from private.buildings b join private.plans p on p.id = b.kind cross join lateral (select private.city_yield(b) as n) y
+    where b.kingdom = v_king.id and p.kind = 'shop' and b.harm is null and b.built_at <= now() and b.ready_at <= now()
+    order by y.n > v_gold, case when y.n > v_gold then y.n else -y.n end, b.id loop
+    exit when v_gold = 0 or v_energy = 0;
+    v_n := least(v.n, v_gold);
+    v_gold := v_gold - v_n; v_coins := v_coins + v_n; v_energy := v_energy - 1; v_used := v_used + 1; v_times := v_times + 1; v_xp := v_xp + v.xp;
+    v_taken := v_taken || jsonb_build_object('id', v.id, 'coins', v_n);
+    update private.buildings set stolen = 0, ready_at = null where id = v.id;
+  end loop;
+
+  for i in 1 .. 2 loop -- la segunda vuelta, por lo que dejaron libre los comercios al abrir
+    for v in select g.land, r.n from private.regions g join private.land_rules() r on r.land = g.land
+      where g.kingdom = v_king.id and g.land <> v_king.home and r.gives = 'supplies' and g.taken_at <= now() - r.hours * interval '1 hour' for update of g loop
+      v_n := least(v.n, v_store - v_have);
+      continue when v_n * 2 < v.n;
+      v_have := v_have + v_n; v_got := v_got + v_n; v_times := v_times + 1; v_xp := v_xp + 5;
+      update private.regions set taken_at = now() where kingdom = v_king.id and land = v.land;
+    end loop;
+    for v in select b.id, p.xp, p.cycle, y.n from private.buildings b join private.plans p on p.id = b.kind cross join lateral (select private.city_yield(b) as n) y
+      where b.kingdom = v_king.id and p.kind = 'farm' and b.harm is null and b.built_at <= now() and (b.ready_at is null or b.ready_at <= now()) order by y.n desc, b.id loop
+      exit when v_energy = 0;
+      v_n := least(v.n, v_store - v_have);
+      continue when v_n * 2 < v.n;
+      v_have := v_have + v_n; v_got := v_got + v_n; v_energy := v_energy - 1; v_used := v_used + 1; v_times := v_times + 1; v_xp := v_xp + v.xp;
+      v_taken := v_taken || jsonb_build_object('id', v.id, 'supplies', v_n);
+      update private.buildings set stolen = 0, ready_at = now() + v.cycle * interval '1 minute' where id = v.id;
+    end loop;
+    for v in select b.id, p.supplies, p.cycle from private.buildings b join private.plans p on p.id = b.kind
+      where b.kingdom = v_king.id and p.kind = 'shop' and b.harm is null and b.built_at <= now() and b.ready_at is null order by p.gold desc, b.id loop
+      continue when v.supplies > v_have;
+      v_have := v_have - v.supplies; v_new := true;
+      update private.buildings set stolen = 0, ready_at = now() + v.cycle * interval '1 minute' where id = v.id;
+    end loop;
+  end loop;
+
+  if v_times = 0 and not v_new then v_city := private.city_change(v_king.id, null, '{}');
+  else
+    update private.kingdoms set supplies = v_have, gold_today = v_coins + case when gold_day = private.mission_day() then gold_today else 0 end, gold_day = private.mission_day() where id = v_king.id;
+    if v_power <> v_used then perform private.charge(v_king.id, v_power - v_used); end if;
+    perform private.open_wallet(v_king.user_id);
+    if v_silver > 0 then perform private.add_silver(v_king.user_id, v_silver); end if;
+    if v_coins + v_extra > 0 then perform private.pay(v_king.user_id, 'coins', -v_coins - v_extra); end if;
+    if v_times > 0 then
+      perform private.track(v_king.user_id, jsonb_build_object('city', v_times));
+      v_up := private.earn_xp(v_king.id, v_xp);
+    end if;
+    v_city := private.city_change(v_king.id, null, jsonb_build_object('coins', nullif(v_coins + v_extra, 0), 'silver', nullif(v_silver, 0), 'supplies', nullif(v_got, 0),
+      'energy', nullif(v_power, 0), 'xp', nullif(v_xp, 0), 'up', v_up)) || private.all_buildings(v_king.id);
+  end if;
+  return v_city || jsonb_build_object('taken', v_taken, 'times', v_times);
+end $$;
 -- Una parcela pegada a las propias. Las regaladas no piden nivel ni dinero
 drop function if exists public.city_plot(integer, text); -- antes no tenía p_land
 create or replace function public.city_plot(p_plot integer, p_currency text default null, p_land integer default null)
@@ -6259,7 +6349,7 @@ revoke all on function public.start_game(text, text), public.next_question(uuid)
   public.start_realm(text, boolean), public.realm_info(text), public.join_realm(text), public.realm_state(uuid), public.begin_realm(uuid), public.leave_realm(uuid),
   public.realm_attack(uuid, integer, integer, boolean, text), public.realm_answer(uuid, integer, integer, integer), public.realm_power(uuid, integer, text, integer),
   public.get_city(uuid, boolean), public.list_cities(), public.city_build(text, integer, integer, integer, boolean), public.city_move(integer, integer, integer, boolean), public.city_sell(integer), public.city_tap(integer, integer),
-  public.city_roads(integer, integer[]), public.city_plot(integer, text, integer), public.city_land(integer, text), public.city_settle(integer), public.city_mend(integer, boolean), public.city_help(uuid, integer), public.city_guardian(text, integer), public.city_item(text), public.city_layout(jsonb),
+  public.city_collect(), public.city_roads(integer, integer[]), public.city_plot(integer, text, integer), public.city_land(integer, text), public.city_settle(integer), public.city_mend(integer, boolean), public.city_help(uuid, integer), public.city_guardian(text, integer), public.city_item(text), public.city_layout(jsonb),
   public.start_attack(uuid, boolean, integer), public.start_cure(integer), public.name_kingdom(text, text),
   public.answer_siege(uuid, integer, integer, integer, text), public.siege_power(uuid, integer, text, integer), public.leave_siege(uuid), public.exchange_money(text, integer), public.get_inbox(),
   public.get_story(), public.start_story(integer), public.start_quest(text), public.say(uuid, text), public.report_message(uuid, bigint),
@@ -6288,7 +6378,7 @@ grant execute on function public.claim_game(uuid), public.get_profile(),
   public.start_realm(text, boolean), public.join_realm(text), public.realm_state(uuid), public.begin_realm(uuid), public.leave_realm(uuid),
   public.realm_attack(uuid, integer, integer, boolean, text), public.realm_answer(uuid, integer, integer, integer), public.realm_power(uuid, integer, text, integer),
   public.get_city(uuid, boolean), public.list_cities(), public.city_build(text, integer, integer, integer, boolean), public.city_move(integer, integer, integer, boolean), public.city_sell(integer), public.city_tap(integer, integer),
-  public.city_roads(integer, integer[]), public.city_plot(integer, text, integer), public.city_land(integer, text), public.city_settle(integer), public.city_mend(integer, boolean), public.city_help(uuid, integer), public.city_guardian(text, integer), public.city_item(text), public.city_layout(jsonb),
+  public.city_collect(), public.city_roads(integer, integer[]), public.city_plot(integer, text, integer), public.city_land(integer, text), public.city_settle(integer), public.city_mend(integer, boolean), public.city_help(uuid, integer), public.city_guardian(text, integer), public.city_item(text), public.city_layout(jsonb),
   public.start_attack(uuid, boolean, integer), public.start_cure(integer), public.name_kingdom(text, text),
   public.answer_siege(uuid, integer, integer, integer, text), public.siege_power(uuid, integer, text, integer), public.leave_siege(uuid), public.exchange_money(text, integer), public.get_inbox(),
   public.get_story(), public.start_story(integer), public.start_quest(text), public.say(uuid, text), public.report_message(uuid, bigint),

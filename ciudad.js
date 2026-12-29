@@ -36,7 +36,8 @@ const CITY_TEXT = {
     roadAutoAsk: '¿Quieres que las calles se tracen solas? Se borrarán las que pusiste en esta tierra.', roadAutoDone: 'Las calles se trazan solas',
     goPlay: 'Jugar trivia',
 
-    build: 'Construir',
+    build: 'Construir', collectAll: 'Recoger todo', collected: 'Recogiste {what}.', collectedNone: 'Comercios abiertos.', collectTired: 'Te faltó energía para {n} más.',
+    collectWhat: { coins: '{n} de oro', silver: '{n} de plata', supplies: '{n} suministros', energy: '{n} de energía' },
     buildTabs: { home: 'Viviendas', shop: 'Comercios', farm: 'Granjas', vault: 'Tesoro', decor: 'Adornos y defensa' },
     buildTabHelp: { home: 'Dan habitantes, que trabajan en los comercios y pagan impuestos.', shop: 'Dan oro. Necesitan trabajadores y suministros.', farm: 'Dan suministros para los comercios.', vault: 'Suben el oro que tus comercios pueden darte al día, y los impuestos. Haz los que quieras: cada uno cuesta un poco más.', decor: 'Los adornos aumentan lo que ganan los edificios cercanos. Las defensas protegen tu oro.' },
     land: 'Terreno',
@@ -185,6 +186,7 @@ const CITY_TEXT = {
     tutCity7: 'Empieza por tocar los edificios que tienen un icono encima: ya están listos. Si pasas 2 días sin venir, algo se puede incendiar. ¡Y visita Camelot, la ciudad del rey Arturo!',
     tutCityLands: 'Tu reino tiene 4 tierras: pradera, muelle, bosque y montaña. Con este botón pasas de una a otra. Cada una tiene su fortaleza, con un guardián en la cima, y da un premio cada pocas horas.',
     tutCityGold: 'Tus comercios dan oro hasta un máximo al día. Para subirlo, construye en «Tesoro» cofres, torres y bóvedas: cuantos más tengas, más oro. Se pagan con plata. Ahí también están las casas donde se juntan más impuestos.',
+    tutCityCollect: 'Con «Recoger todo» cobras de una vez todo lo que está listo en tus cuatro tierras: oro, impuestos, cosechas y fortalezas. El número dice cuántas cosas te esperan. Cada comercio y cada cosecha gastan 1 de energía, como siempre.',
     tutCityRoads: 'En «Caminos» trazas las calles de tu reino con el dedo, de tierra o de adoquines. Es gratis, y si no quieres hacerlo se trazan solas.',
     tutCityMoat: 'En «Adornos y defensa» están el foso y el puente levadizo de tu castillo: tardan en construirse, pero defienden mucho. Y al colocar o mover un edificio, «Girar» lo pone mirando al otro lado.',
     tutCityMoved: 'Tus aldeas ahora son casas, y tus murallas, torres y granjas siguen aquí como edificios. Tu guardián más fuerte defiende la ciudad.',
@@ -231,7 +233,8 @@ const CITY_TEXT = {
     roadAutoAsk: 'Do you want the streets to draw themselves? The ones you made on this land will be erased.', roadAutoDone: 'The streets draw themselves',
     goPlay: 'Play trivia',
 
-    build: 'Build',
+    build: 'Build', collectAll: 'Collect all', collected: 'You collected {what}.', collectedNone: 'Shops opened.', collectTired: 'You ran out of energy for {n} more.',
+    collectWhat: { coins: '{n} gold', silver: '{n} silver', supplies: '{n} supplies', energy: '{n} energy' },
     buildTabs: { home: 'Homes', shop: 'Shops', farm: 'Farms', vault: 'Treasure', decor: 'Decoration & defence' },
     buildTabHelp: { home: 'They bring people, who work in the shops and pay taxes.', shop: 'They give gold. They need workers and supplies.', farm: 'They make supplies for the shops.', vault: 'They raise the gold your shops can give you each day, and the taxes. Build as many as you like: each one costs a little more.', decor: 'Decorations raise what nearby buildings earn. Defences protect your gold.' },
     land: 'Land',
@@ -379,6 +382,7 @@ const CITY_TEXT = {
     tutCity7: 'Start by tapping the buildings with an icon above them: they are ready. If you stay away for 2 days, something may catch fire. And visit Camelot, King Arthur’s city!',
     tutCityLands: 'Your kingdom has 4 lands: meadow, harbor, forest and mountain. This button takes you from one to another. Each one has a fortress, with a guardian on top, and gives a prize every few hours.',
     tutCityGold: 'Your shops give gold up to a daily limit. To raise it, build chests, towers and vaults in “Treasure”: the more you have, the more gold. They are paid with silver. The houses that gather more taxes are there too.',
+    tutCityCollect: '“Collect all” gathers at once everything that is ready in your four lands: gold, taxes, harvests and fortresses. The number tells how many things are waiting. Each shop and each harvest uses 1 energy, as always.',
     tutCityRoads: 'In “Paths” you draw the streets of your kingdom with your finger, dirt or cobblestone. It is free, and if you would rather not, they draw themselves.',
     tutCityMoat: 'In “Decorations and defense” you will find the moat and the drawbridge for your castle: they take time to build, but they defend a lot. And when you place or move a building, “Rotate” makes it face the other way.',
     tutCityMoved: 'Your villages are now homes, and your walls, towers and farms are still here as buildings. Your strongest guardian defends the city.',
@@ -1102,6 +1106,24 @@ const kingdom = {
     return !this.wait(place) && (place.gives !== 'supplies' || mine.supplies < mine.store) && (place.gives !== 'energy' || this.energy() + place.amount < 100);
   },
 
+  /** Lo que «Recoger todo» puede recoger ahora mismo: sin gastar energía (free), gastando 1 por cada cosa (paid) y comercios que solo hay que abrir (shut). */
+  ready() {
+    const { mine } = this;
+    const room = mine.store - mine.supplies; // lo que apenas cabría en el almacén no cuenta
+    const out = { free: 0, paid: 0, shut: 0 };
+    if (mine.tax >= Math.max(1, Math.floor(mine.people / 8))) out.free++;
+    mine.lands.forEach((place) => { if (place.plots && place.gives && this.isFull(place) && (place.gives !== 'supplies' || room * 2 >= place.amount)) out.free++; });
+    mine.buildings.forEach((data) => {
+      const plan = this.plan(data.k);
+      if (!['shop', 'farm'].includes(plan.kind) || data.harm || this.left(data, 'work') > 0) return;
+      const left = this.left(data, 'left');
+      if (plan.kind === 'farm') out.paid += !left && data.gives > 0 && room * 2 >= data.gives;
+      else if (left === undefined) out.shut += mine.supplies >= plan.supplies;
+      else out.paid += !left && mine.gold_left > 0;
+    });
+    return out;
+  },
+
   /** Lo que flota sobre un edificio. */
   sign(one) {
     const { id, kind, data } = one;
@@ -1261,7 +1283,7 @@ const kingdom = {
 
   tick() {
     if (state.screen !== 'kingdom') return;
-    if (this.mine && !this.trial) this.drawStats();
+    if (this.mine && !this.trial) { this.drawStats(); this.drawSweep(); }
     (this.live || []).forEach((update) => update());
   },
 
@@ -1371,6 +1393,35 @@ const kingdom = {
         if (out.gain.up) sound.success(); else this.coin();
       } catch (error) { await this.excuse(error); }
       thing.busy = false;
+      if (state.screen === 'kingdom') render();
+    });
+  },
+
+  /** «Recoger todo»: lo que esté listo en todas sus tierras, de una vez. */
+  collect() {
+    if (this.sweeping) return;
+    const { free, paid, shut } = this.ready();
+    sound.click();
+    if (paid && !free && !shut && this.energy() < 1) { this.panel = { about: 'energy' }; this.draw(); return; }
+    this.sweeping = true;
+    this.drawSweep();
+    this.line = this.line.then(async () => {
+      try {
+        const out = await online.call('city_collect', {});
+        const { map } = this;
+        const seen = map && map.city && !this.other ? [...out.taken, { id: 0, silver: out.gain.silver }].flatMap(({ id, ...gives }) => {
+          const thing = map.things.find((one) => one.id === id);
+          return thing && thing.frame ? [[thing, Object.entries(gives).filter(([, n]) => n)]] : [];
+        }) : [];
+        this.apply(out);
+        seen.forEach(([thing, gives]) => { gives.forEach(([key, n]) => map.rise(thing, { coins: 'coin', silver: 'silver', supplies: 'sack' }[key], '+' + n)); if (gives.length) map.cheer(thing, undefined, 8); });
+        const got = Object.entries(TEXT[state.lang].collectWhat).filter(([key]) => out.gain[key]).map(([key, text]) => text.replace('{n}', out.gain[key]));
+        const rest = this.energy() < 1 ? this.ready().paid : 0;
+        if (got.length || out.buildings) toast([got.length ? t('collected', { what: new Intl.ListFormat(state.lang).format(got) }) : t('collectedNone'), rest && t('collectTired', { n: rest })].filter(Boolean).join(' '));
+        else toast(TEXT[state.lang].errors.city_early);
+        if (out.gain.up) sound.success(); else if (got.length) this.coin();
+      } catch (error) { await this.excuse(error); }
+      this.sweeping = false;
       if (state.screen === 'kingdom') render();
     });
   },
@@ -2158,10 +2209,21 @@ const kingdom = {
   },
 
   /* ---- Barra de vecinos ---- */
+  drawSweep() {
+    if ($('cityFoot').hidden || this.other) return;
+    const { free, paid, shut } = this.ready();
+    const n = free + paid + shut;
+    $('cityCollect').disabled = !n || Boolean(this.sweeping);
+    $('cityCollectBadge').hidden = !n;
+    $('cityCollectBadge').textContent = n;
+  },
+
   drawFoot() {
     if ($('cityFoot').hidden) return;
     const { list, other } = this;
     $('cityBuild').hidden = Boolean(other);
+    $('cityCollect').hidden = Boolean(other);
+    this.drawSweep();
     const key = JSON.stringify([state.lang, other && other.id, (list || []).map(({ id, helps, safe, tried, level }) => [id, helps, safe > 0, tried, level])]);
     if ($('cityFolk').dataset.key === key) return;
     $('cityFolk').dataset.key = key;
@@ -2282,7 +2344,7 @@ const kingdom = {
       Object.assign($('citySpot').style, { left: left + 'px', width: right - left + 'px', top: Math.max(60, top) + 'px', height: Math.max(60, bottom - Math.max(60, top)) + 'px' });
     }
     const steps = [['tutCity1', null], ...(isOld ? [['tutCityMoved', '#citySpot']] : []), ['tutCity2', '#citySpot'], ['tutCity3', '#cityStats [data-stat="energy"]'], ['tutCity4', '#cityStats [data-stat="supplies"]'],
-      ['tutCity5', '#cityBuild'], ['tutCity6', '#cityFolk'], ['tutCityLands', '#cityLand'], ['tutCityMoat', '#cityBuild'], ['tutCityGold', '#cityBuild'], ['tutCityRoads', '#cityBuild'], ['tutCity7', null, { next: 'tutCityGo', last: true }]];
+      ['tutCity5', '#cityBuild'], ['tutCityCollect', '#cityCollect'], ['tutCity6', '#cityFolk'], ['tutCityLands', '#cityLand'], ['tutCityMoat', '#cityBuild'], ['tutCityGold', '#cityBuild'], ['tutCityRoads', '#cityBuild'], ['tutCity7', null, { next: 'tutCityGo', last: true }]];
     for (const [key, target, options] of steps) {
       await coach.say(key, target, options);
       if (gone()) return;
@@ -2297,6 +2359,8 @@ const kingdom = {
     on('kingdomHome', () => { if (this.back()) showScreen('home'); });
     on('cityId', () => this.openCity());
     on('cityBuild', () => { sound.click(); this.openBuild(); });
+    on('cityCollect', () => this.collect());
+    $('cityCollectArt').style.backgroundPosition = this.pic('coin').style.backgroundPosition;
     on('cityDrawerClose', () => { sound.click(); this.close(); });
     on('kingdomTour', () => this.tour());
     on('cityLand', () => { sound.click(); this.openLands(); });

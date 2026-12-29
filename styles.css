@@ -2006,6 +2006,10 @@ body.in-realm .app, body.in-realm .toast { visibility: hidden; }
 .kingdom .city-build { flex: none; flex-direction: row; gap: 6px; width: auto; min-height: 58px; margin: 0; padding: 4px 16px 4px 8px; }
 .city-build .city-pic { width: 46px; height: 46px; }
 .city-build[hidden] { display: none; }
+.kingdom .city-sweep { position: relative; padding: 4px 14px 4px 8px; }
+.city-sweep .city-pic { width: 34px; height: 34px; }
+.city-sweep .badge { position: absolute; top: -8px; right: -5px; }
+.city-sweep:disabled { cursor: default; }
 .city-folk { flex: 0 1 auto; display: flex; gap: 6px; min-width: 0; margin: 0 0 0 auto; padding: 5px 6px; overflow-x: auto; overscroll-behavior: contain; border: 2px solid var(--gold); border-radius: 12px; background: rgba(47, 28, 20, .88); list-style: none; scrollbar-width: none; }
 .city-folk li { flex: none; }
 .city-folk button { display: grid; justify-items: center; gap: 2px; width: 66px; padding: 3px 1px; border: 0; border-radius: 8px; background: none; color: #fbeecb; font: inherit; cursor: pointer; }
@@ -2712,6 +2716,10 @@ button.land-view { cursor: pointer; }
 .low .city-plan .city-cost { gap: 3px; }
 .low .city-plan .city-cost .city-pic { grid-row: auto; width: 20px; height: 20px; margin-left: 2px; }
 .low .kingdom .city-build { min-height: 50px; }
+.low .city-foot { gap: 8px; }
+html:not(.min-460) .city-foot { flex-wrap: wrap; }
+html:not(.min-460) .kingdom .city-build { flex: 1 1 40%; }
+html:not(.min-460) .city-folk { flex: 1 0 100%; }
 .low .city-build .city-pic { width: 38px; height: 38px; }
 .low .city-folk .avatar { width: 32px; height: 32px; }
 .low .city-folk button { width: 62px; }
