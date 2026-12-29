@@ -2195,18 +2195,18 @@ button.land-view { cursor: pointer; }
 .mine-card strong { font: 900 1.2rem/1.2 var(--display); color: var(--gold-light); }
 .mine-card.is-waiting { border-color: #fff0b8; box-shadow: 0 4px 0 #1a0f08, 0 0 14px rgba(255, 214, 110, .55); }
 #screen-mine { min-height: 0; padding: 0; animation: none; }
-.mine {
+.mine-box {
   position: fixed; left: 0; top: 0; z-index: 32; width: var(--w); height: var(--h); overflow: hidden; padding: 8px; display: grid; gap: 8px; grid-template: auto minmax(0, 1fr) auto auto / minmax(0, 1fr);
   background: #17110d; color: #fbeecb; line-height: 1.25; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent;
 }
-.mine.is-flat { background: #17110d url("mina/fondo.webp?v=1") 50% 100% / cover; }
-.mine.is-flat #mineCanvas { display: none; }
+.mine-box.is-flat { background: #17110d url("mina/fondo.webp?v=1") 50% 100% / cover; }
+.mine-box.is-flat #mineCanvas { display: none; }
 #mineCanvas { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; }
-.mine > :not(#mineCanvas) { position: relative; z-index: 1; min-width: 0; }
-.mine > [hidden] { display: none; }
+.mine-box > :not(#mineCanvas) { position: relative; z-index: 1; min-width: 0; }
+.mine-box > [hidden] { display: none; }
 .mine-top { display: flex; align-items: center; gap: 8px 12px; }
 .mine-wallet { margin-left: auto; padding: 4px 12px; border: 1px solid rgba(212, 175, 55, .7); border-radius: 18px; background: rgba(20, 11, 6, .78); font-weight: 700; }
-.mine .mine-top .mini-title { flex: 0 1 auto; padding: 4px 14px; border-radius: 18px; background: rgba(20, 11, 6, .78); }
+.mine-box .mine-top .mini-title { flex: 0 1 auto; padding: 4px 14px; border-radius: 18px; background: rgba(20, 11, 6, .78); }
 .mine-learn { font: 900 1.45rem/1 var(--display); }
 .mine-spot { min-height: 0; }
 .mine-talk.parchment, .mine-side.parchment { padding: 10px 14px; }
@@ -2373,15 +2373,15 @@ button.land-view { cursor: pointer; }
 .low .fair-grid { grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 9px 8px; margin-bottom: 10px; }
 .low .fair-level { min-height: max(48px, calc(var(--h) * .15)); padding: 3px 1px; }
 .low .mini { padding: 6px 8px; gap: 5px; }
-.upright .mine .mine-top { gap: 7px; }
-.upright .mine .mine-top .mini-title { padding: 4px 11px; font-size: min(1.05rem, calc(var(--w) * .043)); white-space: nowrap; }
+.upright .mine-box .mine-top { gap: 7px; }
+.upright .mine-box .mine-top .mini-title { padding: 4px 11px; font-size: min(1.05rem, calc(var(--w) * .043)); white-space: nowrap; }
 .upright .mine-ladder { gap: 3px; }
 .upright .mine-ladder li { font-size: min(.95rem, calc(var(--w) * .0365)); }
 .upright .mine-side.parchment { padding-inline: 9px; }
-.low .mine { grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr) minmax(250px, 39%); gap: 6px 12px; }
+.low .mine-box { grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr) minmax(250px, 39%); gap: 6px 12px; }
 .low .mine-top { grid-column: 1; }
 .low:not(.min-600) .mine-top { gap: 6px; }
-.low:not(.min-600) .mine .mine-top .mini-title { padding: 4px 9px; font-size: .9rem; }
+.low:not(.min-600) .mine-box .mine-top .mini-title { padding: 4px 9px; font-size: .9rem; }
 .low:not(.min-600) .mine-wallet { padding: 4px 9px; }
 .low .mine-spot { grid-area: 2 / 1; }
 .low .mine-talk { grid-area: 3 / 1; }
