@@ -61,10 +61,10 @@ const online = {
   },
 
   async loadShop() {
-    const { items, wallet, packs, bonus, gifts, saved, kingdom = null, story: path = null, minis = null, mine: dig = null, notices = [] } = await this.call('get_shop', {}, 1);
+    const { items, wallet, packs, rates = null, bonus, gifts, saved, kingdom = null, story: path = null, minis = null, mine: dig = null, notices = [] } = await this.call('get_shop', {}, 1);
     const fresh = notices.filter(({ notice }) => !this.notices.has(notice));
     fresh.forEach(({ notice }) => this.notices.add(notice));
-    Object.assign(this, { items, wallet, packs, kingdom, story: path, minis, mine: dig, bonus: bonus || this.bonus, gifts: this.gifts.concat(fresh, gifts || []), streakSaved: saved || this.streakSaved });
+    Object.assign(this, { items, wallet, packs, rates, kingdom, story: path, minis, mine: dig, bonus: bonus || this.bonus, gifts: this.gifts.concat(fresh, gifts || []), streakSaved: saved || this.streakSaved });
     if (wallet) lessons.sync();
   },
 

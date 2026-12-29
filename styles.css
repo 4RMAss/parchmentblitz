@@ -1953,7 +1953,7 @@ body.in-realm .app, body.in-realm .toast { visibility: hidden; }
 .city-stats b { font: 700 .95rem/1 var(--body); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .city-stats .city-pic { width: 28px; height: 28px; }
 .city-stats .is-low { border-color: #ff96a4; background: linear-gradient(#8e1b2c, #4d0d18); }
-.city-pic { flex: none; display: inline-block; width: 60px; height: 60px; background: url("ciudad/iconos.webp?v=3") 0 0 / 800% 600%; vertical-align: middle; }
+.city-pic { flex: none; display: inline-block; width: 60px; height: 60px; background: url("ciudad/iconos.webp?v=4") 0 0 / 800% 600%; vertical-align: middle; }
 .land-pic { position: relative; display: block; background: url("ciudad/vistas.webp?v=1") 0 0 / 400% 200%; }
 .city-land { grid-row: 2; align-self: start; justify-self: start; position: relative; display: flex; align-items: center; gap: 7px; min-height: 50px; padding: 3px 12px 3px 4px; border-radius: 27px; }
 .city-land .land-pic { width: 44px; height: 44px; border: 2px solid var(--gold); border-radius: 50%; background-size: 640% 512%; }
@@ -2183,6 +2183,43 @@ button.land-view { cursor: pointer; }
 .mini-popup .story-seal { --era: #6b4128; }
 
 /* ---- Mina de plata ---- */
+/* Mensajes y casa de cambio */
+.shop-tools { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.shop-tools .missions-btn { flex: 0 1 340px; margin: 0; }
+.msg-sign { display: grid; place-items: center; width: 56px; height: 56px; border: 2px solid var(--gold); border-radius: 8px; background: linear-gradient(var(--wood-400), var(--wood-700)); color: var(--gold-light); }
+.msg-sign .money { width: 32px; height: 32px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; }
+#inboxNav { position: relative; }
+.inbox > ul { margin: 0; }
+.inbox li:first-child { border-top-color: transparent; }
+.inbox .avatar, .inbox .chip { flex: none; }
+.inbox .msg-pic { width: 58px; height: 58px; }
+.msg-level { display: grid; place-items: center; width: 54px; height: 54px; border: 3px solid #8a6414; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff0b8, var(--gold)); color: #4a2c08; font: 900 1.25rem/1 var(--display); }
+.msg-new { display: inline-block; margin-left: 8px; padding: 3px 7px; border-radius: 9px; background: #b3202f; color: #fff; font: 700 .74rem/1.1 var(--body); vertical-align: middle; }
+.msg-prize { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 4px; }
+.swap-hint { margin: 0; text-align: center; text-wrap: balance; }
+.swap-tabs { display: flex; justify-content: center; gap: 8px; width: 100%; }
+.swap-tabs button { flex: 1; display: flex; align-items: center; justify-content: center; gap: 5px; min-height: 46px; padding: 4px; border: 2px solid var(--edge); border-radius: 8px; background: var(--paper-veil); color: var(--ink); font: 700 1.05rem/1 var(--body); cursor: pointer; }
+.swap-tabs button[aria-pressed="true"] { border-color: #8a6414; background: linear-gradient(#fff1b8, #e8bb4a); }
+.swap-tabs .money { width: 24px; height: 24px; }
+.swap-deal { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px; width: 100%; text-align: center; }
+.swap-deal small { display: block; margin-bottom: 4px; font-weight: 600; }
+.swap-deal .price { font-size: 1.6rem; }
+.swap-deal > .icon { width: 26px; height: 26px; }
+.swap-amount { display: flex; align-items: center; gap: 12px; width: 100%; }
+.swap-amount .buy { flex: none; width: 48px; min-width: 0; font-size: 1.3rem; }
+.swap-amount input { flex: 1; min-width: 0; height: 40px; accent-color: #8a5a1c; }
+#swapNote { margin: 0; text-align: center; text-wrap: balance; font-size: .95rem; }
+.upright:not(.min-600) .nav .tool { padding: 0 3px; font-size: .72rem; }
+.upright:not(.min-600) .lang-btn { min-width: 34px; padding: 0; }
+.upright:not(.min-390) .nav .tool { padding: 0 1px; font-size: .66rem; }
+.upright:not(.min-390) .topbar-tools { gap: 2px; }
+.upright:not(.min-390) .topbar-tools .tool { min-width: 34px; }
+.upright:not(.min-600) .inbox li:has(.shop-actions > :nth-child(2)) { flex-wrap: wrap; }
+.upright:not(.min-600) .inbox li .shop-actions:has(> :nth-child(2)) { justify-content: flex-end; width: 100%; }
+.upright:not(.min-600) #shopPurse { gap: 6px 15px; }
+.upright:not(.min-600) #shopPurse .price { font-size: 1.2rem; }
+.low:not(.min-768) .swap-hint { display: none; }
+.low .swap-deal .price { font-size: 1.4rem; }
 .mine-card {
   display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 14px; width: 100%; margin-top: 16px; padding: 6px 16px 6px 12px; border: 2px solid var(--gold); border-radius: 12px;
   background: radial-gradient(ellipse at 18% 50%, #a9753c, #4a2d1b 46%, #24170f 82%); box-shadow: 0 4px 0 #1a0f08, 0 7px 12px rgba(0, 0, 0, .4); color: #fbeecb; text-align: left; font: inherit; line-height: 1.25; cursor: pointer;
@@ -2254,7 +2291,7 @@ button.land-view { cursor: pointer; }
 .low .nav .icon { width: 1.4rem; height: 1.4rem; }
 .low .nav .badge { position: absolute; top: 0; right: 4px; }
 .low .topbar-tools .tool { height: 38px; }
-.low .lang-btn { min-width: 38px; height: 30px; font-size: .78rem; }
+.low .lang-btn { min-width: 31px; height: 30px; font-size: .78rem; }
 .low footer { grid-area: rail; align-self: end; }
 .low footer a { padding: 7px 2px; font-size: .68rem; }
 .low .ad { width: calc(100% - 28px); margin-block: 6px; }
@@ -2545,7 +2582,7 @@ button.land-view { cursor: pointer; }
 .low #tourneyShareBox { grid-area: 4 / 2 / span 2; }
 .low :is(#tourneyBody, #friendsBody, #realmMenu, #realmWait)[hidden] { display: none; }
 .low :is(#screen-lobby, #screen-team):not(:has(> .side:last-child > .result-actions > :not([hidden]))) { grid-template-columns: minmax(0, 480px); justify-content: center; }
-.low :is(#screen-friends, #screen-tourneys, #screen-shop) > :is(.save-box, .btn) { width: 100%; max-width: 440px; margin-inline: auto; }
+.low :is(#screen-friends, #screen-inbox, #screen-tourneys, #screen-shop) > :is(.save-box, .btn) { width: 100%; max-width: 440px; margin-inline: auto; }
 .low :is(#screen-friends, #screen-tourneys, #screen-shop) > .btn + .btn { margin-top: 10px; }
 .low .tourney-card { gap: 6px; padding: 12px 18px; }
 .low .tourney-pot { display: flex; align-items: center; justify-content: center; gap: 14px; margin: 0; }
@@ -2589,7 +2626,7 @@ button.land-view { cursor: pointer; }
 .low .story-popup .story-stars[hidden] ~ .mission-prize { grid-row: 4; align-self: start; }
 .low .story-popup .parchment > .action-row { grid-column: 1 / -1; }
 .low .story-popup .parchment > .btn { grid-column: 1 / -1; margin-top: 3px; }
-.low :is(#duelDialog, #earnDialog, #rankDialog, #missionsDialog, #tourneyDialog, #modeDialog) { width: min(calc(var(--w) - 24px), 660px); }
+.low :is(#duelDialog, #earnDialog, #exchangeDialog, #rankDialog, #missionsDialog, #tourneyDialog, #modeDialog) { width: min(calc(var(--w) - 24px), 660px); }
 .low .theme-list .categories { grid-template-columns: repeat(auto-fill, minmax(8.6rem, 1fr)); }
 .low .theme-list .categories.wide { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .low :is(#missionPage, #weekBoard:not([hidden])) { display: grid; grid-template-columns: 1fr 1fr; gap: 7px 16px; }

@@ -335,6 +335,11 @@ create table if not exists private.friendships (
   check (a < b)
 );
 create index if not exists friendships_b_idx on private.friendships (b);
+alter table private.friendships add column if not exists accepted_at timestamptz;
+create or replace function private.mark_accepted()
+returns trigger language plpgsql set search_path = '' as $$ begin new.accepted_at := now(); return new; end $$;
+drop trigger if exists mark_accepted on private.friendships;
+create trigger mark_accepted before update on private.friendships for each row when (new.accepted and not old.accepted) execute function private.mark_accepted();
 
 create table if not exists private.blocks (
   user_id uuid not null references auth.users (id) on delete cascade,
@@ -393,6 +398,8 @@ create table if not exists private.gifts_given (
   year    integer not null,
   primary key (user_id, gift, year)
 );
+alter table private.gifts_given add column if not exists created_at timestamptz; -- los de antes no la tienen
+alter table private.gifts_given alter column created_at set default now();
 alter table private.gifts       enable row level security;
 alter table private.gifts_given enable row level security;
 
@@ -407,6 +414,8 @@ create table if not exists private.notices (
 );
 create index if not exists notices_unread on private.notices (user_id) where read_at is null;
 alter table private.notices add column if not exists level jsonb; -- subida de nivel: { from, to, coins, silver, powers }
+alter table private.notices add column if not exists prize jsonb; -- lo que trae el mensaje: { diamonds: 5 }
+create index if not exists notices_user_idx on private.notices (user_id, created_at desc);
 alter table private.notices enable row level security;
 
 -- Salas de grupo: por equipos, hasta 4 contra 4, o todos contra todos, hasta 8 (melee: todos en el equipo 0)
@@ -464,6 +473,8 @@ alter table private.games add column if not exists tournament uuid references pr
 create index if not exists games_tournament_idx on private.games (tournament) where tournament is not null;
 alter table private.tournaments enable row level security;
 alter table private.entrants    enable row level security;
+alter table private.wallets add column if not exists rubies integer not null default 0 check (rubies >= 0); -- la divisa más cara: solo comprada o regalada por la cuenta creadora
+alter table private.wallets add column if not exists inbox_at timestamptz not null default now(); -- cuándo abrió «Mensajes»: lo posterior es nuevo
 alter table private.wallets add column if not exists boost  integer not null default 0 check (boost >= 0); -- partidas con doble de monedas
 alter table private.wallets add column if not exists n_answer integer not null default 0 check (n_answer >= 0); -- el primero llega como regalo
 alter table private.wallets add column if not exists n_hint   integer not null default 3 check (n_hint >= 0); -- también 3 de bienvenida
@@ -1036,7 +1047,7 @@ end $$;
 
 create or replace function private.wallet_json(p_user uuid)
 returns jsonb language sql stable set search_path = '' as $$
-  select jsonb_build_object('coins', coins, 'diamonds', diamonds, 'silver', silver,
+  select jsonb_build_object('coins', coins, 'diamonds', diamonds, 'silver', silver, 'rubies', rubies,
     'silver_today', case when silver_day = (now() at time zone 'utc')::date then silver_today else 0 end,
     'powers', jsonb_build_object('half', n_half, 'time', n_time, 'chance', n_chance, 'answer', n_answer,
       'hint', n_hint, 'letter', n_letter, 'rush', n_rush, 'spy', n_spy, 'wings', n_wings, 'topic', n_topic, 'fort', n_fort)
@@ -2134,8 +2145,9 @@ begin
     'items', (select jsonb_agg(jsonb_build_object('id', id, 'kind', kind, 'coins', coins, 'diamonds', diamonds, 'silver', silver, 'level', level) order by sort) from private.items),
     'packs', (select jsonb_agg(p.diamonds order by p.diamonds) from private.packs p
       where p.stage = 'on' or (p.stage = 'test' and exists (select 1 from private.wallets where user_id = v_uid and (creator or tester)))),
+    'rates', (select jsonb_agg(to_jsonb(r) order by r.give, r.get) from private.rates() r),
     'wallet', private.wallet_json(v_uid), 'bonus', v_bonus, 'gifts', v_gifts, 'saved', v_saved,
-    'notices', coalesce((select jsonb_agg(jsonb_build_object('notice', id, 'es', es, 'en', en, 'level', level) order by id)
+    'notices', coalesce((select jsonb_agg(jsonb_build_object('notice', id, 'es', es, 'en', en, 'level', level) || coalesce(prize, '{}') order by id)
       from private.notices where user_id = v_uid and read_at is null), '[]'::jsonb),
     'kingdom', (select jsonb_build_object('name', k.title, 'level', private.city_level(k.xp), 'guardian', private.defender(k, k.home), -- ready: por cobrar o cosechar
         'ready', (select count(*) from private.buildings b where b.kingdom = k.id and b.harm is null and b.ready_at <= now())
@@ -3398,6 +3410,7 @@ begin
   select jsonb_build_object(
     'code', (select code from private.profiles where user_id = v_uid),
     'key', (select friend_key from private.profiles where user_id = v_uid),
+    'inbox', (select count(*) from private.wallets w, private.inbox(v_uid, greatest(w.inbox_at, now() - interval '30 days')) i where w.user_id = v_uid and not coalesce((i.entry ->> 'quiet')::boolean, false)),
     'friends', coalesce((select jsonb_agg(private.player_json(f.other) || jsonb_build_object(
         'status', case when p.seen_at is null or p.seen_at < now() - interval '35 seconds' then 'offline' when p.busy then 'playing' else 'online' end,
         'wins', f.mine, 'losses', f.theirs,
@@ -3700,8 +3713,38 @@ create or replace function private.money_text(p_currency text, p_n integer)
 returns text[] language sql immutable set search_path = '' as $$
   select case p_currency when 'coins' then array[p_n || ' de oro', p_n || ' gold']
     when 'silver' then array[p_n || ' de plata', p_n || ' silver']
+    when 'rubies' then array[p_n || case p_n when 1 then ' rubí' else ' rubíes' end, p_n || case p_n when 1 then ' ruby' else ' rubies' end]
     else array[p_n || case p_n when 1 then ' diamante' else ' diamantes' end, p_n || case p_n when 1 then ' diamond' else ' diamonds' end] end;
 $$;
+
+-- Casa de cambio: solo de la divisa más cara a la siguiente, y el cambista se queda una décima parte.
+-- worth: lo que vale en la tienda; get: lo que entrega
+create or replace function private.rates()
+returns table (source text, target text, give integer, get integer, worth integer) language sql immutable set search_path = '' as $$
+  values ('rubies', 'diamonds', 1, 9, 10), ('diamonds', 'coins', 1, 18, 20), ('coins', 'silver', 10, 27, 30);
+$$;
+create or replace function public.exchange_money(p_from text, p_amount integer)
+returns jsonb language plpgsql volatile security definer set search_path = '' as $$
+declare
+  v_uid  uuid := auth.uid();
+  v_rate record;
+begin
+  if v_uid is null then raise exception 'not_signed_in'; end if;
+  select * into v_rate from private.rates() where source = p_from;
+  if not found or p_amount is null or p_amount not between v_rate.give and 100000 or p_amount % v_rate.give <> 0 then raise exception 'bad_amount'; end if;
+  perform private.pay(v_uid, p_from, p_amount);
+  perform private.add_money(v_uid, v_rate.target, p_amount / v_rate.give * v_rate.get);
+  return private.wallet_json(v_uid);
+end $$;
+-- Regalo de la cuenta creadora: el dinero y su mensaje. Se llama a mano, desde el servidor
+create or replace function private.present(p_user uuid, p_currency text, p_n integer, p_es text[], p_en text[])
+returns void language plpgsql volatile set search_path = '' as $$
+begin
+  if p_currency not in ('coins', 'silver', 'diamonds', 'rubies') or p_n < 1 then raise exception 'bad_amount'; end if;
+  perform private.open_wallet(p_user);
+  perform private.add_money(p_user, p_currency, p_n);
+  insert into private.notices (user_id, es, en, prize) values (p_user, p_es, p_en, jsonb_build_object(p_currency, p_n));
+end $$;
 
 -- Reparte los torneos que ya acabaron: al llegar la hora (con 5 minutos para terminar la partida empezada)
 -- o antes, si está lleno y todos jugaron sus 3 partidas. Se llama al entrar al juego y al mirar los torneos.
@@ -3757,8 +3800,9 @@ returns boolean language sql volatile set search_path = '' as $$
   update private.wallets set
     coins = coins + case p_currency when 'coins' then p_n else 0 end,
     silver = silver + case p_currency when 'silver' then p_n else 0 end,
-    diamonds = diamonds + case p_currency when 'diamonds' then p_n else 0 end
-  where user_id = p_user and case p_currency when 'coins' then coins when 'silver' then silver else diamonds end + p_n >= 0
+    diamonds = diamonds + case p_currency when 'diamonds' then p_n else 0 end,
+    rubies = rubies + case p_currency when 'rubies' then p_n else 0 end
+  where user_id = p_user and case p_currency when 'coins' then coins when 'silver' then silver when 'rubies' then rubies else diamonds end + p_n >= 0
   returning true;
 $$;
 
@@ -4943,6 +4987,62 @@ returns jsonb language sql stable set search_path = '' as $$
       from private.city_log c left join private.profiles p on p.user_id = c.who where c.kingdom = p_kingdom) u
     order by at desc limit 20) x;
 $$;
+-- «Mensajes»: lo que le pasó al jugador, sacado de donde ya se guarda. quiet: ya lo sabe (lo hizo él o lo vio al entrar)
+create or replace function private.inbox(p_user uuid, p_since timestamptz)
+returns table (at timestamptz, kind text, entry jsonb) language sql stable set search_path = '' as $$
+  select g.finished_at, 'dare', private.player_json(d.sender) || jsonb_build_object('id', d.id, 'category', d.category, 'score', g.score)
+  from private.duels d join private.games g on g.id = d.sender_game
+  where d.receiver = p_user and not d.declined and d.started_at is null and g.finished_at > greatest(p_since, now() - interval '7 days') and private.are_friends(d.sender, p_user)
+  union all -- lo invitaron en vivo y no estaba
+  select d.created_at, 'missed', private.player_json(d.sender) || jsonb_build_object('category', d.category)
+  from private.duels d where d.receiver = p_user and not d.declined and coalesce(d.room_id, d.team_id, d.realm_id) is not null
+    and d.created_at > p_since and d.created_at < now() - interval '2 minutes'
+  union all
+  select d.done_at, 'duel', private.player_json(case when d.sender = p_user then d.receiver else d.sender end) || jsonb_build_object('category', d.category, 'quiet', d.receiver = p_user,
+    'mine', case when d.sender = p_user then d.sender_score else d.receiver_score end, 'theirs', case when d.sender = p_user then d.receiver_score else d.sender_score end,
+    'silver', (select silver from private.games where id = case when d.sender = p_user then d.sender_game else d.receiver_game end),
+    'coins', private.friend_gold(case when d.sender = p_user then d.sender_game else d.receiver_game end))
+  from private.duels d where (d.sender = p_user or d.receiver = p_user) and d.done_at > p_since
+  union all
+  select f.created_at, 'request', private.player_json(f.requested_by)
+  from private.friendships f where (f.a = p_user or f.b = p_user) and not f.accepted and f.requested_by <> p_user and f.created_at > p_since
+  union all
+  select f.accepted_at, 'friend', private.player_json(case when f.a = p_user then f.b else f.a end) || jsonb_build_object('quiet', f.requested_by <> p_user)
+  from private.friendships f where (f.a = p_user or f.b = p_user) and f.accepted and f.accepted_at > p_since
+  union all
+  select n.created_at, 'notice', jsonb_build_object('es', n.es, 'en', n.en, 'level', n.level, 'prize', n.prize, 'quiet', n.read_at is not null)
+  from private.notices n where n.user_id = p_user and n.created_at > p_since
+  union all
+  select g.created_at, 'gift', jsonb_build_object('id', g.gift, 'quiet', true, 'prize', jsonb_build_object('coins', i.coins, 'silver', i.silver),
+    'years', case when g.gift = 'anniversary' then g.year - extract(year from (select created_at from private.profiles where user_id = p_user)) end)
+  from private.gifts_given g join private.gifts i on i.id = g.gift where g.user_id = p_user and g.created_at > p_since
+  union all
+  select s.finished_at, 'attack', jsonb_build_object('name', p.nickname, 'kingdom', a.id, 'guardian', coalesce(s.guardian, 'soldier'), 'won', s.won, 'gold', s.taken, 'burned', s.broken,
+    'land', case when s.at > 0 then s.at else 1 end, 'open', private.can_raid(p_user, a.id))
+  from private.kingdoms k join private.sieges s on s.kingdom = k.id left join private.kingdoms a on a.user_id = s.user_id left join private.profiles p on p.user_id = s.user_id
+  where k.user_id = p_user and s.kind = 'raid' and s.finished_at > p_since
+  union all
+  select c.created_at, c.what, jsonb_build_object('kind', c.kind, 'name', p.nickname)
+  from private.kingdoms k join private.city_log c on c.kingdom = k.id left join private.profiles p on p.user_id = c.who where k.user_id = p_user and c.created_at > p_since
+  union all -- el guardián del mes
+  select n.day::timestamp at time zone 'America/Lima', 'guardian', jsonb_build_object('id', n.guardian)
+  from private.next_guardians() n where n.day <= private.mission_day() and n.day::timestamp at time zone 'America/Lima' > p_since;
+$$;
+create or replace function public.get_inbox()
+returns jsonb language plpgsql volatile security definer set search_path = '' as $$
+declare
+  v_uid  uuid := auth.uid();
+  v_seen timestamptz;
+  v_list jsonb;
+begin
+  if v_uid is null then raise exception 'not_signed_in'; end if;
+  perform private.open_wallet(v_uid);
+  select inbox_at into v_seen from private.wallets where user_id = v_uid;
+  select coalesce(jsonb_agg(x.entry || jsonb_build_object('what', x.kind, 'ago', round(extract(epoch from now() - x.at)), 'new', x.at > v_seen and not coalesce((x.entry ->> 'quiet')::boolean, false)) order by x.at desc), '[]'::jsonb)
+  into v_list from (select * from private.inbox(v_uid, now() - interval '30 days') order by at desc limit 60) x;
+  update private.wallets set inbox_at = now() where user_id = v_uid;
+  return v_list;
+end $$;
 
 -- El reino propio, listo para cambiarlo
 create or replace function private.own_city()
@@ -6106,7 +6206,7 @@ revoke all on function public.start_game(text, text), public.next_question(uuid)
   public.get_city(uuid, boolean), public.list_cities(), public.city_build(text, integer, integer, integer, boolean), public.city_move(integer, integer, integer, boolean), public.city_sell(integer), public.city_tap(integer, integer),
   public.city_plot(integer, text, integer), public.city_land(integer, text), public.city_settle(integer), public.city_mend(integer, boolean), public.city_help(uuid, integer), public.city_guardian(text, integer), public.city_item(text), public.city_layout(jsonb),
   public.start_attack(uuid, boolean, integer), public.start_cure(integer), public.name_kingdom(text, text),
-  public.answer_siege(uuid, integer, integer, integer, text), public.siege_power(uuid, integer, text, integer), public.leave_siege(uuid),
+  public.answer_siege(uuid, integer, integer, integer, text), public.siege_power(uuid, integer, text, integer), public.leave_siege(uuid), public.exchange_money(text, integer), public.get_inbox(),
   public.get_story(), public.start_story(integer), public.start_quest(text), public.say(uuid, text), public.report_message(uuid, bigint),
   public.get_minis(), public.start_mini(text, integer), public.finish_mini(uuid, integer, jsonb),
   public.get_mine(), public.dig_mine(boolean), public.leave_mine()
@@ -6135,7 +6235,7 @@ grant execute on function public.claim_game(uuid), public.get_profile(),
   public.get_city(uuid, boolean), public.list_cities(), public.city_build(text, integer, integer, integer, boolean), public.city_move(integer, integer, integer, boolean), public.city_sell(integer), public.city_tap(integer, integer),
   public.city_plot(integer, text, integer), public.city_land(integer, text), public.city_settle(integer), public.city_mend(integer, boolean), public.city_help(uuid, integer), public.city_guardian(text, integer), public.city_item(text), public.city_layout(jsonb),
   public.start_attack(uuid, boolean, integer), public.start_cure(integer), public.name_kingdom(text, text),
-  public.answer_siege(uuid, integer, integer, integer, text), public.siege_power(uuid, integer, text, integer), public.leave_siege(uuid),
+  public.answer_siege(uuid, integer, integer, integer, text), public.siege_power(uuid, integer, text, integer), public.leave_siege(uuid), public.exchange_money(text, integer), public.get_inbox(),
   public.get_story(), public.start_story(integer), public.start_quest(text), public.say(uuid, text), public.report_message(uuid, bigint),
   public.get_minis(), public.start_mini(text, integer), public.finish_mini(uuid, integer, jsonb),
   public.get_mine(), public.dig_mine(boolean), public.leave_mine() to authenticated;

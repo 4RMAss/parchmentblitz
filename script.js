@@ -232,7 +232,7 @@ const TEXT = {
     shopInvite: 'Entra con tu cuenta para ganar monedas, comprar y guardar tus comodines. Recibirás de regalo 3 de 50:50, 3 de +5 segundos, 3 de Doble oportunidad y 1 de Respuesta correcta.',
     shopError: 'No se pudo cargar la tienda.',
     earnTitle: 'Cómo ganar más',
-    earnNames: { diamonds: 'Diamantes', coins: 'Oro', silver: 'Plata' },
+    earnNames: { rubies: 'Rubíes', diamonds: 'Diamantes', coins: 'Oro', silver: 'Plata' },
     earnStreak: 'Llevas {n} de 7 días',
     earnToday: 'Hoy llevas {n}',
     earnWays: {
@@ -952,7 +952,7 @@ const TEXT = {
     shopInvite: 'Sign in to earn coins, buy items and keep your power-ups. You will get 3 of 50:50, 3 of +5 seconds, 3 of Double Chance and 1 Right answer as a gift.',
     shopError: 'Could not load the shop.',
     earnTitle: 'How to earn more',
-    earnNames: { diamonds: 'Diamonds', coins: 'Gold', silver: 'Silver' },
+    earnNames: { rubies: 'Rubies', diamonds: 'Diamonds', coins: 'Gold', silver: 'Silver' },
     earnStreak: 'Day {n} of 7',
     earnToday: 'Today: {n}',
     earnWays: {
@@ -1550,7 +1550,7 @@ function chosenCategory() {
 /** También de un tema de Pergamino Roto ('words_pokemon') o de un modo rápido ('survival_words'). */
 const categoryName = (id) => id.split('_').map((part) => part.split('+').map((name) => TEXT[state.lang].categories[name] || t(name)).join(' + ')).join(' · ');
 
-for (const lang of ['es', 'en']) Object.assign(TEXT[lang], READY_TEXT[lang], REALM_TEXT[lang], KINGDOM_TEXT[lang], CITY_TEXT[lang], STORY_TEXT[lang], QUEST_TEXT[lang], FAIR_TEXT[lang], MINE_TEXT[lang], CHAT_TEXT[lang], MUNDO_TEXT[lang]); // los de «Conquista», «Mi reino», el modo historia, los minijuegos, la mina, el planeta, los guardianes de las misiones y el chat están en sus archivos
+for (const lang of ['es', 'en']) Object.assign(TEXT[lang], READY_TEXT[lang], REALM_TEXT[lang], KINGDOM_TEXT[lang], CITY_TEXT[lang], STORY_TEXT[lang], QUEST_TEXT[lang], FAIR_TEXT[lang], MINE_TEXT[lang], INBOX_TEXT[lang], CHAT_TEXT[lang], MUNDO_TEXT[lang]); // los de «Conquista», «Mi reino», el modo historia, los minijuegos, la mina, el planeta, los guardianes de las misiones y el chat están en sus archivos
 
 /* ---------- 5. Estado ---------- */
 const state = {
@@ -1849,7 +1849,7 @@ function renderTheme() {
 }
 
 // En horizontal, el botón de volver también está en la barra lateral
-const HOME_BUTTONS = { ranking: 'rankHome', shop: 'shopHome', friends: 'friendsHome', tourneys: 'tourneysHome', tourney: 'tourneyBack', kingdom: 'kingdomHome', story: 'storyHome', fair: 'fairHome', mine: 'mineHome', guards: 'albumBack', results: 'homeBtn', run: 'runHome' };
+const HOME_BUTTONS = { ranking: 'rankHome', shop: 'shopHome', friends: 'friendsHome', inbox: 'inboxHome', tourneys: 'tourneysHome', tourney: 'tourneyBack', kingdom: 'kingdomHome', story: 'storyHome', fair: 'fairHome', mine: 'mineHome', guards: 'albumBack', results: 'homeBtn', run: 'runHome' };
 
 function render() {
   document.documentElement.lang = state.lang;
@@ -1870,8 +1870,8 @@ function render() {
   if (!['home', 'friends', 'tourney'].includes(state.screen)) $('openApp').hidden = true; // ya está jugando aquí
   renderSound();
 
-  for (const name of ['home', 'lobby', 'game', 'bet', 'results', 'ranking', 'shop', 'friends', 'team', 'run', 'tourneys', 'tourney', 'realm', 'kingdom', 'story', 'fair', 'mini', 'mine', 'guards']) $('screen-' + name).hidden = state.screen !== name;
-  ({ home: renderHome, lobby: renderLobby, game: renderGame, bet: renderBet, results: renderResults, ranking: renderRanking, shop: renderShop, friends: renderFriends, team: renderTeam, run: renderRun,
+  for (const name of ['home', 'lobby', 'game', 'bet', 'results', 'ranking', 'shop', 'friends', 'inbox', 'team', 'run', 'tourneys', 'tourney', 'realm', 'kingdom', 'story', 'fair', 'mini', 'mine', 'guards']) $('screen-' + name).hidden = state.screen !== name;
+  ({ home: renderHome, lobby: renderLobby, game: renderGame, bet: renderBet, results: renderResults, ranking: renderRanking, shop: renderShop, friends: renderFriends, inbox: () => inbox.draw(), team: renderTeam, run: renderRun,
     tourneys: () => tourney.drawList(), tourney: () => tourney.draw(), realm: () => realm.draw(), kingdom: () => kingdom.draw(), story: () => story.draw(), fair: () => fair.draw(), mini: () => mini.draw(), mine: () => mine.draw(), guards: () => album.draw() })[state.screen]();
   renderBadge();
   ranks.draw();
@@ -2145,8 +2145,9 @@ function categoryPlate(category, iconName = 'country') {
   return label;
 }
 
+const MONEY_ICONS = { coins: 'coin', silver: 'silver', diamonds: 'diamond', rubies: 'ruby' };
 function moneyText(currency, n) {
-  return t(currency === 'coins' && n === 1 ? 'coin' : currency, { n });
+  return t(n === 1 && { coins: 'coin', diamonds: 'diamond', rubies: 'ruby' }[currency] || currency, { n });
 }
 
 /** Cantidad con el icono de su moneda; el lector de pantalla oye "60 monedas". */
@@ -2159,7 +2160,7 @@ function money(currency, n) {
   const label = document.createElement('span');
   label.className = 'sr-only';
   label.textContent = moneyText(currency, n);
-  el.append(symbol({ coins: 'coin', silver: 'silver', diamonds: 'diamond' }[currency]), text, label);
+  el.append(symbol(MONEY_ICONS[currency]), text, label);
   return el;
 }
 
@@ -2173,10 +2174,14 @@ function renderEarn() {
   const { earnNames, earnWays } = TEXT[state.lang];
   const more = document.createElement('p');
   more.textContent = t('earnMore');
+  const rubies = document.createElement('section');
+  const title = document.createElement('h3');
+  title.append(symbol('ruby'), earnNames.rubies);
+  rubies.append(title, Object.assign(document.createElement('p'), { textContent: t('rubyNote') }));
   $('earnList').replaceChildren(...Object.entries(earnWays).map(([currency, ways]) => {
     const section = document.createElement('section');
     const heading = document.createElement('h3');
-    heading.append(symbol({ coins: 'coin', silver: 'silver', diamonds: 'diamond' }[currency]), earnNames[currency]);
+    heading.append(symbol(MONEY_ICONS[currency]), earnNames[currency]);
     const note = { diamonds: t('earnStreak', { n: (wallet.streak - 1) % 7 + 1 }), silver: t('earnToday', { n: wallet.silver_today }) }[currency];
     if (note) {
       const small = document.createElement('small');
@@ -2191,7 +2196,7 @@ function renderEarn() {
     }));
     section.append(heading, list);
     return section;
-  }), more);
+  }), rubies, more);
 }
 
 /** Botones «Comprar diamantes». En Android abren la pantalla de compra de la app o, si falta o es antigua, su ficha en Google Play. */
@@ -2217,7 +2222,7 @@ async function checkDiamonds() {
 function renderPurse(el) {
   const { wallet } = online;
   el.hidden = !wallet;
-  if (wallet) el.replaceChildren(...['coins', 'silver', 'diamonds'].map((currency) => money(currency, wallet[currency])));
+  if (wallet) el.replaceChildren(...['coins', 'silver', 'diamonds', 'rubies'].filter((currency) => currency !== 'rubies' || wallet.rubies || el.id === 'shopPurse').map((currency) => money(currency, wallet[currency] || 0)));
 }
 
 /** En horizontal, la fila del jugador va en una línea: se acorta por pasos hasta que cabe. */
@@ -2882,6 +2887,7 @@ function renderShop() {
   const failed = !loading && !items.length;
   renderTheme();
   renderPurse($('shopPurse'));
+  $('exchangeOpen').hidden = !wallet || !online.rates;
   $('shopGuest').hidden = Boolean(user) || online.status !== 'ready';
   $('shopMessage').textContent = items.length ? '' : t(loading ? 'connecting' : 'shopError');
   $('shopRetry').hidden = !failed;
@@ -3033,6 +3039,7 @@ function renderBadge() {
     ? friends.challenges.length + friends.requests.length + friends.results.filter((r) => r.new).length : 0;
   $('friendsBadge').hidden = !count;
   $('friendsBadge').textContent = count;
+  inbox.badge();
 }
 
 function refreshButton() {
@@ -3701,6 +3708,8 @@ const menu = {
       if (gone()) return;
       await coach.say('tutMenuFriends', '#friendsNav');
       if (gone()) return;
+      await coach.say('tutMenuInbox', '#inboxNav');
+      if (gone()) return;
       await coach.say('tutMenuCode', '#joinField', { next: 'tutMenuGo', last: true });
       stage.top();
     }, () => !idle());
@@ -3712,7 +3721,7 @@ const menu = {
     Al añadir algo a un tutorial, se pone en él y también aquí: a quien ya lo vio solo se le enseña lo nuevo.
     «quest» no es un tutorial: qué guardianes de las misiones se le han presentado, un bit por cada uno (quests.greet). */
 const lessons = {
-  NEWS: { intro: [], menu: [['tutMenuFriends', '#friendsNav', { next: 'tutMenuGo' }], ['tutMenuStory', '#storyOpen', { next: 'tutMenuGo' }], ['tutMenuPowers', '#shopNav', { next: 'tutMenuGo' }], ['tutMenuGlobe', '#triviaOpen', { next: 'tutMenuGo' }], ['tutMenuFair', '#fairOpen', { next: 'tutMenuGo' }], ['tutMenuMine', '#triviaOpen', { next: 'tutMenuGo' }], ['tutMenuQuests', '.home-form [data-missions]:not([hidden])', { next: 'tutMenuGo' }]], fair: [], mine: [], memory: [], ropes: [], paths: [], words: [], realm: [], city: [['tutCityLands', '#cityLand', { next: 'tutMenuGo' }], ['tutCityMoat', '#cityBuild', { next: 'tutMenuGo' }]], story: [['tutStoryPrize', '#storyCount', { next: 'tutMenuGo' }]], quest: [] }, // lo añadido, por orden: [clave del texto, qué señala, opciones de coach.say]
+  NEWS: { intro: [], menu: [['tutMenuFriends', '#friendsNav', { next: 'tutMenuGo' }], ['tutMenuStory', '#storyOpen', { next: 'tutMenuGo' }], ['tutMenuPowers', '#shopNav', { next: 'tutMenuGo' }], ['tutMenuGlobe', '#triviaOpen', { next: 'tutMenuGo' }], ['tutMenuFair', '#fairOpen', { next: 'tutMenuGo' }], ['tutMenuMine', '#triviaOpen', { next: 'tutMenuGo' }], ['tutMenuInbox', '#inboxNav', { next: 'tutMenuGo' }], ['tutMenuQuests', '.home-form [data-missions]:not([hidden])', { next: 'tutMenuGo' }]], fair: [], mine: [], memory: [], ropes: [], paths: [], words: [], realm: [], city: [['tutCityLands', '#cityLand', { next: 'tutMenuGo' }], ['tutCityMoat', '#cityBuild', { next: 'tutMenuGo' }]], story: [['tutStoryPrize', '#storyCount', { next: 'tutMenuGo' }]], quest: [] }, // lo añadido, por orden: [clave del texto, qué señala, opciones de coach.say]
   here: {}, // los de esta visita, aunque el navegador no deje guardar nada
 
   key: (name) => (name === 'intro' ? name : 'tut-' + name),
@@ -5348,7 +5357,7 @@ function showGift() {
   };
   const prize = level || gift;
   $('giftList').replaceChildren(
-    ...['coins', 'silver'].filter((key) => prize[key]).map((key) => row(money(key, prize[key]))),
+    ...['rubies', 'diamonds', 'coins', 'silver'].filter((key) => prize[key]).map((key) => row(money(key, prize[key]))),
     ...Object.keys(prize.powers || {}).filter((id) => prize.powers[id]).map((id) => {
       const item = row(Object.assign(new Image(), { src: artUrl('power_' + id), alt: '' }));
       item.append(...powerNames({ [id]: prize.powers[id] }));
@@ -6256,7 +6265,8 @@ const back = {
 async function signOut() {
   await online.signOut();
   social.known = null;
-  $('friendsBadge').hidden = true;
+  $('friendsBadge').hidden = $('inboxBadge').hidden = true;
+  inbox.list = null;
   openRanking();
 }
 
@@ -6797,6 +6807,8 @@ story.init();
 fair.init();
 mini.init();
 mine.init();
+inbox.init();
+exchange.init();
 globe.init();
 album.init();
 chat.start();
