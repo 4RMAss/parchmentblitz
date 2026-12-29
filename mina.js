@@ -13,13 +13,13 @@ const MINE_TEXT = {
     mineLoading: 'Encendiendo los faroles…',
     mineError: 'No se pudo entrar en la mina. Revisa tu conexión.',
     mineRule: 'Acierta 3 de 5 para pasar. En el 20, las 5.',
-    mineLadder: 'Pozo de cada nivel',
-    mineRow: 'Nivel {n}: {pot} de plata',
+    mineLadder: 'Premio de cada nivel',
+    mineRow: 'Nivel {n}: {prize} de plata; pozo, {pot}',
     mineRowDone: 'superado',
     mineRowNext: 'el siguiente',
     mineRowBest: 'tu récord',
     mineHello: '¡Bienvenido a la mina!',
-    mineHelloText: 'Cada nivel que pases hace crecer el pozo. Sube con él cuando quieras: si fallas un nivel, lo pierdes todo.',
+    mineHelloText: 'Cada nivel que pases suma su premio al pozo. Sube con todo cuando quieras: si fallas un nivel, pierdes el pozo entero.',
     mineBack: '¿Otra bajada?',
     mineBackText: 'Tu récord es el nivel {n}. A ver si hoy llegas más hondo.',
     mineEnter: 'Bajar',
@@ -29,10 +29,10 @@ const MINE_TEXT = {
     minePassed: '¡Nivel {n} superado!',
     mineRecord: '¡Nivel {n}, tu nuevo récord!',
     mineWaiting: 'El pozo te espera',
-    mineChoice: 'Llevas {pot} de plata. ¿Subes con ellos o bajas por {next}?',
-    mineLast: 'Llevas {pot} de plata. En el fondo hay {next}, pero tienes que acertar las 5.',
+    mineChoice: 'Llevas {pot} de plata en el pozo. ¿Subes con todo o bajas a sumar {next} más?',
+    mineLast: 'Llevas {pot} de plata. En el fondo hay {next} más, pero tienes que acertar las 5.',
     mineDown: 'Bajar al {n}',
-    mineDownFor: 'por {n}',
+    mineDownFor: '+{n} al pozo',
     mineUp: 'Subir',
     mineUpWith: 'con {n}',
     mineLost: 'La mina se derrumbó',
@@ -48,14 +48,14 @@ const MINE_TEXT = {
     mineOffline: 'No se pudo conectar. Inténtalo de nuevo.',
     mineLevel: 'Nivel {n} de la mina',
     mineStake: 'En juego: {n} de plata',
-    mineFor: 'Por {n} de plata',
+    mineFor: '+{n} de plata al pozo',
     mineNeed: 'Acierta {need} de {total}',
     mineNeedAll: 'Acierta las {total}',
     quitMine: '¿Salir de la mina? Pierdes este nivel y el pozo.',
     mineLearn: 'Cómo se juega',
     miner: 'Minero',
     tutMine1: 'Aquí se baja nivel a nivel. En cada uno hay 5 preguntas, cada vez más difíciles, y pasas con 3 aciertos.',
-    tutMine2: 'Este es el pozo de cada nivel. Solo te llevas el del último que superes.',
+    tutMine2: 'Este es el premio de cada nivel. Todos se van sumando en tu pozo.',
     tutMine3: 'Entre nivel y nivel tú decides: subir y cobrar, o seguir bajando. ¡Si fallas, lo pierdes todo!',
     tutMenuMine: 'Nuevo: en Trivia se abrió la Mina de plata. Baja, llena la carreta y sube antes de que se derrumbe.'
   },
@@ -67,13 +67,13 @@ const MINE_TEXT = {
     mineLoading: 'Lighting the lanterns…',
     mineError: 'The mine could not be opened. Check your connection.',
     mineRule: 'Get 3 of 5 right to pass. On level 20, all 5.',
-    mineLadder: 'Pot at each level',
-    mineRow: 'Level {n}: {pot} silver',
+    mineLadder: 'Prize for each level',
+    mineRow: 'Level {n}: {prize} silver; pot, {pot}',
     mineRowDone: 'passed',
     mineRowNext: 'next',
     mineRowBest: 'your record',
     mineHello: 'Welcome to the mine!',
-    mineHelloText: 'Every level you pass makes the pot grow. Come up with it whenever you like: fail a level and you lose it all.',
+    mineHelloText: 'Every level you pass adds its prize to the pot. Come up with all of it whenever you like: fail a level and you lose the whole pot.',
     mineBack: 'Going down again?',
     mineBackText: 'Your record is level {n}. Let’s see if you can go deeper today.',
     mineEnter: 'Go down',
@@ -83,10 +83,10 @@ const MINE_TEXT = {
     minePassed: 'Level {n} passed!',
     mineRecord: 'Level {n}, your new record!',
     mineWaiting: 'Your pot is waiting',
-    mineChoice: 'You have {pot} silver. Come up with it, or go down for {next}?',
-    mineLast: 'You have {pot} silver. There are {next} at the bottom, but you must get all 5 right.',
+    mineChoice: 'You have {pot} silver in the pot. Come up with all of it, or go down to add {next} more?',
+    mineLast: 'You have {pot} silver. There are {next} more at the bottom, but you must get all 5 right.',
     mineDown: 'Down to {n}',
-    mineDownFor: 'for {n}',
+    mineDownFor: '+{n} to the pot',
     mineUp: 'Come up',
     mineUpWith: 'with {n}',
     mineLost: 'The mine caved in',
@@ -102,14 +102,14 @@ const MINE_TEXT = {
     mineOffline: 'Could not connect. Please try again.',
     mineLevel: 'Mine level {n}',
     mineStake: 'At stake: {n} silver',
-    mineFor: 'For {n} silver',
+    mineFor: '+{n} silver to the pot',
     mineNeed: 'Get {need} of {total} right',
     mineNeedAll: 'Get all {total} right',
     quitMine: 'Leave the mine? You lose this level and the pot.',
     mineLearn: 'How to play',
     miner: 'Miner',
     tutMine1: 'Here you go down level by level. Each one has 5 questions, harder every time, and you pass with 3 right.',
-    tutMine2: 'This is the pot at each level. You only take home that of the last one you pass.',
+    tutMine2: 'This is the prize for each level. They all add up in your pot.',
     tutMine3: 'Between levels you choose: come up and collect, or keep going down. Fail and you lose it all!',
     tutMenuMine: 'New: the Silver Mine has opened in Trivia. Go down, fill the cart and come up before it caves in.'
   }
@@ -299,8 +299,10 @@ const mine = {
   loading: null,
   shown: '',      // lo que se ve en el túnel
 
-  /** Plata del pozo al superar un nivel. */
+  /** Plata del pozo al superar un nivel: la suma de los premios hasta ahí. */
   pot(level) { return level ? this.data.pots[level - 1] : 0; },
+  /** Lo que suma cada nivel. */
+  prize(level) { return this.pot(level) - this.pot(level - 1); },
   number(n) { return Number(n).toLocaleString(state.lang); },
 
   async open() {
@@ -421,7 +423,7 @@ const mine = {
     const small = (content) => { const el = document.createElement('small'); el.append(content); return el; };
     const next = run ? run.level + 1 : 1;
     const label = !run ? t(over ? 'mineAgain' : 'mineEnter') : run.halfway || !run.level ? t('mineResume') : t('mineDown', { n: next });
-    $('mineDown').replaceChildren(label, small(!run ? money('silver', data.price) : t('mineDownFor', { n: this.number(this.pot(next)) })));
+    $('mineDown').replaceChildren(label, small(!run ? money('silver', data.price) : t('mineDownFor', { n: this.number(this.prize(next)) })));
     $('mineDown').classList.toggle('short', !run && Boolean(wallet) && wallet.silver < data.price);
     $('mineUp').replaceChildren(t('mineUp'), small(t('mineUpWith', { n: this.number(this.pot(run ? run.level : 0)) })));
     $('mineDown').disabled = $('mineUp').disabled = isBusy;
@@ -439,7 +441,7 @@ const mine = {
     if (run && (run.halfway || !run.level)) return [t('mineHalf', { n: run.level + 1 }), run.halfway ? t('mineHalfText') : ''];
     if (run) {
       const isLast = run.level + 1 === this.data.pots.length;
-      return [over ? t(over.record ? 'mineRecord' : 'minePassed', { n: run.level }) : t('mineWaiting'), t(isLast ? 'mineLast' : 'mineChoice', { pot: say(this.pot(run.level)), next: say(this.pot(run.level + 1)) })];
+      return [over ? t(over.record ? 'mineRecord' : 'minePassed', { n: run.level }) : t('mineWaiting'), t(isLast ? 'mineLast' : 'mineChoice', { pot: say(this.pot(run.level)), next: say(this.prize(run.level + 1)) })];
     }
     return best ? [t('mineBack'), t('mineBackText', { n: best })] : [t('mineHello'), t('mineHelloText')];
   },
@@ -452,8 +454,8 @@ const mine = {
       const row = document.createElement('li');
       const isNext = Boolean(run) && n === level + 1;
       row.className = [n < level && 'is-done', n === level && 'is-pot', isNext && 'is-next', n === best && 'is-best'].filter(Boolean).join(' ');
-      row.setAttribute('aria-label', [t('mineRow', { n, pot: this.number(pot) }), n <= level && t('mineRowDone'), isNext && t('mineRowNext'), n === best && t('mineRowBest')].filter(Boolean).join(', '));
-      row.append(Object.assign(document.createElement('b'), { textContent: n }), Object.assign(document.createElement('span'), { textContent: this.number(pot) }), symbol('silver'));
+      row.setAttribute('aria-label', [t('mineRow', { n, prize: this.number(this.prize(n)), pot: this.number(pot) }), n <= level && t('mineRowDone'), isNext && t('mineRowNext'), n === best && t('mineRowBest')].filter(Boolean).join(', '));
+      row.append(Object.assign(document.createElement('b'), { textContent: n }), Object.assign(document.createElement('span'), { textContent: '+' + this.number(this.prize(n)) }), symbol('silver'));
       return row;
     }));
   },
@@ -530,12 +532,12 @@ const mine = {
   /* ---- Lo que pide la partida ---- */
   headline({ level }) {
     const pot = this.pot(level - 1);
-    return t('mineLevel', { n: level }) + ' · ' + (pot ? t('mineStake', { n: this.number(pot) }) : t('mineFor', { n: this.number(this.pot(level)) }));
+    return t('mineLevel', { n: level }) + ' · ' + (pot ? t('mineStake', { n: this.number(pot) }) : t('mineFor', { n: this.number(this.prize(level)) }));
   },
 
   ready({ level, need, total }) {
     return { scene: 's', art: figureUrl('miner'), big: figureUrl('grande/miner'), life: 'miner', kicker: t('mine'), title: t('miniLevel', { n: level }),
-      note: t(need === total ? 'mineNeedAll' : 'mineNeed', { need, total }) + ' · ' + t('mineFor', { n: this.number(this.pot(level)) }) };
+      note: t(need === total ? 'mineNeedAll' : 'mineNeed', { need, total }) + ' · ' + t('mineFor', { n: this.number(this.prize(level)) }) };
   },
 
   finish(info, end, hits) {

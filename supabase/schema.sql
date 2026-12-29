@@ -6209,10 +6209,15 @@ end $$;
 -- Entre nivel y nivel, el jugador sube con el pozo o arriesga por el siguiente: si no lo pasa, lo pierde todo
 create or replace function private.mine_price()
 returns integer language sql immutable set search_path = '' as $$ select 10; $$;
--- El pozo después de cada nivel
-create or replace function private.mine_pots()
+-- Lo que suma al pozo cada nivel
+create or replace function private.mine_prizes()
 returns integer[] language sql immutable set search_path = '' as $$
   select '{5,10,15,20,30,40,55,70,90,120,150,190,240,300,380,480,620,800,1100,3000}'::integer[];
+$$;
+-- El pozo después de cada nivel: la suma de los premios hasta ahí
+create or replace function private.mine_pots()
+returns integer[] language sql immutable set search_path = '' as $$
+  select array_agg(pot order by n) from (select n, (sum(prize) over (order by n))::integer as pot from unnest(private.mine_prizes()) with ordinality as t(prize, n)) as x;
 $$;
 -- Dificultad de las cinco preguntas: 1 fácil, 2 media, 3 difícil y 4, las del dragón anciano
 create or replace function private.mine_mix(p_level integer)

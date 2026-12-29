@@ -240,7 +240,7 @@ const TEXT = {
     earnWays: {
       diamonds: [['Cumplir las 5 misiones del día', 1], ['Cumplir todas las misiones de la semana', 3], ['Entrar 7 días seguidos', 1], ['Todas las estrellas de una era del modo historia', 1], ['Las 75 estrellas de la Prehistoria', 4], ['Las 90 estrellas de un minijuego', 2], ['Llegar a 100 aciertos en Supervivencia (una sola vez)', 500]],
       coins: [['Subir de nivel', '20–100'], ['Cada acierto en «Iniciar duelo»', 1], ['Cada 3 aciertos en partidas con amigos', 1], ['Cada 3 aciertos en Supervivencia o 60 segundos', 1], ['Llegar a 5, 10, 15, 20 y 30 aciertos en Supervivencia', '5–50'], ['Cada 3 palabras de Pergamino Roto', 1], ['Cada palabra de Pergamino Roto que completes sin letras regaladas', 1], ['Cada 3 aciertos en Conquista', 1], ['Ganar una Conquista', 5], ['Los comercios de tu ciudad en Mi reino, al día', '11–110'], ['Vencer al guardián de otra ciudad', '1–15'], ['Lo que saquees en esa ciudad', '2–22'], ['Superar el reto de una era en el modo historia', '20–100'], ['Todas las estrellas de una era del modo historia', 30], ['Superar el nivel 10, 20 o 30 de un minijuego', '10–30'], ['Las 90 estrellas de un minijuego', 100], ['Cada misión del día', 10], ['Cada misión de la semana', 30]],
-      silver: [['Subir de nivel', '40–200'], ['Cada acierto en salas privadas, equipos y retos con amigos', 1], ['Ganar una de esas partidas', 3], ['Cada letra que completes en Pergamino Roto', 1], ['Cada acierto en Conquista', 1], ['Ganar una Conquista', 3], ['Cada acierto al atacar una ciudad', 1], ['Cada 4 habitantes de tu ciudad, por día', 1], ['Subir de nivel tu ciudad', '12–110'], ['Ayudar a un amigo en su ciudad', 2], ['Cada vez que tu guardián resista', 2], ['Cada estrella nueva en el modo historia', 4], ['Cada estrella nueva en los minijuegos', 2], ['Subir con el pozo de la Mina de plata', '5–3000'], ['Cada misión del día', 10], ['Cada misión de la semana', 30]]
+      silver: [['Subir de nivel', '40–200'], ['Cada acierto en salas privadas, equipos y retos con amigos', 1], ['Ganar una de esas partidas', 3], ['Cada letra que completes en Pergamino Roto', 1], ['Cada acierto en Conquista', 1], ['Ganar una Conquista', 3], ['Cada acierto al atacar una ciudad', 1], ['Cada 4 habitantes de tu ciudad, por día', 1], ['Subir de nivel tu ciudad', '12–110'], ['Ayudar a un amigo en su ciudad', 2], ['Cada vez que tu guardián resista', 2], ['Cada estrella nueva en el modo historia', 4], ['Cada estrella nueva en los minijuegos', 2], ['Subir con el pozo de la Mina de plata', '5–7715'], ['Cada misión del día', 10], ['Cada misión de la semana', 30]]
     },
     earnMore: 'En los torneos, los primeros puestos se reparten el pozo. En la tienda, el «Doble de monedas» y los pergaminos de la Plata y del Oro duplican lo que ganas.',
     diamondsSoon: 'Próximamente podrás comprar diamantes.',
@@ -406,8 +406,8 @@ const TEXT = {
     coachNext: 'Entendido',
     coachSkip: 'Salir de la práctica',
     coachSkipTour: 'Saltar',
-    tutHelloTouch: '¡Hola! Soy el Escriba. Sostén el teléfono de lado, que así se juega. Hagamos un duelo corto, de 3 preguntas, y te enseño cómo funciona.',
-    tutHello: '¡Hola! Soy el Escriba. Juguemos un duelo corto, de 3 preguntas, y te enseño cómo funciona.',
+    tutHelloTouch: '¡Hola! Soy el Caballero. Gira el teléfono: de lado se juega mejor. Haz un duelo corto contra el Escriba, de 3 preguntas, y te enseño cómo funciona.',
+    tutHello: '¡Hola! Soy el Caballero. Haz un duelo corto contra el Escriba, de 3 preguntas, y te enseño cómo funciona.',
     tutTimer: 'Tienes 10 segundos para cada pregunta. Cuando la mecha se consume, se acaba el tiempo.',
     tutAnswer: 'Toca la respuesta correcta lo antes posible. Acertar vale 100 puntos, más 10 por cada segundo que te sobre.',
     tutGo: '¡Empezar!',
@@ -963,7 +963,7 @@ const TEXT = {
     earnWays: {
       diamonds: [['Complete the 5 daily missions', 1], ['Complete every weekly mission', 3], ['Come back 7 days in a row', 1], ['All the stars of an era in Story mode', 1], ['All 75 stars of Prehistory', 4], ['All 90 stars of a minigame', 2], ['Reach 100 right answers in Survival (only once)', 500]],
       coins: [['Leveling up', '20–100'], ['Each correct answer in “Start Duel”', 1], ['Every 3 correct answers in games with friends', 1], ['Every 3 correct answers in Survival or 60 seconds', 1], ['Reaching 5, 10, 15, 20 and 30 right answers in Survival', '5–50'], ['Every 3 words in Torn Scroll', 1], ['Each Torn Scroll word you complete without free letters', 1], ['Every 3 correct answers in Conquest', 1], ['Winning a Conquest', 5], ['The shops of your city in My Kingdom, per day', '11–110'], ['Beating the guardian of another city', '1–15'], ['What you loot in that city', '2–22'], ['Beating the challenge of an era in Story mode', '20–100'], ['All the stars of an era in Story mode', 30], ['Beating level 10, 20 or 30 of a minigame', '10–30'], ['All 90 stars of a minigame', 100], ['Each daily mission', 10], ['Each weekly mission', 30]],
-      silver: [['Leveling up', '40–200'], ['Each correct answer in private rooms, teams and friend challenges', 1], ['Winning one of those games', 3], ['Each letter you fill in in Torn Scroll', 1], ['Each correct answer in Conquest', 1], ['Winning a Conquest', 3], ['Each right answer when attacking a city', 1], ['Every 4 people in your city, per day', 1], ['Leveling up your city', '12–110'], ['Helping a friend in their city', 2], ['Each time your guardian holds', 2], ['Each new star in Story mode', 4], ['Each new star in the minigames', 2], ['Coming up with the pot from the Silver Mine', '5–3000'], ['Each daily mission', 10], ['Each weekly mission', 30]]
+      silver: [['Leveling up', '40–200'], ['Each correct answer in private rooms, teams and friend challenges', 1], ['Winning one of those games', 3], ['Each letter you fill in in Torn Scroll', 1], ['Each correct answer in Conquest', 1], ['Winning a Conquest', 3], ['Each right answer when attacking a city', 1], ['Every 4 people in your city, per day', 1], ['Leveling up your city', '12–110'], ['Helping a friend in their city', 2], ['Each time your guardian holds', 2], ['Each new star in Story mode', 4], ['Each new star in the minigames', 2], ['Coming up with the pot from the Silver Mine', '5–7715'], ['Each daily mission', 10], ['Each weekly mission', 30]]
     },
     earnMore: 'In tournaments, the top places share the pot. In the shop, “Double coins” and the Scrolls of Silver and Gold double what you earn.',
     diamondsSoon: 'Buying diamonds is coming soon.',
@@ -1129,8 +1129,8 @@ const TEXT = {
     coachNext: 'Got it',
     coachSkip: 'Leave practice',
     coachSkipTour: 'Skip',
-    tutHelloTouch: 'Hello! I am the Scribe. Hold your phone sideways, that is how we play. Let us have a short duel, just 3 questions, and I will show you how it works.',
-    tutHello: 'Hello! I am the Scribe. Let us play a short duel, just 3 questions, and I will show you how it works.',
+    tutHelloTouch: 'Hello! I am the Knight. Turn your phone: it plays better sideways. Have a short duel against the Scribe, just 3 questions, and I will show you how it works.',
+    tutHello: 'Hello! I am the Knight. Have a short duel against the Scribe, just 3 questions, and I will show you how it works.',
     tutTimer: 'You have 10 seconds for each question. When the fuse burns out, time is up.',
     tutAnswer: 'Tap the right answer as fast as you can. A correct answer is worth 100 points, plus 10 for every second left.',
     tutGo: 'Start!',
@@ -1558,16 +1558,95 @@ const categoryName = (id) => id.split('_').map((part) => part.split('+').map((na
 
 for (const lang of ['es', 'en']) Object.assign(TEXT[lang], READY_TEXT[lang], REALM_TEXT[lang], KINGDOM_TEXT[lang], CITY_TEXT[lang], STORY_TEXT[lang], QUEST_TEXT[lang], FAIR_TEXT[lang], MINE_TEXT[lang], INBOX_TEXT[lang], CHAT_TEXT[lang], MUNDO_TEXT[lang]); // los de «Conquista», «Mi reino», el modo historia, los minijuegos, la mina, el planeta, los guardianes de las misiones y el chat están en sus archivos
 
+/* En una computadora: los textos que hablan de tocar o del dedo, dichos para ratón y teclado. Los de los demás
+   idiomas, en «mouse», en sus archivos. */
+const MOUSE_TEXT = {
+  es: {
+    wordsHelp: 'Aquí no hay opciones: la respuesta es una palabra con todas las casillas vacías. Escríbela con el teclado o haz clic en las fichas; si te equivocas, cambia las letras mientras quede tiempo. A los 10 segundos empiezan a aparecer letras solas.',
+    pairPick: 'Haz clic en otro tema para unirlo.',
+    pairFirst: 'Haz clic en los dos temas que quieres unir.',
+    wordPassSure: '¿Pasar? Haz clic otra vez',
+    wordRetry: 'No es esa palabra. Haz clic en una letra para cambiarla.',
+    kindHelp: { emote: 'Para las partidas en vivo. Cada una se compra una vez y se usa siempre. Haz clic en ellas para verlas.', effect: 'Se ven en tu pantalla al ganar un duelo. Haz clic en «Ver» para probarlos.' },
+    tutAnswer: 'Haz clic en la respuesta correcta lo antes posible, o pulsa 1, 2, 3 o 4 en el teclado. Acertar vale 100 puntos, más 10 por cada segundo que te sobre.',
+    tutPower: 'Cuando no sepas una respuesta, usa un comodín. Haz clic en este: tacha dos respuestas falsas.',
+    tutFrozen: 'Se tacharon dos respuestas falsas. Con cualquier comodín, el reloj se congela 3 segundos. Si pasas el ratón por encima de uno, te dice qué hace.',
+    tutMenuPowers: 'Los comodines ahora son dibujos. Durante la partida, pasa el ratón por encima de uno y te dirá qué hace. En la tienda están todos explicados.',
+    realmHow: [null, 'En tu turno, haz clic en un territorio vecino para atacarlo. Todos responden la misma pregunta.'],
+    realmReady: 'Haz clic en «Empezar» cuando estén todos',
+    realmMine: '¡Tu turno! Haz clic en un territorio iluminado',
+    realmMineFort: 'Haz clic en el territorio tuyo que quieras reforzar',
+    realmThemeSet: 'Tema: {category}. Ahora haz clic en un territorio.',
+    tutWords3: 'Escribe la palabra con el teclado o haz clic en las letras en orden. Para borrar, usa la tecla de retroceso o haz clic en una casilla. Tienes 25 segundos.',
+    tutWords4: 'Los comodines ayudan: la lupa da un dato más y la «A» pone una letra. Haz clic en la lupa.',
+    tutRealm2: 'En tu turno atacas un territorio vecino. Haz clic en {land}, el que está iluminado.',
+    roadHelp: 'Es gratis. Traza con el ratón; con la rueda acercas o alejas.',
+    landHelp: 'Haz clic en una parcela con cartel para añadirla a tu reino.',
+    placeHelp: 'Arrástralo o haz clic donde quieras ponerlo.',
+    plans: { bridge: [null, 'Sube y baja cuando haces clic en él'] },
+    helpLeft: 'Haz clic en un edificio para ayudar. Te quedan {n}.',
+    trialHelp: 'Haz clic en un edificio para moverlo. Al registrarte, tu ciudad quedará como la dejes aquí.',
+    tutCity2: 'Este es tu castillo. Mueve el mapa arrastrándolo con el ratón y acércalo con la rueda. Haz clic en cualquier edificio para verlo, moverlo o cobrarlo.',
+    tutCity7: 'Empieza por hacer clic en los edificios que tienen un icono encima: ya están listos. Si pasas 2 días sin venir, algo se puede incendiar. ¡Y visita Camelot, la ciudad del rey Arturo!',
+    tutCityRoads: 'En «Caminos» trazas las calles de tu reino con el ratón, de tierra o de adoquines. Es gratis, y si no quieres hacerlo se trazan solas.',
+    tutStoryPrize: 'Cada era tiene un cofre que se abre con todas sus estrellas. Da oro, un diamante y, en algunas, un guardián que no se vende. Aquí arriba está el mayor, el de toda la Prehistoria. Haz clic en ellos para ver su premio.',
+    learnMemory: 'Haz clic en dos cartas. Si son iguales, se quedan descubiertas. ¡Encuentra todas las parejas!',
+    learnRopes: 'Arrastra los anillos con el ratón. Cuando ninguna cuerda se cruce con otra, todas se vuelven doradas.',
+    learnPaths: 'Arrastra el ratón desde un color hasta el otro igual. Los caminos no se pueden cruzar.',
+    globeHelp: 'Gira el planeta y haz clic en el lugar',
+    globeAgain: 'Haz clic en otro sitio para cambiarlo',
+    globeLabel: 'Planeta. Se gira con el ratón o con las flechas; Intro señala el centro.',
+    tutMenuGlobe: '¡Novedad en geografía! En cada partida, dos preguntas se responden en un planeta: gíralo, haz clic en el lugar y pulsa «Aquí es». Cuanto más cerca, más puntos.'
+  },
+  en: {
+    wordsHelp: 'There are no options here: the answer is a word with every space empty. Type it on your keyboard or click the tiles; if you get it wrong, change the letters while there is time left. After 10 seconds, letters start to appear on their own.',
+    pairPick: 'Click another theme to join it.',
+    pairFirst: 'Click the two themes you want to join.',
+    wordPassSure: 'Pass? Click again',
+    wordRetry: 'That is not the word. Click a letter to change it.',
+    kindHelp: { emote: 'For live games. Buy each one once and use it forever. Click them to see them.', effect: 'Shown on your screen when you win a duel. Click “View” to try them.' },
+    tutAnswer: 'Click the right answer as fast as you can, or press 1, 2, 3 or 4 on your keyboard. A correct answer is worth 100 points, plus 10 for every second left.',
+    tutPower: 'When you do not know an answer, use a power-up. Click this one: it crosses out two wrong answers.',
+    tutFrozen: 'Two wrong answers are crossed out. Any power-up freezes the clock for 3 seconds. Move your mouse over one and it tells you what it does.',
+    tutMenuPowers: 'Power-ups are now pictures. During a game, move your mouse over one and it will tell you what it does. The shop explains them all.',
+    realmHow: [null, 'On your turn, click a neighbouring territory to attack it. Everyone answers the same question.'],
+    realmReady: 'Click “Start” when everyone is here',
+    realmMine: 'Your turn! Click a glowing territory',
+    realmMineFort: 'Click the territory of yours you want to fortify',
+    realmThemeSet: 'Theme: {category}. Now click a territory.',
+    tutWords3: 'Type the word on your keyboard or click the letters in order. To erase, use the backspace key or click a box. You have 25 seconds.',
+    tutWords4: 'Power-ups help: the magnifying glass gives one more clue and the “A” fills in a letter. Click the magnifying glass.',
+    tutRealm2: 'On your turn you attack a neighboring territory. Click {land}, the glowing one.',
+    roadHelp: 'It is free. Draw with the mouse; use the wheel to zoom.',
+    landHelp: 'Click a plot with a sign to add it to your kingdom.',
+    placeHelp: 'Drag it or click where you want it.',
+    plans: { bridge: [null, 'Goes up and down when you click it'] },
+    helpLeft: 'Click a building to help. You have {n} left.',
+    trialHelp: 'Click a building to move it. When you sign up, your city will stay the way you leave it here.',
+    tutCity2: 'This is your castle. Drag the map with the mouse to move it and zoom with the wheel. Click any building to see it, move it or collect from it.',
+    tutCity7: 'Start by clicking the buildings with an icon above them: they are ready. If you stay away for 2 days, something may catch fire. And visit Camelot, King Arthur’s city!',
+    tutCityRoads: 'In “Paths” you draw the streets of your kingdom with the mouse, dirt or cobblestone. It is free, and if you would rather not, they draw themselves.',
+    tutStoryPrize: 'Every era has a chest that opens with all its stars. It gives gold, a diamond and, in some, a guardian that is not for sale. Up here is the biggest one, for all of Prehistory. Click them to see their prize.',
+    learnMemory: 'Click two cards. If they match, they stay face up. Find every pair!',
+    learnRopes: 'Drag the rings with the mouse. When no ropes cross each other, they all turn golden.',
+    learnPaths: 'Drag the mouse from one color to its match. Paths cannot cross.',
+    globeHelp: 'Spin the planet and click the place',
+    globeAgain: 'Click another spot to change it',
+    globeLabel: 'Planet. Spin it with the mouse or the arrow keys; Enter marks the centre.',
+    tutMenuGlobe: 'New in geography! In every game, two questions are answered on a planet: spin it, click the place and press “Right here”. The closer you are, the more points.'
+  }
+};
+
 /* ---------- 4b. Otros idiomas ----------
    Español e inglés están en los archivos del juego. Los demás se descargan al elegirlos, de idiomas/,
    y lo que alguno no tenga traducido sale en inglés. */
 const languages = {
   FILES: { // version.sh pone las versiones
-    pt: 'idiomas/pt.json?v=c680bba4',
-    fr: 'idiomas/fr.json?v=c98c384f',
-    zh: 'idiomas/zh.json?v=bb5843b9',
-    ja: 'idiomas/ja.json?v=8cafafe7',
-    ko: 'idiomas/ko.json?v=c9c1b6cb'
+    pt: 'idiomas/pt.json?v=1f9d2f4b',
+    fr: 'idiomas/fr.json?v=fda7a3e1',
+    zh: 'idiomas/zh.json?v=b8e3ff55',
+    ja: 'idiomas/ja.json?v=31e3722a',
+    ko: 'idiomas/ko.json?v=09c03966'
   },
   SHORT: { zh: '中文', ja: '日本', ko: '한국' }, // en la barra; los demás, sus dos letras
 
@@ -1586,10 +1665,14 @@ const languages = {
     if (TEXT[id]) return;
     const response = await fetch(this.FILES[id]);
     if (!response.ok) throw new Error('offline');
-    const { practice, ...texts } = await response.json();
+    const { practice, mouse, ...texts } = await response.json();
     [TUTORIAL, TUTORIAL_WORDS, TUTORIAL_REALM].forEach((list, n) => list.forEach((question, i) => { question[id] = this.join(question.en, practice[n][i]); }));
     TEXT[id] = this.join(TEXT.en, texts);
+    this.fit(id, mouse);
   },
+
+  /** En una computadora, los textos de ratón y teclado. */
+  fit(id, mouse) { if (!stage.touch.matches) TEXT[id] = this.join(TEXT[id], mouse); },
 
   async choose(id) {
     const list = document.querySelector('.langs');
@@ -1605,6 +1688,7 @@ const languages = {
     list.classList.remove('is-busy');
   }
 };
+for (const id in MOUSE_TEXT) languages.fit(id, MOUSE_TEXT[id]);
 /** Idioma en que se ve una pregunta o un mensaje del servidor: el elegido o, si no está traducido, inglés. */
 const tongue = (item) => (item[state.lang] ? state.lang : 'en');
 const said = (item) => item[tongue(item)];
@@ -4517,7 +4601,7 @@ const tutorial = {
 
     this.put(0);
     showScreen('game');
-    await coach.say(stage.touch.matches ? 'tutHelloTouch' : 'tutHello', null);
+    await coach.say(stage.touch.matches && !stage.low ? 'tutHelloTouch' : 'tutHello', null);
     if (gone()) return;
     await coach.say('tutTimer', '#timer');
     if (gone()) return;
