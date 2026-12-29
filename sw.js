@@ -5,12 +5,13 @@
 const FILES = [
   'styles.css?v=ae165935',
   'pantalla.js?v=f1d2bf5a',
-  'arte.js?v=3b1fb544',
+  'arte.js?v=8d308192',
   'online.js?v=09ba5446',
   'vivo.js?v=75a08900',
   'cuenta.js?v=7470ecbd',
   'motor.js?v=9f37df99',
-  'efectos.js?v=27e657b3',
+  'efectos.js?v=640f821c',
+  'victoria.js?v=748f38a1',
   'mundo.js?v=782fa7ca',
   'conquista.js?v=f093ce53',
   'reinos.js?v=bc36bca8',
@@ -20,10 +21,10 @@ const FILES = [
   'juegos.js?v=1d63029b',
   'guardianes.js?v=f67a7c5a',
   'chat.js?v=f94ddcae',
-  'script.js?v=ad4a26c8',
+  'script.js?v=de9d258f',
   'vendor/supabase.js?v=af329581'
 ];
-const VERSION = 'fc7beba4';
+const VERSION = '9bfdf6c2';
 const MUSIC = 'musica-1'; // música e ilustraciones: cambiar si se sustituye alguna (y su ?v=)
 
 const OFFLINE = `<!DOCTYPE html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>ParchmentBlitz</title>

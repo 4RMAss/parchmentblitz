@@ -329,6 +329,9 @@ const TEXT = {
       effect_coins: ['Lluvia de monedas'],
       effect_fireworks: ['Fuegos artificiales'],
       effect_dragon: ['Aliento de dragón'],
+      effect_banners: ['Estandartes reales'],
+      effect_runes: ['Círculo de runas'],
+      effect_storm: ['Furia de la tormenta'],
       rename: ['Nombre nuevo', 'Tu ranking y tus amigos se mantienen'],
       title_scribe: ['Escriba Real'],
       title_keeper: ['Guardián del Reloj'],
@@ -1045,6 +1048,9 @@ const TEXT = {
       effect_coins: ['Coin rain'],
       effect_fireworks: ['Fireworks'],
       effect_dragon: ['Dragon’s breath'],
+      effect_banners: ['Royal banners'],
+      effect_runes: ['Rune circle'],
+      effect_storm: ['Storm’s fury'],
       rename: ['New name', 'You keep your ranking and friends'],
       title_scribe: ['Royal Scribe'],
       title_keeper: ['Keeper of the Clock'],
@@ -3185,7 +3191,7 @@ function showScreen(name) {
   const finished = name === 'results' && state.screen === 'game';
   state.screen = name;
   coach.moved();
-  if (online.wallet && online.wallet.effect) EffectParty.load(online.wallet.effect); // que al ganar no haya que esperarlas
+  if (online.wallet && online.wallet.effect) EffectParty.load(online.wallet.effect).catch(() => {}); // que al ganar no haya que esperarlas
   $('toast').classList.toggle('on-top', name === 'game'); // que no tape las respuestas
   render();
   if (finished && wonDuel()) {
@@ -5311,7 +5317,7 @@ async function shopCall(name, args, done) {
   if (state.screen === 'shop') renderShop();
 }
 
-/** Efecto de victoria: ver EffectParty en efectos.js. */
+/** Efecto de victoria: ver EffectParty en victoria.js. */
 function celebrate(effect) {
   if (effect && !document.querySelector('.sky') && !effects.still.matches) new EffectParty(effect);
 }

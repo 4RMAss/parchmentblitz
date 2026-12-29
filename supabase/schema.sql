@@ -193,7 +193,10 @@ insert into private.items (id, kind, coins, diamonds, n_boost, n_saver, sort) va
   ('theme_lava',       'theme',  3000, 150, 0, 0, 58), -- desde el nivel 10, más abajo
   ('effect_coins',     'effect', 1000, 50, 0, 0, 60),
   ('effect_fireworks', 'effect', 1500, 75, 0, 0, 61),
-  ('effect_dragon',    'effect', 1500, 75, 0, 0, 62)
+  ('effect_dragon',    'effect', 1500, 75, 0, 0, 62),
+  ('effect_banners',   'effect', 1200, 60, 0, 0, 63),
+  ('effect_runes',     'effect', 2000, 100, 0, 0, 64),
+  ('effect_storm',     'effect', 2500, 125, 0, 0, 65)
 on conflict (id) do update set kind = excluded.kind, coins = excluded.coins, diamonds = excluded.diamonds,
   n_boost = excluded.n_boost, n_saver = excluded.n_saver, sort = excluded.sort;
 -- Da la respuesta, así que cuesta más que ninguna otra cosa: equivale a unas 700 partidas perfectas
