@@ -3,12 +3,12 @@
 // (ver «updates» en script.js): nunca se mezclan archivos de dos versiones.
 // version.sh actualiza estas líneas:
 const FILES = [
-  'styles.css?v=69649a5c',
-  'pantalla.js?v=b7275fc5',
+  'styles.css?v=a745680f',
+  'pantalla.js?v=e8e32121',
   'arte.js?v=8d308192',
   'online.js?v=4e204404',
   'vivo.js?v=2aa961cc',
-  'cuenta.js?v=b69d6d74',
+  'cuenta.js?v=2d0cae13',
   'motor.js?v=9f37df99',
   'efectos.js?v=640f821c',
   'victoria.js?v=748f38a1',
@@ -20,14 +20,15 @@ const FILES = [
   'ciudad.js?v=21fbfec0',
   'historia.js?v=7aa47449',
   'juegos.js?v=1d63029b',
-  'mina.js?v=5b8d059e',
+  'mina.js?v=eb471951',
+  'arena.js?v=d3c00271',
   'mensajes.js?v=e1f0130b',
   'guardianes.js?v=f67a7c5a',
   'chat.js?v=f94ddcae',
-  'script.js?v=5116ed73',
+  'script.js?v=f47ade43',
   'vendor/supabase.js?v=af329581'
 ];
-const VERSION = 'd965604a';
+const VERSION = 'ca67f5df';
 const MUSIC = 'musica-1'; // música e ilustraciones: cambiar si se sustituye alguna (y su ?v=)
 
 const OFFLINE = `<!DOCTYPE html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>ParchmentBlitz</title>

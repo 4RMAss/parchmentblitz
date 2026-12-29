@@ -37,6 +37,7 @@ const MINE_TEXT = {
     mineUpWith: 'con {n}',
     mineLost: 'La mina se derrumbó',
     mineLostText: 'Acertaste {n} de las {need} que hacían falta.',
+    mineScroll: '+{n} por el Pergamino de la Plata',
     mineLeft: 'Saliste antes de terminar el nivel.',
     mineLostPot: 'Perdiste los {n} de plata del pozo.',
     mineOut: '¡Arriba con {n} de plata!',
@@ -91,6 +92,7 @@ const MINE_TEXT = {
     mineUpWith: 'with {n}',
     mineLost: 'The mine caved in',
     mineLostText: 'You got {n} right and needed {need}.',
+    mineScroll: '+{n} from the Scroll of Silver',
     mineLeft: 'You left before finishing the level.',
     mineLostPot: 'You lost the {n} silver in the pot.',
     mineOut: 'Up with {n} silver!',
@@ -436,8 +438,8 @@ const mine = {
     const { data: { run, best }, over } = this;
     const say = (n) => this.number(n);
     if (over && over.kind === 'lost') return [t('mineLost'), over.need ? t('mineLostText', { n: over.hits, need: over.need }) : t('mineLeft'), [over.lost && t('mineLostPot', { n: say(over.lost) }), over.points && t('minePoints', { n: say(over.points) })].filter(Boolean)];
-    if (over && over.kind === 'out') return [t('mineOut', { n: say(over.silver) }), t('mineOutText', { n: over.level }), [t('minePoints', { n: say(over.points) })]];
-    if (over && over.kind === 'done') return [t('mineDone'), t('mineDoneText', { n: say(over.silver) }), [t('minePoints', { n: say(over.points) })]];
+    if (over && over.kind === 'out') return [t('mineOut', { n: say(over.silver) }), t('mineOutText', { n: over.level }), [over.extra && t('mineScroll', { n: say(over.extra) }), t('minePoints', { n: say(over.points) })].filter(Boolean)];
+    if (over && over.kind === 'done') return [t('mineDone'), t('mineDoneText', { n: say(over.silver) }), [over.extra && t('mineScroll', { n: say(over.extra) }), t('minePoints', { n: say(over.points) })].filter(Boolean)];
     if (run && (run.halfway || !run.level)) return [t('mineHalf', { n: run.level + 1 }), run.halfway ? t('mineHalfText') : ''];
     if (run) {
       const isLast = run.level + 1 === this.data.pots.length;

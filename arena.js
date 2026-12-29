@@ -1,0 +1,812 @@
+/* «La Arena»: los duelos de Trivia son combates de gladiadores. Cada acierto es un golpe de tu gladiador y cada fallo, uno que recibe; al final, uno
+   de los dos cae. Es solo la forma de verlo: los puntos los da el servidor. `arena` decide qué pasa en el combate, `ArenaScene` lo dibuja con motor.js
+   (los dibujos están en arena/) y `blow` es la pregunta de antes de la 2 y la 5: golpe normal, o fuerte, con una pregunta difícil que vale el doble.
+   En apaisado la escena llena la pantalla, detrás del tablero, y los gladiadores esperan a los lados; en vertical es una franja encima del reloj.
+   Se carga antes que script.js. */
+'use strict';
+
+const ARENA_TEXT = {
+  es: {
+    fighterTitle: 'Tu gladiador',
+    fighterNames: { lion: 'León', trident: 'Tridente', mace: 'Maza', blades: 'Dos Espadas' },
+    blowTitle: '¿Cómo golpeas?',
+    blowSoft: 'Golpe normal',
+    blowSoftHelp: 'La pregunta de siempre',
+    blowHard: 'Golpe fuerte',
+    blowHardHelp: 'Pregunta difícil, el doble de puntos',
+    blowThinking: '{name} está eligiendo…',
+    blowReady: '{name} ya eligió su golpe',
+    blowOn: 'Golpe fuerte ×2',
+    goodStrong: '¡Golpe fuerte! +{points}',
+    arenaWin: '¡Victoria!',
+    arenaLose: 'Caíste en la arena',
+    arenaTie: '¡Empate!',
+    arenaDone: '¡Combate terminado!',
+    arenaPoints: '{n} puntos',
+    tutArena: 'Este es tu gladiador. Cada acierto es un golpe suyo; cada fallo, uno que recibe.',
+    tutBlow: 'Dos veces por duelo eliges el golpe: normal, o fuerte, con una pregunta difícil que vale el doble. Elige uno.',
+    tutMenuArena: 'Nuevo: los duelos de Trivia se pelean en la Arena. Elige tu gladiador y, dos veces por duelo, decide si te arriesgas con un golpe fuerte: pregunta difícil, el doble de puntos.'
+  },
+  en: {
+    fighterTitle: 'Your gladiator',
+    fighterNames: { lion: 'Lion', trident: 'Trident', mace: 'Mace', blades: 'Twin Blades' },
+    blowTitle: 'How will you strike?',
+    blowSoft: 'Normal blow',
+    blowSoftHelp: 'The usual question',
+    blowHard: 'Strong blow',
+    blowHardHelp: 'A hard question, double points',
+    blowThinking: '{name} is choosing…',
+    blowReady: '{name} has chosen a blow',
+    blowOn: 'Strong blow ×2',
+    goodStrong: 'Strong blow! +{points}',
+    arenaWin: 'Victory!',
+    arenaLose: 'You fell in the arena',
+    arenaTie: 'It is a tie!',
+    arenaDone: 'The fight is over!',
+    arenaPoints: '{n} points',
+    tutArena: 'This is your gladiator. Every correct answer is a blow you land; every miss, one you take.',
+    tutBlow: 'Twice in every duel you choose your blow: normal, or strong, with a hard question worth double. Pick one.',
+    tutMenuArena: 'New: Trivia duels are now fought in the Arena. Choose your gladiator and, twice in every duel, decide whether to risk a strong blow: a hard question, double points.'
+  }
+};
+
+const ARENA_ART = 'v=1';
+/** Cada postura en la hoja de su gladiador: x, y, ancho y alto; después, dónde pisa (x desde la izquierda y altura del suelo). Miran a la derecha.
+    reach: hasta dónde llega su arma, en alturas; tip: su punta al golpear. */
+const FIGHTERS = {
+  lion: {
+    tall: 478, reach: 0.86, tip: [0.6, 0.68], swing: 'cut',
+    guard: [844, 2, 386, 478, 192, 470], run: [381, 2, 453, 485, 205, 478], strike: [1240, 2, 458, 462, 165, 455],
+    hurt: [4, 530, 408, 459, 236, 452], fallen: [422, 530, 368, 429, 160, 408], cheer: [4, 2, 367, 518, 190, 510]
+  },
+  trident: {
+    tall: 470, reach: 1.16, tip: [0.82, 0.62], swing: 'thrust',
+    guard: [1100, 2, 343, 470, 188, 462], run: [1453, 2, 506, 469, 215, 462], strike: [4, 582, 628, 398, 232, 390],
+    hurt: [641, 2, 449, 485, 285, 472], fallen: [348, 2, 283, 491, 125, 482], cheer: [4, 2, 334, 570, 150, 562]
+  }
+};
+const fighterArt = (id) => `arena/figura-${id}.webp?${ARENA_ART}`;
+
+/** Color del aura de cada pergamino. */
+const SCROLL_LIGHT = { scroll_shield: '#6fb4ff', scroll_seer: '#b985ff', scroll_fortune: '#ffd75e', scroll_flame: '#ff7a2e', scroll_time: '#7fe3d4', scroll_silver: '#dbe8f5', scroll_gold: '#ffc93d' };
+
+class ArenaScene {
+  constructor(stage) {
+    this.stage = stage;
+    this.sheets = {};
+    this.turn = 0;      // para dejar un golpe a medias si ya viene otra cosa
+    this.shake = 0;
+    this.tall = 100;
+    this.floor = 100;
+    this.isFinale = false;
+    this.me = this.fighter(1);
+    this.foe = this.fighter(-1);
+    this.marks = [];    // tajos y destellos
+    this.notes = [];    // puntos que suben
+  }
+
+  /** way: 1, a la izquierda y mirando a la derecha; -1, al revés. */
+  fighter(way) {
+    return { way, face: way, kind: '', sheet: null, pose: 'guard', x: 0, home: 0, lift: 0, lean: 0, flat: 1, flash: 0, strong: 0, fire: 0, guard: 0, isRunning: false, dust: 0, light: '', scroll: null, seed: way * 1.7 };
+  }
+
+  /** Los dos gladiadores; si llevan el mismo, el del rival va de otro color. */
+  async dress(mine, theirs) {
+    const wanted = [[this.me, mine, mine], [this.foe, theirs, theirs === mine ? theirs + '2' : theirs]];
+    await Promise.all(wanted.map(async ([fighter, kind, sheet]) => {
+      fighter.wanted = sheet;
+      this.sheets[sheet] = this.sheets[sheet] || motor.load(`arena/${sheet}.webp?${ARENA_ART}`).then((image) => this.stage.picture(image, { mips: true }));
+      const picture = await this.sheets[sheet].catch(() => { this.sheets[sheet] = null; return null; });
+      if (picture && fighter.wanted === sheet) Object.assign(fighter, { kind, sheet: picture });
+    }));
+  }
+
+  /** Dónde pisan y cuánto miden. */
+  place(tall, floor, left, right) {
+    Object.assign(this, { tall, floor });
+    if (!this.isBusy) this.halt();
+    [[this.me, left], [this.foe, right]].forEach(([fighter, x]) => {
+      const off = fighter.x - fighter.home;
+      fighter.home = x;
+      fighter.x = this.isBusy ? x + off : x;
+    });
+  }
+
+  halt() {
+    this.stage.moves = this.stage.moves.filter((move) => move.target !== this.me && move.target !== this.foe);
+    [this.me, this.foe].forEach((fighter) => Object.assign(fighter, { flat: 1, flash: 0 }));
+  }
+
+  /** Los dos a su sitio y en guardia, dejando lo que estuvieran haciendo. */
+  settle() {
+    this.turn++;
+    this.isBusy = false;
+    this.halt();
+    [this.me, this.foe].forEach((fighter) => {
+      Object.assign(fighter, { pose: 'guard', face: fighter.way, isRunning: false, lift: 0 });
+      if (Math.abs(fighter.x - fighter.home) > 1) this.stage.go(fighter, { x: fighter.home }, 0.2);
+    });
+  }
+
+  wait(seconds) { return this.stage.go({ k: 0 }, { k: 1 }, seconds, { how: 'line' }); }
+
+  /** a corre hasta b y golpea. parry: b lo para con el arma; hard: golpe fuerte; note: lo que sube desde a. */
+  async blow(a, b, turn, { parry = false, hard = false, note = '', slow = 1 } = {}) {
+    const { stage, tall } = this;
+    const { reach, tip, swing } = FIGHTERS[a.kind];
+    const spot = b.home - a.way * tall * reach;
+    const secs = Math.max(0.2, Math.min(0.44, Math.abs(spot - a.x) / (tall * 7))) * slow;
+    this.front = a;
+    Object.assign(a, { pose: 'run', face: a.way, isRunning: true });
+    await stage.go(a, { x: spot }, secs, { how: 'in' });
+    if (turn !== this.turn) return;
+    Object.assign(a, { pose: 'strike', isRunning: false, flat: 0.88 });
+    stage.go(a, { flat: 1 }, 0.22, { how: 'back' });
+    stage.go(a, { x: spot + a.way * tall * 0.1 }, 0.09, { how: 'out' });
+    const [x, y] = [b.home - a.way * tall * 0.16, this.floor - tall * 0.5];
+    this.marks.push({ swing, x: spot + a.way * tall * tip[0] * 0.72, y: this.floor - tall * tip[1], way: a.way, size: tall * (hard ? 1.25 : 1), age: 0, life: 0.26, color: a.fire ? '#ff9b3c' : hard ? '#ffe08a' : '#ffffff' });
+    this.marks.push({ swing: 'burst', x, y, size: tall * (parry ? 0.26 : hard ? 0.6 : 0.42), age: 0, life: hard ? 0.42 : 0.3, color: parry ? '#fff2c4' : a.fire ? '#ff8a2a' : '#ffd45a', turn: Math.random() });
+    stage.spray(x, y, { many: parry ? 12 : hard ? 26 : 16, color: parry ? '#ffe9a8' : a.fire ? '#ff8a2a' : '#ffc64d', speed: tall * (hard ? 3.6 : 2.6), angle: a.way > 0 ? -0.5 : Math.PI + 0.5, open: 2.6, fall: tall * 5, life: 0.55, size: tall * 0.045 });
+    if (a.fire) stage.spray(x, y, { many: 16, color: '#ff5a1c', speed: tall * 1.1, fall: -tall * 1.6, life: 0.7, size: tall * 0.12 });
+    if (note) this.notes.push({ text: note, x: a.home, y: this.floor - tall * 1.08, age: 0, color: hard ? '#ffe07a' : '#fff6d8', size: tall * (hard ? 0.24 : 0.19) });
+    if (parry) {
+      arena.clang();
+      stage.go(b, { x: b.home + a.way * tall * 0.07, flat: 0.95 }, 0.08, { how: 'out' }).then(() => stage.go(b, { x: b.home, flat: 1 }, 0.25));
+    } else {
+      arena.thud(hard);
+      Object.assign(b, { pose: 'hurt', flash: 1 });
+      stage.go(b, { flash: 0 }, 0.25);
+      stage.go(b, { x: b.home + a.way * tall * (hard ? 0.26 : 0.15) }, 0.2, { how: 'out' });
+      this.puff(b.home, 6);
+      this.shake = hard ? 0.35 : 0.18;
+    }
+    await this.wait((hard ? 0.46 : 0.34) * slow);
+  }
+
+  /** a vuelve a su sitio y b se repone. */
+  async retire(a, b, turn) {
+    const { stage, tall } = this;
+    stage.go(b, { x: b.home }, 0.3).then(() => { if (turn === this.turn) b.pose = 'guard'; });
+    Object.assign(a, { pose: 'run', face: -a.way, isRunning: true });
+    await stage.go(a, { x: a.home }, Math.max(0.2, Math.min(0.42, Math.abs(a.x - a.home) / (tall * 7))), { how: 'out' });
+    if (turn !== this.turn) return;
+    Object.assign(a, { pose: 'guard', face: a.way, isRunning: false });
+  }
+
+  /** Lo que pasa cuando se saben las dos respuestas. mine y theirs: { hit, points, strong }. */
+  async exchange(mine, theirs, isAlone) {
+    if (!this.me.sheet || !this.foe.sheet) return;
+    const turn = ++this.turn;
+    this.isBusy = true;
+    const note = (side) => (side.points ? '+' + side.points : '');
+    if (mine.hit !== theirs.hit) {
+      const [a, b, side] = mine.hit ? [this.me, this.foe, mine] : [this.foe, this.me, theirs];
+      await this.blow(a, b, turn, { hard: side.strong, note: isAlone && !mine.hit ? '' : note(side) });
+      if (turn === this.turn) await this.retire(a, b, turn);
+    } else if (mine.hit) { // los dos aciertan: ataca el que sacó más y el otro lo para
+      const isMine = mine.points >= theirs.points;
+      const [a, b, side] = isMine ? [this.me, this.foe, mine] : [this.foe, this.me, theirs];
+      this.notes.push({ text: note(isMine ? theirs : mine), x: b.home, y: this.floor - this.tall * 1.08, age: -0.25, color: '#fff6d8', size: this.tall * 0.17 });
+      await this.blow(a, b, turn, { parry: true, hard: side.strong, note: note(side) });
+      if (turn === this.turn) await this.retire(a, b, turn);
+    } else await this.whiff(turn);
+    if (turn === this.turn) this.isBusy = false;
+  }
+
+  /** Fallan los dos: golpes al aire. */
+  async whiff(turn) {
+    const { stage, tall } = this;
+    arena.swish();
+    [this.me, this.foe].forEach((f) => {
+      Object.assign(f, { pose: 'strike', flat: 0.92 });
+      stage.go(f, { flat: 1 }, 0.25, { how: 'back' });
+      stage.go(f, { x: f.home + f.way * tall * 0.16 }, 0.14, { how: 'out' });
+      this.puff(f.home + f.way * tall * 0.2, 5);
+    });
+    await this.wait(0.5);
+    if (turn !== this.turn) return;
+    [this.me, this.foe].forEach((f) => { f.pose = 'guard'; stage.go(f, { x: f.home }, 0.25); });
+    await this.wait(0.25);
+  }
+
+  /** Un comodín: luz que sube a sus pies. */
+  cast(fighter, color) {
+    const { stage, tall, floor } = this;
+    this.marks.push({ swing: 'ring', x: fighter.x, y: floor - tall * 0.03, size: tall * 0.62, age: 0, life: 0.6, color });
+    stage.spray(fighter.x, floor - tall * 0.05, { many: 14, color, speed: tall * 0.9, angle: -Math.PI / 2, open: 1.3, fall: -tall * 0.3, life: 0.9, size: tall * 0.05 });
+  }
+
+  /** El golpe final. result: 1 gana el jugador, -1 el rival, 0 empate. told(): ya se sabe quién ganó. */
+  async finale(result, coins, told) {
+    const { stage } = this;
+    const turn = ++this.turn;
+    this.isBusy = true;
+    const { width, height } = stage;
+    const tall = Math.min(height * 0.5, width * 0.37, 430);
+    const [middle, floor] = [width / 2, height * (width > height ? 0.93 : 0.8)];
+    const gap = Math.min(tall * 0.98, width / 2 - tall * 0.68);
+    [[this.me, middle - gap], [this.foe, middle + gap]].forEach(([f, home]) => {
+      Object.assign(f, { home, face: f.way, pose: 'run', isRunning: true, lift: 0, flat: 1 });
+      f.x = Math.max(-tall * 0.4, Math.min(width + tall * 0.4, f.x));
+      stage.go(f, { x: home }, 0.5, { how: 'out' });
+    });
+    Object.assign(this, { tall, floor });
+    await this.wait(0.5);
+    if (turn !== this.turn) return;
+    [this.me, this.foe].forEach((f) => Object.assign(f, { pose: 'guard', isRunning: false }));
+    await this.wait(0.22);
+    if (turn !== this.turn) return;
+    if (!result) {
+      await this.blow(this.me, this.foe, turn, { parry: true, hard: true });
+      if (turn !== this.turn) return;
+      await this.retire(this.me, this.foe, turn);
+    } else {
+      const [a, b] = result > 0 ? [this.me, this.foe] : [this.foe, this.me];
+      await this.blow(a, b, turn, { hard: true, slow: 1.15 });
+      if (turn !== this.turn) return;
+      Object.assign(b, { pose: 'fallen', flat: 0.9 });
+      stage.go(b, { flat: 1 }, 0.3, { how: 'back' });
+      this.puff(b.x, 10);
+      stage.go(a, { x: a.home + a.way * tall * 0.3 }, 0.35);
+      a.pose = 'guard';
+      await this.wait(0.3);
+      if (turn !== this.turn) return;
+      a.pose = 'cheer';
+      a.cheer = stage.time;
+    }
+    if (!result) [this.me, this.foe].forEach((f) => { f.pose = 'cheer'; f.cheer = stage.time; });
+    told();
+    arena.roar(1.9, 0.34);
+    if (result >= 0) this.petals(coins);
+  }
+
+  /** Pétalos, o monedas con el Pergamino de la Fortuna, que lanza el público. */
+  petals(coins) {
+    const { stage, tall } = this;
+    const { width, height } = stage;
+    const petal = (part, x, y, size, turn, alpha) => stage.box(x, y, size, size * 0.62, size * 0.3, part.color, { turn, alpha });
+    const coin = (part, x, y, size, turn, alpha) => {
+      stage.oval(x, y, size * (0.25 + 0.75 * Math.abs(Math.cos(turn))), size, '#8a5a10', { alpha });
+      stage.oval(x, y, size * (0.25 + 0.75 * Math.abs(Math.cos(turn))) * 0.8, size * 0.8, '#ffcf4a', { alpha });
+    };
+    ['#e84a4a', '#ffd65c', '#f6f1e4', '#4f8fe6'].forEach((color, i) => {
+      for (let n = 0; n < 9; n++) {
+        stage.spray(Math.random() * width, -height * 0.05, { many: 2, color, speed: tall * 0.35, angle: Math.PI / 2, open: 2, fall: tall * 0.5, drag: 0.5, life: 3.2, size: tall * 0.055, grow: 1, spin: 5 + i, late: 1.4, draw: coins && n % 3 ? coin : petal, add: 0 });
+      }
+    });
+  }
+
+  puff(x, many) {
+    const { stage, tall, floor } = this;
+    const cloud = (part, px, py, size, turn, alpha) => stage.oval(px, py, size, size * 0.62, '#dcae72', { alpha: alpha * 0.42, soft: size * 0.7 });
+    stage.spray(x, floor - tall * 0.02, { many, speed: tall * 0.7, angle: -Math.PI / 2, open: 2.8, fall: tall * 0.4, drag: 2.5, life: 0.6, size: tall * 0.1, grow: 1.8, add: 0, draw: cloud });
+  }
+
+  /* ---- Dibujo ---- */
+  paint(step) {
+    const { stage, tall } = this;
+    stage.save();
+    if (this.shake > 0) {
+      this.shake -= step;
+      const force = tall * 0.045 * Math.max(0, this.shake) / 0.35;
+      stage.translate(Math.sin(stage.time * 78) * force, Math.cos(stage.time * 63) * force);
+    }
+    const order = this.front === this.me ? [this.foe, this.me] : [this.me, this.foe];
+    order.forEach((fighter) => this.shadow(fighter));
+    order.forEach((fighter) => this.draw(fighter, step));
+    this.drawMarks(step);
+    stage.drawParts(step);
+    this.drawNotes(step);
+    stage.restore();
+  }
+
+  shadow(f) {
+    if (!f.sheet) return;
+    const { stage, tall, floor } = this;
+    stage.oval(f.x, floor, tall * (f.pose === 'strike' ? 0.4 : 0.32), tall * 0.05, '#2a1404', { alpha: 0.42, soft: tall * 0.05 });
+    if (f.light) { // el pergamino que lleva
+      const pulse = 0.5 + 0.5 * Math.sin(stage.time * 2.4 + f.seed);
+      stage.save();
+      stage.translate(f.x, floor);
+      stage.grow(1, 0.2);
+      stage.disc(0, 0, tall * 0.44, f.light, { alpha: 0.5 + 0.3 * pulse, ring: tall * 0.03, soft: tall * 0.03, add: 0.6 });
+      stage.restore();
+    }
+  }
+
+  draw(f, step) {
+    if (!f.sheet) return;
+    const { stage, tall, floor } = this;
+    const look = FIGHTERS[f.kind];
+    const [x, y, wide, high, foot, sole] = look[f.pose];
+    const { time } = stage;
+    const size = tall / look.tall;
+    let [lift, lean, breath] = [f.lift, f.lean, 1];
+    if (f.pose === 'guard') { breath = 1 + Math.sin(time * 2.6 + f.seed) * 0.014; lean += Math.sin(time * 1.3 + f.seed) * 0.012; }
+    if (f.pose === 'fallen') breath = 1 + Math.sin(time * 3.4) * 0.01;
+    if (f.pose === 'hurt') lean -= 0.05;
+    if (f.isRunning) {
+      const pace = time * 21;
+      lift += Math.abs(Math.sin(pace)) * tall * 0.07;
+      lean += 0.06 + Math.sin(pace) * 0.05;
+      f.dust += step;
+      if (f.dust > 0.07) { f.dust = 0; this.puff(f.x - f.face * tall * 0.1, 1); }
+    }
+    if (f.pose === 'cheer') {
+      const jump = Math.abs(Math.sin((time - (f.cheer || 0)) * 4.4));
+      lift += jump * tall * 0.11;
+      breath = 0.97 + jump * 0.05;
+    }
+    if (f.strong) { // golpe fuerte: brilla y le suben chispas
+      const pulse = 0.5 + 0.5 * Math.sin(time * 7);
+      stage.glow(f.x, floor - tall * 0.5, tall * (0.72 + 0.08 * pulse), '#ffb02e', 0.42 * f.strong);
+      if (Math.random() < step * 22) stage.spray(f.x + (Math.random() - 0.5) * tall * 0.6, floor - tall * 0.1, { many: 1, color: '#ffce5a', speed: tall * 0.5, angle: -Math.PI / 2, open: 0.6, fall: -tall * 0.5, life: 0.9, size: tall * 0.045 });
+    }
+    stage.save();
+    stage.translate(f.x, floor - lift);
+    stage.turn(lean * f.face);
+    stage.grow(size * f.face * (2 - f.flat) * (2 - breath), size * f.flat * breath);
+    const [cx, cy] = [wide / 2 - foot, high / 2 - sole];
+    stage.sprite(f.sheet, cx, cy, wide, high, { from: [x, y, wide, high] });
+    if (f.flash > 0) stage.sprite(f.sheet, cx, cy, wide, high, { from: [x, y, wide, high], alpha: f.flash * 0.75, add: 1 });
+    if (f.shine) { // armadura de plata o de oro
+      const pulse = Math.max(0, Math.sin(time * 1.4 + f.seed)) ** 6;
+      if (pulse > 0.02) stage.sprite(f.sheet, cx, cy, wide, high, { from: [x, y, wide, high], alpha: pulse * 0.4, add: 1, color: f.light });
+    }
+    stage.restore();
+    if (f.fire) { // el arma en llamas
+      const [tx, ty] = f.pose === 'strike' ? look.tip : f.pose === 'run' ? [0.3, 0.55] : f.pose === 'cheer' ? [-0.3, 1.02] : [-0.05, 0.42];
+      if (Math.random() < step * 60) stage.spray(f.x + f.face * tall * (tx + (Math.random() - 0.5) * 0.3), floor - tall * ty - lift, { many: 1, color: Math.random() < 0.5 ? '#ff6a1f' : '#ffb347', speed: tall * 0.35, angle: -Math.PI / 2, open: 0.8, fall: -tall * 1.3, life: 0.55, size: tall * 0.13 });
+    }
+    if (f.guard > 0) { // el Pergamino del Escudo paró la prisa
+      stage.disc(f.x, floor - tall * 0.5, tall * 0.62, '#7cc0ff', { alpha: f.guard * 0.16, soft: tall * 0.05, add: 0.5 });
+      stage.disc(f.x, floor - tall * 0.5, tall * 0.62, '#cfe8ff', { alpha: f.guard * 0.9, ring: tall * 0.02, soft: 2, add: 0.6 });
+    }
+    if (f.scroll && this.tall > 90 && !['fallen', 'cheer'].includes(f.pose) && !f.isRunning) { // flota junto a él
+      const side = tall * 0.24;
+      stage.sprite(f.scroll, f.x - f.way * tall * 0.3, floor - tall * (1.02 + 0.02 * Math.sin(time * 2 + f.seed)), side, side);
+    }
+  }
+
+  drawMarks(step) {
+    const { stage } = this;
+    this.marks = this.marks.filter((mark) => {
+      mark.age += step;
+      const k = mark.age / mark.life;
+      if (k >= 1) return false;
+      const { x, y, size, way, color } = mark;
+      const alpha = 1 - k * k;
+      if (mark.swing === 'cut') { // un tajo en media luna
+        const from = -1.9 + k * 0.9;
+        const arc = Array.from({ length: 13 }, (_, i) => { const a = from + i / 12 * 2.3; return [x + way * Math.cos(a) * size * 0.42, y + size * 0.12 + Math.sin(a) * size * 0.5]; });
+        stage.path(arc, (u) => size * 0.13 * Math.sin(u * Math.PI) * (1 - k * 0.6), color, { alpha: alpha * 0.92 });
+      } else if (mark.swing === 'thrust') { // tres estocadas
+        [-0.075, 0, 0.075].forEach((gap, i) => {
+          const far = size * (i === 1 ? 0.75 : 0.5);
+          stage.path([[x - way * far * (1 - k * 0.6), y + gap * size], [x - way * far * 0.3, y + gap * size], [x + way * size * 0.3 * k, y + gap * size]], (u) => size * 0.045 * u, color, { alpha: alpha * 0.9 });
+        });
+      } else if (mark.swing === 'ring') {
+        stage.save();
+        stage.translate(x, y - size * k * 0.9);
+        stage.grow(1, 0.26);
+        stage.disc(0, 0, size * (0.75 + 0.2 * k), color, { alpha, ring: size * 0.05, soft: size * 0.04, add: 0.7 });
+        stage.restore();
+      } else {
+        const wide = size * (0.55 + 0.6 * Math.sqrt(k));
+        stage.glow(x, y, wide * 1.3, color, alpha * 0.7);
+        for (let i = 0; i < 9; i++) {
+          const a = mark.turn + i / 9 * Math.PI * 2;
+          const far = wide * (i % 2 ? 0.62 : 1);
+          stage.path([[x + Math.cos(a) * far * k * 0.7, y + Math.sin(a) * far * k * 0.7], [x + Math.cos(a) * far, y + Math.sin(a) * far]], (u) => size * 0.17 * (1 - u) * (1 - k), i % 2 ? '#fffbe6' : color, { alpha });
+        }
+      }
+      return true;
+    });
+  }
+
+  drawNotes(step) {
+    const { stage, tall } = this;
+    this.notes = this.notes.filter((note) => {
+      note.age += step;
+      if (note.age < 0 || !note.text) return Boolean(note.text);
+      const k = note.age / 1.35;
+      if (k >= 1) return false;
+      const pop = Math.min(1, note.age / 0.14);
+      const alpha = Math.min(1, (1 - k) * 3);
+      const y = Math.max(note.size * 0.7, note.y - tall * 0.16 * k);
+      const look = { font: 'Cinzel, serif', weight: 900 };
+      const size = note.size * (1.35 - 0.35 * pop);
+      [[-1, 0], [1, 0], [0, -1], [0, 1], [0.8, 0.9], [-0.8, 0.9]].forEach(([dx, dy]) => stage.text(note.text, note.x + dx * size * 0.06, y + dy * size * 0.06, size, { ...look, color: '#2a1405', alpha }));
+      stage.text(note.text, note.x, y, size, { ...look, color: note.color, alpha });
+      return true;
+    });
+  }
+}
+
+const arena = {
+  scene: null,
+  loading: null,
+  isFlat: false,   // sin motor gráfico: el fondo quieto y los dos en guardia
+  isEnding: false, // el golpe final, antes de los resultados
+  done: '',        // última pregunta ya peleada
+  asked: '',       // última pregunta para la que se pusieron en guardia
+  used: 0,
+
+  /** Los gladiadores que ya tienen dibujo. */
+  get mine() {
+    const id = (online.wallet && online.wallet.fighter) || store.get('fighter');
+    return FIGHTERS[id] ? id : 'lion';
+  },
+
+  /** Quien no ha elegido el suyo sale con uno distinto del tuyo. */
+  theirs(id) { return FIGHTERS[id] ? id : Object.keys(FIGHTERS).find((kind) => kind !== this.mine); },
+
+  choose(id) {
+    if (!FIGHTERS[id]) return;
+    store.set('fighter', id);
+    if (online.wallet) {
+      online.wallet.fighter = id;
+      online.call('choose_fighter', { p_fighter: id }, 1).catch(() => {});
+    }
+    sound.click();
+    this.drawPicks();
+  },
+
+  /** Los retratos del panel de Trivia. */
+  drawPicks() {
+    const box = $('fighterPicks');
+    if (!box.children.length) {
+      box.append(...Object.keys(FIGHTERS).map((id) => {
+        const button = Object.assign(document.createElement('button'), { type: 'button', className: 'fighter' });
+        button.dataset.fighter = id;
+        button.append(Object.assign(new Image(), { src: fighterArt(id), alt: '', loading: 'lazy', draggable: false }), document.createElement('span'));
+        button.addEventListener('click', () => this.choose(id));
+        return button;
+      }));
+    }
+    [...box.children].forEach((button) => {
+      button.lastChild.textContent = TEXT[state.lang].fighterNames[button.dataset.fighter];
+      button.setAttribute('aria-pressed', String(button.dataset.fighter === this.mine));
+    });
+  },
+
+  /** ¿Es un duelo de Trivia? Ni palabras, ni modos rápidos, ni tierras, ni historia, ni mina. */
+  is() {
+    const { game, category } = state;
+    return Boolean(game && !game.run && !game.siege && !game.realm && !game.words && (game.tutorial || !/^words|^survival|^sprint/.test(category)));
+  },
+
+  /** Contra quién se pelea: { name, fighter, scroll, hits, points, strong }; null si no hay rival a la vista (pelea contra uno de la casa). */
+  rival() {
+    const { room, challenge, current } = state;
+    if (room) return room.players || !room.rival ? null : { ...room.rival, points: room.n === current + 1 ? room.rival.points : 0, strong: room.n === current + 1 && room.rival.strong };
+    if (!challenge || !challenge.points) return null;
+    return { ...recordedRival(challenge), points: challenge.points[current] || 0, strong: (challenge.strong || []).includes(current + 1) };
+  },
+
+  myScroll() {
+    const { room, game } = state;
+    if (room) return room.players ? '' : room.me.scroll;
+    return game.tutorial || game.tournament || !online.wallet ? '' : online.wallet.scroll;
+  },
+
+  load() {
+    if (!motor.works) return Promise.reject(new Error('webgl'));
+    this.loading = this.loading || (async () => {
+      const stage = new motor.Stage($('arenaCanvas'), { sharp: 2.6, most: 2.2e6, fps: 24 });
+      const still = window.matchMedia('(prefers-reduced-motion: reduce)');
+      stage.calm = () => still.matches && !this.scene.isBusy && !this.isFresh && !stage.parts.length;
+      this.scene = new ArenaScene(stage);
+    })().catch((error) => { this.loading = null; throw error; });
+    return this.loading;
+  },
+
+  /** Mientras se busca rival, van llegando los dibujos. */
+  warm() {
+    if (this.isWarm) return;
+    this.isWarm = true;
+    ['fondo', ...Object.keys(FIGHTERS)].forEach((name) => { new Image().src = `arena/${name}.webp?${ARENA_ART}`; });
+  },
+
+  /** Con cada cambio de la partida (renderGame). */
+  draw() {
+    const on = this.is();
+    const { round, current, phase, game } = state;
+    $('arena').hidden = !on;
+    $('screen-game').classList.toggle('is-arena', on);
+    document.body.classList.toggle('at-arena', on);
+    if (!on) { this.rest(); return; }
+    this.trim();
+    this.isFresh = true;
+    const now = round[current];
+    this.load().then(() => {
+      if (state.screen !== 'game' || state.game !== game) return;
+      const { scene } = this;
+      const rival = this.rival();
+      const [mine, theirs] = [this.mine, this.theirs(rival && rival.fighter)];
+      if (this.wearing !== mine + theirs) { this.wearing = mine + theirs; scene.dress(mine, theirs).then(() => { this.isFresh = true; }); }
+      this.mark(scene.me, this.myScroll());
+      this.mark(scene.foe, rival ? rival.scroll : '');
+      if (!scene.stage.frameId) scene.stage.start((step) => this.paint(step));
+      if (!this.isEnding) this.react(rival, now, phase, current, game);
+    }, () => {
+      if (this.isFlat) return;
+      this.isFlat = true;
+      $('arena').classList.add('is-flat');
+    });
+  },
+
+  /** El aura y el dibujo del pergamino que lleva cada uno. */
+  mark(fighter, id) {
+    if (fighter.wears === (id || '')) return;
+    Object.assign(fighter, { wears: id || '', light: SCROLL_LIGHT[id] || '', shine: id === 'scroll_silver' || id === 'scroll_gold', scroll: null });
+    if (fighter.light) motor.load(artUrl(id)).then((image) => { if (fighter.wears === id) fighter.scroll = this.scene.stage.picture(image); }, () => {});
+  },
+
+  react(rival, now, phase, current, game) {
+    const { scene } = this;
+    if (!now) return;
+    const key = game.id + '-' + current;
+    const { me, foe } = scene;
+    if (this.asked !== key && phase !== 'answered') { // pregunta nueva
+      this.asked = key;
+      this.used = 0;
+      scene.settle();
+      if (now.rushed_by) { // «Prisa»: con el Pergamino del Escudo, la para
+        if (now.shielded) { me.guard = 1; scene.stage.go(me, { guard: 0 }, 1.2); arena.clang(); } else scene.cast(me, '#ff5a4a');
+      }
+      if (Number.isInteger(now.veiled)) scene.cast(me, SCROLL_LIGHT.scroll_seer); // el Vidente tachó una
+      else if (me.wears === 'scroll_time' && phase === 'question') scene.cast(me, SCROLL_LIGHT.scroll_time);
+    }
+    me.strong = now.strong ? 1 : 0;
+    foe.strong = rival && rival.strong ? 1 : 0;
+    const used = ['removed', 'extraTime', 'secondChance', 'rushing'].filter((kind) => now[kind] || now[kind] === 0).length + (Number.isInteger(now.revealed) ? 1 : 0);
+    if (used > this.used && phase === 'question') scene.cast(me, '#ffe07a');
+    this.used = used;
+    if (phase !== 'answered' || this.done === key || now.globe) return;
+    const hit = state.outcome.type === 'good';
+    const isKnown = !rival || rival.hits.length > current;
+    if (!isKnown) return; // en vivo, el rival aún piensa
+    this.done = key;
+    const flames = (hits) => hits[current] && hits[current - 1] && hits[current - 2];
+    me.fire = this.myScroll() === 'scroll_flame' && flames(state.results) ? 1 : 0;
+    foe.fire = rival && rival.scroll === 'scroll_flame' && flames(rival.hits) ? 1 : 0;
+    this.roar(0.7, 0.1);
+    scene.exchange({ hit, points: state.outcome.points, strong: Boolean(now.strong) },
+      rival ? { hit: Boolean(rival.hits[current]), points: rival.points, strong: rival.strong } : { hit: !hit, points: 0, strong: false }, !rival);
+  },
+
+  paint(step) {
+    const { scene } = this;
+    const { stage } = scene;
+    if (state.screen !== 'game' || $('arena').hidden) { stage.stop(); return; }
+    this.isFresh = false;
+    if (!this.isEnding) this.fit();
+    $('arena').classList.toggle('is-fighting', Boolean(scene.isBusy)); // mientras pelean, por delante del tablero
+    if (this.isShown || this.isEnding) scene.paint(step);
+    stage.fps = scene.isBusy || this.isEnding || scene.marks.length || scene.notes.length || stage.moves.length ? 60 : 24; // en guardia basta con la mitad: el teléfono no se calienta
+  },
+
+  /** En vertical, la franja se queda con el alto que dejan la pregunta y los comodines; si es muy poco, no sale hasta el final. Durante una partida solo encoge. */
+  trim() {
+    const root = document.documentElement.classList;
+    const strip = $('arena');
+    if (root.contains('low') || root.contains('min-1080') || this.isEnding || blow.isOpen || state.phase !== 'question') return;
+    const key = [state.game.id, stage.width, stage.height].join();
+    if (this.trimmed !== key) { this.trimmed = key; strip.classList.remove('is-tight'); strip.style.removeProperty('--strip'); }
+    const high = strip.offsetHeight;
+    if (!high) return;
+    const end = Math.max(...['options', 'powers'].map((id) => $(id).getBoundingClientRect().bottom)) + window.scrollY;
+    const over = Math.ceil(end + 8 - stage.height);
+    if (over <= 0) return;
+    strip.classList.toggle('is-tight', high - over < 66);
+    strip.style.setProperty('--strip', high - over + 'px');
+  },
+
+  /** Coloca a los gladiadores en los huecos que deja el tablero. */
+  fit() {
+    const { scene } = this;
+    const { stage } = scene;
+    const own = $('arena').getBoundingClientRect();
+    const [left, right] = [$('pitMine').getBoundingClientRect(), $('pitRival').getBoundingClientRect()];
+    const powers = $('powers').getBoundingClientRect();
+    const key = [stage.width, stage.height, own.left, own.top, left.left, left.top, left.width, left.height, right.left, right.width, powers.bottom].join();
+    if (key === this.spot || !stage.width) return;
+    this.spot = key;
+    this.isShown = Boolean(right.width) || !document.documentElement.classList.contains('low'); // en un teléfono muy pequeño no caben: solo salen al final
+    const [kx, ky] = [stage.width / own.width, stage.height / own.height];
+    if (!right.width) { // una franja para los dos
+      const box = left.width ? left : own;
+      const [wide, high] = [box.width * kx, box.height * ky];
+      const tall = Math.min(high * 0.8, wide * 0.4);
+      const [from, floor] = [(box.left - own.left) * kx, (box.bottom - own.top) * ky - high * 0.06];
+      scene.place(tall, floor, from + wide / 2 - Math.min(wide * 0.3, tall * 1.6), from + wide / 2 + Math.min(wide * 0.3, tall * 1.6));
+      return;
+    }
+    const under = powers.width && powers.left < left.right && powers.right > left.left ? powers.bottom : left.top; // los comodines van encima
+    const room = Math.max(left.height * 0.42, left.bottom - under - 6);
+    const tall = Math.max(70, Math.min(room * 0.94, left.width * 1.2, 340)) * ky;
+    scene.place(tall, (left.bottom - own.top) * ky - tall * 0.05, (left.left + left.width * 0.5 - own.left) * kx, (right.left + right.width * 0.5 - own.left) * kx);
+  },
+
+  /** El golpe final, antes de los resultados. Se cumple al terminar, o al tocar la pantalla. */
+  async finish() {
+    const { game, challenge } = state;
+    if (!this.is() || !this.scene || this.isFlat || !this.scene.me.sheet || !this.scene.foe.sheet || document.hidden) return;
+    const { scene } = this;
+    const rival = this.rival();
+    const { mine, theirs } = this.scores(rival, challenge);
+    const isDuel = Boolean(rival || (challenge && !state.room && Number.isFinite(challenge.score)));
+    const result = isDuel ? Math.sign(mine - theirs) : state.results.filter(Boolean).length * 2 > state.results.length ? 1 : -1;
+    this.isEnding = true;
+    document.body.classList.add('is-finale');
+    const call = $('arenaCall');
+    call.hidden = true;
+    call.dataset.result = isDuel ? result : 1;
+    call.children[0].textContent = t(!isDuel ? 'arenaDone' : result > 0 ? 'arenaWin' : result < 0 ? 'arenaLose' : 'arenaTie');
+    call.children[1].textContent = isDuel ? `${mine} – ${theirs}` : t('arenaPoints', { n: mine });
+    scene.stage.isFit = false;
+    await new Promise((resolve) => {
+      const end = () => { clearTimeout(late); $('arena').removeEventListener('pointerdown', end); resolve(); };
+      let late = setTimeout(end, 5500); // si el dibujo se queda parado
+      setTimeout(() => $('arena').addEventListener('pointerdown', end), 400);
+      const ready = () => {
+        if (!scene.stage.fit()) { end(); return; }
+        [scene.me, scene.foe].forEach((f) => { f.strong = 0; f.guard = 0; });
+        scene.finale(result, this.myScroll() === 'scroll_fortune', () => {
+          if (state.game !== game) return;
+          call.hidden = false;
+          clearTimeout(late);
+          late = setTimeout(end, 1900);
+        });
+      };
+      requestAnimationFrame(ready); // cuando la escena ya ocupa toda la pantalla
+    });
+    this.close();
+  },
+
+  scores(rival, challenge) {
+    const { room } = state;
+    if (room) return { mine: room.players ? state.score : room.me.score, theirs: rival ? rival.score : 0 };
+    return { mine: state.score, theirs: challenge && Number.isFinite(challenge.score) ? challenge.score : rival ? rival.score : 0 };
+  },
+
+  close() {
+    this.isEnding = false;
+    this.spot = '';
+    document.body.classList.remove('is-finale');
+    $('arenaCall').hidden = true;
+    if (this.scene) {
+      Object.assign(this.scene, { isBusy: false, marks: [], notes: [] });
+      this.scene.stage.parts = [];
+      this.scene.stage.isFit = false;
+      this.scene.settle();
+    }
+  },
+
+  /** Al salir de la partida. */
+  rest() {
+    blow.close();
+    document.body.classList.remove('at-arena');
+    if (this.isEnding) this.close();
+    if (this.scene) { this.scene.stage.stop(); this.scene.settle(); }
+    this.done = this.asked = '';
+  },
+
+  /* ---- Sonidos ---- */
+  clang() { [[2093, 0.12, 0.35], [3136, 0.07, 0.28], [4186, 0.04, 0.2]].forEach(([freq, volume, length]) => sound.tone(freq, { volume, length, slideTo: freq * 0.985 })); sound.knock(3600, 0.5, 0.04); },
+  thud(hard) { sound.knock(420, 1, 0.09); sound.tone(hard ? 120 : 150, { length: hard ? 0.4 : 0.24, volume: hard ? 0.5 : 0.36, slideTo: 52 }); if (hard) this.clang(); },
+  swish() { sound.knock(1500, 0.35, 0.16); },
+
+  /** El público: un murmullo que crece y se apaga. */
+  roar(length, volume) {
+    if (!sound.ready) return;
+    const { ctx } = sound;
+    if (!this.noise) {
+      this.noise = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
+      const data = this.noise.getChannelData(0);
+      for (let i = 0, last = 0; i < data.length; i++) { last = last * 0.72 + (Math.random() * 2 - 1) * 0.28; data[i] = last * (1 + 0.35 * Math.sin(i / 900) * Math.sin(i / 3700)); }
+    }
+    const now = ctx.currentTime;
+    const source = Object.assign(ctx.createBufferSource(), { buffer: this.noise, loop: true });
+    const [filter, gain] = [ctx.createBiquadFilter(), ctx.createGain()];
+    Object.assign(filter, { type: 'bandpass' });
+    filter.frequency.setValueAtTime(520, now);
+    filter.frequency.linearRampToValueAtTime(950, now + length * 0.4);
+    filter.Q.value = 0.7;
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(volume, now + length * 0.3);
+    gain.gain.linearRampToValueAtTime(0.0001, now + length);
+    source.connect(filter).connect(gain).connect(sound.master);
+    source.start(now, Math.random());
+    source.stop(now + length + 0.05);
+  }
+};
+
+/* Antes de la 2 y de la 5: golpe normal o fuerte. En una sala, el servidor espera a los dos (room.strike); contra una partida grabada
+   o en solitario, el tiempo lo lleva esta página. Quien no elige da un golpe normal. */
+const blow = {
+  isOpen: false,
+  endsAt: 0,
+  timerId: 0,
+  chosen: null, // true: fuerte
+  finish: null,
+
+  get left() { return Math.max(0, Math.ceil((this.endsAt - performance.now()) / 1000)); },
+
+  /** ¿Toca elegir antes de la pregunta n? (como private.strike_turn, en supabase/schema.sql) */
+  isTurn(n) {
+    const { game, room } = state;
+    return arena.is() && !room && !game.tutorial && !game.tournament && [2, 5].includes(n) && n <= duelLength();
+  },
+
+  /** En una sala se llama en cada consulta, para ajustar el reloj. */
+  show(ms, finish = null) {
+    this.endsAt = performance.now() + ms;
+    if (this.isOpen) { this.draw(); return; }
+    Object.assign(this, { isOpen: true, chosen: null, finish });
+    $('blow').hidden = false;
+    $('screen-game').classList.add('is-blow');
+    $('screen-game').classList.remove('is-globe'); // que se vean los gladiadores
+    this.draw();
+    $('blowTitle').focus({ preventScroll: true });
+    if (!Number.isFinite(ms)) return; // en la práctica no hay prisa
+    let shown = this.left;
+    clearInterval(this.timerId);
+    this.timerId = setInterval(() => {
+      const { left } = this;
+      if (left === shown) return;
+      shown = left;
+      this.draw();
+      if (left && left <= CONFIG.HURRY_SECONDS && this.chosen === null) sound.tick(left % 2 === 0);
+      if (!left && this.finish && this.chosen === null) this.choose(false);
+    }, 100);
+  },
+
+  close() {
+    if (!this.isOpen) return;
+    clearInterval(this.timerId);
+    Object.assign(this, { isOpen: false, finish: null });
+    $('blow').hidden = true;
+    $('screen-game').classList.remove('is-blow');
+  },
+
+  async choose(strong) {
+    if (!this.isOpen || this.chosen !== null) return;
+    const { game, room, current } = state;
+    const { finish } = this;
+    this.chosen = strong;
+    if (coach.step) coach.next();
+    sound.click();
+    if (arena.scene && strong) { arena.scene.me.strong = 1; arena.scene.cast(arena.scene.me, '#ffb02e'); arena.clang(); }
+    this.draw();
+    const isPractice = Boolean(game.tutorial);
+    try {
+      if (!isPractice && (strong || room)) await online.call('choose_strike', { p_game: game.id, p_n: room ? room.n : current + 2, p_strong: strong }, 2);
+    } catch (error) {
+      if (state.game !== game) return;
+      if (room && this.isOpen && error.message !== 'strike_closed') { this.chosen = null; this.draw(); return; } // aún puede quedar tiempo
+      if (strong && arena.scene) arena.scene.me.strong = 0;
+    }
+    if (state.game !== game || !finish) return;
+    setTimeout(() => { this.close(); finish(); }, 550); // para ver el golpe elegido
+  },
+
+  draw() {
+    const { room } = state;
+    const { left, chosen } = this;
+    $('blowCount').textContent = Number.isFinite(left) ? left : '';
+    $('blowCount').hidden = !Number.isFinite(left);
+    document.querySelectorAll('[data-blow]').forEach((button) => {
+      const isHard = button.dataset.blow === 'hard';
+      button.classList.toggle('is-chosen', chosen === isHard);
+      button.setAttribute('aria-disabled', String(chosen !== null || !left));
+    });
+    const rival = room && room.rival;
+    $('blowNote').textContent = rival && room.strike ? t(room.strike.rival ? 'blowReady' : 'blowThinking', { name: rival.name }) : '';
+  },
+
+  init() {
+    document.querySelectorAll('[data-blow]').forEach((button) => button.addEventListener('click', () => this.choose(button.dataset.blow === 'hard')));
+  }
+};

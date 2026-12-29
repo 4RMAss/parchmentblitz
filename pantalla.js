@@ -24,7 +24,7 @@ const stage = {
     root.classList.toggle('squat', this.low && this.height < 350);
     root.classList.toggle('upright', !this.low && this.width < 600);
     root.classList.toggle('short', this.height <= 700);
-    for (const n of [360, 390, 460, 600, 768, 900]) root.classList.toggle('min-' + n, this.width >= n);
+    for (const n of [360, 390, 460, 600, 768, 900, 1080]) root.classList.toggle('min-' + n, this.width >= n);
     root.style.setProperty('--w', this.width + 'px');
     root.style.setProperty('--h', this.height + 'px');
     window.dispatchEvent(new Event('stage'));

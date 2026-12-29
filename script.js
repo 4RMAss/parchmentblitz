@@ -19,6 +19,7 @@ const CONFIG = {
   POINTS_PER_SECOND: 10,
   FEEDBACK_MS: 2400,
   GLOBE_MS: 3800,        // en el planeta hay que ver dónde estaba
+  BLOW_MS: 8000,         // para elegir el golpe, igual que en una sala (private.strike_ms, en supabase/schema.sql)
   BET_MS: 9000,          // para apostar contra una partida grabada; en vivo lo marca la sala
   EXTRA_SECONDS: 5,      // comodín de tiempo
   RUSH_SECONDS: 4,       // lo que quita «Prisa»; en «Pergamino Roto», RUSH_WORD_SECONDS
@@ -305,8 +306,8 @@ const TEXT = {
       scroll_fortune: ['Pergamino de la Fortuna', '2 monedas de oro más si aciertas 5 o más'],
       scroll_flame: ['Pergamino de la Llama', 'Desde el tercer acierto seguido, cada uno vale 20 puntos más'],
       scroll_time: ['Pergamino del Tiempo', '1 segundo más en cada pregunta'],
-      scroll_silver: ['Pergamino de la Plata', 'El doble de monedas de plata en tus duelos'],
-      scroll_gold: ['Pergamino del Oro', 'El doble de monedas de oro en tus duelos. Con él puesto no se gasta «Doble de monedas»'],
+      scroll_silver: ['Pergamino de la Plata', 'El doble de monedas de plata en tus duelos y un 10 % más al subir de la Mina de plata'],
+      scroll_gold: ['Pergamino del Oro', 'El doble de monedas de oro en tus duelos y un 10 % más al recoger en Mi reino. Con él puesto no se gasta «Doble de monedas»'],
       theme_papyrus: ['Carpa del desierto'],
       theme_wood: ['Carpa vikinga'],
       theme_night: ['Carpa de las estrellas', 'Descansa la vista'],
@@ -1028,8 +1029,8 @@ const TEXT = {
       scroll_fortune: ['Scroll of Fortune', '2 more gold coins if you get 5 or more right'],
       scroll_flame: ['Scroll of the Flame', 'From the third right answer in a row, each one is worth 20 more points'],
       scroll_time: ['Scroll of Time', '1 more second in every question'],
-      scroll_silver: ['Scroll of Silver', 'Twice the silver coins in your duels'],
-      scroll_gold: ['Scroll of Gold', 'Twice the gold coins in your duels. While you carry it, “Double coins” is not used up'],
+      scroll_silver: ['Scroll of Silver', 'Twice the silver coins in your duels, and 10% more when you leave the Silver Mine'],
+      scroll_gold: ['Scroll of Gold', 'Twice the gold coins in your duels, and 10% more when you collect in My kingdom. While you carry it, “Double coins” is not used up'],
       theme_papyrus: ['Desert tent'],
       theme_wood: ['Viking tent'],
       theme_night: ['Tent of the stars', 'Easy on the eyes'],
@@ -1556,7 +1557,7 @@ function chosenCategory() {
 /** También de un tema de Pergamino Roto ('words_pokemon') o de un modo rápido ('survival_words'). */
 const categoryName = (id) => id.split('_').map((part) => part.split('+').map((name) => TEXT[state.lang].categories[name] || t(name)).join(' + ')).join(' · ');
 
-for (const lang of ['es', 'en']) Object.assign(TEXT[lang], READY_TEXT[lang], REALM_TEXT[lang], KINGDOM_TEXT[lang], CITY_TEXT[lang], STORY_TEXT[lang], QUEST_TEXT[lang], FAIR_TEXT[lang], MINE_TEXT[lang], INBOX_TEXT[lang], CHAT_TEXT[lang], MUNDO_TEXT[lang]); // los de «Conquista», «Mi reino», el modo historia, los minijuegos, la mina, el planeta, los guardianes de las misiones y el chat están en sus archivos
+for (const lang of ['es', 'en']) Object.assign(TEXT[lang], READY_TEXT[lang], REALM_TEXT[lang], KINGDOM_TEXT[lang], CITY_TEXT[lang], STORY_TEXT[lang], QUEST_TEXT[lang], FAIR_TEXT[lang], MINE_TEXT[lang], ARENA_TEXT[lang], INBOX_TEXT[lang], CHAT_TEXT[lang], MUNDO_TEXT[lang]); // los de «Conquista», «Mi reino», el modo historia, los minijuegos, la mina, el planeta, los guardianes de las misiones y el chat están en sus archivos
 
 /* En una computadora: los textos que hablan de tocar o del dedo, dichos para ratón y teclado. Los de los demás
    idiomas, en «mouse», en sus archivos. */
@@ -1642,11 +1643,11 @@ const MOUSE_TEXT = {
    y lo que alguno no tenga traducido sale en inglés. */
 const languages = {
   FILES: { // version.sh pone las versiones
-    pt: 'idiomas/pt.json?v=1f9d2f4b',
-    fr: 'idiomas/fr.json?v=fda7a3e1',
-    zh: 'idiomas/zh.json?v=b8e3ff55',
-    ja: 'idiomas/ja.json?v=31e3722a',
-    ko: 'idiomas/ko.json?v=09c03966'
+    pt: 'idiomas/pt.json?v=c20d259a',
+    fr: 'idiomas/fr.json?v=4bdfc3d3',
+    zh: 'idiomas/zh.json?v=625dc2f7',
+    ja: 'idiomas/ja.json?v=d7134233',
+    ko: 'idiomas/ko.json?v=4afa57fc'
   },
   SHORT: { zh: '中文', ja: '日本', ko: '한국' }, // en la barra; los demás, sus dos letras
 
@@ -2444,6 +2445,8 @@ function renderHome() {
   $('roomBtns').hidden = !free;
   $('soloModes').hidden = !free;
   $('mineOpen').hidden = !free || inWords;
+  $('fighters').hidden = !ready || mustJoin || inWords;
+  arena.drawPicks();
   $('mineOpen').disabled = loading;
   mine.drawCard();
   document.querySelectorAll('[data-mode]').forEach((button) => { button.disabled = loading; });
@@ -2625,7 +2628,7 @@ function scoreSides() {
     const own = table.find((p) => p.me);
     return [own, table.find((p) => !p.me) || own].map((p) => ({ ...p, team: undefined, line: t('place', { n: p.place }) }));
   }
-  const recorded = Boolean(challenge && challenge.recorded && !room);
+  const recorded = Boolean(challenge && challenge.points && !room); // también en un reto: se sabe cómo jugó quien lo mandó
   const rival = recorded ? recordedRival(challenge) : room && room.rival;
   if (!rival) return null;
   const { phase, outcome, current } = state;
@@ -2709,7 +2712,7 @@ function renderGame() {
   renderRival();
 
   $('questionCat').textContent = battle ? siege.headline(battle) : run ? runName(run) + (run.best ? ' · ' + t('myRecord', { n: run.best }) : '')
-    : (state.game.tutorial ? t('practice') : categoryName(state.category)) + (state.stake && state.current + 1 === total ? ' · ' + t('betMine', { n: state.stake }) : '');
+    : (state.game.tutorial ? t('practice') : categoryName(state.category)) + (state.stake && state.current + 1 === total ? ' · ' + t('betMine', { n: state.stake }) : '') + (round.strong ? ' · ' + t('blowOn') : '');
   $('questionText').textContent = question.q;
 
   document.querySelectorAll('.power').forEach((button) => {
@@ -2730,7 +2733,7 @@ function renderGame() {
 
   $('options').hidden = isWord || isGlobe;
   $('globeBoard').hidden = !isGlobe;
-  $('screen-game').classList.toggle('is-globe', isGlobe);
+  $('screen-game').classList.toggle('is-globe', isGlobe && !blow.isOpen);
   if (isGlobe) globe.draw(round); else globe.rest();
   $('cells').hidden = !isWord;
   $('wordBoard').hidden = !isWord;
@@ -2765,8 +2768,8 @@ function renderGame() {
   const silver = paid && !whole ? ' · ' + t('wordSilver', { n: outcome.letters }) : '';
   feedback.textContent = answered && isGlobe ? globe.outcome(outcome, round.place) + (outcome.flame ? ' · ' + t('flame', { n: outcome.flame }) : '') + (waiting ? ' · ' + t('waitAnswer', { name: room.rival.name }) : waitingTeams ? ' · ' + t('waitTeams') : '')
     : answered && battle ? siege.outcomeText(outcome) : answered && run ? (whole || t({ good: 'runGood', bad: 'runBad', timeout: 'runTimeout' }[outcome.type]) + silver) + (outcome.prize ? ' · ' + t('goalWon', { n: state.score, coins: outcome.prize }) : '') + (outcome.gems ? ' · ' + t('grandWon', { n: outcome.gems }) : '') : answered
-    ? (whole ? '+' + outcome.points + ' · ' + whole : t(outcome.second && outcome.type === 'good' ? 'goodSecond' : isWord && outcome.type === 'bad' ? 'wordPassed' : outcome.type,
-      { points: outcome.points, base: CONFIG.BASE_POINTS, bonus: outcome.points - CONFIG.BASE_POINTS - outcome.flame }))
+    ? (whole ? '+' + outcome.points + ' · ' + whole : t(round.strong && outcome.type === 'good' ? 'goodStrong' : outcome.second && outcome.type === 'good' ? 'goodSecond' : isWord && outcome.type === 'bad' ? 'wordPassed' : outcome.type,
+      { points: round.strong ? outcome.points - outcome.flame : outcome.points, base: CONFIG.BASE_POINTS, bonus: outcome.points - CONFIG.BASE_POINTS - outcome.flame }))
       + (outcome.flame ? ' · ' + t('flame', { n: outcome.flame }) : '')
       + silver
       + (outcome.bet ? ' · ' + t(outcome.bet > 0 ? 'betWon' : 'betLost', { n: Math.abs(outcome.bet) }) : '')
@@ -2776,6 +2779,7 @@ function renderGame() {
   feedback.classList.toggle('hint', Boolean(question.hint) && plain);
   feedback.classList.toggle('rushed', plain && !question.hint && Boolean(round.rushed_by) && !round.shielded && !answered && !checking && !round.secondChance);
   feedback.classList.toggle('guarded', plain && round.shielded === true && !answered && !checking);
+  arena.draw();
 }
 
 /** Aviso de la prisa que lanzó un rival para esta pregunta. */
@@ -3360,7 +3364,8 @@ function showScreen(name) {
   if (['home', 'results', 'run', 'shop', 'guards'].includes(name)) missions.refresh();
   stage.top();
   if (['lobby', 'team', 'game'].includes(name) && globe.is(state.category)) globe.prepare();
-  if (name !== 'game') globe.rest();
+  if (name !== 'game') { globe.rest(); arena.rest(); }
+  if (name === 'lobby' && !state.words) arena.warm();
   if (name !== 'kingdom') kingdom.rest();
   if (name !== 'mini') mini.rest();
 }
@@ -3544,10 +3549,14 @@ async function startDuel(request, origin = 'friends', count = null) {
     state.challenge.frame = game.rival_frame;
     state.challenge.shield = game.rival_shield;
     state.challenge.contact = game.rival_contact;
+    Object.assign(state.challenge, game.rival_play);
   }
 
   state.game = { id: game.id, ranked: game.ranked, saved: game.saved, live: false, shareCode: null, friend: game.friend || '', tournament: game.tournament || '' };
   resetDuel();
+  if (state.challenge && state.challenge.points && !state.challenge.recorded) { // lo que apostó, para que el marcador acabe en su puntaje
+    state.challenge.bet_points = state.challenge.score - state.challenge.points.reduce((sum, value) => sum + value, 0);
+  }
   if (game.hits) Object.assign(state, { results: game.hits, score: game.score, current: game.hits.length }); // torneo: sigue donde quedó
   state.round[state.current] = first;
   if (await (count ? count(first.starts_in || 0) : countIn(first.starts_in, starter.duel(game)))) beginQuestion();
@@ -3580,7 +3589,7 @@ function beginQuestion(left = questionSeconds(), limit = questionSeconds()) {
   state.outcome = null;
   clearTimeout(rivalId);
   state.rivalDone = false;
-  if (state.challenge && state.challenge.recorded) {
+  if (state.challenge && state.challenge.times) {
     rivalId = setTimeout(() => { state.rivalDone = true; if (state.phase === 'question') renderRival(); }, state.challenge.times[state.current]);
   }
   renderGame();
@@ -3865,7 +3874,7 @@ const menu = {
     Al añadir algo a un tutorial, se pone en él y también aquí: a quien ya lo vio solo se le enseña lo nuevo.
     «quest» no es un tutorial: qué guardianes de las misiones se le han presentado, un bit por cada uno (quests.greet). */
 const lessons = {
-  NEWS: { intro: [], menu: [['tutMenuFriends', '#friendsNav', { next: 'tutMenuGo' }], ['tutMenuStory', '#storyOpen', { next: 'tutMenuGo' }], ['tutMenuPowers', '#shopNav', { next: 'tutMenuGo' }], ['tutMenuGlobe', '#triviaOpen', { next: 'tutMenuGo' }], ['tutMenuFair', '#fairOpen', { next: 'tutMenuGo' }], ['tutMenuMine', '#triviaOpen', { next: 'tutMenuGo' }], ['tutMenuInbox', '#inboxNav', { next: 'tutMenuGo' }], ['tutMenuQuests', '.home-form [data-missions]:not([hidden])', { next: 'tutMenuGo' }]], fair: [], mine: [], memory: [], ropes: [], paths: [], words: [], realm: [], city: [['tutCityLands', '#cityLand', { next: 'tutMenuGo' }], ['tutCityMoat', '#cityBuild', { next: 'tutMenuGo' }], ['tutCityGold', '#cityBuild', { next: 'tutMenuGo' }], ['tutCityRoads', '#cityBuild', { next: 'tutMenuGo' }], ['tutCityCollect', '#cityCollect', { next: 'tutMenuGo' }]], story: [['tutStoryPrize', '#storyCount', { next: 'tutMenuGo' }]], quest: [] }, // lo añadido, por orden: [clave del texto, qué señala, opciones de coach.say]
+  NEWS: { intro: [], menu: [['tutMenuFriends', '#friendsNav', { next: 'tutMenuGo' }], ['tutMenuStory', '#storyOpen', { next: 'tutMenuGo' }], ['tutMenuPowers', '#shopNav', { next: 'tutMenuGo' }], ['tutMenuGlobe', '#triviaOpen', { next: 'tutMenuGo' }], ['tutMenuFair', '#fairOpen', { next: 'tutMenuGo' }], ['tutMenuMine', '#triviaOpen', { next: 'tutMenuGo' }], ['tutMenuInbox', '#inboxNav', { next: 'tutMenuGo' }], ['tutMenuArena', '#triviaOpen', { next: 'tutMenuGo' }], ['tutMenuQuests', '.home-form [data-missions]:not([hidden])', { next: 'tutMenuGo' }]], fair: [], mine: [], memory: [], ropes: [], paths: [], words: [], realm: [], city: [['tutCityLands', '#cityLand', { next: 'tutMenuGo' }], ['tutCityMoat', '#cityBuild', { next: 'tutMenuGo' }], ['tutCityGold', '#cityBuild', { next: 'tutMenuGo' }], ['tutCityRoads', '#cityBuild', { next: 'tutMenuGo' }], ['tutCityCollect', '#cityCollect', { next: 'tutMenuGo' }]], story: [['tutStoryPrize', '#storyCount', { next: 'tutMenuGo' }]], quest: [] }, // lo añadido, por orden: [clave del texto, qué señala, opciones de coach.say]
   here: {}, // los de esta visita, aunque el navegador no deje guardar nada
 
   key: (name) => (name === 'intro' ? name : 'tut-' + name),
@@ -4386,6 +4395,10 @@ function abortDuel() {
 async function nextStep() {
   const { game } = state;
   if (state.current + 1 < gameLength(state.category)) {
+    if (blow.isTurn(state.current + 2)) {
+      await new Promise((resolve) => blow.show(CONFIG.BLOW_MS, resolve));
+      if (state.game !== game) return;
+    }
     if (state.current + 2 === gameLength(state.category) && state.challenge && state.challenge.recorded && state.score) {
       state.betAsked = true;
       await new Promise((resolve) => bet.show(CONFIG.BET_MS, resolve));
@@ -4406,6 +4419,8 @@ async function nextStep() {
     return;
   }
   state.phase = 'idle';
+  await arena.finish();
+  if (state.game !== game || state.screen !== 'game') return;
   showScreen('results');
   $(state.challenge ? 'duelTitle' : 'rankText').focus({ preventScroll: true });
 }
@@ -4603,6 +4618,9 @@ const tutorial = {
     showScreen('game');
     await coach.say(stage.touch.matches && !stage.low ? 'tutHelloTouch' : 'tutHello', null);
     if (gone()) return;
+    const fighter = $('pitMine').offsetWidth ? '#pitMine' : !stage.low && $('arena').offsetWidth ? '#arena' : ''; // en las pantallas más pequeñas solo salen al final
+    if (fighter) await coach.say('tutArena', fighter);
+    if (gone()) return;
     await coach.say('tutTimer', '#timer');
     if (gone()) return;
     await coach.say('tutAnswer', '#options', { next: 'tutGo' });
@@ -4614,7 +4632,11 @@ const tutorial = {
     await coach.say({ good: 'tutGood', bad: 'tutBad', timeout: 'tutLate' }[type], '#scoreBar', { vars: { points } });
     if (gone()) return;
 
-    this.put(1);
+    const choosing = new Promise((resolve) => blow.show(Infinity, resolve));
+    await coach.say('tutBlow', '#blow', { action: true });
+    await choosing;
+    if (gone()) return;
+    this.put(1, blow.chosen);
     state.phase = 'question'; // el reloj sigue parado hasta que use el comodín
     renderGame();
     await coach.say('tutPower', '[data-power="half"]', { action: true });
@@ -4638,6 +4660,8 @@ const tutorial = {
     showScreen('game');
     await this.ask();
     await this.pause(CONFIG.FEEDBACK_MS);
+    if (gone()) return;
+    await arena.finish();
     if (gone()) return;
     await coach.say('tutEnd', null, { next: 'tutPlay', last: true, vars: { mine: state.score, rival: recordedRival(state.challenge).score } });
     if (!gone()) this.stop();
@@ -4710,11 +4734,11 @@ const tutorial = {
   },
 
   /** Muestra la pregunta con el reloj parado. */
-  put(n) {
+  put(n, strong = false) {
     state.current = n;
     const question = this.list[n];
     const torn = ({ q, word, bank }) => ({ q, bank, options: [], shown: word.replace(/./g, '_'), hint: null });
-    state.round[n] = state.game.words ? Object.fromEntries(Object.keys(TEXT).map((lang) => [lang, torn(question[lang])])) : { ...question, correct: undefined, removed: null };
+    state.round[n] = state.game.words ? Object.fromEntries(Object.keys(TEXT).map((lang) => [lang, torn(question[lang])])) : { ...question, correct: undefined, removed: null, strong };
     state.phase = 'loading';
     state.outcome = null;
     clock.stop();
@@ -4762,7 +4786,7 @@ const tutorial = {
     if (word && text && text !== word) { words.again(true); return; }
     clock.stop();
     const hit = word ? text === word : position === correct;
-    const points = hit ? CONFIG.BASE_POINTS + CONFIG.POINTS_PER_SECOND * Math.ceil(left) : 0;
+    const points = hit ? (CONFIG.BASE_POINTS + CONFIG.POINTS_PER_SECOND * Math.ceil(left)) * (state.round[state.current].strong ? 2 : 1) : 0;
     const betPoints = hit ? state.stake : -state.stake;
     state.score += points + betPoints;
     state.results.push(hit);
@@ -4942,24 +4966,22 @@ const live = {
       state.results = me.hits;
       state.phase = 'idle';
       if (state.screen === 'results') { renderResults(); return; }
-      if (online.wallet && me.coins) { // el oro de la sala; con rival al azar ya se sumó en cada acierto
-        online.wallet.coins += me.coins;
-        state.earned.coins += me.coins;
-      }
-      earnSilver(me.silver);
-      showScreen('results');
-      $('duelTitle').focus({ preventScroll: true });
+      if (!arena.isEnding) this.close(me);
       return;
     }
     if (phase === 'countdown') { // breve pausa entre preguntas
       if (room.bet) {
         state.score = me.score;
+        blow.close();
         bet.show(room.bet.left);
+      } else if (room.strike && state.screen === 'game') {
+        blow.show(room.strike.left);
       } else if (state.screen === 'bet') renderBet();
       else if (state.screen === 'game') renderRival();
       return;
     }
 
+    blow.close();
     if (state.current !== n - 1) {
       state.current = n - 1;
       state.score = me.score;
@@ -4982,6 +5004,20 @@ const live = {
       return;
     }
     renderGame();
+  },
+
+  /** El golpe final, lo que se ganó y los resultados. */
+  async close(me) {
+    const { game } = state;
+    if (state.screen === 'game') await arena.finish();
+    if (state.game !== game || state.screen === 'results') return;
+    if (online.wallet && me.coins) { // el oro de la sala; con rival al azar ya se sumó en cada acierto
+      online.wallet.coins += me.coins;
+      state.earned.coins += me.coins;
+    }
+    earnSilver(me.silver);
+    showScreen('results');
+    $('duelTitle').focus({ preventScroll: true });
   },
 
   countdown(room) {
@@ -7051,6 +7087,7 @@ $('photoChange').addEventListener('click', () => {
   const section = document.querySelector('[data-kind=avatar]');
   if (section) section.scrollIntoView();
 });
+blow.init();
 document.querySelectorAll('[data-share]').forEach((button) => button.addEventListener('click', () => {
   if (button.getAttribute('aria-disabled') === 'true') return;
   bet.choose(Number(button.dataset.share));

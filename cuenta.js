@@ -122,7 +122,7 @@ const starter = {
   },
 
   /** art: el dibujo; big: el mismo, más grande; life: cómo se mueve (LIFE, en vivo.js); icon: medallón, si no hay dibujo; place: otro paisaje para la escena. */
-  draw({ scene = 'duel', place = '', art = '', big = '', life = '', icon = 'emblem', kicker = t('readySet'), title, note }, end) {
+  draw({ scene = 'duel', arena: isArena = false, place = '', art = '', big = '', life = '', icon = 'emblem', kicker = t('readySet'), title, note }, end) {
     clearTimeout(this.hideId);
     const [far, near] = READY_GROUND[place || scene]();
     const { chance } = READY_GROUND;
@@ -130,6 +130,7 @@ const starter = {
     this.scene = scene;
     const el = $('ready');
     el.dataset.scene = scene;
+    el.classList.toggle('is-arena', isArena);
     el.dataset.place = place;
     el.classList.remove('is-go');
     const { pan = 0 } = this.life;
@@ -235,6 +236,7 @@ const starter = {
   duel(game) {
     const isWords = state.category.startsWith('words');
     return {
+      ...(arena.is() && { art: fighterArt(arena.mine), life: 'guard', arena: true }),
       icon: game.tournament ? 'trophy' : isWords ? 'scroll' : 'emblem',
       title: categoryName(state.category),
       note: game.alone ? t('noRival') : t(isWords ? 'readyWords' : 'readyDuel', { n: gameLength(state.category), seconds: isWords ? CONFIG.WORD_SECONDS : CONFIG.SECONDS })
