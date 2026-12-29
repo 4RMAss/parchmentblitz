@@ -121,7 +121,7 @@ alter table private.games add column if not exists emote_at timestamptz;
 -- Tienda: lo que se vende y lo que tiene cada jugador
 create table if not exists private.items (
   id        text primary key,
-  kind      text not null check (kind in ('power', 'title', 'frame', 'name', 'avatar', 'extra', 'theme', 'effect', 'emote', 'scroll', 'shield', 'guardian', 'supply')),
+  kind      text not null check (kind in ('power', 'title', 'frame', 'name', 'avatar', 'extra', 'theme', 'effect', 'emote', 'scroll', 'shield', 'guardian', 'supply', 'fighter')),
   coins     integer check (coins > 0),    -- null: no se vende por monedas
   diamonds  integer check (diamonds > 0),
   n_half    integer not null default 0,   -- comodines que entrega
@@ -130,7 +130,7 @@ create table if not exists private.items (
   sort      integer not null
 );
 alter table private.items drop constraint if exists items_kind_check;
-alter table private.items add constraint items_kind_check check (kind in ('power', 'title', 'frame', 'name', 'avatar', 'extra', 'theme', 'effect', 'emote', 'scroll', 'shield', 'guardian', 'supply'));
+alter table private.items add constraint items_kind_check check (kind in ('power', 'title', 'frame', 'name', 'avatar', 'extra', 'theme', 'effect', 'emote', 'scroll', 'shield', 'guardian', 'supply', 'fighter'));
 -- Los primeros marcos, de un solo color, se retiraron antes de venderse
 delete from private.items where id in ('frame_bronze', 'frame_emerald', 'frame_gold', 'frame_fire');
 insert into private.items (id, kind, coins, diamonds, n_half, n_time, n_chance, sort) values
@@ -283,6 +283,11 @@ insert into private.items (id, kind, coins, diamonds, sort) values
   ('shield_lion',    'shield', null, 150, 31),
   ('shield_dragon',  'shield', null, 200, 32),
   ('shield_royal',   'shield', null, 250, 33)
+on conflict (id) do update set kind = excluded.kind, coins = excluded.coins, diamonds = excluded.diamonds, sort = excluded.sort;
+-- Gladiadores de la arena: el León y el Tridente son de todos; estos se compran. Ninguno da ventaja
+insert into private.items (id, kind, coins, diamonds, sort) values
+  ('fighter_mace',   'fighter', 2500, 125, 36),
+  ('fighter_blades', 'fighter', 2500, 125, 37)
 on conflict (id) do update set kind = excluded.kind, coins = excluded.coins, diamonds = excluded.diamonds, sort = excluded.sort;
 -- En plata, los comodines de cada día cuestan el doble que en oro y lo demás, el triple
 update private.items set silver = coins * case when id in ('time', 'half', 'chance', 'hint', 'letter', 'saver') then 2 else 3 end
@@ -666,7 +671,7 @@ alter table private.rooms     enable row level security;
 
 -- «Mi reino»: guardianes (se compran una vez) y objetos (se gastan)
 alter table private.items drop constraint if exists items_kind_check;
-alter table private.items add constraint items_kind_check check (kind in ('power', 'title', 'frame', 'name', 'avatar', 'extra', 'theme', 'effect', 'emote', 'scroll', 'shield', 'guardian', 'supply'));
+alter table private.items add constraint items_kind_check check (kind in ('power', 'title', 'frame', 'name', 'avatar', 'extra', 'theme', 'effect', 'emote', 'scroll', 'shield', 'guardian', 'supply', 'fighter'));
 alter table private.wallets add column if not exists bag jsonb not null default '{}'; -- los objetos del reino que tiene: { war: 2 }
 delete from private.items where id in ('wall', 'village', 'tower', 'moat', 'farm', 'barracks'); -- los del reino de antes, de territorios
 insert into private.items (id, kind, coins, diamonds, silver, sort) values
@@ -1869,7 +1874,9 @@ begin
   if auth.uid() is null then raise exception 'not_signed_in'; end if;
   if p_fighter is null or p_fighter not in ('lion', 'trident', 'mace', 'blades') then raise exception 'bad_fighter'; end if;
   perform private.open_wallet(auth.uid());
-  update private.wallets set fighter = p_fighter where user_id = auth.uid();
+  update private.wallets set fighter = p_fighter where user_id = auth.uid()
+    and ('fighter_' || p_fighter = any (owned) or not exists (select 1 from private.items where id = 'fighter_' || p_fighter));
+  if not found then raise exception 'not_owned'; end if;
 end $$;
 
 create or replace function public.start_game(p_category text, p_code text default null)
@@ -2369,7 +2376,8 @@ begin
     theme = case when v_item.kind = 'theme' then p_item else theme end,
     effect = case when v_item.kind = 'effect' then p_item else effect end,
     scroll = case when v_item.kind = 'scroll' then p_item else scroll end,
-    shield = case when v_item.kind = 'shield' then p_item else shield end
+    shield = case when v_item.kind = 'shield' then p_item else shield end,
+    fighter = case when v_item.kind = 'fighter' then substr(p_item, 9) else fighter end
   where user_id = v_uid and not (p_item = any (owned))
     and case p_currency when 'coins' then coins when 'silver' then silver else diamonds end >= v_price;
   if not found then raise exception 'not_enough'; end if;
@@ -2391,7 +2399,8 @@ begin
     theme = case when v_kind = 'theme' then nullif(p_item, theme) else theme end,
     effect = case when v_kind = 'effect' then nullif(p_item, effect) else effect end,
     scroll = case when v_kind = 'scroll' then nullif(p_item, scroll) else scroll end,
-    shield = case when v_kind = 'shield' then nullif(p_item, shield) else shield end
+    shield = case when v_kind = 'shield' then nullif(p_item, shield) else shield end,
+    fighter = case when v_kind = 'fighter' then nullif(substr(p_item, 9), fighter) else fighter end
   where user_id = auth.uid() and p_item = any (owned);
   if not found then raise exception 'not_owned'; end if;
   return private.wallet_json(auth.uid());

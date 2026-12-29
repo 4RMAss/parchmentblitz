@@ -2888,18 +2888,24 @@ html:not(.min-460) .city-folk { flex: 1 0 100%; }
 /* Elegir gladiador */
 .fighters { margin-bottom: 14px; }
 .fighters[hidden] { display: none; }
-.fighter-picks { display: flex; gap: 10px; margin-top: 6px; }
+.fighter-picks { display: flex; gap: 8px; margin-top: 6px; }
+.upright .fighter { padding: 5px 3px 7px; font-size: .84rem; }
+.upright .fighter img { height: 78px; }
 .fighter {
   display: grid; grid-template-rows: auto 1fr; justify-items: center; align-items: center; gap: 4px; flex: 1 1 0; min-width: 0; padding: 6px 6px 8px; border: 2px solid #8a6d3a; border-radius: 10px; cursor: pointer;
   background: radial-gradient(ellipse at 50% 38%, #c98f52, #7a4a28 62%, #4a2a18); color: #fdf1d3; font: 700 .92rem/1.15 var(--body); text-align: center; text-wrap: balance;
 }
 .fighter img { display: block; width: auto; max-width: 100%; height: 92px; object-fit: contain; }
 .fighter[aria-pressed="true"] { border-color: var(--gold-light); box-shadow: 0 0 0 2px var(--gold), 0 0 14px rgba(255, 214, 110, .65); }
+.fighter { position: relative; }
+.fighter > .icon { display: none; position: absolute; right: 5px; top: 5px; width: 20px; height: 20px; padding: 3px; border-radius: 50%; background: #2a150a; color: var(--gold-light); }
+.fighter.is-locked > .icon { display: block; }
+.fighter.is-locked img { filter: brightness(.62) saturate(.7); }
 .fighter:focus-visible { outline: 3px solid #ffe28a; outline-offset: 2px; }
 .low .fighters { margin-bottom: 9px; }
-.low .fighter-picks { gap: 7px; margin-top: 3px; }
-.low .fighter { display: flex; gap: 6px; padding: 3px 7px 3px 4px; font-size: .84rem; text-align: left; }
-.low .fighter img { width: 44px; height: 52px; flex: none; }
+.low .fighter-picks { gap: 6px; margin-top: 3px; }
+.low .fighter { gap: 2px; padding: 3px 3px 4px; font-size: .74rem; line-height: 1.05; }
+.low .fighter img { height: 50px; }
 
 /* La cuenta atrás de un duelo, en la arena */
 .ready.is-arena .ready-sky { background: linear-gradient(rgba(24, 9, 2, .5), rgba(24, 9, 2, .1) 55%), url("arena/fondo.webp?v=1") 50% 100% / cover; }

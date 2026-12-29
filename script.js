@@ -252,8 +252,8 @@ const TEXT = {
     coins: '{n} monedas',
     coin: '1 moneda',
     diamonds: '{n} diamantes',
-    kinds: { power: 'Comodines', title: 'Títulos', frame: 'Marcos para tu foto', shield: 'Escudos de duelo', avatar: 'Foto de perfil', extra: 'Ayudas de progreso', guardian: 'Guardianes', supply: 'Para tu reino', theme: 'Carpas', scroll: 'Pergaminos con habilidad', effect: 'Efectos de victoria', emote: 'Reacciones', name: 'Cambio de nombre' },
-    kindHelp: { power: 'Puedes usar uno de cada tipo por partida.', emote: 'Para las partidas en vivo. Cada una se compra una vez y se usa siempre. Tócalas para verlas.', title: 'Se ven junto a tu nombre en el ranking.', frame: 'Se ven en el ranking y en los duelos.', shield: 'Tu escudo en la sala, en la apuesta final y en el resultado de cada duelo. Tu rival también lo ve.', avatar: 'Reemplaza tu foto de Google ante todos. Lo que compras es tuyo: puedes quitarlo y volver a usarlo gratis.', extra: 'Se usan solos cuando hacen falta.', guardian: 'Defienden tu reino mientras no estás. Cada uno se compra una vez y es tuyo para siempre. Empiezas con soldados. Cuanto más poderosos, más preguntas hacen y más difíciles.', supply: 'Se usan en «Mi reino». Se gastan al ponerlos.', theme: 'El lugar donde juegas: cambia los colores y el fondo de todo el juego, solo en tu pantalla.', scroll: 'Solo puedes llevar uno por partida, pero no se gasta: su habilidad funciona en todos tus duelos, menos en torneos y en solitario. Se compran una vez y se cambian gratis.', effect: 'Se ven en tu pantalla al ganar un duelo. Toca «Ver» para probarlos.', name: 'El primer nombre es gratis; cambiarlo es un lujo.' },
+    kinds: { power: 'Comodines', title: 'Títulos', frame: 'Marcos para tu foto', shield: 'Escudos de duelo', avatar: 'Foto de perfil', extra: 'Ayudas de progreso', guardian: 'Guardianes', supply: 'Para tu reino', theme: 'Carpas', scroll: 'Pergaminos con habilidad', effect: 'Efectos de victoria', emote: 'Reacciones', name: 'Cambio de nombre', fighter: 'Gladiadores' },
+    kindHelp: { power: 'Puedes usar uno de cada tipo por partida.', emote: 'Para las partidas en vivo. Cada una se compra una vez y se usa siempre. Tócalas para verlas.', title: 'Se ven junto a tu nombre en el ranking.', frame: 'Se ven en el ranking y en los duelos.', shield: 'Tu escudo en la sala, en la apuesta final y en el resultado de cada duelo. Tu rival también lo ve.', avatar: 'Reemplaza tu foto de Google ante todos. Lo que compras es tuyo: puedes quitarlo y volver a usarlo gratis.', extra: 'Se usan solos cuando hacen falta.', guardian: 'Defienden tu reino mientras no estás. Cada uno se compra una vez y es tuyo para siempre. Empiezas con soldados. Cuanto más poderosos, más preguntas hacen y más difíciles.', supply: 'Se usan en «Mi reino». Se gastan al ponerlos.', theme: 'El lugar donde juegas: cambia los colores y el fondo de todo el juego, solo en tu pantalla.', scroll: 'Solo puedes llevar uno por partida, pero no se gasta: su habilidad funciona en todos tus duelos, menos en torneos y en solitario. Se compran una vez y se cambian gratis.', effect: 'Se ven en tu pantalla al ganar un duelo. Toca «Ver» para probarlos.', name: 'El primer nombre es gratis; cambiarlo es un lujo.', fighter: 'Pelean por ti en los duelos de Trivia, y tu rival también los ve. Cada uno se compra una vez y es tuyo para siempre. No dan ventaja.' },
     items: {
       time: ['+5 segundos', 'Más tiempo para responder'],
       half: ['50:50', 'Quita dos respuestas incorrectas'],
@@ -335,6 +335,8 @@ const TEXT = {
       effect_banners: ['Estandartes reales'],
       effect_runes: ['Círculo de runas'],
       effect_storm: ['Furia de la tormenta'],
+      fighter_mace: ['Gladiador de la Maza', 'Yelmo de hierro, escudo y una maza de púas'],
+      fighter_blades: ['Gladiadora de las Dos Espadas', 'Máscara dorada y dos espadas curvas'],
       rename: ['Nombre nuevo', 'Tu ranking y tus amigos se mantienen'],
       title_scribe: ['Escriba Real'],
       title_keeper: ['Guardián del Reloj'],
@@ -975,8 +977,8 @@ const TEXT = {
     coins: '{n} coins',
     coin: '1 coin',
     diamonds: '{n} diamonds',
-    kinds: { power: 'Power-ups', title: 'Titles', frame: 'Frames for your photo', shield: 'Duel shields', avatar: 'Profile picture', extra: 'Progress boosts', guardian: 'Guardians', supply: 'For your kingdom', theme: 'Tents', scroll: 'Scrolls with abilities', effect: 'Victory effects', emote: 'Reactions', name: 'Name change' },
-    kindHelp: { power: 'You can use one of each per game.', emote: 'For live games. Buy each one once and use it forever. Tap them to see them.', title: 'Shown next to your name in the ranking.', frame: 'Shown in the ranking and in duels.', shield: 'Your shield in the room, in the final bet and in the result of every duel. Your rival sees it too.', avatar: 'Replaces your Google picture for everyone. What you buy is yours: take it off and use it again for free.', extra: 'They are used automatically when needed.', guardian: 'They defend your kingdom while you are away. Buy each one once and it is yours forever. You start with soldiers. The more powerful they are, the more questions they ask, and the harder.', supply: 'For “My Kingdom”. They are used up when you place them.', theme: 'The place where you play: it changes the colors and background of the whole game, only on your screen.', scroll: 'You can carry only one per game, but it never runs out: its ability works in all your duels, except in tournaments and solo games. Buy each one once and switch for free.', effect: 'Shown on your screen when you win a duel. Tap “View” to try them.', name: 'The first name is free; changing it is a luxury.' },
+    kinds: { power: 'Power-ups', title: 'Titles', frame: 'Frames for your photo', shield: 'Duel shields', avatar: 'Profile picture', extra: 'Progress boosts', guardian: 'Guardians', supply: 'For your kingdom', theme: 'Tents', scroll: 'Scrolls with abilities', effect: 'Victory effects', emote: 'Reactions', name: 'Name change', fighter: 'Gladiators' },
+    kindHelp: { power: 'You can use one of each per game.', emote: 'For live games. Buy each one once and use it forever. Tap them to see them.', title: 'Shown next to your name in the ranking.', frame: 'Shown in the ranking and in duels.', shield: 'Your shield in the room, in the final bet and in the result of every duel. Your rival sees it too.', avatar: 'Replaces your Google picture for everyone. What you buy is yours: take it off and use it again for free.', extra: 'They are used automatically when needed.', guardian: 'They defend your kingdom while you are away. Buy each one once and it is yours forever. You start with soldiers. The more powerful they are, the more questions they ask, and the harder.', supply: 'For “My Kingdom”. They are used up when you place them.', theme: 'The place where you play: it changes the colors and background of the whole game, only on your screen.', scroll: 'You can carry only one per game, but it never runs out: its ability works in all your duels, except in tournaments and solo games. Buy each one once and switch for free.', effect: 'Shown on your screen when you win a duel. Tap “View” to try them.', name: 'The first name is free; changing it is a luxury.', fighter: 'They fight for you in Trivia duels, and your rival sees them too. Buy each one once and it is yours forever. They give no advantage.' },
     items: {
       time: ['+5 seconds', 'More time to answer'],
       half: ['50:50', 'Removes two wrong answers'],
@@ -1058,6 +1060,8 @@ const TEXT = {
       effect_banners: ['Royal banners'],
       effect_runes: ['Rune circle'],
       effect_storm: ['Storm’s fury'],
+      fighter_mace: ['Mace Gladiator', 'Iron helm, shield and a spiked mace'],
+      fighter_blades: ['Twin Blades Gladiator', 'Golden mask and two curved swords'],
       rename: ['New name', 'You keep your ranking and friends'],
       title_scribe: ['Royal Scribe'],
       title_keeper: ['Keeper of the Clock'],
@@ -1643,11 +1647,11 @@ const MOUSE_TEXT = {
    y lo que alguno no tenga traducido sale en inglés. */
 const languages = {
   FILES: { // version.sh pone las versiones
-    pt: 'idiomas/pt.json?v=c20d259a',
-    fr: 'idiomas/fr.json?v=4bdfc3d3',
-    zh: 'idiomas/zh.json?v=625dc2f7',
-    ja: 'idiomas/ja.json?v=d7134233',
-    ko: 'idiomas/ko.json?v=4afa57fc'
+    pt: 'idiomas/pt.json?v=7107fcff',
+    fr: 'idiomas/fr.json?v=2216bd7c',
+    zh: 'idiomas/zh.json?v=56dbaca8',
+    ja: 'idiomas/ja.json?v=67edae7f',
+    ko: 'idiomas/ko.json?v=18d2acb5'
   },
   SHORT: { zh: '中文', ja: '日本', ko: '한국' }, // en la barra; los demás, sus dos letras
 
@@ -3043,7 +3047,7 @@ function renderShop() {
   $('shopSoon').hidden = !items.length || !$('buyDiamonds').hidden;
   $('shopSoon').textContent = t(online.packs ? 'diamondsApp' : 'diamondsSoon');
 
-  $('shopList').replaceChildren(...['power', 'guardian', 'supply', 'scroll', 'extra', 'emote', 'avatar', 'frame', 'shield', 'theme', 'effect', 'title', 'name'].filter(() => items.length).map((kind) => {
+  $('shopList').replaceChildren(...['power', 'guardian', 'supply', 'scroll', 'fighter', 'extra', 'emote', 'avatar', 'frame', 'shield', 'theme', 'effect', 'title', 'name'].filter(() => items.length).map((kind) => {
     const section = document.createElement('section');
     section.className = 'parchment shop-group';
     const heading = document.createElement('h3');
@@ -3098,14 +3102,15 @@ function shopItem(item) {
     chip.append(image, setAvatar(avatar, online.nickname || 'P', online.avatar, ''));
     row.append(chip);
   }
-  if (['theme', 'scroll', 'guardian', 'supply', 'power', 'extra', 'name'].includes(item.kind)) {
+  if (['theme', 'scroll', 'guardian', 'supply', 'fighter', 'power', 'extra', 'name'].includes(item.kind)) {
     const chip = document.createElement('span');
     chip.className = 'chip art';
     if (item.kind === 'theme') chip.dataset.theme = item.id; // con sus colores
     const image = new Image();
     image.alt = '';
-    const isFigure = ['guardian', 'supply'].includes(item.kind);
-    image.src = isFigure ? figureUrl(item.id) : artUrl((SHOP_ART.has('power_' + item.id) ? 'power_' : '') + item.id);
+    const isFighter = item.kind === 'fighter';
+    const isFigure = isFighter || ['guardian', 'supply'].includes(item.kind);
+    image.src = isFighter ? fighterArt(item.id.slice(8)) : isFigure ? figureUrl(item.id) : artUrl((SHOP_ART.has('power_' + item.id) ? 'power_' : '') + item.id);
     chip.classList.toggle('is-figure', isFigure);
     chip.append(image);
     row.append(chip);
@@ -3148,7 +3153,8 @@ function shopItem(item) {
     mark.textContent = endless ? '∞' : t(item.kind === 'guardian' ? 'ownedGuard' : 'ownedIt');
     actions.append(mark);
   } else if (wallet && wallet.owned.includes(item.id)) {
-    const text = t(wallet[item.kind] === item.id ? 'unequip' : 'equip');
+    const isWorn = item.kind === 'fighter' ? item.id === 'fighter_' + arena.mine : wallet[item.kind] === item.id;
+    const text = t(isWorn ? 'unequip' : 'equip');
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'buy';
@@ -5506,6 +5512,7 @@ async function shopCall(name, args, done) {
   renderShop();
   try {
     online.wallet = await online.call(name, args);
+    if (args.p_item.startsWith('fighter_')) store.set('fighter', online.wallet.fighter || 'lion');
     if (done) { toast(t(done)); sound.success(); }
   } catch (error) {
     toast(t(error.message === 'not_enough' ? 'not_enough' : 'buyError'));

@@ -63,6 +63,17 @@ const FIGHTERS = {
     tall: 470, reach: 1.16, tip: [0.82, 0.62], swing: 'thrust',
     guard: [1100, 2, 343, 470, 188, 462], run: [1453, 2, 506, 469, 215, 462], strike: [4, 582, 628, 398, 232, 390],
     hurt: [641, 2, 449, 485, 285, 472], fallen: [348, 2, 283, 491, 125, 482], cheer: [4, 2, 334, 570, 150, 562]
+  },
+  // paid: se compran en la tienda (fighter_…)
+  mace: {
+    paid: true, tall: 433, reach: 0.96, tip: [0.74, 0.6], swing: 'cut',
+    guard: [445, 2, 452, 433, 228, 426], run: [907, 2, 446, 441, 215, 432], strike: [1363, 2, 499, 431, 158, 424],
+    hurt: [4, 557, 484, 442, 262, 434], fallen: [498, 557, 383, 355, 146, 348], cheer: [4, 2, 431, 545, 210, 538]
+  },
+  blades: {
+    paid: true, tall: 442, reach: 0.98, tip: [0.72, 0.6], swing: 'cut',
+    guard: [415, 2, 418, 442, 204, 434], run: [843, 2, 431, 443, 175, 436], strike: [1284, 2, 531, 437, 165, 430],
+    hurt: [4, 570, 515, 448, 290, 440], fallen: [529, 570, 414, 401, 175, 392], cheer: [4, 2, 401, 558, 211, 550]
   }
 };
 const fighterArt = (id) => `arena/figura-${id}.webp?${ARENA_ART}`;
@@ -432,17 +443,18 @@ const arena = {
   asked: '',       // última pregunta para la que se pusieron en guardia
   used: 0,
 
-  /** Los gladiadores que ya tienen dibujo. */
+  has(id) { return !FIGHTERS[id].paid || Boolean(online.wallet && online.wallet.owned.includes('fighter_' + id)); },
+
   get mine() {
     const id = (online.wallet && online.wallet.fighter) || store.get('fighter');
-    return FIGHTERS[id] ? id : 'lion';
+    return FIGHTERS[id] && this.has(id) ? id : 'lion';
   },
 
   /** Quien no ha elegido el suyo sale con uno distinto del tuyo. */
   theirs(id) { return FIGHTERS[id] ? id : Object.keys(FIGHTERS).find((kind) => kind !== this.mine); },
 
   choose(id) {
-    if (!FIGHTERS[id]) return;
+    if (!this.has(id)) { sound.click(); kingdom.shop('fighter'); return; }
     store.set('fighter', id);
     if (online.wallet) {
       online.wallet.fighter = id;
@@ -460,13 +472,19 @@ const arena = {
         const button = Object.assign(document.createElement('button'), { type: 'button', className: 'fighter' });
         button.dataset.fighter = id;
         button.append(Object.assign(new Image(), { src: fighterArt(id), alt: '', loading: 'lazy', draggable: false }), document.createElement('span'));
+        button.insertAdjacentHTML('beforeend', '<svg class="icon" aria-hidden="true"><use href="#icon-lock"/></svg>');
         button.addEventListener('click', () => this.choose(id));
         return button;
       }));
     }
     [...box.children].forEach((button) => {
-      button.lastChild.textContent = TEXT[state.lang].fighterNames[button.dataset.fighter];
-      button.setAttribute('aria-pressed', String(button.dataset.fighter === this.mine));
+      const id = button.dataset.fighter;
+      const isMine = this.has(id);
+      const name = TEXT[state.lang].fighterNames[id];
+      button.children[1].textContent = name;
+      button.classList.toggle('is-locked', !isMine);
+      if (isMine) button.removeAttribute('aria-label'); else button.setAttribute('aria-label', name + ': ' + t('shop'));
+      button.setAttribute('aria-pressed', String(id === this.mine));
     });
   },
 
@@ -505,7 +523,7 @@ const arena = {
   warm() {
     if (this.isWarm) return;
     this.isWarm = true;
-    ['fondo', ...Object.keys(FIGHTERS)].forEach((name) => { new Image().src = `arena/${name}.webp?${ARENA_ART}`; });
+    ['fondo', ...new Set([this.mine, 'lion', 'trident'])].forEach((name) => { new Image().src = `arena/${name}.webp?${ARENA_ART}`; });
   },
 
   /** Con cada cambio de la partida (renderGame). */
