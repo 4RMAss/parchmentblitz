@@ -1620,6 +1620,14 @@ html::after, .low body::after { left: auto; right: 0; transform: scaleX(-1); } /
 .realm-wait li.free { justify-content: center; font-weight: 400; font-style: italic; opacity: .6; }
 .realm-wait small { display: block; font-weight: 400; color: #f1dfb4; }
 .realm-wait .avatar { width: 38px; height: 38px; }
+.realm-wait + .share-help { margin-top: 12px; }
+/* Amigos conectados, para invitarlos a la sala */
+.realm-friends p { margin: 0 0 5px; font-weight: 600; }
+.realm-friends > div { display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); gap: 8px; }
+.realm-friends .btn { display: flex; align-items: center; justify-content: flex-start; gap: 9px; min-height: 48px; margin: 0; padding: 4px 10px; text-align: left; }
+.realm-friends .btn > span:last-child { min-width: 0; overflow: hidden; line-height: 1.2; white-space: nowrap; text-overflow: ellipsis; }
+.realm-friends small { display: block; font: 500 .8rem/1.2 var(--body); letter-spacing: 0; text-transform: none; }
+.realm-friends .avatar { flex: none; width: 34px; height: 34px; }
 
 /* Los tres señores */
 [data-seat] { --seat: #a88b56; --seat-dark: #6f5830; --seat-soft: #e8d5a3; }
@@ -1696,6 +1704,10 @@ html::after, .low body::after { left: auto; right: 0; transform: scaleX(-1); } /
 /* Aviso de una isla y final de su partida */
 .isle-popup { width: min(100% - 24px, 460px); }
 .isle-popup .parchment { gap: 9px; }
+.isle-go { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; }
+.isle-go[hidden] { display: none; }
+.isle-go .btn { margin: 0; padding-inline: 8px; }
+.upright .isle-go .btn { padding-inline: 4px; font-size: .95rem; letter-spacing: 0; }
 .isle-lord { display: grid; justify-items: center; gap: 8px; }
 .isle-prize { display: grid; justify-items: center; gap: 2px; margin: 0; font-weight: 600; }
 .isle-head { display: grid; gap: 3px; }
@@ -1773,6 +1785,17 @@ body.in-realm .app, body.in-realm .toast { visibility: hidden; }
 .realm-seat .lands::before { content: ''; display: inline-block; width: .72em; height: .8em; margin-right: .22em; background: currentColor; clip-path: polygon(0 0, 15% 0, 15% 8%, 100% 8%, 75% 34%, 100% 60%, 15% 60%, 15% 100%, 0 100%); }
 .realm-seat .score { margin-left: auto; color: #fff3cf; }
 .realm-seat.is-me { border-color: #f4e4bc; }
+/* Los aliados de una isla, al lado de tu cuadro */
+.realm-crew { position: absolute; left: 10.9em; bottom: .3em; display: flex; gap: .3em; margin: 0; padding: 0; list-style: none; pointer-events: none; }
+.realm:not(.tall) .realm-seat.at-top ~ .realm-crew { left: .3em; top: 3.9em; bottom: auto; }
+.tall .realm-crew { left: .3em; }
+.realm-crew[hidden] { display: none; }
+.realm-crew li { display: flex; align-items: center; gap: .3em; padding: .1em .55em .1em .12em; border: 2px solid #1c100a; border-radius: 1.2em; background: linear-gradient(var(--seat), var(--seat-dark)); box-shadow: 0 .15em .4em rgba(0, 0, 0, .6); }
+.realm-crew .avatar { width: 1.6em; height: 1.6em; }
+.realm-crew b { max-width: 5.2em; overflow: hidden; font: 700 .74em/1.2 var(--body); white-space: nowrap; text-overflow: ellipsis; }
+.realm-crew .is-turn { border-color: #ffe27a; box-shadow: 0 0 .7em .1em rgba(255, 226, 122, .75); }
+.realm-crew .is-done { border-color: #8fd06a; }
+.realm-crew .is-away { opacity: .5; }
 .realm-seat.is-turn { border-color: #ffe27a; box-shadow: 0 0 .9em .15em rgba(255, 226, 122, .75); }
 .realm-seat.is-out { filter: grayscale(1) brightness(.7); }
 .realm-seat.is-away .avatar { opacity: .5; }
@@ -1818,6 +1841,7 @@ body.in-realm .app, body.in-realm .toast { visibility: hidden; }
 .realm-options .option.is-picked:not(.is-correct, .is-wrong) { opacity: 1; filter: saturate(.5) brightness(.85); }
 .picker { display: inline-flex; gap: .35em; padding: .12em .5em; border: 1px solid #fff3cf; border-radius: 1em; background: var(--seat-dark); color: #fff3cf; font: 500 .74em/1.3 var(--body); text-shadow: none; white-space: nowrap; }
 .picker svg { align-self: center; width: 1.05em; height: 1.05em; fill: currentColor; }
+.picker .avatar { align-self: center; width: 1.35em; height: 1.35em; margin: 0 -.05em 0 -.4em; border-width: 1px; font-size: 1em; }
 .picker b { max-width: 8em; overflow: hidden; text-overflow: ellipsis; }
 .realm-foot { display: flex; align-items: center; gap: .6em; min-height: 2.4em; margin-top: .65em; }
 .realm-foot p { flex: 1; font-size: .95em; color: var(--ink-soft); }
@@ -2776,7 +2800,7 @@ button.land-view { cursor: pointer; }
 .low .isle-popup .isle-head { text-align: left; }
 .low .isle-popup .isle-spots { grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: 4px 12px; padding: 6px 8px; font-size: .9rem; }
 .low .isle-popup .isle-spots li { gap: 7px; line-height: 1.15; }
-.low .isle-popup .parchment > .btn { grid-area: 5 / 2; }
+.low .isle-popup .parchment > .isle-go { grid-area: 5 / 2; }
 .low .isle-popup .parchment > .action-row { grid-area: 5 / 1; margin: 0; }
 .low .isle-popup .btn { min-height: 46px; margin: 0; }
 .squat .isle-popup { width: calc(var(--w) - 12px); }
@@ -2788,7 +2812,7 @@ button.land-view { cursor: pointer; }
 .squat .isle-popup .isle-spots { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3px 8px; padding: 3px 6px; font-size: .8rem; }
 .squat .isle-popup .isle-spots img { width: 24px; height: 26px; }
 .squat .isle-popup .btn { min-height: 38px; }
-.low .isle-popup .parchment > .btn[hidden] + .action-row { grid-column: 1 / -1; }
+.low .isle-popup .parchment > .isle-go[hidden] + .action-row { grid-column: 1 / -1; }
 .low .story-popup { width: min(calc(var(--w) - 24px), 660px); }
 .low .story-popup .parchment { display: grid; grid-template-columns: 9rem minmax(0, 1fr); gap: 7px 24px; padding: 18px 24px; }
 .low .story-popup .parchment > * { grid-column: 2; }

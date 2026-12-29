@@ -8,7 +8,7 @@
 const CAMPAIGN_TEXT = {
   es: {
     campaign: 'La Campaña',
-    campHint: '12 islas, 12 señores y sus cofres',
+    campHint: '12 islas y sus señores, solo o con amigos',
     campNow: 'Te espera: {name}',
     campAll: '¡Archipiélago conquistado!',
     campLoading: 'Izando las velas…',
@@ -18,7 +18,12 @@ const CAMPAIGN_TEXT = {
     campIsle: 'Isla {n}',
     campLocked: 'Primero conquista la isla {n}',
     campSoon: 'Más mares por descubrir…',
-    campPlay: 'Zarpar',
+    campPlay: 'Zarpar solo',
+    campCrew: 'Con amigos',
+    campRoomHelp: 'Hasta 3 aliados en el mismo bando: se turnan para atacar y cuenta su mejor respuesta. Cada uno gana sus estrellas y premios.',
+    campInvite: '¡{name} te invita a conquistar la {isle}!',
+    campInviteText: '⛵ {name} te invita a conquistar la {isle} en ParchmentBlitz, en el mismo bando. Código: {code}',
+    campIdle: 'Sin aciertos no hay premio esta vez',
     campAgain: 'Otra vez',
     campNext: 'Siguiente isla',
     campFacts: '{n} turnos · {theme}',
@@ -52,11 +57,12 @@ const CAMPAIGN_TEXT = {
     tutCamp2: 'Se juega como en Conquista, pero con menos turnos. Cada isla tiene tres estrellas: ganarla, que no te quiten nada y un reto propio.',
     tutCamp3: 'Verás tierras especiales: la Mina da plata a quien la tiene, el Puerto ataca cualquier costa y la Torre aguanta un ataque más.',
     tutCamp4: 'Con las tres estrellas se abre el cofre de la isla. Con todas las de un mar, el de su cartel. ¡Buen viento!',
-    tutRealmCamp: '¡Nuevo! La Campaña: doce islas, cada una con su señor, sus estrellas y su cofre. Juegas a tu ritmo, sin esperar a nadie.'
+    tutCamp5: 'A cada isla puedes zarpar solo o con amigos: hasta tres en el mismo bando. Se turnan para atacar, cuenta su mejor respuesta y cada uno gana sus estrellas.',
+    tutRealmCamp: '¡Nuevo! La Campaña: doce islas, cada una con su señor, sus estrellas y su cofre. Se juega en solitario o con amigos en tu mismo bando.'
   },
   en: {
     campaign: 'The Campaign',
-    campHint: '12 islands, 12 lords and their chests',
+    campHint: '12 islands and their lords, solo or with friends',
     campNow: 'Waiting for you: {name}',
     campAll: 'Archipelago conquered!',
     campLoading: 'Hoisting the sails…',
@@ -66,7 +72,12 @@ const CAMPAIGN_TEXT = {
     campIsle: 'Island {n}',
     campLocked: 'Conquer island {n} first',
     campSoon: 'More seas to discover…',
-    campPlay: 'Set sail',
+    campPlay: 'Sail solo',
+    campCrew: 'With friends',
+    campRoomHelp: 'Up to 3 allies on the same side: you take turns to attack and your best answer counts. Each one wins their own stars and prizes.',
+    campInvite: '{name} invites you to conquer {isle}!',
+    campInviteText: '⛵ {name} invites you to conquer {isle} in ParchmentBlitz, on the same side. Code: {code}',
+    campIdle: 'No right answers, no prize this time',
     campAgain: 'Play again',
     campNext: 'Next island',
     campFacts: '{n} turns · {theme}',
@@ -100,7 +111,8 @@ const CAMPAIGN_TEXT = {
     tutCamp2: 'It plays like Conquest, but with fewer turns. Each island has three stars: winning it, losing nothing and a challenge of its own.',
     tutCamp3: 'You will find special lands: the Mine gives silver to whoever holds it, the Port attacks any coast and the Tower withstands one more attack.',
     tutCamp4: 'All three stars open the chest of the island. All the stars of a sea open the one on its sign. Fair winds!',
-    tutRealmCamp: 'New! The Campaign: twelve islands, each with its lord, its stars and its chest. Play at your own pace, with no waiting.'
+    tutCamp5: 'You can sail to each island solo or with friends: up to three on the same side. You take turns to attack, your best answer counts and each one wins their own stars.',
+    tutRealmCamp: 'New! The Campaign: twelve islands, each with its lord, its stars and its chest. Play it solo or with friends on your own side.'
   }
 };
 
@@ -194,7 +206,9 @@ const campaign = {
   sum(sea = -1) { return this.data.isles.filter(({ id }) => sea < 0 || this.sea(id) === sea).reduce((sum, { id }) => sum + this.stars(id), 0); },
   sea: (n) => Math.floor((n - 1) / 4),
   /** Isla que toca: la primera sin conquistar. */
-  get current() { return Math.min(ISLES.length, (this.data.isles.find(({ id }) => !this.marks(id)) || { id: ISLES.length }).id); },
+  get current() { return (this.data.isles.find(({ id }) => !this.marks(id)) || { id: ISLES.length }).id; },
+  /** Las ganadas ayudando a un amigo también se pueden repetir, aunque aún no tocaran. */
+  isOpen(n) { return Boolean(this.data) && (n <= this.data.open || this.marks(n) > 0); },
 
   async open() {
     if (!await readyName()) return;
@@ -322,7 +336,7 @@ const campaign = {
     });
     const nodes = isles.map((isle, i) => {
       const n = isle.id;
-      const locked = n > open;
+      const locked = !this.isOpen(n);
       const node = box('camp-node', ...points[i], 'button');
       node.type = 'button';
       node.dataset.isle = n;
@@ -383,7 +397,7 @@ const campaign = {
     $('isleTitle').textContent = name;
     $('isleTaunt').textContent = isOpen ? t('campOpened') : t(isAll ? 'campAllText' : 'campSeaText', { have, total });
     $('isleFacts').textContent = isAll ? t('campTitle', { title: TEXT[state.lang].items.title_sea[0] }) : '';
-    $('isleGoals').hidden = $('isleSpots').hidden = $('islePlay').hidden = true;
+    $('isleGoals').hidden = $('isleSpots').hidden = $('isleGo').hidden = true;
     $('isleChest').textContent = '';
     $('islePrize').replaceChildren(money('diamonds', diamonds));
     this.drawWear(isAll);
@@ -426,7 +440,7 @@ const campaign = {
     $('isleTitle').textContent = this.name(n);
     $('isleTaunt').textContent = t('campSays', { who: isle.lords.map((id) => this.lord(id)).join(' + '), text: campTaunts[n - 1] });
     $('isleFacts').textContent = t('campFacts', { n: isle.turns, theme: categoryName(isle.category) });
-    $('isleGoals').hidden = $('islePlay').hidden = false;
+    $('isleGoals').hidden = $('isleGo').hidden = false;
     $('isleGoals').replaceChildren(...this.goals(isle, this.marks(n)));
     const spots = Object.keys(SPOT_ART).filter((kind) => isle[kind] !== null);
     $('isleSpots').hidden = !spots.length;
@@ -440,17 +454,17 @@ const campaign = {
     $('isleChest').textContent = isOpen ? t('campOpened') : t('campChest');
     $('islePrize').replaceChildren(money('coins', isle.chest));
     this.drawWear(false);
-    $('islePlay').textContent = t(this.marks(n) ? 'campAgain' : 'campPlay');
     $('isleDialog').showModal();
   },
 
-  async play(n) {
+  /** withFriends: abre una sala para ir con ellos, en vez de empezar ya. */
+  async play(n, withFriends = false) {
     if (state.phase === 'loading') return;
     state.phase = 'loading';
-    const buttons = ['islePlay', 'realmAgain', 'isleNext'].map($);
+    const buttons = ['islePlay', 'isleCrew', 'realmAgain', 'isleNext'].map($);
     buttons.forEach((button) => { button.disabled = true; });
     let data = null;
-    try { data = await online.call('start_isle', { p_isle: n }, 2); } catch (error) { toast(error.message === 'level_locked' ? t('campLocked', { n: n - 1 }) : t('startError')); }
+    try { data = await online.call(withFriends ? 'open_isle' : 'start_isle', { p_isle: n }, 2); } catch (error) { toast(error.message === 'level_locked' ? t('campLocked', { n: n - 1 }) : t('startError')); }
     buttons.forEach((button) => { button.disabled = false; });
     state.phase = 'idle';
     if ($('isleDialog').open) $('isleDialog').close();
@@ -472,15 +486,15 @@ const campaign = {
   /** Al acabar una isla: lo que se ganó. La cartera se vuelve a pedir en realm.finish. */
   take(n, loot) {
     if (!this.data) return;
-    const { open, marks } = this.data;
-    this.data = { ...this.data, open: loot.marks ? Math.max(open, Math.min(n + 1, ISLES.length)) : open, marks: loot.best ? { ...marks, [n]: loot.best } : marks };
+    if (loot.best) this.data = { ...this.data, marks: { ...this.data.marks, [n]: loot.best } };
+    this.data = { ...this.data, open: Math.max(this.data.open, this.current) };
   },
 
   /** Final de la partida, en el mismo panel que el de Conquista. */
-  drawEnd({ isle, loot }) {
-    const won = loot.marks > 0;
+  drawEnd({ isle, loot, places, open }) {
+    const won = places[0].seat === 0;
     const n = isle.id;
-    const next = won && n < ISLES.length ? n + 1 : 0;
+    const next = loot.marks > 0 && n < ISLES.length && this.isOpen(n + 1) ? n + 1 : 0;
     $('realmEndTitle').textContent = won ? t('campWon', { name: this.name(n) }) : t('campLost', { name: this.lord(isle.lords[0]) });
     refill($('realmStars'), [...story.starRow(this.won(loot.marks).filter(Boolean).length).children]);
     refill($('realmGoals'), this.goals(isle, loot.marks));
@@ -489,13 +503,15 @@ const campaign = {
       el.prepend('+');
       return el;
     }));
-    const lines = [loot.chest && t('campChestWon'), loot.sea && t('campSeaWon', { sea: TEXT[state.lang].campSeas[this.sea(n)] }), loot.all && t('campAllWon', { title: TEXT[state.lang].items.title_sea[0] }),
+    const lines = [won && !loot.marks && t('campIdle'), loot.chest && t('campChestWon'), loot.sea && t('campSeaWon', { sea: TEXT[state.lang].campSeas[this.sea(n)] }), loot.all && t('campAllWon', { title: TEXT[state.lang].items.title_sea[0] }),
       loot.first && next && t('campNew', { name: this.name(next) }), loot.mined && t('campMinedAll', { n: loot.mined }), loot.points && t('siegePoints', { n: loot.points })].filter(Boolean);
     refill($('realmLines'), lines.map((text) => Object.assign(document.createElement('li'), { textContent: text })));
     $('realmAgain').textContent = t('campAgain');
     $('realmAgain').classList.toggle('btn-primary', !next);
     $('isleNext').hidden = !next;
-    $('isleNext').onclick = () => { realm.exit(); this.ask(next); };
+    $('isleNext').onclick = () => {
+      if (open) { realm.exit(); this.ask(next); } else realm.call('pick_isle', { p_isle: next }).catch((error) => realm.fail(error)); // con amigos, todos vuelven a la sala
+    };
   },
 
   /** De vuelta de una isla. */
@@ -516,7 +532,9 @@ const campaign = {
     if (gone()) return;
     await coach.say('tutCamp3', '.camp-node[data-isle="2"]');
     if (gone()) return;
-    await coach.say('tutCamp4', '#campSigns .story-chest', { next: 'tutMenuGo', last: true });
+    await coach.say('tutCamp4', '#campSigns .story-chest');
+    if (gone()) return;
+    await coach.say('tutCamp5', `.camp-node[data-isle="${this.current}"]`, { next: 'tutMenuGo', last: true });
     this.show(this.current);
   },
 
@@ -526,6 +544,7 @@ const campaign = {
     $('campLearn').addEventListener('click', () => { if (this.data) this.tour(); });
     $('campCount').addEventListener('click', () => { if (!coach.step || coach.step.action) this.askChest(-1); });
     $('islePlay').addEventListener('click', () => this.play(this.isle));
+    $('isleCrew').addEventListener('click', () => this.play(this.isle, true));
     $('isleDialog').addEventListener('close', () => { if (state.screen === 'campaign' && this.isle && this.node(this.isle)) this.node(this.isle).focus({ preventScroll: true }); });
     window.addEventListener('stage', () => { if (state.screen === 'campaign' && this.data) { this.drawMap(); this.show(this.current); } });
     $('campMap').addEventListener('wheel', (event) => { // con ratón, la rueda también avanza en horizontal

@@ -1653,11 +1653,11 @@ const MOUSE_TEXT = {
    y lo que alguno no tenga traducido sale en inglés. */
 const languages = {
   FILES: { // version.sh pone las versiones
-    pt: 'idiomas/pt.json?v=1adf8b5c',
-    fr: 'idiomas/fr.json?v=4b22da75',
-    zh: 'idiomas/zh.json?v=651c1ea9',
-    ja: 'idiomas/ja.json?v=73501964',
-    ko: 'idiomas/ko.json?v=dfebc387'
+    pt: 'idiomas/pt.json?v=23f41e28',
+    fr: 'idiomas/fr.json?v=e359ab16',
+    zh: 'idiomas/zh.json?v=abf0e9fe',
+    ja: 'idiomas/ja.json?v=70f83816',
+    ko: 'idiomas/ko.json?v=2ecf670a'
   },
   SHORT: { zh: '中文', ja: '日本', ko: '한국' }, // en la barra; los demás, sus dos letras
 
@@ -2468,13 +2468,13 @@ function renderHome() {
   $('joinField').hidden = !atMain;
   $('declineBtn').hidden = !challenge && !invite;
   $('rulesText').hidden = mustJoin && !challenge && !invite;
-  $('rulesText').textContent = invite && invite.realm ? TEXT[state.lang].realmHow[4] + ' ' + t('realmRoomHelp') : invite && invite.team ? teamRules(invite.category, invite.melee) : invite ? t('rulesLive', { n: gameLength(invite.category) })
+  $('rulesText').textContent = invite && invite.isle ? t('campRoomHelp') : invite && invite.realm ? TEXT[state.lang].realmHow[4] + ' ' + t('realmRoomHelp') : invite && invite.team ? teamRules(invite.category, invite.melee) : invite ? t('rulesLive', { n: gameLength(invite.category) })
     : challenge ? t('rulesChallenge', { name: challenge.name, n: gameLength(challenge.category) }) : t(inWords ? 'wordsRules' : 'rules', { n: gameLength(chosenCategory()) });
   themes.render();
 
   $('challengeBox').hidden = !challenge && !invite;
   $('challengeTitle').textContent = t(invite ? 'liveTitle' : 'challengeTitle');
-  $('challengeText').textContent = invite ? t(invite.realm ? 'realmInvite' : invite.melee ? 'meleeInvite' : invite.team ? 'teamInvite' : 'liveInvite', { name: invite.name, category: categoryName(invite.category) })
+  $('challengeText').textContent = invite && invite.isle ? t('campInvite', { name: invite.name, isle: campaign.name(invite.isle) }) : invite ? t(invite.realm ? 'realmInvite' : invite.melee ? 'meleeInvite' : invite.team ? 'teamInvite' : 'liveInvite', { name: invite.name, category: categoryName(invite.category) })
     : challenge ? t('challenge', { name: challenge.name, score: challenge.score, category: categoryName(challenge.category) }) : '';
   showGift();
   menu.tour();
@@ -3891,7 +3891,7 @@ const menu = {
     Al añadir algo a un tutorial, se pone en él y también aquí: a quien ya lo vio solo se le enseña lo nuevo.
     «quest» no es un tutorial: qué guardianes de las misiones se le han presentado, un bit por cada uno (quests.greet). */
 const lessons = {
-  NEWS: { intro: [], menu: [['tutMenuFriends', '#friendsNav', { next: 'tutMenuGo' }], ['tutMenuStory', '#storyOpen', { next: 'tutMenuGo' }], ['tutMenuPowers', '#shopNav', { next: 'tutMenuGo' }], ['tutMenuGlobe', '#triviaOpen', { next: 'tutMenuGo' }], ['tutMenuFair', '#fairOpen', { next: 'tutMenuGo' }], ['tutMenuMine', '#triviaOpen', { next: 'tutMenuGo' }], ['tutMenuInbox', '#inboxNav', { next: 'tutMenuGo' }], ['tutMenuArena', '#triviaOpen', { next: 'tutMenuGo' }], ['tutMenuTalent', '#triviaOpen', { next: 'tutMenuGo' }], ['tutMenuQuests', '.home-form [data-missions]:not([hidden])', { next: 'tutMenuGo' }]], fair: [], mine: [], memory: [], ropes: [], paths: [], words: [], realm: [['tutRealmCamp', '#campaignOpen', { next: 'tutMenuGo' }]], campaign: [], city: [['tutCityLands', '#cityLand', { next: 'tutMenuGo' }], ['tutCityMoat', '#cityBuild', { next: 'tutMenuGo' }], ['tutCityGold', '#cityBuild', { next: 'tutMenuGo' }], ['tutCityRoads', '#cityBuild', { next: 'tutMenuGo' }], ['tutCityCollect', '#cityCollect', { next: 'tutMenuGo' }]], story: [['tutStoryPrize', '#storyCount', { next: 'tutMenuGo' }]], quest: [] }, // lo añadido, por orden: [clave del texto, qué señala, opciones de coach.say]
+  NEWS: { intro: [], menu: [['tutMenuFriends', '#friendsNav', { next: 'tutMenuGo' }], ['tutMenuStory', '#storyOpen', { next: 'tutMenuGo' }], ['tutMenuPowers', '#shopNav', { next: 'tutMenuGo' }], ['tutMenuGlobe', '#triviaOpen', { next: 'tutMenuGo' }], ['tutMenuFair', '#fairOpen', { next: 'tutMenuGo' }], ['tutMenuMine', '#triviaOpen', { next: 'tutMenuGo' }], ['tutMenuInbox', '#inboxNav', { next: 'tutMenuGo' }], ['tutMenuArena', '#triviaOpen', { next: 'tutMenuGo' }], ['tutMenuTalent', '#triviaOpen', { next: 'tutMenuGo' }], ['tutMenuQuests', '.home-form [data-missions]:not([hidden])', { next: 'tutMenuGo' }]], fair: [], mine: [], memory: [], ropes: [], paths: [], words: [], realm: [['tutRealmCamp', '#campaignOpen', { next: 'tutMenuGo' }]], campaign: [['tutCamp5', '.camp-node', { next: 'tutMenuGo' }]], city: [['tutCityLands', '#cityLand', { next: 'tutMenuGo' }], ['tutCityMoat', '#cityBuild', { next: 'tutMenuGo' }], ['tutCityGold', '#cityBuild', { next: 'tutMenuGo' }], ['tutCityRoads', '#cityBuild', { next: 'tutMenuGo' }], ['tutCityCollect', '#cityCollect', { next: 'tutMenuGo' }]], story: [['tutStoryPrize', '#storyCount', { next: 'tutMenuGo' }]], quest: [] }, // lo añadido, por orden: [clave del texto, qué señala, opciones de coach.say]
   here: {}, // los de esta visita, aunque el navegador no deje guardar nada
 
   key: (name) => (name === 'intro' ? name : 'tut-' + name),
@@ -5336,7 +5336,7 @@ async function loadInvite(code) {
       tourney.open(code, cup);
     } else if (land) {
       menu.set('');
-      state.invite = { code, name: land.host, category: land.category, realm: true };
+      state.invite = { code, name: land.host, category: land.category, realm: true, isle: land.isle };
     } else if (info) {
       menu.set('');
       state.invite = { code, name: info.host, category: info.category, team: !room, melee: Boolean(info.melee) };
@@ -5629,7 +5629,7 @@ const social = {
     this.busy = false;
     if (before !== JSON.stringify(online.friends) || this.failed) this.refresh();
     clearTimeout(this.timerId);
-    this.timerId = setTimeout(() => this.poll(), this.again ? 0 : state.screen === 'friends' ? CONFIG.FRIENDS_NOW_MS : CONFIG.FRIENDS_MS);
+    this.timerId = setTimeout(() => this.poll(), this.again ? 0 : state.screen === 'friends' || realm.waiting ? CONFIG.FRIENDS_NOW_MS : CONFIG.FRIENDS_MS);
     this.again = false;
   },
 
@@ -5666,6 +5666,7 @@ const social = {
     renderBadge();
     document.querySelectorAll('[data-friend]').forEach(markFriend);
     if (state.screen === 'friends') renderFriends();
+    if (realm.waiting) realm.draw();
     if ($('duelDialog').open) renderDuelDialog();
   },
 
@@ -5690,7 +5691,8 @@ const social = {
     if (call && !this.playing && $('callDialog').showModal && !$('intro').open) {
       const isNew = !this.call || this.call.id !== call.id;
       this.call = call;
-      $('callText').textContent = t('callText', { name: call.name, category: categoryName(call.category) });
+      $('callAccept').textContent = t(call.isle ? 'acceptFriend' : 'acceptDuel');
+      $('callText').textContent = call.isle ? t('campInvite', { name: call.name, isle: campaign.name(call.isle) }) : t('callText', { name: call.name, category: categoryName(call.category) });
       setAvatar($('callAvatar'), call.name, call.avatar, call.frame);
       if (!$('callDialog').open) {
         if ($('duelDialog').open) $('duelDialog').close();

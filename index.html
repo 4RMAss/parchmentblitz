@@ -28,7 +28,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Lora:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'"> <!-- sin retrasar la pantalla de carga -->
-  <link rel="stylesheet" href="styles.css?v=9e20dda6">
+  <link rel="stylesheet" href="styles.css?v=33f43cce">
 </head>
 <body>
 
@@ -537,6 +537,7 @@
           <div class="side">
             <p class="lobby-cat" id="realmWaitCat"></p>
             <ul class="realm-wait" id="realmWaitSeats"></ul>
+            <p class="share-help" id="realmWaitHelp"></p>
           </div>
           <div class="side">
             <p class="lobby-status" id="realmStatus" role="status"></p>
@@ -553,7 +554,10 @@
                 </div>
                 <input class="link-field" id="realmField" type="text" readonly hidden data-i18n-aria="copyCode">
               </div>
-              <p class="share-help" id="realmWaitHelp"></p>
+              <div class="realm-friends" id="realmFriends" hidden>
+                <p data-i18n="realmFriends"></p>
+                <div id="realmFriendList"></div>
+              </div>
               <button type="button" class="btn btn-small" id="realmCancel" data-i18n="leave"></button>
             </div>
           </div>
@@ -1427,7 +1431,10 @@
       </div>
       <ul class="isle-goals" id="isleGoals"></ul>
       <ul class="isle-spots" id="isleSpots"></ul>
-      <button type="button" class="btn btn-primary" id="islePlay" autofocus></button>
+      <div class="isle-go" id="isleGo">
+        <button type="button" class="btn btn-primary" id="islePlay" data-i18n="campPlay" autofocus></button>
+        <button type="button" class="btn btn-primary" id="isleCrew" data-i18n="campCrew"></button>
+      </div>
       <div class="action-row">
         <button type="button" class="btn btn-small" id="isleWear" hidden></button>
         <button type="submit" class="btn btn-small" id="isleClose" data-i18n="campMap"></button>
@@ -1622,6 +1629,7 @@
         <span class="towers" role="img"><i></i><i></i><i></i></span>
         <span class="tally"><span class="lands" role="img"></span><span class="score"></span></span>
       </div>
+      <ul class="realm-crew" id="realmCrew" data-seat="0" hidden></ul>
       <p class="realm-banner" role="status"><span id="realmBanner"></span><b id="realmCount" aria-hidden="true"></b></p>
     </div>
     <div class="realm-side">
@@ -1759,8 +1767,8 @@
   <script src="efectos.js?v=640f821c"></script>
   <script src="victoria.js?v=748f38a1"></script>
   <script src="mundo.js?v=6427659e"></script>
-  <script src="conquista.js?v=5c9d4045"></script>
-  <script src="campana.js?v=d4b507f4"></script>
+  <script src="conquista.js?v=4fdb6f1d"></script>
+  <script src="campana.js?v=2c05ea6c"></script>
   <script src="reinos.js?v=776a13bf"></script>
   <script src="calles.js?v=7afe7b4f"></script>
   <script src="tierras.js?v=e86e2d3a"></script>
@@ -1773,6 +1781,6 @@
   <script src="mensajes.js?v=e1f0130b"></script>
   <script src="guardianes.js?v=f67a7c5a"></script>
   <script src="chat.js?v=f94ddcae"></script>
-  <script src="script.js?v=eead28d7"></script>
+  <script src="script.js?v=7b552eb2"></script>
 </body>
 </html>
