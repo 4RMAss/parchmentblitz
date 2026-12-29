@@ -1921,7 +1921,7 @@ body.in-realm .app, body.in-realm .toast { visibility: hidden; }
   background: #56743f; color: #fbeecb; line-height: 1.25; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent;
 }
 .city > :not(#cityMap, .city-spot) { grid-column: 1; min-width: 0; }
-:root:has(#screen-kingdom:not([hidden])) .toast { top: 146px; bottom: auto; }
+:root:has(#screen-kingdom:not([hidden])) .toast { top: 206px; bottom: auto; }
 .low:has(#screen-kingdom:not([hidden])) .toast, .min-600:has(#screen-kingdom:not([hidden])) .toast { top: 62px; }
 #screen-kingdom { min-height: 0; padding: 0; animation: none; }
 #cityMap { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; touch-action: none; outline: none; }
@@ -1931,7 +1931,7 @@ body.in-realm .app, body.in-realm .toast { visibility: hidden; }
 .city > :is(.city-top, .city-wait, .city-foot) { pointer-events: none; }
 .city > :is(.city-top, .city-wait, .city-foot) > * { pointer-events: auto; }
 .city-top { position: relative; grid-row: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
-.city-round, .city-id, .city-stats button {
+.city-round, .city-id, .city-land, .city-stats button {
   border: 2px solid var(--gold); background: linear-gradient(#5d4037, #2f1c14); box-shadow: 0 2px 6px rgba(20, 12, 4, .5); color: #fbeecb; font: inherit; cursor: pointer;
 }
 .city-round { flex: none; width: 46px; height: 46px; padding: 0 0 4px; border-radius: 50%; font: 900 2rem/1 var(--body); }
@@ -1953,7 +1953,12 @@ body.in-realm .app, body.in-realm .toast { visibility: hidden; }
 .city-stats b { font: 700 .95rem/1 var(--body); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .city-stats .city-pic { width: 28px; height: 28px; }
 .city-stats .is-low { border-color: #ff96a4; background: linear-gradient(#8e1b2c, #4d0d18); }
-.city-pic { flex: none; display: inline-block; width: 60px; height: 60px; background: url("ciudad/iconos.webp?v=2") 0 0 / 800% 600%; vertical-align: middle; }
+.city-pic { flex: none; display: inline-block; width: 60px; height: 60px; background: url("ciudad/iconos.webp?v=3") 0 0 / 800% 600%; vertical-align: middle; }
+.land-pic { position: relative; display: block; background: url("ciudad/vistas.webp?v=1") 0 0 / 400% 200%; }
+.city-land { grid-row: 2; align-self: start; justify-self: start; position: relative; display: flex; align-items: center; gap: 7px; min-height: 50px; padding: 3px 12px 3px 4px; border-radius: 27px; }
+.city-land .land-pic { width: 44px; height: 44px; border: 2px solid var(--gold); border-radius: 50%; background-size: 640% 512%; }
+.city-land strong { font: 700 .98rem/1.1 var(--display); }
+.city-swap { font: 700 1.25rem/1 var(--body); color: var(--gold-light); }
 .city-wait { grid-row: 2; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center; }
 .city-wait p { max-width: 24em; padding: 10px 18px; border-radius: 10px; background: rgba(27, 17, 12, .82); font-weight: 600; }
 .city-wait [hidden], .city > [hidden] { display: none; }
@@ -1990,7 +1995,7 @@ body.in-realm .app, body.in-realm .toast { visibility: hidden; }
 .city-plan.is-short { background: linear-gradient(#e6d5b2, #c4aa7a); }
 .city-plan.is-short .city-cost { color: var(--crimson); }
 .city-plan.is-locked { background: linear-gradient(#cbbfa8, #a5977c); }
-.city-plan.is-locked .city-pic { filter: brightness(0) opacity(.5); }
+.city-plan.is-unknown .city-pic { filter: brightness(0) opacity(.5); }
 .city-lock { padding: 4px 10px; border-radius: 10px; background: rgba(46, 27, 16, .85); color: #fbeecb; font: 700 .84rem/1 var(--body); }
 
 .city-foot { grid-row: 5; display: flex; align-items: center; gap: 10px; min-width: 0; }
@@ -2008,6 +2013,20 @@ body.in-realm .app, body.in-realm .toast { visibility: hidden; }
 .city-folk em.is-help { background: #2c7a4b; color: #fff; }
 .city-folk em.is-off { opacity: .75; }
 
+/* Las cuatro tierras */
+.lands { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; margin: 0; padding: 0; list-style: none; }
+.land { display: flex; flex-direction: column; overflow: hidden; border: 2px solid var(--edge); border-radius: 10px; background: var(--paper-veil); }
+.land.is-here { border-color: var(--good); box-shadow: 0 0 0 2px var(--good); }
+.land-view { flex: 1; display: flex; flex-direction: column; gap: 5px; width: 100%; margin: 0; padding: 0 0 8px; border: 0; background: none; color: var(--ink); font: inherit; text-align: center; }
+button.land-view { cursor: pointer; }
+.land-view .land-pic { width: 100%; aspect-ratio: 8 / 5; border-bottom: 2px solid var(--edge); }
+.land-view .lines { align-content: start; padding: 0 6px; }
+.land-view .lines strong { font: 900 1.08rem/1.2 var(--display); }
+.land-view .lines small { display: block; font-size: .86rem; line-height: 1.25; }
+.popup .land-pic .avatar { position: absolute; right: 5px; bottom: 5px; width: 40px; height: 40px; }
+.land.is-closed .land-pic { filter: grayscale(.75) brightness(.72); }
+.land-prices { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 6px 8px; }
+.land-prices .buy { flex: 1 1 60px; margin: 0; }
 .city-rows { display: grid; gap: 0; width: 100%; margin: 0; padding: 0; list-style: none; text-align: left; }
 .city-rows li { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 8px 4px; border-bottom: 1px solid rgba(141, 110, 99, .5); }
 .city-rows .city-pic, .city-item { flex: none; width: 52px; height: 52px; object-fit: contain; }
@@ -2538,12 +2557,19 @@ body.in-realm .app, body.in-realm .toast { visibility: hidden; }
 .low .city-round { width: 42px; height: 42px; }
 .low .city-id { min-height: 42px; }
 .low .city-title { max-width: clamp(96px, calc(var(--w) * .2), 210px); }
+.low:not(.min-600) .city-title { overflow: hidden; }
 .low:not(.min-600) .city-stats button { gap: 1px; padding-right: 5px; }
 .low:not(.min-600) .city-bar { min-width: 26px; }
 .low:not(.min-600) .city-title strong { font-size: .86rem; }
 .low .city .city-stats { display: flex; width: auto; flex: none; flex-wrap: nowrap; gap: 4px; }
 .low .city-stats button { min-height: 32px; padding-right: 7px; }
 .low .city-stats .city-pic { width: 24px; height: 24px; }
+.low .city-land { min-height: 40px; }
+.low .city-land .land-pic { width: 34px; height: 34px; }
+.low .popup:has(.lands) { width: min(calc(var(--w) - 20px), 780px); }
+.low .popup .parchment > .lands { flex: 0 1 auto; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.low .popup .land-pic .avatar { width: 34px; height: 34px; }
+.low .land-view .lines small { font-size: .82rem; }
 .low .city-card { display: flex; align-items: center; gap: 14px; width: auto; max-width: min(100%, 880px); padding: 8px 14px; }
 .low .city-card-head { flex: 1 1 auto; padding-right: 0; }
 .low .city-card-head .city-pic { width: 58px; height: 58px; }

@@ -60,15 +60,17 @@ class CityRoads {
 
   /** Traza las calles, si algo cambió de sitio. */
   update() {
-    const { city, own } = this.map;
-    const mark = JSON.stringify([city.plots, city.level >= 5, city.buildings.map((one) => [one.k, one.x, one.y])]);
+    const { city, own, built, place, lands } = this.map;
+    const mark = JSON.stringify([place.n, place.plots, city.level >= 5, built.map((one) => [one.k, one.x, one.y, one.turned])]);
     if (mark === this.mark) return;
     this.mark = mark;
     this.paved = city.level >= 5;
     this.cells = new Map();
     this.kinds = new Map(); // lo que hay en cada casilla suya: '' si nada
     own.forEach((plot) => { for (let i = 0; i < 16; i++) this.kinds.set(CityRoads.key(plot % 9 * 4 + i % 4, Math.floor(plot / 9) * 4 + (i >> 2)), ''); });
-    const things = [{ kind: 'castle', x: 16, y: 16, size: 4 }, ...city.buildings.map(({ k, x, y }) => ({ kind: k, x, y, size: CityMap.size(k) }))];
+    const things = [{ kind: 'castle', x: 16, y: 16, size: 4 }, ...built.filter(({ k }) => k !== 'moat' && k !== 'bridge').map(({ k, x, y, turned }) => ({ kind: k, x, y, turned, size: CityMap.size(k) }))];
+    const hasMoat = built.some(({ k }) => k === 'moat');
+    if (hasMoat) for (let i = 0; i < 64; i++) this.kinds.set(CityRoads.key(14 + i % 8, 14 + (i >> 3)), 'moat');
     things.forEach(({ kind, x, y, size }) => { for (let i = 0; i < size * size; i++) this.kinds.set(CityRoads.key(x + i % size, y + Math.floor(i / size)), kind); });
     this.goals = new Map(); // casilla → puertas que dan a ella
     const homes = things.filter((one, i) => i && one.size > 1 && one.kind !== 'pond');
@@ -77,11 +79,12 @@ class CityRoads {
       if (this.kinds.get(key) === '') this.goals.set(key, [...(this.goals.get(key) || []), { ...door, one }]);
     }));
     // Del castillo a las afueras; si no puede salir, se empieza por una casa
-    const starts = this.doors(things[0]).filter(({ x, y }) => ['', 'pond'].includes(this.kinds.get(CityRoads.key(x, y))));
+    const starts = (hasMoat ? [18, 19].map((x) => ({ x, y: 22, toWay: 0, way: 2, cost: (x - 18) * 0.6 })) : this.doors(things[0])).filter(({ x, y }) => ['', 'pond'].includes(this.kinds.get(CityRoads.key(x, y))));
     const out = this.find(starts, (x, y, way) => (way === 2 || way === 1 ? this.leaves(x, y, way) : null));
     if (out) this.lay(out);
     else if (starts.length) this.lay({ steps: [starts.sort((a, b) => a.cost - b.cost)[0]], end: null });
-    if (out) this.leave(out);
+    if (out && !(lands.isHarbour && out.steps[out.steps.length - 1].way === 2)) this.leave(out);
+    else if (out) { const { x, y } = out.steps[out.steps.length - 1]; this.cell(x, y).ways |= ROAD_WAYS[2][0]; } // sigue por la pasarela
     const left = new Set(homes);
     while (left.size) {
       if (!this.cells.size) {
@@ -104,13 +107,13 @@ class CityRoads {
   }
 
   /** Casillas pegadas a un edificio desde las que se entra, mejor por delante. toWay: hacia dónde queda él; way: hacia dónde se sale. */
-  doors({ x, y, size, kind }) {
+  doors({ x, y, size, kind, turned }) {
     const middle = kind === 'castle' ? 2 : (size - 1) / 2; // la puerta del castillo no está en el centro
     return Array.from({ length: size }, (_, i) => {
       const off = Math.abs(i - middle) * 0.5;
       return [
-        { x: x + i, y: y + size, toWay: 0, way: 2, cost: off },
-        { x: x + size, y: y + i, toWay: 3, way: 1, cost: off + 0.7 },
+        { x: x + i, y: y + size, toWay: 0, way: 2, cost: off + (turned ? 0.7 : 0) },
+        { x: x + size, y: y + i, toWay: 3, way: 1, cost: off + (turned ? 0 : 0.7) },
         { x: x + i, y: y - 1, toWay: 2, way: 0, cost: off + 5 },
         { x: x - 1, y: y + i, toWay: 1, way: 3, cost: off + 5 }
       ];
@@ -120,6 +123,7 @@ class CityRoads {
   /** ¿Se acaba su terreno ahí? Da lo que cuesta salir por ese lado; cuanto más centrado, mejor. */
   leaves(x, y, way) {
     const [, dx, dy] = ROAD_WAYS[way];
+    if (this.map.lands.isHarbour && way === 2 && y === LAND_SEA - 1) return x === 17 ? { cost: 0 } : null; // al mar, solo por la pasarela
     for (let i = 1; i < 36; i++) if (this.kinds.has(CityRoads.key(x + dx * i, y + dy * i)) && x + dx * i < 36 && y + dy * i < 36) return null;
     return { cost: Math.abs(way === 2 ? x - 18 : y - 18) * 0.4 };
   }
@@ -212,7 +216,7 @@ class CityRoads {
     const far = (list, x, y, space) => list.every((one) => Math.hypot(one.x - x, one.y - y) >= space);
     const lamps = [];
     const near = (x, y, size) => things.filter((one) => x >= one.x - size && y >= one.y - size && x < one.x + one.size + size && y < one.y + one.size + size && one.kind !== 'castle').map((one) => one.kind);
-    const isFree = (x, y) => this.kinds.get(CityRoads.key(x, y)) === '' && !this.cells.has(CityRoads.key(x, y));
+    const isFree = (x, y) => this.kinds.get(CityRoads.key(x, y)) === '' && !this.cells.has(CityRoads.key(x, y)) && !(y === 22 && this.kinds.get(CityRoads.key(x, 21)) === 'moat' && x > 16 && x < 21); // delante del puente, nada
     this.cells.forEach(({ x, y, ways, over, door, far: isFar }) => {
       if (over) { if (over === 'pond') put(ways & 5 ? 'bridgeY' : 'bridgeX', x + 0.5, y + 0.5); return; }
       if (isFar) return;

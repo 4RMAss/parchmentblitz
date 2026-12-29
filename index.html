@@ -27,7 +27,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Lora:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'"> <!-- sin retrasar la pantalla de carga -->
-  <link rel="stylesheet" href="styles.css?v=ae165935">
+  <link rel="stylesheet" href="styles.css?v=77efada2">
 </head>
 <body>
 
@@ -592,6 +592,7 @@
             </button>
             <div class="city-stats" id="cityStats"></div>
           </div>
+          <button type="button" class="city-land" id="cityLand" hidden><span class="land-pic" id="cityLandArt" aria-hidden="true"></span><strong id="cityLandName"></strong><span class="city-swap" aria-hidden="true">⇄</span></button>
           <div class="city-wait">
             <p id="kingdomMessage" role="status"></p>
             <button type="button" class="btn btn-small" id="kingdomRetry" data-i18n="retry" hidden></button>
@@ -1250,6 +1251,15 @@
     </form>
   </dialog>
 
+  <dialog class="popup" id="landDialog" aria-labelledby="landTitle">
+    <form class="parchment" method="dialog">
+      <h2 class="popup-title" id="landTitle"></h2>
+      <p id="landHelp"></p>
+      <ul class="lands" id="landList"></ul>
+      <button type="submit" class="link-btn" id="landClose"></button>
+    </form>
+  </dialog>
+
   <dialog class="popup" id="guardDialog" aria-labelledby="guardTitle">
     <form class="parchment" method="dialog">
       <h2 class="popup-title" id="guardTitle"></h2>
@@ -1564,12 +1574,13 @@
   <script src="mundo.js?v=782fa7ca"></script>
   <script src="conquista.js?v=f093ce53"></script>
   <script src="reinos.js?v=bc36bca8"></script>
-  <script src="calles.js?v=892e4900"></script>
-  <script src="ciudad.js?v=f29a01fc"></script>
+  <script src="calles.js?v=c6c15596"></script>
+  <script src="tierras.js?v=e86e2d3a"></script>
+  <script src="ciudad.js?v=011a7664"></script>
   <script src="historia.js?v=7aa47449"></script>
   <script src="juegos.js?v=1d63029b"></script>
   <script src="guardianes.js?v=f67a7c5a"></script>
   <script src="chat.js?v=f94ddcae"></script>
-  <script src="script.js?v=de9d258f"></script>
+  <script src="script.js?v=0df5ff82"></script>
 </body>
 </html>

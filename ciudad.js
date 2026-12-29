@@ -36,6 +36,15 @@ const CITY_TEXT = {
     buildTabs: { home: 'Viviendas', shop: 'Comercios', farm: 'Granjas', decor: 'Adornos y defensa' },
     buildTabHelp: { home: 'Dan habitantes, que trabajan en los comercios y pagan impuestos.', shop: 'Dan oro. Necesitan trabajadores y suministros.', farm: 'Dan suministros para los comercios.', decor: 'Los adornos aumentan lo que ganan los edificios cercanos. Las defensas protegen tu oro.' },
     land: 'Terreno',
+    lands: ['Pradera', 'Muelle', 'Bosque', 'Montaña'],
+    landsTitle: 'Las tierras de tu reino', landsTitleOther: 'Las tierras de {name}', landsSwitch: 'Cambiar de tierra',
+    landsAbout: ['Campos abiertos y mucho sol', 'Junto al mar, con barco y faro', 'Entre pinos y luciérnagas', 'Nieve y picos helados'],
+    landPick: '¿En qué tierra estará tu castillo?', landPickHelp: 'Se elige una sola vez. Toda tu ciudad va contigo, y después podrás añadir las otras tres tierras.',
+    landPickAsk: '¿Tu castillo estará aquí: {land}? No se puede cambiar después.', landPicked: 'Tu castillo ya está en su tierra: {land}.',
+    landCastle: 'Castillo principal', landHere: 'La estás viendo', landGuard: '{guard} · defensa {n}', landNotYet: 'Todavía no es suya',
+    landGives: { supplies: 'Da {n} suministros cada {hours}\u00a0h', silver: 'Da {n} de plata cada {hours}\u00a0h', energy: 'Da {n} de energía cada {hours}\u00a0h', coins: 'Da {n} de oro cada {hours}\u00a0h' },
+    landOpens: 'Se abre en el nivel {n} del reino', landWon: '¡Nueva tierra en tu reino: {land}!', landsOwned: '{n} de 4. Cada una tiene su fortaleza y su guardián.', landsSee: 'Ver',
+    fortTitle: 'Fortaleza: {land}', fortReady: 'Lista para cobrar', fortWait: 'Podrás cobrar otra vez en {time}', fortGuard: 'La cuida: {guard} · defensa {n}',
     landHelp: 'Toca una parcela con cartel para añadirla a tu reino.',
     landFree: 'Tienes parcelas gratis: {n}',
     landBuy: '¿Añadir esta parcela?',
@@ -48,21 +57,24 @@ const CITY_TEXT = {
     placeNone: 'No queda sitio libre. Añade terreno o mueve algo.',
     placeBuild: 'Construir aquí',
     placeMove: 'Mover aquí',
-    placeCancel: 'Cancelar',
+    placeCancel: 'Cancelar', placeTurn: 'Girar',
+    moatAsk: '¿Cavar el foso por {price} y {n} de energía? Rodea tu castillo; lo que esté en medio se muda solo al sitio libre más cercano. Tarda {time}.',
+    bridgeAsk: '¿Construir el puente levadizo por {price} y {n} de energía? Va en la puerta de tu castillo. Tarda {time}.',
+    fixedStarted: '¡Manos a la obra! Estará listo en {time}.', needFirst: 'Primero: {what}', planHave: 'Ya lo tienes', bridgeUp: 'Subir el puente', bridgeDown: 'Bajar el puente',
 
     plans: {
       castle: ['Castillo', 'El corazón de tu reino'],
       hut: ['Cabaña'], cottage: ['Casa de campo'], stone: ['Casa de piedra'], timber: ['Casa de entramado'], guild: ['Casa gremial'], manor: ['Mansión noble'], palace: ['Palacio'],
       bakery: ['Panadería'], tavern: ['Taberna'], smithy: ['Herrería'], tailor: ['Sastrería'], alchemist: ['Alquimista'], market: ['Mercado'], goldsmith: ['Orfebre'],
       garden: ['Huerta'], farm: ['Granja'], mill: ['Molino'], vineyard: ['Viñedo'], pond: ['Estanque'], stable: ['Establo'], granary: ['Granero', 'Caben 300 suministros más'],
-      flowers: ['Flores'], well: ['Pozo'], wall: ['Muralla'], statue: ['Estatua'], tower: ['Torre'], fountain: ['Fuente'], barracks: ['Cuartel', '1 pergamino de guerra más al día (hasta 2)'], cathedral: ['Catedral']
+      flowers: ['Flores'], well: ['Pozo'], wall: ['Muralla'], statue: ['Estatua'], tower: ['Torre'], fountain: ['Fuente'], barracks: ['Cuartel', '1 pergamino de guerra más al día (hasta 2)'], moat: ['Foso', 'Agua alrededor de tu castillo'], bridge: ['Puente levadizo', 'Sube y baja cuando lo tocas'], cathedral: ['Catedral']
     },
     factHome: '+{n} habitantes',
     factShop: '{n} de oro cada {time}',
     factNeeds: '{people} trabajadores · {supplies} suministros',
     factFarm: '{n} suministros cada {time}',
     factBonus: '+{n} % a lo que esté a {reach} casillas',
-    factDefence: '+{n} de defensa',
+    factDefence: '+{n} de defensa', factWork: 'Tarda {time}',
 
     working: 'En obras: faltan {time}',
     shopBusy: 'Abierto: {n} de oro en {time}',
@@ -91,6 +103,7 @@ const CITY_TEXT = {
     castleGuard: 'Defiende: {guard}',
     changeGuard: 'Cambiar guardián',
     guardPick: '¿Quién defenderá tu ciudad?',
+    guardPickLand: '¿Quién cuidará esta tierra: {land}?', guardAway: 'Ahora cuida: {land}. Si lo eliges, se cambian el puesto.',
     guardHere: 'Está aquí', guardOnDuty: 'Defiende tu ciudad',
     soldierRule: 'Hace 5 preguntas. Lo vence quien acierte 3',
     itemUse: 'Usar', itemBuy: 'Comprar', haveStock: 'tienes {n}',
@@ -163,6 +176,8 @@ const CITY_TEXT = {
     tutCity5: 'Aquí construyes: viviendas, comercios, granjas, adornos, murallas y torres. Hay algo nuevo casi en cada nivel, hasta el 100. En «Terreno» añades parcelas.',
     tutCity6: 'Y aquí están tus vecinos. A un amigo puedes ayudarlo en 3 edificios al día. A un rival puedes atacarlo: 5 preguntas de su guardián y te llevas parte de su oro.',
     tutCity7: 'Empieza por tocar los edificios que tienen un icono encima: ya están listos. Si pasas 2 días sin venir, algo se puede incendiar. ¡Y visita Camelot, la ciudad del rey Arturo!',
+    tutCityLands: 'Tu reino tiene 4 tierras: pradera, muelle, bosque y montaña. Con este botón pasas de una a otra. Cada una tiene su fortaleza, con un guardián en la cima, y da un premio cada pocas horas.',
+    tutCityMoat: 'En «Adornos y defensa» están el foso y el puente levadizo de tu castillo: tardan en construirse, pero defienden mucho. Y al colocar o mover un edificio, «Girar» lo pone mirando al otro lado.',
     tutCityMoved: 'Tus aldeas ahora son casas, y tus murallas, torres y granjas siguen aquí como edificios. Tu guardián más fuerte defiende la ciudad.',
     tutCityGo: 'A reinar',
 
@@ -174,7 +189,7 @@ const CITY_TEXT = {
       city_energy: 'No te queda energía. Se recarga jugando.', city_spot: 'Ahí no cabe.', city_level: 'Todavía no tienes el nivel que hace falta.',
       city_people: 'Faltan trabajadores: construye más viviendas.', city_homes: 'No puedes: la gente que vive ahí trabaja en tus comercios.', city_early: 'Todavía no está listo.',
       city_harm: 'Está dañado: repáralo primero.', city_full: 'Ya no cabe más.', city_cap: 'Tus comercios ya dieron todo el oro de hoy. Mañana, más.',
-      city_supplies: 'Faltan suministros: cosecha tus granjas.', help_limit: 'Hoy ya no puedes ayudar más.', help_none: 'Ese edificio no necesita ayuda ahora.', not_owned: 'Todavía no tienes ese guardián.'
+      city_supplies: 'Faltan suministros: cosecha tus granjas.', city_have: 'Eso ya está construido.', city_needs: 'Primero hay que terminar el foso.', city_first: 'Primero derriba el puente levadizo.', city_room: 'No queda sitio para mover lo que estorba. Añade terreno primero.', help_limit: 'Hoy ya no puedes ayudar más.', help_none: 'Ese edificio no necesita ayuda ahora.', not_owned: 'Todavía no tienes ese guardián.'
     }
   },
   en: {
@@ -207,6 +222,15 @@ const CITY_TEXT = {
     buildTabs: { home: 'Homes', shop: 'Shops', farm: 'Farms', decor: 'Decoration & defence' },
     buildTabHelp: { home: 'They bring people, who work in the shops and pay taxes.', shop: 'They give gold. They need workers and supplies.', farm: 'They make supplies for the shops.', decor: 'Decorations raise what nearby buildings earn. Defences protect your gold.' },
     land: 'Land',
+    lands: ['Meadow', 'Harbor', 'Forest', 'Mountain'],
+    landsTitle: 'The lands of your kingdom', landsTitleOther: 'The lands of {name}', landsSwitch: 'Switch lands',
+    landsAbout: ['Open fields and plenty of sun', 'By the sea, with a ship and a lighthouse', 'Among pines and fireflies', 'Snow and icy peaks'],
+    landPick: 'Which land will your castle be in?', landPickHelp: 'You choose only once. Your whole city goes with you, and later you can add the other three lands.',
+    landPickAsk: 'Will your castle be here: {land}? You can’t change it later.', landPicked: 'Your castle now stands in its land: {land}.',
+    landCastle: 'Main castle', landHere: 'You are here', landGuard: '{guard} · defense {n}', landNotYet: 'Not theirs yet',
+    landGives: { supplies: 'Gives {n} supplies every {hours}\u00a0h', silver: 'Gives {n} silver every {hours}\u00a0h', energy: 'Gives {n} energy every {hours}\u00a0h', coins: 'Gives {n} gold every {hours}\u00a0h' },
+    landOpens: 'Opens at kingdom level {n}', landWon: 'A new land in your kingdom: {land}!', landsOwned: '{n} of 4. Each one has its own fortress and guardian.', landsSee: 'See',
+    fortTitle: 'Fortress: {land}', fortReady: 'Ready to collect', fortWait: 'You can collect again in {time}', fortGuard: 'Guarded by: {guard} · defense {n}',
     landHelp: 'Tap a plot with a sign to add it to your kingdom.',
     landFree: 'You have free plots: {n}',
     landBuy: 'Add this plot?',
@@ -219,14 +243,17 @@ const CITY_TEXT = {
     placeNone: 'There is no free space left. Add land or move something.',
     placeBuild: 'Build here',
     placeMove: 'Move here',
-    placeCancel: 'Cancel',
+    placeCancel: 'Cancel', placeTurn: 'Rotate',
+    moatAsk: 'Dig the moat for {price} and {n} energy? It goes around your castle; anything in the way moves by itself to the nearest free spot. It takes {time}.',
+    bridgeAsk: 'Build the drawbridge for {price} and {n} energy? It goes at your castle gate. It takes {time}.',
+    fixedStarted: 'To work! It will be ready in {time}.', needFirst: 'First: {what}', planHave: 'You already have it', bridgeUp: 'Raise the bridge', bridgeDown: 'Lower the bridge',
 
     plans: {
       castle: ['Castle', 'The heart of your kingdom'],
       hut: ['Hut'], cottage: ['Cottage'], stone: ['Stone House'], timber: ['Timber House'], guild: ['Guild House'], manor: ['Noble Manor'], palace: ['Palace'],
       bakery: ['Bakery'], tavern: ['Tavern'], smithy: ['Smithy'], tailor: ['Tailor'], alchemist: ['Alchemist'], market: ['Market'], goldsmith: ['Goldsmith'],
       garden: ['Garden'], farm: ['Farm'], mill: ['Mill'], vineyard: ['Vineyard'], pond: ['Fish Pond'], stable: ['Stable'], granary: ['Granary', 'Stores 300 more supplies'],
-      flowers: ['Flowers'], well: ['Well'], wall: ['Wall'], statue: ['Statue'], tower: ['Tower'], fountain: ['Fountain'], barracks: ['Barracks', '1 more War Scroll a day (up to 2)'], cathedral: ['Cathedral']
+      flowers: ['Flowers'], well: ['Well'], wall: ['Wall'], statue: ['Statue'], tower: ['Tower'], fountain: ['Fountain'], barracks: ['Barracks', '1 more War Scroll a day (up to 2)'], moat: ['Moat', 'Water around your castle'], bridge: ['Drawbridge', 'Goes up and down when you tap it'], cathedral: ['Cathedral']
     },
     factHome: '+{n} people',
     factShop: '{n} gold every {time}',
@@ -334,6 +361,8 @@ const CITY_TEXT = {
     tutCity5: 'Here you build: homes, shops, farms, decorations, walls and towers. There is something new at almost every level, up to 100. In “Land” you add plots.',
     tutCity6: 'And here are your neighbours. You can help a friend with 3 buildings a day. You can attack a rival: 5 questions from the guardian and you take part of the gold.',
     tutCity7: 'Start by tapping the buildings with an icon above them: they are ready. If you stay away for 2 days, something may catch fire. And visit Camelot, King Arthur’s city!',
+    tutCityLands: 'Your kingdom has 4 lands: meadow, harbor, forest and mountain. This button takes you from one to another. Each one has a fortress, with a guardian on top, and gives a prize every few hours.',
+    tutCityMoat: 'In “Decorations and defense” you will find the moat and the drawbridge for your castle: they take time to build, but they defend a lot. And when you place or move a building, “Rotate” makes it face the other way.',
     tutCityMoved: 'Your villages are now homes, and your walls, towers and farms are still here as buildings. Your strongest guardian defends the city.',
     tutCityGo: 'Time to reign',
 
@@ -345,7 +374,7 @@ const CITY_TEXT = {
       city_energy: 'You are out of energy. Play to recharge it.', city_spot: 'It does not fit there.', city_level: 'You have not reached the level you need yet.',
       city_people: 'You need more workers: build more homes.', city_homes: 'You can’t: the people who live there work in your shops.', city_early: 'It is not ready yet.',
       city_harm: 'It is damaged: repair it first.', city_full: 'There is no more room.', city_cap: 'Your shops already gave all of today’s gold. More tomorrow.',
-      city_supplies: 'You need supplies: harvest your farms.', help_limit: 'You can’t help any more today.', help_none: 'That building doesn’t need help right now.', not_owned: 'You don’t have that guardian yet.'
+      city_supplies: 'You need supplies: harvest your farms.', city_have: 'That is already built.', city_needs: 'The moat has to be finished first.', city_first: 'Demolish the drawbridge first.', city_room: 'There is no room to move what is in the way. Add land first.', help_limit: 'You can’t help any more today.', help_none: 'That building doesn’t need help right now.', not_owned: 'You don’t have that guardian yet.'
     }
   }
 };
@@ -353,10 +382,9 @@ const CITY_TEXT = {
 /* ---------- El mapa ----------
    36 × 36 casillas en 81 parcelas de 4 × 4. Cada casilla es un rombo de 64 × 37 unidades del dibujo. */
 const CITY_SHEET = 'ciudad/edificios.webp?v=2';
-const CITY_ICONS = 'castle works sign hut cottage stone timber guild manor palace bakery tavern smithy tailor alchemist market goldsmith garden farm mill vineyard pond stable granary flowers well wall statue tower fountain barracks cathedral sack energy war build xp bucket plague people coin silver gem'.split(' '); // en este orden en ciudad/iconos.webp, 8 por fila
-/** Cada dibujo en la lámina: x, y, ancho y alto; dónde está su esquina de delante, de 0 a 1; qué parte de su ancho ocupa la base, y cuánto sube. */
+const CITY_ICONS = 'castle works sign hut cottage stone timber guild manor palace bakery tavern smithy tailor alchemist market goldsmith garden farm mill vineyard pond stable granary flowers well wall statue tower fountain barracks cathedral sack energy war build xp bucket plague people coin silver gem moat bridge lands'.split(' '); // en este orden en ciudad/iconos.webp, 8 por fila
+/** Cada dibujo en la lámina (el castillo y las fortalezas, en tierras.js): x, y, ancho y alto; dónde está su esquina de delante, de 0 a 1; qué parte de su ancho ocupa la base, y cuánto sube. */
 const CITY_ART = {
-  castle: [12, 12, 959, 1014, 0.55, 0.98, 3],
   mill: [983, 12, 709, 990, 0.5, 0.74, 4],
   palace: [1704, 12, 699, 829, 0.55, 0.98, 2],
   cathedral: [2415, 12, 685, 793, 0.489, 1, 1],
@@ -413,9 +441,10 @@ const CITY_ART = {
 
 class CityMap {
   constructor(canvas, { onTap, onPlace }) {
-    Object.assign(this, { canvas, onTap, onPlace, city: null, things: [], rises: [], ghost: null, plots: null, cam: { x: 0, y: 666, zoom: 1 }, speed: null, drag: null, focus: null });
+    Object.assign(this, { canvas, onTap, onPlace, city: null, things: [], rises: [], ghost: null, plots: null, cam: { x: 0, y: 666, zoom: 1 }, speed: null, drag: null, focus: null, land: 1, built: [] });
     this.pictures = {};
     this.roads = new CityRoads(this);
+    this.lands = new CityLands(this);
     this.stage = new motor.Stage(canvas, { sharp: 3, most: 3.2e6 });
     this.stage.touch({
       down: (spot, event) => this.press(spot, event),
@@ -430,19 +459,22 @@ class CityMap {
   static spot(x, y) { return [(x - y) * 32, (x + y) * 18.5]; }
   static cell(px, py) { return [px / 64 + py / 37, py / 37 - px / 64]; }
   static plot(x, y) { return x < 0 || y < 0 || x > 35 || y > 35 ? -1 : (y >> 2) * 9 + (x >> 2); }
-  static size(kind) { return kind === 'castle' ? 4 : kingdom.plan(kind).size; }
+  static size(kind) { return kingdom.plan(kind).size; }
+  static art(kind) { return LAND_ART[kind] || CITY_ART[kind]; }
 
   /** Las imágenes; se piden al entrar en el reino. Falla si no llegan. */
   async load() {
     if (!this.loading) {
-      this.loading = Promise.all([motor.load(CITY_SHEET), motor.load('ciudad/suelo.webp?v=1'), motor.load(ROAD_SHEET)]).then(([sheet, ground, roads]) => {
+      this.loading = Promise.all([motor.load(CITY_SHEET), motor.load('ciudad/suelo.webp?v=1'), motor.load(ROAD_SHEET), this.lands.load()]).then(([sheet, ground, roads, lands]) => {
         this.sheet = this.big(sheet);
         this.streets = this.big(roads);
         this.ground = this.stage.picture(ground, { tile: true, mips: true });
-        const small = Object.assign(document.createElement('canvas'), { width: sheet.width / 8, height: sheet.height / 8 }); // para saber qué dibujo se tocó
-        const pen = small.getContext('2d', { willReadFrequently: true });
-        pen.drawImage(sheet, 0, 0, small.width, small.height);
-        this.mask = pen.getImageData(0, 0, small.width, small.height);
+        [this.mask, this.lands.mask] = [sheet, lands].map((image) => { // para saber qué dibujo se tocó
+          const small = Object.assign(document.createElement('canvas'), { width: image.width / 8, height: image.height / 8 });
+          const pen = small.getContext('2d', { willReadFrequently: true });
+          pen.drawImage(image, 0, 0, small.width, small.height);
+          return pen.getImageData(0, 0, small.width, small.height);
+        });
       });
       this.loading.catch(() => { this.loading = null; });
     }
@@ -461,16 +493,15 @@ class CityMap {
   start() { if (this.sheet) this.stage.start((step) => this.draw(step)); }
   stop() { this.stage.stop(); }
 
-  /** Pone una ciudad en el mapa. keep: es la misma, y no se mueve la vista. */
-  show(city, keep) {
+  /** Pone una tierra de una ciudad en el mapa. place: sus parcelas y su guardián. keep: es la misma, y no se mueve la vista. */
+  show(city, place, keep) {
     const old = keep ? new Map(this.things.filter((one) => one.id).map((one) => [one.id, one])) : new Map();
-    this.city = city;
-    this.own = new Set(city.plots);
-    const things = city.buildings.map((one) => {
+    Object.assign(this, { city, place, land: place.n, own: new Set(place.plots), built: city.buildings.filter((one) => (one.land || 1) === place.n) });
+    const things = this.built.map((one) => {
       const thing = old.get(one.id) || { id: one.id, pop: 0 };
-      return Object.assign(thing, { kind: one.k, x: one.x, y: one.y, size: CityMap.size(one.k), data: one });
+      return Object.assign(thing, { kind: one.k, x: one.x, y: one.y, size: CityMap.size(one.k), turned: Boolean(one.turned), data: one });
     });
-    things.push({ id: 0, kind: 'castle', x: 16, y: 16, size: 4, pop: 0, data: {} });
+    things.push({ id: 0, kind: place.n === (city.home || 1) ? 'castle' : 'fort' + place.n, x: 16, y: 16, size: 4, pop: 0, data: {} });
     this.roads.update();
     this.things = [...things, ...this.wild(), ...this.roads.props];
     this.sort();
@@ -484,20 +515,8 @@ class CityMap {
     this.things.sort((a, b) => near(a) - near(b) || a.x - b.x);
   }
 
-  /** Árboles y piedras en lo que no es del jugador: siempre los mismos en el mismo sitio. */
-  wild() {
-    if (!this.forest) {
-      const kinds = ['oak', 'pine', 'pine', 'oak', 'bush', 'pine', 'rocks', 'oak'];
-      let seed = 7;
-      const next = () => (seed = seed * 16807 % 2147483647) / 2147483647;
-      this.forest = [];
-      for (let by = -3; by < 12; by++) for (let bx = -3; bx < 12; bx++) {
-        const inside = bx >= 0 && by >= 0 && bx < 9 && by < 9;
-        for (let i = inside ? 6 : 9; i > 0; i--) this.forest.push({ kind: kinds[Math.floor(next() * kinds.length)], x: bx * 4 + 0.2 + next() * 2.9, y: by * 4 + 0.2 + next() * 2.9, size: 0.8, big: 0.8 + next() * 0.45, plot: inside ? by * 9 + bx : -1 });
-      }
-    }
-    return this.forest.filter(({ plot, x, y }) => !this.own.has(plot) && !this.roads.blocks(x + 0.4, y + 0.4));
-  }
+  /** Árboles y piedras en lo que no es del jugador. */
+  wild() { return this.lands.wild().filter(({ plot, x, y }) => !this.own.has(plot) && !this.roads.blocks(x + 0.4, y + 0.4)); }
 
   /** Bordes de lo que es suyo: [x1, y1, x2, y2] en casillas. */
   fence() {
@@ -511,7 +530,7 @@ class CityMap {
 
   /** Parcelas pegadas a las suyas. */
   near() {
-    return Array.from({ length: 81 }, (_, i) => i).filter((i) => !this.own.has(i) && [...this.own].some((o) => Math.abs(Math.floor(o / 9) - Math.floor(i / 9)) + Math.abs(o % 9 - i % 9) === 1));
+    return Array.from({ length: 81 }, (_, i) => i).filter((i) => !this.own.has(i) && !this.lands.isSea(i) && [...this.own].some((o) => Math.abs(Math.floor(o / 9) - Math.floor(i / 9)) + Math.abs(o % 9 - i % 9) === 1));
   }
 
   /** ¿Cabe ahí? Como private.spot_free. */
@@ -542,8 +561,8 @@ class CityMap {
   home(now, covered = 0) {
     const { stage } = this;
     if (!stage.width) stage.fit();
-    const zoom = Math.max(0.55, Math.min(1.5, (stage.width - covered) / 560, stage.height / 430));
-    const to = { x: covered / 2 / zoom, y: 648, zoom };
+    const zoom = Math.max(0.55, Math.min(1.5, (stage.width - covered) / 560, stage.height / 556));
+    const to = { x: covered / 2 / zoom, y: 600, zoom }; // con sitio arriba para el guardián, que está en la cima
     this.speed = null;
     if (now) Object.assign(this.cam, to); else stage.go(this.cam, to, 0.5);
   }
@@ -622,11 +641,16 @@ class CityMap {
 
   /** ¿El punto cae en la parte pintada de un dibujo? */
   hits(thing, { x, y }) {
+    if (thing.kind === 'moat') return false;
     const [l, t, w, h] = this.frameOf(thing);
-    const art = CITY_ART[this.look2(thing)];
-    if (!art || x < l || y < t || x > l + w || y > t + h) return false;
-    const [mx, my] = [Math.round((art[0] + (x - l) / w * art[2]) / 8), Math.round((art[1] + (y - t) / h * art[3]) / 8)];
-    return this.mask.data[(my * this.mask.width + mx) * 4 + 3] > 60;
+    if (x < l || y < t || x > l + w || y > t + h) return false;
+    if (thing.kind === 'bridge') return this.lands.isOnBridge(x, y);
+    const look = this.look2(thing);
+    const art = CityMap.art(look);
+    const part = (x - l) / w;
+    const [mx, my] = [Math.round((art[0] + (this.isFlipped(thing) ? 1 - part : part) * art[2]) / 8), Math.round((art[1] + (y - t) / h * art[3]) / 8)];
+    const { data, width } = LAND_ART[look] ? this.lands.mask : this.mask;
+    return data[(my * width + mx) * 4 + 3] > 60;
   }
 
   touch(spot) {
@@ -639,22 +663,26 @@ class CityMap {
     }
     const mine = this.things.filter((one) => one.id !== undefined);
     const bubble = mine.find((one) => one.bubble && Math.hypot(spot.x - one.bubble.x, spot.y - one.bubble.y) < one.bubble.r * 1.25);
-    this.onTap({ thing: bubble || mine.reverse().find((one) => this.hits(one, spot)) || mine.find((one) => x >= one.x && y >= one.y && x < one.x + one.size && y < one.y + one.size) || null });
+    const under = mine.filter((one) => x >= one.x && y >= one.y && x < one.x + one.size && y < one.y + one.size).sort((a, b) => a.size - b.size); // en el foso cabe todo el castillo
+    this.onTap({ thing: bubble || mine.reverse().find((one) => this.hits(one, spot)) || under[0] || null });
   }
 
   /* ---- Dibujo ---- */
   /** Dibujo que le toca ahora: en obras, el andamio. */
   look2({ kind, id, data }) { return id && kingdom.left(data, 'work') > 0 ? 'works' : kind; }
+  /** Girado: el mismo dibujo, mirando al otro lado. */
+  isFlipped(thing) { return Boolean(thing.turned) && this.look2(thing) === thing.kind; }
 
   /** Izquierda, arriba, ancho y alto de un dibujo. */
   frameOf(thing) {
     if (thing.art) return CityRoads.frame(thing);
+    if (thing.kind === 'moat' || thing.kind === 'bridge') return CityLands.FRAMES[thing.kind];
     const { x, y, size, big = 1 } = thing;
-    const [, , w, h, at, base, up] = CITY_ART[this.look2(thing)];
+    const [, , w, h, at, base, up] = CityMap.art(this.look2(thing));
     const wide = size * 64 / base * big;
     const high = wide * h / w;
     const [fx, fy] = CityMap.spot(x + size, y + size);
-    return [fx - at * wide, fy - up * size - high, wide, high];
+    return [fx - (this.isFlipped(thing) ? 1 - at : at) * wide, fy - up * size - high, wide, high];
   }
 
   part(name, x, y, wide, look) {
@@ -685,16 +713,7 @@ class CityMap {
     stage.view(cam.zoom, stage.width / 2 - cam.x * cam.zoom, stage.height / 2 - cam.y * cam.zoom);
     const [halfW, halfH] = [stage.width / 2 / cam.zoom, stage.height / 2 / cam.zoom];
     const [left, top, right, bottom] = [cam.x - halfW, cam.y - halfH, cam.x + halfW, cam.y + halfH];
-    // El bosque de alrededor y, más claro, lo suyo
-    stage.use(this.ground);
-    stage.quad([left, top, right, top, left, bottom, right, bottom].flatMap((v, i, all) => (i % 2 ? [] : [v, all[i + 1], v / 400, all[i + 1] / 400])), 0, 0, 0, 0, 0, stage.tint('#8fa05c'));
-    const lawn = stage.tint('#e4f0b4');
-    this.own.forEach((plot) => this.diamond(plot % 9 * 4, Math.floor(plot / 9) * 4, plot % 9 * 4 + 4, Math.floor(plot / 9) * 4 + 4, lawn, this.ground));
-    this.edges.forEach(([x1, y1, x2, y2]) => {
-      const [a, b] = [CityMap.spot(x1, y1), CityMap.spot(x2, y2)];
-      stage.line(a[0], a[1] + 1.5, b[0], b[1] + 1.5, 6, '#4b5a26', { alpha: 0.5 });
-      stage.line(a[0], a[1], b[0], b[1], 2.6, '#c9a25e', { alpha: 0.95 });
-    });
+    this.lands.drawGround(left, top, right, bottom);
     if (this.plots) this.drawPlots();
     if (this.ghost) this.drawGrid();
     const seen = this.things.filter((one) => {
@@ -705,18 +724,20 @@ class CityMap {
     });
     seen.forEach((one) => { if (one.id !== undefined) this.drawYard(one); });
     this.roads.drawTiles(left, top, right, bottom);
-    if (this.focus) this.things.filter(({ id }) => id === this.focus).forEach(({ x, y, size }) => this.outline(x, y, size, '#ffd23e'));
+    this.lands.drawMoat();
+    if (this.focus !== null) this.things.filter(({ id, kind }) => id === this.focus && kind !== 'bridge').forEach(({ x, y, size }) => this.outline(x, y, size, '#ffd23e'));
     this.roads.walk(step);
     const crowd = this.roads.crowd().sort((a, b) => a.x + a.y - b.x - b.y);
     seen.forEach((one) => {
       while (crowd.length && one.kind !== 'pond' && crowd[0].x + crowd[0].y < one.x + one.y + one.size) this.roads.drawPerson(crowd.shift());
-      if (one.art) this.roads.drawProp(one); else this.drawThing(one);
+      if (one.art) this.roads.drawProp(one); else if (['boat', 'lighthouse', 'peak'].includes(one.kind)) this.lands.drawOut(one); else if (!['moat', 'bridge'].includes(one.kind)) this.drawThing(one);
     });
     crowd.forEach((one) => this.roads.drawPerson(one));
     if (this.ghost) this.drawGhost();
     seen.forEach((one) => { if (one.id !== undefined) this.drawBubble(one, step); });
     if (this.plots) this.drawSigns();
     this.drawSky(step, left, right, top, bottom);
+    this.lands.drawAir(left, right, top, bottom);
     this.drawRises(step);
     stage.drawParts(step);
   }
@@ -725,6 +746,7 @@ class CityMap {
   drawYard({ kind, x, y, size }) {
     const { stage } = this;
     const [cx, cy] = CityMap.spot(x + size / 2, y + size / 2);
+    if (kind === 'moat' || kind === 'bridge') return;
     if (kind === 'wall') { stage.oval(cx, cy + 3, 74, 44, '#2c3512', { alpha: 0.35, soft: 16 }); return; }
     stage.oval(cx, cy + 2, size * 56, size * 33, '#b99a5c', { alpha: 0.42, soft: 26 });
     stage.oval(cx + size * 4, cy + 4, size * 50, size * 28, '#33361a', { alpha: 0.38, soft: 24 });
@@ -738,24 +760,29 @@ class CityMap {
   drawThing(one) {
     const { stage } = this;
     const [l, t, w, h] = one.frame || this.frameOf(one);
-    const art = CITY_ART[this.look2(one)];
+    const look = this.look2(one);
+    const art = CityMap.art(look);
+    const isFlipped = this.isFlipped(one);
     const base = t + h;
     const { harm } = one.data || {};
     stage.save();
     stage.translate(l + w / 2, base);
     if (one.pop) stage.grow(1 + one.pop * 0.12, 1 - one.pop * 0.16);
-    if (one.id === undefined && one.kind !== 'rocks') { // el bosque se mece
+    if (one.id === undefined && !LAND_STILL.includes(one.kind)) { // el bosque se mece
       stage.oval(0, -6, w * 0.7, w * 0.3, '#2c3512', { alpha: 0.35, soft: 12 });
       stage.turn(Math.sin(stage.time * 0.8 + one.x * 3) * 0.012);
     }
-    stage.sprite(this.sheet, 0, -h / 2, w, h, { from: art.slice(0, 4), color: harm === 'fire' ? '#a08a80' : harm === 'plague' ? '#b9c98f' : '#fff' });
+    stage.sprite(LAND_ART[look] ? this.lands.sheet : this.sheet, 0, -h / 2, w, h, { from: art.slice(0, 4), flip: isFlipped, color: harm === 'fire' ? '#a08a80' : harm === 'plague' ? '#b9c98f' : '#fff' });
     stage.restore();
     if (one.id === undefined) return;
-    if (one.id === 0) this.drawGuard(l + w / 2, base);
+    if (one.id === 0) {
+      this.drawGuard(l + w * LAND_TOPS[look][0], t + h * LAND_TOPS[look][1]);
+      this.lands.drawBridge();
+    }
     if (!effects.on) return;
     if (harm === 'fire') this.drawFire(one, l + w / 2, base, w, h);
     else if (harm === 'plague') this.drawPuffs(l + w / 2, base - h * 0.5, w * 0.3, 'spores', one.id);
-    else if (kingdom.isOpen(one)) this.drawPuffs(l + w * (CITY_ART[one.kind][7] || 0.5), t + h * (CITY_ART[one.kind][8] || 0.12), w * 0.12, 'smoke', one.id);
+    else if (kingdom.isOpen(one)) this.drawPuffs(l + w * (isFlipped ? 1 - (art[7] || 0.5) : art[7] || 0.5), t + h * (art[8] || 0.12), w * 0.12, 'smoke', one.id);
   }
 
   /** Humo de las chimeneas o esporas de la plaga: tres nubecillas que suben. */
@@ -779,10 +806,10 @@ class CityMap {
     });
   }
 
-  /** El guardián, delante de la puerta del castillo. */
+  /** El guardián, en la cima del castillo o de la fortaleza. */
   drawGuard(x, base) {
-    const { stage, city } = this;
-    const name = city.guardian || 'soldier';
+    const { stage, place } = this;
+    const name = place.guardian || 'soldier';
     if (!this.pictures[name]) {
       this.pictures[name] = { picture: null };
       motor.load(figureUrl(name)).then((image) => { this.pictures[name].picture = stage.picture(image); }, () => {});
@@ -792,8 +819,8 @@ class CityMap {
     const scale = Math.min(96 / picture.width, 84 / picture.height);
     const [w, h] = [picture.width * scale, picture.height * scale];
     const breath = 1 + Math.sin(stage.time * 2) * 0.012;
-    stage.oval(x + 6, base - 3, w * 0.8, w * 0.28, '#2c2410', { alpha: 0.45, soft: 9 });
-    stage.sprite(picture, x + 4, base - h * breath / 2, w, h * breath);
+    stage.oval(x, base - 2, w * 0.36, w * 0.12, '#2c2410', { alpha: 0.5, soft: 7 });
+    stage.sprite(picture, x, base - h * breath / 2, w, h * breath);
   }
 
   /** Lo que se puede hacer con un edificio, en una burbuja encima. */
@@ -804,7 +831,7 @@ class CityMap {
     const [l, t, w, h] = one.frame;
     const x = l + w / 2;
     if (sign && sign.bar !== undefined) { // una obra: lo que lleva
-      const [bx, by] = [x, t + h * 0.1];
+      const [bx, by] = one.kind === 'moat' ? CityMap.spot(21, 21) : one.kind === 'bridge' ? CityMap.spot(18.7, 21) : [x, t + h * 0.1];
       stage.box(bx, by, 66, 13, 6.5, '#1b110c', { alpha: 0.85 });
       stage.box(bx - 31 + 30 * sign.bar, by, Math.max(6, 60 * sign.bar), 8, 4, '#e0b23c');
       return;
@@ -812,7 +839,7 @@ class CityMap {
     if (!sign) return;
     const small = Math.max(1, 0.62 / this.cam.zoom); // de lejos, no se encogen tanto
     const r = 19 * small;
-    const y = Math.max(t - 4 * small, t + h - one.size * 60 - 24) + Math.sin(stage.time * 2.6 + one.x + one.y * 2) * 3;
+    const y = (one.id === 0 ? t + h * 0.56 : Math.max(t - 4 * small, t + h - one.size * 60 - 24)) + Math.sin(stage.time * 2.6 + one.x + one.y * 2) * 3;
     one.bubble = { x, y, r };
     one.wait = one.busy ? Math.min(1, (one.wait || 0) + step * 6) : 0;
     const grow = 1 - 0.4 * one.wait;
@@ -843,7 +870,7 @@ class CityMap {
     this.outline(x, y, size, ok ? '#c9ffd8' : '#ffc2c8');
     const [l, t, w, h] = this.frameOf(ghost);
     const lift = this.drag ? 9 : 4 + Math.sin(stage.time * 4) * 2;
-    stage.sprite(this.sheet, l + w / 2, t + h / 2 - lift, w, h, { from: CITY_ART[ghost.kind].slice(0, 4), alpha: 0.92, color: ok ? '#fff' : '#ffb0b0' });
+    stage.sprite(this.sheet, l + w / 2, t + h / 2 - lift, w, h, { from: CITY_ART[ghost.kind].slice(0, 4), flip: ghost.turned, alpha: 0.92, color: ok ? '#fff' : '#ffb0b0' });
   }
 
   drawPlots() {
@@ -936,8 +963,15 @@ const kingdom = {
   busy: false,
   failed: false,
   line: Promise.resolve(), // lo que se toca se envía por orden
+  land: null,     // la tierra que se ve; null: la del castillo
 
   get shown() { return this.trial || this.other || this.mine; },
+  /** La tierra que se ve: { n, plots, guardian… }. */
+  get here() { const { shown } = this; return shown && (shown.lands ? shown.lands[(this.land || shown.home) - 1] : { n: 1, plots: shown.plots, guardian: shown.guardian }); },
+  get isHome() { const { shown } = this; return !shown.lands || this.here.n === shown.home; },
+  landName(n) { return TEXT[state.lang].lands[n - 1]; },
+  /** Segundos que faltan para cobrar en una fortaleza. */
+  wait({ wait = 0 }, { at } = this.mine) { return Math.max(0, wait - (performance.now() - at) / 1000); },
   plan(kind) { return this.plans[kind]; },
   /** Dueño de una ciudad. */
   who({ bandit, name }) { return bandit ? TEXT[state.lang].bandits[bandit - 1] : name; },
@@ -967,6 +1001,12 @@ const kingdom = {
   },
   isOpen({ id, kind, data }) { return Boolean(id && this.plan(kind).kind === 'shop' && !data.harm && !this.left(data, 'work') && this.left(data, 'left') > 0); },
 
+  /** ¿Tiene algo que dar esta fortaleza, y cabe? */
+  isFull(place) {
+    const { mine } = this;
+    return !this.wait(place) && (place.gives !== 'supplies' || mine.supplies < mine.store) && (place.gives !== 'energy' || this.energy() + place.amount < 100);
+  },
+
   /** Lo que flota sobre un edificio. */
   sign(one) {
     const { id, kind, data } = one;
@@ -979,6 +1019,7 @@ const kingdom = {
       if (!id || !other.friend || !other.helps || !(data.harm || work > 0 || this.left(data, 'left') > 0)) return work > 0 ? { bar: 1 - work / (plan.work * 60) } : null;
       return data.harm ? { icon: data.harm === 'fire' ? 'bucket' : 'plague', alert: true } : { icon: 'energy' };
     }
+    if (!id && !this.isHome) return this.isFull(this.here) ? { icon: { supplies: 'sack', silver: 'silver', energy: 'energy', coins: 'coin' }[this.here.gives] } : null;
     if (!id) return mine.tax >= Math.max(1, Math.floor(mine.people / 8)) ? { icon: 'silver' } : null;
     if (mend !== undefined) return { bar: 1 - mend / 21600 };
     if (data.harm) return { icon: data.harm === 'fire' ? 'bucket' : 'plague', alert: true };
@@ -992,15 +1033,18 @@ const kingdom = {
   async open() {
     if (!online.user && !CONFIG.GUESTS) { this.openTrial(); return; }
     if (!await readyName()) return;
-    Object.assign(this, { other: null, trial: null, panel: null, drawer: false });
+    Object.assign(this, { other: null, trial: null, panel: null, drawer: false, land: null });
     showScreen('kingdom');
     $('kingdomTitle').focus({ preventScroll: true });
     await this.load();
     if (state.screen !== 'kingdom' || !this.mine) return;
     if (!this.mine.realm) { this.openName(); return; }
     await this.showing;
-    this.teach();
+    this.begin();
   },
+
+  /** Lo primero, la tierra del castillo; después, el tutorial. */
+  begin() { if (state.screen !== 'kingdom') return; if (this.mine.settled) this.teach(); else this.openLands(true); },
 
   /** Antes de registrarse: se colocan los primeros edificios y el diseño se guarda en el teléfono. */
   openTrial() {
@@ -1008,8 +1052,8 @@ const kingdom = {
     try { spots = JSON.parse(store.get('city')); } catch { /* no había */ }
     if (!Array.isArray(spots) || spots.length !== TRIAL.spots.length) spots = TRIAL.spots;
     this.plans = Object.fromEntries(Object.entries(TRIAL.plans).map(([id, [kind, size]]) => [id, { id, kind, size, bonus: 0 }]));
-    this.trial = { plots: [30, 31, 32, 39, 40, 41, 48, 49, 50], guardian: 'soldier', buildings: spots.map(([k, x, y], i) => ({ id: i + 1, k, x, y, at: 0 })) };
-    Object.assign(this, { other: null, panel: null, drawer: false });
+    this.trial = { plots: [30, 31, 32, 39, 40, 41, 48, 49, 50], guardian: 'soldier', buildings: spots.map(([k, x, y, turned], i) => ({ id: i + 1, k, x, y, turned, at: 0 })) };
+    Object.assign(this, { other: null, panel: null, drawer: false, land: null });
     showScreen('kingdom');
     this.show(false);
   },
@@ -1017,7 +1061,7 @@ const kingdom = {
   /** Desde la lista de amigos: visita su ciudad. */
   async raidFriend(name) {
     await this.open();
-    if (state.screen !== 'kingdom' || !this.mine || !this.mine.realm || coach.step) return; // primero, el nombre y el tutorial
+    if (state.screen !== 'kingdom' || !this.mine || !this.mine.realm || !this.mine.settled || coach.step) return; // primero, el nombre, la tierra y el tutorial
     const item = (this.list || []).find((one) => one.friend && one.name === name);
     if (item) await this.see(item.id); else toast(t('raidFriendNone', { name }));
   },
@@ -1044,14 +1088,14 @@ const kingdom = {
   async load(quiet) {
     this.failed = false;
     try {
-      const [mine, near] = await Promise.all([online.call('get_city', {}, 1), quiet && this.list ? { list: this.list } : online.call('list_cities', {}, 1)]);
+      const [mine, near] = await Promise.all([online.call('get_city', { p_lands: true }, 1), quiet && this.list ? { list: this.list } : online.call('list_cities', {}, 1)]);
       this.list = near.list || [];
       this.take(mine);
       const spots = store.get('city');
       if (spots) { // la que diseñó antes de registrarse
         store.set('city', '');
         if (!mine.xp && mine.level === 1) {
-          try { this.take(await online.call('city_layout', { p_spots: JSON.parse(spots).map(([k, x, y]) => ({ k, x, y })) })); toast(t('trialSaved')); } catch { /* se queda la del comienzo */ }
+          try { this.take(await online.call('city_layout', { p_spots: JSON.parse(spots).map(([k, x, y, turned]) => ({ k, x, y, turned: Boolean(turned) })) })); toast(t('trialSaved')); } catch { /* se queda la del comienzo */ }
         }
       }
     } catch { this.failed = !this.mine; }
@@ -1078,7 +1122,7 @@ const kingdom = {
   /** Lo que se cuenta en el menú, y el aviso de cuando termine una obra. */
   sum() {
     const { mine } = this;
-    const ready = mine.buildings.filter((data) => { const sign = this.sign({ id: data.id, kind: data.k, data }); return sign && sign.icon && !sign.alert; }).length;
+    const ready = mine.buildings.filter((data) => { const sign = this.sign({ id: data.id, kind: data.k, data }); return sign && sign.icon && !sign.alert; }).length + mine.lands.filter((place) => place.plots && place.gives && this.isFull(place)).length;
     online.kingdom = { name: mine.realm, level: mine.level, guardian: mine.guardian, ready, harmed: mine.buildings.filter(({ harm }) => harm).length, news: 0 };
     clearTimeout(this.soonId);
     const next = Math.min(...mine.buildings.flatMap(({ work, mend }) => [work, mend]).filter((n) => n > 0));
@@ -1099,10 +1143,17 @@ const kingdom = {
     if (!this.map) return;
     try { await this.map.load(); } catch { this.failed = true; }
     if (state.screen !== 'kingdom' || !this.shown) return;
-    const isSame = keep && this.map.city;
+    const { lands } = this.map;
+    const isSame = keep && this.map.city && this.map.land === this.here.n;
+    const had = isSame && lands.hasBridge;
     if (!this.failed) {
-      this.map.show(this.shown, isSame);
+      this.map.show(this.shown, this.here, isSame);
       this.map.start();
+      if (!isSame) lands.swing(0, true);
+      if (lands.hasBridge && !had && (!this.other || this.other.friend)) { // el puente baja para el dueño y sus amigos
+        const { shown } = this;
+        setTimeout(() => { if (state.screen === 'kingdom' && this.shown === shown && lands.hasBridge) lands.swing(1); }, 900);
+      }
     }
     if (!this.tickId) this.tickId = setInterval(() => this.tick(), 1000);
     this.draw();
@@ -1116,18 +1167,19 @@ const kingdom = {
   },
 
   /** Lo que cambió en la ciudad propia después de tocar algo. */
-  apply({ city, wallet, building, gain = {} }, thing) {
+  apply({ city, wallet, building, buildings, gain = {} }, thing) {
     const { mine } = this;
     Object.assign(mine, city, { at: performance.now() });
     online.wallet = wallet;
-    if (building && !this.other) {
+    if (buildings) { buildings.forEach((one) => { one.at = performance.now(); }); mine.buildings = buildings; } // pudieron cambiar todos de sitio
+    else if (building && !this.other) {
       building.at = performance.now();
       const at = mine.buildings.findIndex(({ id }) => id === building.id);
       if (at < 0) mine.buildings.push(building); else mine.buildings[at] = building;
     }
     this.sum();
     if (this.map && this.map.city) {
-      if (!this.other) this.map.show(mine, true);
+      if (!this.other) this.map.show(mine, this.here, true);
       const one = thing || building && this.map.things.find(({ id }) => id === building.id);
       const gains = [['coins', 'coin'], ['silver', 'silver'], ['supplies', 'sack'], ['energy', 'energy'], ['xp', 'xp']].filter(([key]) => gain[key]);
       gains.forEach(([key, icon], i) => this.map.rise(one, icon, '+' + gain[key], i));
@@ -1174,8 +1226,9 @@ const kingdom = {
       return;
     }
     if (sign && sign.icon && (!sign.alert || sign.icon === 'sack')) this.act(thing);
-    else if (thing.id) this.pick(thing);
+    else if (thing.id || !this.isHome) this.pick(thing);
     else this.openCity();
+    if (thing.kind === 'bridge' && this.map.lands.hasBridge) this.lift();
   },
 
   pick(thing) {
@@ -1191,8 +1244,16 @@ const kingdom = {
     this.draw();
   },
 
-  /** Cobrar, abrir, cosechar o, en el castillo, los impuestos. */
-  act(thing) {
+  /** Sube o baja el puente levadizo. */
+  lift() {
+    const { lands } = this.map;
+    this.isUp = lands.gate.open > 0.5;
+    lands.swing(this.isUp ? 0 : 1);
+    this.draw();
+  },
+
+  /** Cobrar, abrir, cosechar o, en el castillo, los impuestos; en las fortalezas, su premio. */
+  act(thing, land = this.here.n) {
     const { mine } = this;
     if (thing.busy) return;
     const { errors } = TEXT[state.lang];
@@ -1204,7 +1265,7 @@ const kingdom = {
     sound.click();
     this.line = this.line.then(async () => {
       try {
-        const out = await online.call('city_tap', { p_id: thing.id || null });
+        const out = await online.call('city_tap', { p_id: thing.id || null, p_land: land });
         this.apply(out, thing);
         if (opens) { toast(t('opened', { what: this.what(thing.kind) })); if (this.map) this.map.cheer(thing); }
         if (out.gain.up) sound.success(); else this.coin();
@@ -1227,7 +1288,7 @@ const kingdom = {
         other.buildings[other.buildings.findIndex(({ id }) => id === thing.id)] = out.building;
         const near = this.list.find(({ id }) => id === other.id);
         if (near) near.helps = out.helps;
-        if (this.other === other) this.map.show(other, true);
+        if (this.other === other) this.map.show(other, this.here, true);
         this.apply(out, thing);
         toast(t('helpDone'));
         this.coin();
@@ -1239,14 +1300,14 @@ const kingdom = {
 
   /* ---- Construir y mover ---- */
   /** Pone un edificio en la mano. thing: uno que ya está, para moverlo. */
-  place(kind, thing = null, near) {
+  place(kind, thing = null, near, turned = false) {
     const { map } = this;
     if (!map || !map.city) return;
     const plan = this.plan(kind);
     const spot = thing || map.gap(plan.size, null, near);
     if (!spot) { toast(t('placeNone')); return; }
     sound.click();
-    map.ghost = { id: thing ? thing.id : null, kind, x: spot.x, y: spot.y, size: plan.size, ok: true, reach: plan.bonus ? plan.reach : 0 };
+    map.ghost = { id: thing ? thing.id : null, kind, x: spot.x, y: spot.y, size: plan.size, ok: true, reach: plan.bonus ? plan.reach : 0, turned: thing ? Boolean(thing.turned) : turned };
     Object.assign(this, { panel: null, drawer: false });
     map.focus = null;
     map.look(spot.x + plan.size / 2, spot.y + plan.size / 2, Math.max(0.8, map.cam.zoom));
@@ -1268,27 +1329,46 @@ const kingdom = {
     const { map } = this;
     const { ghost } = map;
     if (!ghost || !ghost.ok || this.busy) return;
-    const { id, kind, x, y } = ghost;
+    const { id, kind, x, y, turned } = ghost;
     if (this.trial) {
-      Object.assign(this.trial.buildings.find((one) => one.id === id), { x, y });
-      store.set('city', JSON.stringify(this.trial.buildings.map((one) => [one.k, one.x, one.y])));
+      Object.assign(this.trial.buildings.find((one) => one.id === id), { x, y, turned });
+      store.set('city', JSON.stringify(this.trial.buildings.map((one) => [one.k, one.x, one.y, Boolean(one.turned)])));
       map.ghost = null;
-      map.show(this.trial, true);
+      map.show(this.trial, this.here, true);
       sound.click();
       this.draw();
       return;
     }
     await this.run(async () => {
-      const out = await (id === null ? online.call('city_build', { p_kind: kind, p_x: x, p_y: y }) : online.call('city_move', { p_id: id, p_x: x, p_y: y }));
+      const out = await (id === null ? online.call('city_build', { p_kind: kind, p_x: x, p_y: y, p_land: this.here.n, p_turned: turned }) : online.call('city_move', { p_id: id, p_x: x, p_y: y, p_turned: turned }));
       map.ghost = null;
       this.apply(out);
       if (out.gain.up) sound.success();
       sound.knock(500, 0.9, 0.09);
       sound.knock(320, 0.7, 0.12);
       const plan = this.plan(kind);
-      if (id === null && plan.size === 1 && !out.gain.up && this.can(plan) === '' && state.screen === 'kingdom') this.place(kind, null, [x + 1.4, y + 0.5]); // flores y murallas se ponen de varias en varias
+      if (id === null && plan.size === 1 && !out.gain.up && this.can(plan) === '' && state.screen === 'kingdom') this.place(kind, null, [x + 1.4, y + 0.5], turned); // flores y murallas se ponen de varias en varias
     });
   },
+
+  /** El foso y el puente levadizo tienen su sitio: no hay que elegirlo. */
+  async raise(plan) {
+    const [currency, n] = this.price(plan);
+    const time = this.time(plan.work * 60);
+    if (!await ask(t(plan.id + 'Ask', { price: moneyText(currency, n), n: plan.energy, time }))) return;
+    await this.run(async () => {
+      const out = await online.call('city_build', { p_kind: plan.id, p_x: null, p_y: null });
+      Object.assign(this, { land: null, drawer: false, panel: null }); // va en la tierra del castillo
+      this.apply(out);
+      this.map.home();
+      toast(t('fixedStarted', { time }));
+      sound.knock(300, 0.9, 0.12);
+      sound.knock(220, 0.8, 0.16);
+    });
+  },
+
+  /** Lo que ya hay de un edificio que es único. */
+  only(id) { return this.mine.buildings.find((one) => one.k === id); },
 
   price({ coins, silver }) { return coins === null ? ['silver', silver] : ['coins', coins]; },
 
@@ -1296,7 +1376,9 @@ const kingdom = {
   can(plan) {
     const { mine } = this;
     const [currency, n] = this.price(plan);
+    if (plan.fixed && this.only(plan.id)) return 'have';
     if (plan.level > mine.level && !mine.all) return 'level';
+    if (plan.needs && !(this.only(plan.needs) && !this.left(this.only(plan.needs), 'work'))) return 'first';
     if (plan.kind === 'shop' && mine.jobs + plan.people > mine.people) return 'people';
     if (online.wallet[currency] < n) return 'money';
     return this.energy() < plan.energy ? 'energy' : '';
@@ -1305,9 +1387,9 @@ const kingdom = {
   choose(plan) {
     const why = this.can(plan);
     const { errors } = TEXT[state.lang];
-    if (!why) { this.place(plan.id); return; }
+    if (!why) { if (plan.fixed) this.raise(plan); else this.place(plan.id); return; }
     if (why === 'energy') { this.drawer = false; this.panel = { about: 'energy' }; this.draw(); return; }
-    toast(why === 'level' ? t('needLevel', { n: plan.level }) : why === 'people' ? errors.city_people : t('not_enough'));
+    toast(why === 'have' ? errors.city_have : why === 'first' ? errors.city_needs : why === 'level' ? t('needLevel', { n: plan.level }) : why === 'people' ? errors.city_people : t('not_enough'));
   },
 
   async sell(thing) {
@@ -1347,7 +1429,7 @@ const kingdom = {
   buyLand(currency) {
     const { plot } = this.panel;
     return this.run(async () => {
-      const out = await online.call('city_plot', { p_plot: plot, p_currency: currency });
+      const out = await online.call('city_plot', { p_plot: plot, p_currency: currency, p_land: this.here.n });
       this.map.plots = null;
       this.panel = null;
       this.apply(out);
@@ -1357,26 +1439,134 @@ const kingdom = {
     });
   },
 
+  /* ---- Las cuatro tierras ---- */
+  /** isFirst: para elegir dónde estará el castillo. */
+  openLands(isFirst = false) {
+    this.choosing = isFirst;
+    this.drawLands();
+    if (!$('landDialog').open) $('landDialog').showModal();
+    $('landList').scrollTop = 0;
+  },
+
+  /** Pasa a ver otra tierra. */
+  visit(n) {
+    $('landDialog').close();
+    sound.click();
+    if (n === this.here.n) return;
+    this.cancelAll();
+    this.land = n;
+    this.show(false);
+  },
+
+  /** El castillo se queda en esta tierra para siempre. */
+  async pickLand(n) {
+    const land = this.landName(n);
+    if (this.busy || !await ask(t('landPickAsk', { land }))) return;
+    await this.run(async () => {
+      const out = await online.call('city_settle', { p_land: n });
+      this.choosing = false;
+      this.land = null;
+      $('landDialog').close();
+      this.apply(out);
+      await this.show(false);
+      toast(t('landPicked', { land }));
+      sound.success();
+    });
+    if (this.mine.settled) this.teach();
+  },
+
+  buyRegion(n, currency) {
+    return this.run(async () => {
+      const out = await online.call('city_land', { p_land: n, p_currency: currency });
+      this.land = n;
+      $('landDialog').close();
+      this.apply(out);
+      await this.show(false);
+      toast(t('landWon', { land: this.landName(n) }));
+      sound.success();
+    });
+  },
+
+  drawLands() {
+    const { shown, mine, other, choosing } = this;
+    $('landTitle').textContent = choosing ? t('landPick') : other ? t('landsTitleOther', { name: this.who(other) }) : t('landsTitle');
+    $('landHelp').hidden = !choosing;
+    $('landHelp').textContent = t('landPickHelp');
+    $('landClose').textContent = t(choosing ? 'cityExit' : 'close');
+    $('landList').replaceChildren(...(choosing ? [1, 2, 3, 4].map((n) => ({ n })) : shown.lands).map((place) => {
+      const { n, plots, level, gives } = place;
+      const isOwn = choosing || Boolean(plots);
+      const isHome = choosing || n === shown.home;
+      const isHere = !choosing && n === this.here.n;
+      const item = document.createElement('li');
+      item.className = 'land' + (isOwn ? '' : ' is-closed') + (isHere ? ' is-here' : '');
+      const view = document.createElement(isOwn ? 'button' : 'div');
+      view.className = 'land-view';
+      const picture = Object.assign(document.createElement('span'), { className: 'land-pic' });
+      picture.style.backgroundPosition = `${(n - 1) / 3 * 100}% ${isHome ? 100 : 0}%`;
+      const gift = gives && TEXT[state.lang].landGives[gives].replace('{n}', place.amount).replace('{hours}', place.hours);
+      const lines = choosing ? [TEXT[state.lang].landsAbout[n - 1]]
+        : plots ? [isHome ? t('landCastle') : !other && gift, t('landGuard', { guard: this.guard(place.guardian), n: place.defence }), isHere && t('landHere')]
+          : other ? [t('landNotYet')] : [gift, mine.level < level && !mine.all && t('landOpens', { n: level })];
+      view.append(picture, this.lines(this.landName(n), lines));
+      if (plots) {
+        const face = Object.assign(document.createElement('span'), { className: 'avatar' });
+        setAvatar(face, '', artUrl('guard_' + (place.guardian || 'soldier')), '');
+        picture.append(face);
+      }
+      if (isOwn) {
+        view.type = 'button';
+        if (isHere) view.setAttribute('aria-current', 'true');
+        view.addEventListener('click', () => { sound.unlock(); if (choosing) this.pickLand(n); else this.visit(n); });
+      }
+      item.append(view);
+      if (!isOwn && !other && (mine.level >= level || mine.all)) {
+        const row = Object.assign(document.createElement('div'), { className: 'land-prices' });
+        row.append(...[['coins', place.coins], ['diamonds', place.diamonds]].map(([currency, price]) => {
+          const button = priceButton(currency, price, this.landName(n));
+          button.disabled = this.busy;
+          button.addEventListener('click', () => { if (online.wallet[currency] < price) toast(t('not_enough')); else this.buyRegion(n, currency); });
+          return button;
+        }));
+        item.append(row);
+      }
+      return item;
+    }));
+  },
+
+  /** El botón para pasar de una tierra a otra. */
+  drawLandButton() {
+    const { shown, mine, map } = this;
+    const isOff = !shown || !shown.lands || !mine || !mine.settled || this.drawer || Boolean(map && (map.ghost || map.plots)) || this.other && shown.lands.filter(({ plots }) => plots).length < 2;
+    $('cityLand').hidden = Boolean(isOff);
+    if (isOff) return;
+    const { n } = this.here;
+    $('cityLandName').textContent = this.landName(n);
+    $('cityLandArt').style.backgroundPosition = `${(n - 1) / 3 * 100}% ${this.isHome ? 100 : 0}%`;
+    $('cityLand').setAttribute('aria-label', t('landsSwitch') + ' (' + this.landName(n) + ')');
+  },
+
   /* ---- Vecinos ---- */
   see(id) {
     return this.run(async () => {
-      const other = this.stamp(await online.call('get_city', { p_id: id }, 1));
-      Object.assign(this, { other, panel: null, drawer: false, shot: false });
+      const other = this.stamp(await online.call('get_city', { p_id: id, p_lands: true }, 1));
+      Object.assign(this, { other, panel: null, drawer: false, shot: false, land: null });
       if (this.map) this.map.ghost = this.map.plots = null;
       await this.show(false);
     });
   },
 
   toMine() {
-    Object.assign(this, { other: null, panel: null });
+    Object.assign(this, { other: null, panel: null, land: null });
     this.show(false);
     render();
   },
 
   async attack() {
     const { other, mine } = this;
+    const { n } = this.here;
     if (mine.safe > 0 && !await ask(t('raidPeace'))) return;
-    siege.start('raid', () => online.call('start_attack', { p_kingdom: other.id, p_catapult: Boolean(this.shot && this.hasShot()) }, 2), { target: this.name(other) });
+    siege.start('raid', () => online.call('start_attack', { p_kingdom: other.id, p_catapult: Boolean(this.shot && this.hasShot()), p_land: n }, 2), { target: this.name(other) + ' · ' + this.landName(n) });
   },
 
   quiz(thing) { siege.start('cure', () => online.call('start_cure', { p_id: thing.id }, 2), { target: this.what(thing.kind), what: thing.kind }); },
@@ -1419,7 +1609,7 @@ const kingdom = {
     } catch (error) { fail(errors[error.message] || t(error.message === 'not_enough' ? 'not_enough' : 'startError')); }
     this.busy = false;
     render();
-    if (this.mine.realm) this.teach();
+    if (this.mine.realm) this.begin();
   },
 
   async shop(kind) {
@@ -1440,23 +1630,26 @@ const kingdom = {
     return image;
   },
 
-  openGuards() {
+  openGuards(land = this.mine.home) {
+    this.guardLand = land;
     this.drawGuards();
     $('guardDialog').showModal();
   },
 
   drawGuards() {
-    $('guardTitle').textContent = t('guardPick');
+    const { mine, guardLand } = this;
+    const at = Object.fromEntries(mine.lands.filter(({ plots }) => plots).map((place) => [place.guardian || 'soldier', place.n]));
+    $('guardTitle').textContent = guardLand === mine.home ? t('guardPick') : t('guardPickLand', { land: this.landName(guardLand) });
     $('guardList').replaceChildren(...['soldier', ...GUARDIANS.filter((id) => online.wallet.owned.includes(id))].map((id) => {
-      const isHere = this.mine.guardian === id;
+      const isHere = (mine.lands[guardLand - 1].guardian || 'soldier') === id;
       const item = document.createElement('li');
       const button = document.createElement('button');
       button.type = 'button';
       button.disabled = isHere;
-      button.append(this.figure(id), this.lines(this.guard(id), isHere ? t('guardHere') : this.rule(id)));
+      button.append(this.figure(id), this.lines(this.guard(id), isHere ? t('guardHere') : [this.rule(id), id !== 'soldier' && at[id] && t('guardAway', { land: this.landName(at[id]) })]));
       button.addEventListener('click', () => {
         $('guardDialog').close();
-        this.run(async () => this.apply(await online.call('city_guardian', { p_guardian: id === 'soldier' ? null : id })));
+        this.run(async () => this.apply(await online.call('city_guardian', { p_guardian: id === 'soldier' ? null : id, p_land: guardLand })));
       });
       item.append(button);
       return item;
@@ -1499,10 +1692,10 @@ const kingdom = {
   },
 
   /** Lo que da un edificio. */
-  facts(plan) {
+  facts(plan, isNew = false) {
     const extra = TEXT[state.lang].plans[plan.id][1];
     return [plan.kind === 'home' && t('factHome', { n: plan.people }), plan.kind === 'shop' && t('factShop', { n: plan.gold, time: this.time(plan.cycle * 60) }), plan.kind === 'shop' && t('factNeeds', plan),
-      plan.kind === 'farm' && t('factFarm', { n: plan.supplies, time: this.time(plan.cycle * 60) }), plan.bonus && t('factBonus', { n: plan.bonus, reach: plan.reach }), plan.defence && t('factDefence', { n: plan.defence }), extra].filter(Boolean);
+      plan.kind === 'farm' && t('factFarm', { n: plan.supplies, time: this.time(plan.cycle * 60) }), plan.bonus && t('factBonus', { n: plan.bonus, reach: plan.reach }), plan.defence && t('factDefence', { n: plan.defence }), isNew && plan.fixed && t('factWork', { time: this.time(plan.work * 60) }), extra].filter(Boolean);
   },
 
   /* ---- Pintar ---- */
@@ -1522,15 +1715,17 @@ const kingdom = {
     $('cityBadge').hidden = !(mine && !other && !trial && this.fresh());
     $('cityStats').hidden = !mine || Boolean(trial);
     if (shown) {
-      setAvatar($('cityFace'), '', artUrl('guard_' + (shown.guardian || 'soldier')), '');
+      setAvatar($('cityFace'), '', artUrl('guard_' + (this.here.guardian || 'soldier')), '');
       $('cityLevel').textContent = trial ? '' : t('kingdomLevel', { n: shown.level });
       $('cityBar').hidden = Boolean(other || trial);
       if (!other && !trial) $('cityBar').firstElementChild.style.width = (mine.next ? 100 * mine.xp / mine.next : 100) + '%';
     }
     if (mine && !trial) this.drawStats();
-    if (map) map.focus = this.panel && this.panel.thing || null;
+    if (map) map.focus = this.panel && this.panel.thing !== undefined ? this.panel.thing : null;
     this.drawPanel();
     this.drawFoot();
+    this.drawLandButton();
+    if ($('landDialog').open) this.drawLands();
     if ($('cityDialog').open) this.drawCity();
     if ($('guardDialog').open) this.drawGuards();
   },
@@ -1583,10 +1778,10 @@ const kingdom = {
     else if (panel && panel.up) parts = this.upCard(panel.up);
     else if (panel && panel.about) parts = this.aboutCard(panel.about);
     else if (panel && panel.plot !== undefined) parts = this.plotCard();
-    else if (map && map.plots) parts = { pic: 'sign', title: t('land'), lines: [mine.free_plots ? t('landFree', { n: mine.free_plots }) : '', mine.free_plots || mine.level >= mine.plot.level || mine.all ? t('landHelp') : t('landLevel', { n: mine.plot.level })], buttons: [this.button(t('placeCancel'), () => this.cancel())] };
-    else if (panel && panel.thing) {
+    else if (map && map.plots) parts = { pic: 'sign', title: t('land'), lines: [mine.free_plots ? t('landFree', { n: mine.free_plots }) : '', mine.free_plots || mine.level >= this.here.plot.level || mine.all ? t('landHelp') : t('landLevel', { n: this.here.plot.level })], buttons: [this.button(t('placeCancel'), () => this.cancel())] };
+    else if (panel && panel.thing !== undefined) {
       const thing = map && map.things.find(({ id }) => id === panel.thing);
-      if (thing) parts = this.thingCard(thing); else this.panel = null;
+      if (thing) parts = thing.id ? this.thingCard(thing) : this.fortCard(thing); else this.panel = null;
     } else if (other) parts = this.rivalCard();
     else if (trial) parts = { pic: 'castle', title: t('trialTitle'), lines: [t('trialHelp')], buttons: [this.button(t('trialJoin'), () => signIn(), { primary: true })] };
     box.hidden = !parts;
@@ -1616,7 +1811,19 @@ const kingdom = {
     const [currency, n] = id === null ? this.price(plan) : [];
     return { pic: kind, title: this.what(kind), lines: [t(ok ? 'placeHelp' : 'placeBad')], look: 'place', buttons: [
       this.button(t(id === null ? 'placeBuild' : 'placeMove'), () => this.settle(), { primary: true, off: !ok, detail: id === null ? this.cost(currency, n, plan.energy) : '' }),
+      this.button(t('placeTurn'), () => { this.map.ghost.turned = !this.map.ghost.turned; sound.knock(420, 0.7, 0.07); }),
       this.button(t('placeCancel'), () => this.cancel())] };
+  },
+
+  /** Una fortaleza de las otras tierras. */
+  fortCard(thing) {
+    const { here, mine } = this;
+    const isReady = this.isFull(here);
+    const gift = TEXT[state.lang].landGives[here.gives].replace('{n}', here.amount).replace('{hours}', here.hours);
+    return { figure: this.figure(here.guardian || 'soldier'), title: t('fortTitle', { land: this.landName(here.n) }),
+      lines: [gift, this.wait(here) ? () => (this.wait(here) ? t('fortWait', { time: this.time(this.wait(here)) }) : t('fortReady')) : isReady ? t('fortReady') : TEXT[state.lang].errors.city_full,
+        t('fortGuard', { guard: this.guard(here.guardian), n: here.defence })],
+      buttons: [this.button(t('shopTake'), () => this.act(thing), { primary: true, off: !isReady }), this.button(t('changeGuard'), () => this.openGuards(here.n))] };
   },
 
   cost(currency, n, energy) {
@@ -1658,7 +1865,8 @@ const kingdom = {
     if (!['shop', 'farm'].includes(plan.kind) || work > 0) lines.push(...this.facts(plan));
     if (data.bonus && !data.harm) lines.push(t('bonusNow', { n: data.bonus }));
     if (!other) {
-      buttons.push(this.button(t('move'), () => this.place(kind, thing)));
+      if (kind === 'bridge' && !(work > 0)) buttons.push(this.button(t(this.isUp ? 'bridgeDown' : 'bridgeUp'), () => this.lift(), { primary: true }));
+      if (!plan.fixed) buttons.push(this.button(t('move'), () => this.place(kind, thing)));
       if (!data.harm) buttons.push(this.button(t('sell'), () => this.sell(thing)));
     }
     return { pic: kind, title: this.what(kind), lines, buttons };
@@ -1666,7 +1874,7 @@ const kingdom = {
 
   plotCard() {
     const { mine } = this;
-    const { coins, diamonds, level } = mine.plot;
+    const { coins, diamonds, level } = this.here.plot;
     if (mine.free_plots) return { pic: 'sign', title: t('landBuy'), lines: [t('landFree', { n: mine.free_plots })], buttons: [this.button(t('itemUse'), () => this.buyLand(null), { primary: true })] };
     if (mine.level < level && !mine.all) return { pic: 'sign', title: t('land'), lines: [t('landLevel', { n: level })], buttons: [] };
     return { pic: 'sign', title: t('landBuy'), lines: [], buttons: [['coins', coins], ['diamonds', diamonds]].map(([currency, n]) => {
@@ -1713,12 +1921,12 @@ const kingdom = {
   },
 
   rivalCard() {
-    const { other, mine } = this;
+    const { other, mine, here } = this;
     const { free, extra } = other.wars;
-    const need = other.need - (this.shot && this.hasShot() ? 1 : 0);
+    const need = here.need - (this.shot && this.hasShot() ? 1 : 0);
     const closed = other.safe > 0 ? t('raidSafe', { time: this.time(other.safe) }) : other.tried ? t('raidTried') : !free && !extra ? t('raidWarsNone') : '';
     const lines = [other.friend && t(other.helps ? 'helpLeft' : 'helpNone', { n: other.helps }), closed || t('raidRule', { need }) + '. ' + t(other.bandit ? 'raidPrizeBot' : 'raidPrize'),
-      !closed && other.defence > 0 && !other.bandit && t('raidDefence', { n: other.defence })];
+      !closed && here.defence > 0 && !other.bandit && t('raidDefence', { n: here.defence })];
     const buttons = [this.button(t('raid'), () => this.attack(), { primary: !other.friend || !other.helps, off: Boolean(closed), detail: closed ? '' : t('raidWars', { n: free + extra }) })];
     if (!closed && this.stock('catapult')) {
       const shot = this.button(t(this.shot ? 'shotOn' : 'shot'), () => { this.shot = !this.shot; this.draw(); }, { off: mine.shot, detail: mine.shot ? t('shotDone') : t('shotHelp', { stock: t('haveStock', { n: this.stock('catapult') }) }) });
@@ -1726,7 +1934,7 @@ const kingdom = {
       buttons.push(shot);
     }
     buttons.push(this.button(t('backToMine'), () => this.toMine()));
-    return { figure: this.figure(other.guardian || 'soldier'), title: this.guard(other.guardian), lines, buttons, look: 'rival' };
+    return { figure: this.figure(here.guardian || 'soldier'), title: this.guard(here.guardian), lines, buttons, look: 'rival' };
   },
 
   /* ---- Menú de construir ---- */
@@ -1764,13 +1972,13 @@ const kingdom = {
       const button = document.createElement('button');
       button.type = 'button';
       const why = this.can(plan);
-      const isLocked = why === 'level';
-      button.className = 'city-plan' + (isLocked ? ' is-locked' : why ? ' is-short' : '');
+      const isLocked = ['level', 'have', 'first'].includes(why);
+      button.className = 'city-plan' + (isLocked ? ' is-locked' + (why === 'level' ? ' is-unknown' : '') : why ? ' is-short' : '');
       button.append(this.pic(plan.id), Object.assign(document.createElement('strong'), { textContent: this.what(plan.id) }));
       const facts = document.createElement('small');
-      facts.append(...this.facts(plan).flatMap((text, i) => (i ? [document.createElement('br'), text] : [text])));
+      facts.append(...this.facts(plan, true).flatMap((text, i) => (i ? [document.createElement('br'), text] : [text])));
       button.append(facts);
-      button.append(isLocked ? Object.assign(document.createElement('span'), { className: 'city-lock', textContent: t('needLevel', { n: plan.level }) }) : this.cost(...this.price(plan), plan.energy));
+      button.append(isLocked ? Object.assign(document.createElement('span'), { className: 'city-lock', textContent: why === 'have' ? t('planHave') : why === 'first' ? t('needFirst', { what: this.what(plan.needs) }) : t('needLevel', { n: plan.level }) }) : this.cost(...this.price(plan), plan.energy));
       button.addEventListener('click', () => { sound.unlock(); this.choose(plan); });
       item.append(button);
       return item;
@@ -1843,8 +2051,9 @@ const kingdom = {
     const next = Object.values(this.plans).filter(({ level }) => level > mine.level).sort((a, b) => a.level - b.level).slice(0, 3);
     const silver = mine.tax ? moneyText('silver', mine.tax) : t('taxNone');
     $('cityRows').replaceChildren(
-      row(this.pic('silver'), t('tax'), [silver, t('taxHelp')], small(t('shopTake'), () => { $('cityDialog').close(); this.act(this.map ? this.map.things.find(({ id }) => id === 0) : { id: 0, kind: 'castle', data: {} }); }, { off: !mine.tax })),
-      row(this.figure(mine.guardian), t('castleGuard', { guard: this.guard(mine.guardian) }), this.rule(mine.guardian), small(t('changeGuard'), () => this.openGuards())),
+      row(this.pic('silver'), t('tax'), [silver, t('taxHelp')], small(t('shopTake'), () => { $('cityDialog').close(); this.act(this.map ? this.map.things.find(({ id }) => id === 0) : { id: 0, kind: 'castle', data: {} }, mine.home); }, { off: !mine.tax })),
+      row(this.figure(mine.guardian), t('castleGuard', { guard: this.guard(mine.guardian) }), this.rule(mine.guardian), small(t('changeGuard'), () => this.openGuards(mine.home))),
+      row(this.pic('lands'), t('landsTitle'), t('landsOwned', { n: mine.lands.filter(({ plots }) => plots).length }), small(t('landsSee'), () => { $('cityDialog').close(); this.openLands(); })),
       item('truce', mine.safe > 0 || mine.truce > 0, mine.safe > 0 ? t('itemTruce') : mine.truce > 0 ? t('itemRest', { time: this.time(mine.truce) }) : ''),
       item('energy', this.energy() > 79, this.energy() > 79 ? t('itemFull') : ''), item('grain'));
     $('cityNextTitle').hidden = !next.length;
@@ -1859,7 +2068,7 @@ const kingdom = {
       const isWar = one.what === 'raid' || one.what === 'attack';
       const what = one.kind && this.what(one.kind);
       const title = isWar ? t('log' + (one.what === 'raid' ? 'Raid' : 'Attack') + (one.won ? 'Won' : 'Lost'), { name }) : t({ help: 'logHelp', fire: 'logFire', plague: 'logPlague' }[one.what], { name, what });
-      const details = [this.ago(one.ago), isWar && one.gold > 0 && t('logGold', { n: (one.what === 'raid' ? '+' : '−') + one.gold }), isWar && one.burned > 0 && t('logBurned', { n: one.burned })].filter(Boolean).join(' · ');
+      const details = [this.ago(one.ago), isWar && this.landName(one.land || 1), isWar && one.gold > 0 && t('logGold', { n: (one.what === 'raid' ? '+' : '−') + one.gold }), isWar && one.burned > 0 && t('logBurned', { n: one.burned })].filter(Boolean).join(' · ');
       const isGood = one.what === 'help' || isWar && (one.what === 'raid') === one.won;
       const el = row(isWar ? this.pic('war') : this.pic(one.kind || 'castle'), title, details, one.what === 'attack' && one.open && small(t('revenge'), () => { $('cityDialog').close(); this.see(one.kingdom); }));
       el.className = (isGood ? 'good' : 'bad') + (one.new ? ' is-new' : '');
@@ -1898,11 +2107,11 @@ const kingdom = {
     const gone = coach.begin(() => state.screen !== 'kingdom');
     if (this.map && this.map.stage.width) {
       this.map.home(true);
-      const [[left], [right], [, top], [x, bottom]] = [this.map.page(15, 21), this.map.page(21, 15), this.map.page(14, 14), this.map.page(20, 20)];
+      const [[left], [right], [, top], [x, bottom]] = [this.map.page(15, 21), this.map.page(21, 15), this.map.page(11.8, 11.8), this.map.page(20, 20)];
       Object.assign($('citySpot').style, { left: left + 'px', width: right - left + 'px', top: Math.max(60, top) + 'px', height: Math.max(60, bottom - Math.max(60, top)) + 'px' });
     }
     const steps = [['tutCity1', null], ...(isOld ? [['tutCityMoved', '#citySpot']] : []), ['tutCity2', '#citySpot'], ['tutCity3', '#cityStats [data-stat="energy"]'], ['tutCity4', '#cityStats [data-stat="supplies"]'],
-      ['tutCity5', '#cityBuild'], ['tutCity6', '#cityFolk'], ['tutCity7', null, { next: 'tutCityGo', last: true }]];
+      ['tutCity5', '#cityBuild'], ['tutCity6', '#cityFolk'], ['tutCityLands', '#cityLand'], ['tutCityMoat', '#cityBuild'], ['tutCity7', null, { next: 'tutCityGo', last: true }]];
     for (const [key, target, options] of steps) {
       await coach.say(key, target, options);
       if (gone()) return;
@@ -1919,6 +2128,8 @@ const kingdom = {
     on('cityBuild', () => { sound.click(); this.openBuild(); });
     on('cityDrawerClose', () => { sound.click(); this.close(); });
     on('kingdomTour', () => this.tour());
+    on('cityLand', () => { sound.click(); this.openLands(); });
+    $('landDialog').addEventListener('close', () => { if (this.choosing && state.screen === 'kingdom') { this.choosing = false; showScreen('home'); } }); // sin tierra no hay castillo
     on('kingdomRename', () => this.openName());
     $('realmNameForm').addEventListener('submit', (event) => { event.preventDefault(); if (!$('realmNameFree').hidden) this.saveName(); });
     $('realmNameInput').addEventListener('input', ({ target }) => { // «Reino» ya lo pone el juego
