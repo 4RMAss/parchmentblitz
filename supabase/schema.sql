@@ -743,7 +743,7 @@ end $$;
 -- La última parcela de cada tierra (en el muelle, de ahí en adelante es mar) y lo que da su fortaleza, si no es la capital, cada tantas horas
 create or replace function private.land_rules()
 returns table (land integer, last_plot integer, gives text, n integer, hours integer) language sql immutable set search_path = '' as $$
-  values (1, 80, 'supplies', 60, 6), (2, 53, 'silver', 20, 12), (3, 80, 'energy', 6, 12), (4, 80, 'coins', 3, 12);
+  values (1, 80, 'supplies', 60, 3), (2, 53, 'silver', 20, 6), (3, 80, 'energy', 6, 6), (4, 80, 'coins', 3, 6);
 $$;
 
 -- Lo que se puede construir. Todas las cifras del juego salen de aquí: la aplicación las recibe con la ciudad
@@ -786,20 +786,20 @@ insert into private.plans (id, kind, level, size, coins, silver, energy, work, p
   ('guild',     'home',  42,  2, null, 600,  3, 120, 40,  0,   0,  0,    0,  0,  0, 0,  5),
   ('manor',     'home',  62,  3, null, 1200, 4, 240, 75,  0,   0,  0,    0,  0,  0, 0,  6),
   ('palace',    'home',  92,  3, null, 3000, 6, 480, 150, 0,   0,  0,    0,  0,  0, 0,  7),
-  ('bakery',    'shop',  1,   2, 30,   null, 1, 2,   4,   5,   2,  60,   2,  0,  0, 0,  11),
-  ('tavern',    'shop',  7,   2, 70,   null, 2, 10,  8,   10,  4,  180,  4,  0,  0, 0,  12),
-  ('smithy',    'shop',  16,  2, 150,  null, 2, 30,  14,  16,  6,  300,  6,  0,  0, 0,  13),
-  ('tailor',    'shop',  28,  2, 260,  null, 3, 60,  20,  24,  9,  480,  8,  0,  0, 0,  14),
-  ('alchemist', 'shop',  45,  2, 450,  null, 3, 120, 30,  36,  13, 600,  11, 0,  0, 0,  15),
-  ('market',    'shop',  65,  3, 800,  null, 4, 240, 50,  60,  20, 720,  15, 0,  0, 0,  16),
-  ('goldsmith', 'shop',  88,  2, 1500, null, 5, 360, 70,  90,  32, 1200, 20, 0,  0, 0,  17),
-  ('garden',    'farm',  1,   2, null, 25,   1, 1,   0,   8,   0,  20,   1,  0,  0, 0,  21),
-  ('farm',      'farm',  5,   3, null, 80,   1, 5,   0,   25,  0,  90,   2,  0,  0, 0,  22),
-  ('mill',      'farm',  10,  2, null, 160,  2, 15,  0,   30,  0,  150,  3,  0,  0, 0,  23),
-  ('vineyard',  'farm',  22,  3, null, 300,  2, 30,  0,   55,  0,  300,  5,  0,  0, 0,  24),
-  ('pond',      'farm',  34,  3, null, 450,  2, 60,  0,   70,  0,  420,  7,  0,  0, 0,  25),
-  ('stable',    'farm',  50,  3, null, 800,  3, 120, 0,   100, 0,  600,  10, 0,  0, 0,  26),
-  ('granary',   'farm',  70,  3, null, 1400, 4, 240, 0,   120, 0,  720,  13, 0,  0, 0,  27), -- además, caben 300 suministros más (private.city_store)
+  ('bakery',    'shop',  1,   2, 30,   null, 1, 2,   4,   5,   2,  5,    2,  0,  0, 0,  11),
+  ('tavern',    'shop',  7,   2, 70,   null, 2, 10,  8,   10,  4,  20,   4,  0,  0, 0,  12),
+  ('smithy',    'shop',  16,  2, 150,  null, 2, 30,  14,  16,  6,  60,   6,  0,  0, 0,  13),
+  ('tailor',    'shop',  28,  2, 260,  null, 3, 60,  20,  24,  9,  120,  8,  0,  0, 0,  14),
+  ('alchemist', 'shop',  45,  2, 450,  null, 3, 120, 30,  36,  13, 240,  11, 0,  0, 0,  15),
+  ('market',    'shop',  65,  3, 800,  null, 4, 240, 50,  60,  20, 480,  15, 0,  0, 0,  16),
+  ('goldsmith', 'shop',  88,  2, 1500, null, 5, 360, 70,  90,  32, 720,  20, 0,  0, 0,  17),
+  ('garden',    'farm',  1,   2, null, 25,   1, 1,   0,   8,   0,  5,    1,  0,  0, 0,  21),
+  ('farm',      'farm',  5,   3, null, 80,   1, 5,   0,   25,  0,  20,   2,  0,  0, 0,  22),
+  ('mill',      'farm',  10,  2, null, 160,  2, 15,  0,   30,  0,  40,   3,  0,  0, 0,  23),
+  ('vineyard',  'farm',  22,  3, null, 300,  2, 30,  0,   55,  0,  90,   5,  0,  0, 0,  24),
+  ('pond',      'farm',  34,  3, null, 450,  2, 60,  0,   70,  0,  180,  7,  0,  0, 0,  25),
+  ('stable',    'farm',  50,  3, null, 800,  3, 120, 0,   100, 0,  360,  10, 0,  0, 0,  26),
+  ('granary',   'farm',  70,  3, null, 1400, 4, 240, 0,   120, 0,  480,  13, 0,  0, 0,  27), -- además, caben 300 suministros más (private.city_store)
   ('flowers',   'decor', 1,   1, null, 10,   1, 0,   0,   0,   0,  0,    0,  3,  2, 0,  31),
   ('well',      'decor', 3,   1, null, 30,   1, 1,   0,   0,   0,  0,    0,  5,  2, 0,  32),
   ('wall',      'decor', 8,   1, 8,    null, 1, 1,   0,   0,   0,  0,    0,  0,  0, 2,  33),
@@ -4738,7 +4738,7 @@ $$;
 -- Oro que dejan cobrar los comercios cada día: 10, uno más por nivel y lo que suban los tesoros
 create or replace function private.gold_room(p_king private.kingdoms)
 returns integer language sql stable set search_path = '' as $$
-  select 10 + private.city_level(p_king.xp)
+  select 20 + 2 * private.city_level(p_king.xp)
     + coalesce((select sum(p.room) from private.buildings b join private.plans p on p.id = b.kind where b.kingdom = p_king.id and p.room > 0 and b.built_at <= now() and b.harm is null), 0)::integer;
 $$;
 -- Y el que queda hoy
