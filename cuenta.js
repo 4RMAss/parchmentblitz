@@ -243,10 +243,11 @@ const starter = {
 
   solo(run) { return { icon: run.mode, title: runName(run), note: t(run.mode === 'sprint' ? 'readySprint' : 'readySurvival') }; },
 
-  /** Mi reino, el modo historia y los duelos de las misiones. */
+  /** Mi reino, el modo historia, la mina y los duelos de las misiones. */
   siege(info) {
     const { kind, guardian, need, total } = info;
     if (kind === 'story') return story.ready(info);
+    if (kind === 'mine') return mine.ready(info);
     const isRaid = kind === 'raid';
     const isGuarded = isRaid || kind === 'quest';
     const look = { art: isGuarded ? figureUrl(guardian) : figureUrl('mend'), big: figureUrl('grande/' + (isGuarded ? guardian : 'mend')), life: isGuarded ? (LIFE[guardian] ? guardian : 'guard') : '' };

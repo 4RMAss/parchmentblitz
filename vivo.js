@@ -64,6 +64,7 @@ const LIFE = {
   pumpkin: { hz: 0.9, breathe: 0.012, rock: 0.5, floor: 'still', parts: [wag([0.13, 0.5], [0.1, 0.74], [0.035, 0.004], { edges: [-1, -1, 0.24, 0.24] })] },
   catrina: { hz: 1.1, breathe: 0.01, floor: 'still', parts: [wag([0.24, 0.47], [0.05, 0.36], [0.012, 0.035], { rate: 1.6, edges: [-1, -1, 0.31, 0.3] })] },
   nicholas: { hz: 0.8, breathe: 0.014, rock: 0.8, floor: 'still', parts: [wag([0.3, 0.3], [0.05, 0.2], [0.008, 0.02], { edges: [-1, -1, 0.26, 0.3] })] },
+  miner: { hz: 1, breathe: 0.012, floor: 'still', parts: [wag([0.3, 0.27], [0.03, 0.1], [0.05, 0.008], { rate: 1.6, edges: [-1, -1, 0.25, 0.25] })] },
   guard: { hz: 0.7, breathe: 0.014, rock: 0.6, floor: 'still', parts: [] } // los demás respiran
 };
 

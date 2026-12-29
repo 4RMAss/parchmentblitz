@@ -285,6 +285,41 @@ def fair():
     p.save('feria', room=0.22, decay=0.9, level=-20)
 
 
+def pick(high=1.0):
+    """Un pico contra la roca, a lo lejos."""
+    t = np.arange(int(SR * 0.6)) / SR
+    ring = sum(amp * np.sin(2 * np.pi * f * high * t + f) * np.exp(-t * fall) for f, amp, fall in ((1870, 1, 16), (2930, .7, 21), (4410, .45, 27), (6120, .25, 34)))
+    return ring + 0.9 * rng.standard_normal(t.size) * np.exp(-t * 210) + 0.8 * np.sin(2 * np.pi * 150 * t) * np.exp(-t * 34)
+
+
+def mine():
+    """La Mina de plata: un canto de trabajo lento, con picos y el eco del túnel."""
+    e = 0.4
+    bar = 8 * e
+    tune = ('E4:3 G4 F#4:2 E4:2 | B3:2 E4:2 E4:4 | G4:3 A4 B4:2 A4:2 | F#4:4 D4:4 |'
+            'E4:3 G4 F#4:2 E4:2 | C4:2 E4:2 A4:4 | G4:2 F#4 E4 D#4:2 F#4:2 | E4:6 -:2 |')
+    chords = 'Em Em G Df Em Am Bm Em'.split()
+    p = Piece(16 * bar)
+    half = 8 * bar
+    p.melody(tune, e, lambda f, d: lute(f, d + 0.9, 1.0), 0.5, 0, 0.15)
+    p.melody(tune, e, lambda f, d: horn(f / 2, d), 0.13, half, -0.15)
+    p.melody(tune, e, flute, 0.12, half, 0.3)
+    for turn in range(2):
+        for i, chord in enumerate(chords):
+            here = turn * half + i * bar
+            notes = CHORDS[chord]
+            root = hz(notes[0]) * (1 if notes[0][-1] == '2' else 0.5)
+            p.add(here, viol(root * 2, bar * 1.02, 0.3), 0.075, -0.3)
+            p.add(here, viol(root * 3, bar * 1.02, 0.25), 0.035, 0.35)
+            for j, k in enumerate((0, 2, 3, 2, 4, 3, 2, 3)):
+                p.add(here + j * e + rng.normal(0, 0.005), lute(hz(notes[k]), 1.8, 0.7), 0.34 if j == 0 else 0.17, -0.25)
+            for j, volume in ((0, 0.4), (4, 0.26)):
+                p.add(here + j * e, drum(64, 0.6), volume)
+            for j, pan, high in ((2, 0.55, 1.0), (6, -0.5, 0.9)) if i % 4 != 3 else ((2, 0.55, 1.0), (5, -0.5, 0.9), (6, -0.5, 0.94)):
+                p.add(here + j * e, pick(high), 0.055, pan)
+    p.save('mina', room=0.5, decay=2.7, level=-20)
+
+
 def shop():
     e = 0.195
     a = 'D5 B4 G4 G4 A4 B4 | C5 B4 A4 D5:3 | D5 E5 F5 E5 D5 C5 | B4 C5 A4 G4:3 |'
@@ -544,6 +579,6 @@ def defeat():
 
 
 if __name__ == '__main__':
-    for piece in (menu, halls, scriptorium, camp, court, road, fair, shop, duel, battle, torn_scroll, victory, defeat):
+    for piece in (menu, halls, scriptorium, camp, court, road, fair, mine, shop, duel, battle, torn_scroll, victory, defeat):
         if len(sys.argv) == 1 or piece.__name__ in sys.argv[1:]:
             piece()

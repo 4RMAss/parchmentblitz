@@ -62,14 +62,18 @@ const siege = {
     this.enter(data, { ...info, kind, guardian: data.guardian, need: data.need, total: data.total });
   },
 
-  /** Empieza la ronda. También las del modo historia y los duelos de las misiones. */
+  /** Empieza la ronda. También las del modo historia, los duelos de las misiones y los niveles de la mina, que se pueden retomar a medias. */
   async enter(data, info) {
     clearTimeout(advanceId);
     clearChallenge();
     state.room = null;
     state.game = { id: data.id, live: false, total: data.total, siege: info };
     resetDuel();
-    state.round = [data.question];
+    const { question } = data;
+    state.round = Array(question.n).fill(question);
+    state.current = question.n - 1;
+    state.score = data.score || 0;
+    state.results = Array.from({ length: state.current }, (_, i) => i < state.score); // de lo anterior solo se sabe cuántas acertó
     state.phase = 'loading';
     effects.image('efectos');
     if (await countIn(data.starts_in, starter.siege(info))) this.ask();
@@ -116,7 +120,7 @@ const siege = {
     else this.blows.strike($('rivalAvatar'), mine, { guardian });
   },
 
-  /** Vuelve al reino; en el modo historia, al camino, y en un duelo de las misiones, al menú principal. */
+  /** Vuelve al reino; en el modo historia, al camino; en la mina, al túnel, y en un duelo de las misiones, al menú principal. */
   close() {
     clearTimeout(advanceId);
     clock.stop();
@@ -125,6 +129,7 @@ const siege = {
     state.phase = 'idle';
     if (kind === 'story') return story.back();
     if (kind === 'quest') return quests.back();
+    if (kind === 'mine') return mine.back();
     Object.assign(kingdom, { other: null, panel: null });
     showScreen('kingdom');
     kingdom.show(true);
@@ -132,7 +137,7 @@ const siege = {
   },
 
   abort() {
-    toast(t('siegeOffline'));
+    toast(t(state.game.siege.kind === 'mine' ? 'mineOffline' : 'siegeOffline'));
     this.close();
   },
 
@@ -144,6 +149,7 @@ const siege = {
   finish(info, end, hits) {
     if (info.kind === 'story') { story.finish(info, end, hits); return; }
     if (info.kind === 'quest') { quests.finish(info, end, hits); return; }
+    if (info.kind === 'mine') { mine.finish(info, end, hits); return; }
     const { kind, guardian, need, target } = info;
     const isRaid = kind === 'raid';
     const good = isRaid ? end.won : hits >= need;
@@ -175,6 +181,7 @@ const siege = {
   headline(info) {
     if (info.kind === 'story') return t('storyLevel', { n: info.level }) + ' · ' + story.name(info.level);
     if (info.kind === 'quest') return quests.text(info.guardian).theme;
+    if (info.kind === 'mine') return mine.headline(info);
     return info.kind === 'raid' ? t('siegeRaid') + ' · ' + info.target : t('siegeCure', { what: info.target });
   },
 

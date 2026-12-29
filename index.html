@@ -27,7 +27,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Lora:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'"> <!-- sin retrasar la pantalla de carga -->
-  <link rel="stylesheet" href="styles.css?v=77efada2">
+  <link rel="stylesheet" href="styles.css?v=474352f6">
 </head>
 <body>
 
@@ -462,6 +462,10 @@
                 <button type="submit" class="btn btn-small" id="meleeBtn" data-i18n="melee"></button>
                 <button type="button" class="btn btn-small" id="tourneyBtn" data-i18n="tourneys"></button>
               </div>
+              <button type="button" class="mine-card" id="mineOpen" hidden>
+                <img src="mina/carreta.webp?v=1" loading="lazy" width="293" height="260" alt="">
+                <span><strong data-i18n="mine"></strong><span id="mineHint"></span></span>
+              </button>
               <div class="solo" id="soloModes">
                 <p data-i18n="soloTitle"></p>
                 <div class="action-row">
@@ -560,6 +564,36 @@
         </div>
         <button type="button" class="btn" id="fairHome" data-i18n="fairBack"></button>
       </section>
+      <!-- ============ MINA DE PLATA ============ -->
+      <section class="screen" id="screen-mine" hidden>
+        <div class="mine" id="mineBox">
+          <canvas id="mineCanvas" aria-hidden="true"></canvas>
+          <div class="mine-top">
+            <button type="button" class="city-round" id="mineHome" data-i18n-aria="fairBack"><span aria-hidden="true">‹</span></button>
+            <h2 class="mini-title" id="mineHead" tabindex="-1" data-i18n="mine"></h2>
+            <span class="mine-wallet" id="mineWallet"></span>
+            <button type="button" class="city-round mine-learn" id="mineLearn" data-i18n-aria="mineLearn"><span aria-hidden="true">?</span></button>
+          </div>
+          <div class="mine-spot" id="mineSpot"></div>
+          <div class="mine-talk parchment">
+            <div role="status">
+              <h3 id="mineTitle"></h3>
+              <p id="mineText"></p>
+              <p class="mine-lines" id="mineLines" hidden></p>
+            </div>
+            <div class="mine-buttons">
+              <button type="button" class="btn btn-primary" id="mineDown"></button>
+              <button type="button" class="btn" id="mineUp" hidden></button>
+              <button type="button" class="btn" id="mineRetry" data-i18n="retry" hidden></button>
+            </div>
+          </div>
+          <div class="mine-side parchment" id="mineSide" hidden>
+            <p data-i18n="mineRule"></p>
+            <ol class="mine-ladder" id="mineLadder" data-i18n-aria="mineLadder"></ol>
+          </div>
+        </div>
+      </section>
+
       <section class="screen" id="screen-mini" hidden>
         <div class="mini" id="miniBox">
           <canvas id="miniCanvas" role="img"></canvas>
@@ -1565,22 +1599,23 @@
   <noscript>ParchmentBlitz necesita JavaScript para funcionar. / ParchmentBlitz needs JavaScript to run.</noscript>
   <script src="vendor/supabase.js?v=af329581"></script>
   <script src="arte.js?v=8d308192"></script>
-  <script src="online.js?v=09ba5446"></script>
-  <script src="vivo.js?v=75a08900"></script>
-  <script src="cuenta.js?v=7470ecbd"></script>
+  <script src="online.js?v=41d4b86e"></script>
+  <script src="vivo.js?v=2aa961cc"></script>
+  <script src="cuenta.js?v=b69d6d74"></script>
   <script src="motor.js?v=9f37df99"></script>
   <script src="efectos.js?v=640f821c"></script>
   <script src="victoria.js?v=748f38a1"></script>
   <script src="mundo.js?v=782fa7ca"></script>
   <script src="conquista.js?v=f093ce53"></script>
-  <script src="reinos.js?v=bc36bca8"></script>
+  <script src="reinos.js?v=776a13bf"></script>
   <script src="calles.js?v=c6c15596"></script>
   <script src="tierras.js?v=e86e2d3a"></script>
-  <script src="ciudad.js?v=011a7664"></script>
+  <script src="ciudad.js?v=d9470085"></script>
   <script src="historia.js?v=7aa47449"></script>
   <script src="juegos.js?v=1d63029b"></script>
+  <script src="mina.js?v=585c792e"></script>
   <script src="guardianes.js?v=f67a7c5a"></script>
   <script src="chat.js?v=f94ddcae"></script>
-  <script src="script.js?v=0df5ff82"></script>
+  <script src="script.js?v=b14838ea"></script>
 </body>
 </html>

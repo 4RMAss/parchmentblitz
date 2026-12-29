@@ -3,29 +3,30 @@
 // (ver «updates» en script.js): nunca se mezclan archivos de dos versiones.
 // version.sh actualiza estas líneas:
 const FILES = [
-  'styles.css?v=77efada2',
+  'styles.css?v=474352f6',
   'pantalla.js?v=f1d2bf5a',
   'arte.js?v=8d308192',
-  'online.js?v=09ba5446',
-  'vivo.js?v=75a08900',
-  'cuenta.js?v=7470ecbd',
+  'online.js?v=41d4b86e',
+  'vivo.js?v=2aa961cc',
+  'cuenta.js?v=b69d6d74',
   'motor.js?v=9f37df99',
   'efectos.js?v=640f821c',
   'victoria.js?v=748f38a1',
   'mundo.js?v=782fa7ca',
   'conquista.js?v=f093ce53',
-  'reinos.js?v=bc36bca8',
+  'reinos.js?v=776a13bf',
   'calles.js?v=c6c15596',
   'tierras.js?v=e86e2d3a',
-  'ciudad.js?v=011a7664',
+  'ciudad.js?v=d9470085',
   'historia.js?v=7aa47449',
   'juegos.js?v=1d63029b',
+  'mina.js?v=585c792e',
   'guardianes.js?v=f67a7c5a',
   'chat.js?v=f94ddcae',
-  'script.js?v=0df5ff82',
+  'script.js?v=b14838ea',
   'vendor/supabase.js?v=af329581'
 ];
-const VERSION = '220fc870';
+const VERSION = '2f5e573c';
 const MUSIC = 'musica-1'; // música e ilustraciones: cambiar si se sustituye alguna (y su ?v=)
 
 const OFFLINE = `<!DOCTYPE html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>ParchmentBlitz</title>
@@ -84,7 +85,7 @@ self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.method !== 'GET' || new URL(request.url).origin !== self.location.origin) return;
   if (request.mode === 'navigate') event.respondWith(openPage(request));
-  else if (/^\/(musica|reino|historia|tienda|mapa|ciudad|juegos)\//.test(new URL(request.url).pathname)) event.respondWith(playSaved(request));
+  else if (/^\/(musica|reino|historia|tienda|mapa|ciudad|juegos|mina)\//.test(new URL(request.url).pathname)) event.respondWith(playSaved(request));
   else if (['script', 'style'].includes(request.destination)) {
     event.respondWith(caches.match(request).then((saved) => saved || fresh(request)));
   }

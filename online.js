@@ -31,6 +31,7 @@ const online = {
   kingdom: null,    // resumen para el inicio: { name, level, guardian, ready, harmed, news }
   story: null,      // resumen del modo historia: { done, stars, total }
   minis: null,      // y de los minijuegos: { stars, total }
+  mine: null,       // y de la mina: { best, pot }
   wallet: null,      // monedas, diamantes, comodines y artículos; null sin cuenta
   items: [],         // lo que se vende en la tienda
   bonus: 0,          // diamantes de la racha de 7 días, pendientes de anunciar
@@ -60,10 +61,10 @@ const online = {
   },
 
   async loadShop() {
-    const { items, wallet, packs, bonus, gifts, saved, kingdom = null, story: path = null, minis = null, notices = [] } = await this.call('get_shop', {}, 1);
+    const { items, wallet, packs, bonus, gifts, saved, kingdom = null, story: path = null, minis = null, mine: dig = null, notices = [] } = await this.call('get_shop', {}, 1);
     const fresh = notices.filter(({ notice }) => !this.notices.has(notice));
     fresh.forEach(({ notice }) => this.notices.add(notice));
-    Object.assign(this, { items, wallet, packs, kingdom, story: path, minis, bonus: bonus || this.bonus, gifts: this.gifts.concat(fresh, gifts || []), streakSaved: saved || this.streakSaved });
+    Object.assign(this, { items, wallet, packs, kingdom, story: path, minis, mine: dig, bonus: bonus || this.bonus, gifts: this.gifts.concat(fresh, gifts || []), streakSaved: saved || this.streakSaved });
     if (wallet) lessons.sync();
   },
 

@@ -36,7 +36,7 @@ const CITY_TEXT = {
     buildTabs: { home: 'Viviendas', shop: 'Comercios', farm: 'Granjas', decor: 'Adornos y defensa' },
     buildTabHelp: { home: 'Dan habitantes, que trabajan en los comercios y pagan impuestos.', shop: 'Dan oro. Necesitan trabajadores y suministros.', farm: 'Dan suministros para los comercios.', decor: 'Los adornos aumentan lo que ganan los edificios cercanos. Las defensas protegen tu oro.' },
     land: 'Terreno',
-    lands: ['Pradera', 'Muelle', 'Bosque', 'Montaña'],
+    cityLands: ['Pradera', 'Muelle', 'Bosque', 'Montaña'],
     landsTitle: 'Las tierras de tu reino', landsTitleOther: 'Las tierras de {name}', landsSwitch: 'Cambiar de tierra',
     landsAbout: ['Campos abiertos y mucho sol', 'Junto al mar, con barco y faro', 'Entre pinos y luciérnagas', 'Nieve y picos helados'],
     landPick: '¿En qué tierra estará tu castillo?', landPickHelp: 'Se elige una sola vez. Toda tu ciudad va contigo, y después podrás añadir las otras tres tierras.',
@@ -222,7 +222,7 @@ const CITY_TEXT = {
     buildTabs: { home: 'Homes', shop: 'Shops', farm: 'Farms', decor: 'Decoration & defence' },
     buildTabHelp: { home: 'They bring people, who work in the shops and pay taxes.', shop: 'They give gold. They need workers and supplies.', farm: 'They make supplies for the shops.', decor: 'Decorations raise what nearby buildings earn. Defences protect your gold.' },
     land: 'Land',
-    lands: ['Meadow', 'Harbor', 'Forest', 'Mountain'],
+    cityLands: ['Meadow', 'Harbor', 'Forest', 'Mountain'],
     landsTitle: 'The lands of your kingdom', landsTitleOther: 'The lands of {name}', landsSwitch: 'Switch lands',
     landsAbout: ['Open fields and plenty of sun', 'By the sea, with a ship and a lighthouse', 'Among pines and fireflies', 'Snow and icy peaks'],
     landPick: 'Which land will your castle be in?', landPickHelp: 'You choose only once. Your whole city goes with you, and later you can add the other three lands.',
@@ -969,7 +969,7 @@ const kingdom = {
   /** La tierra que se ve: { n, plots, guardian… }. */
   get here() { const { shown } = this; return shown && (shown.lands ? shown.lands[(this.land || shown.home) - 1] : { n: 1, plots: shown.plots, guardian: shown.guardian }); },
   get isHome() { const { shown } = this; return !shown.lands || this.here.n === shown.home; },
-  landName(n) { return TEXT[state.lang].lands[n - 1]; },
+  landName(n) { return TEXT[state.lang].cityLands[n - 1]; },
   /** Segundos que faltan para cobrar en una fortaleza. */
   wait({ wait = 0 }, { at } = this.mine) { return Math.max(0, wait - (performance.now() - at) / 1000); },
   plan(kind) { return this.plans[kind]; },

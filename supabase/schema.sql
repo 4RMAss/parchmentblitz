@@ -828,7 +828,8 @@ returns integer language sql immutable set search_path = '' as $$
   select least(100, floor(sqrt(p_xp / 4.0 + 4)) - 1)::integer;
 $$;
 -- Rondas de preguntas contra un guardián: ataques a otras ciudades ('raid'), retos para reparar un edificio propio ('cure'; at es su número),
--- niveles del modo historia ('story'; at es el nivel y no hay reino) y duelos con los guardianes que se ganan con misiones ('quest')
+-- niveles del modo historia ('story'; at es el nivel y no hay reino), duelos con los guardianes que se ganan con misiones ('quest')
+-- y niveles de la «Mina de plata» ('mine'; at es el nivel)
 create table if not exists private.sieges (
   id           uuid primary key default gen_random_uuid(),               -- secreto del jugador
   kind         text not null,
@@ -860,7 +861,7 @@ create table if not exists private.sieges (
 alter table private.sieges alter column at type integer;
 alter table private.sieges add column if not exists scroll boolean not null default false; -- gastó un pergamino de guerra comprado
 alter table private.sieges drop constraint if exists sieges_kind_check;
-alter table private.sieges add constraint sieges_kind_check check (kind in ('raid', 'cure', 'story', 'quest')) not valid; -- quedan asaltos del reino anterior
+alter table private.sieges add constraint sieges_kind_check check (kind in ('raid', 'cure', 'story', 'quest', 'mine')) not valid; -- quedan asaltos del reino anterior
 -- Mejor marca de cada jugador en cada nivel superado del modo historia
 create table if not exists private.story (
   user_id uuid not null references auth.users (id) on delete cascade,
@@ -895,6 +896,20 @@ create table if not exists private.mini_runs (
   result      jsonb                                        -- lo que se respondió al terminar, por si se pierde en el camino
 );
 create index if not exists mini_runs_user on private.mini_runs (user_id);
+-- Bajadas a la «Mina de plata». Con siege, hay un nivel a medias; sin él, el jugador está decidiendo si sigue o sube con el pozo
+create table if not exists private.mines (
+  id          uuid primary key default gen_random_uuid(),
+  user_id     uuid not null references auth.users (id) on delete cascade,
+  level       smallint not null default 0,  -- el último nivel superado
+  hits        smallint not null default 0,
+  siege       uuid references private.sieges (id) on delete set null,
+  state       text not null default 'open' check (state in ('open', 'out', 'lost')),
+  silver      integer not null default 0,   -- lo que cobró al subir
+  created_at  timestamptz not null default now(),
+  finished_at timestamptz
+);
+create unique index if not exists mines_open_idx on private.mines (user_id) where state = 'open';
+create index if not exists mines_user_idx on private.mines (user_id, level desc);
 -- Lo que lleva cada jugador de las misiones de un guardián, desde que le apareció
 create table if not exists private.quests (
   user_id  uuid not null references auth.users (id) on delete cascade,
@@ -914,6 +929,7 @@ alter table private.quests   enable row level security;
 alter table private.minis       enable row level security;
 alter table private.mini_boards enable row level security;
 alter table private.mini_runs   enable row level security;
+alter table private.mines       enable row level security;
 alter table private.duels add column if not exists realm_id uuid references private.realms (id) on delete cascade; -- reto en vivo a una «Conquista»
 create index if not exists duels_realm_idx on private.duels (realm_id);
 -- Las misiones de la semana se guardan junto a las del día, con el lunes como fecha
@@ -1059,7 +1075,7 @@ $$;
 -- Una misión por modalidad. Al agregar una modalidad nueva, darle aquí su misión del día y la de la semana.
 -- kind: 'duels' (partidas terminadas), 'hits' (aciertos), 'wins' (ganadas), 'friend' (ganadas con amigos), 'survival' y
 -- 'sprint' (aciertos en una sola), 'whole' (palabras sin letras regaladas), 'conquest' (partidas de «Conquista»), 'lands' (territorios
--- conquistados en ellas), 'story' (aciertos en el modo historia), 'minis' (minijuegos superados), 'kingdom' (al atacar otra ciudad o reparar la suya), 'raids' (ataques ganados), 'city' (cobros y cosechas), 'days' (días con todas las
+-- conquistados en ellas), 'story' (aciertos en el modo historia), 'minis' (minijuegos superados), 'mine' (niveles de la mina), 'kingdom' (al atacar otra ciudad o reparar la suya), 'raids' (ataques ganados), 'city' (cobros y cosechas), 'days' (días con todas las
 -- misiones cumplidas) o una categoría (aciertos en ella). Para las de los guardianes, además: 'streak' y 'crowns' (ver private.quest_tasks)
 create or replace function private.missions(p_day date)
 returns table (id integer, kind text, goal integer) language sql immutable set search_path = '' as $$
@@ -1075,7 +1091,9 @@ returns table (id integer, kind text, goal integer) language sql immutable set s
   union all
   select 15, (array['survival', 'story', 'kingdom', 'sprint', 'city'])[n % 5 + 1], (array[6, 5, 8, 8, 8])[n % 5 + 1] from d where n < 6
   union all -- desde el 30 de diciembre de 2026, también los minijuegos
-  select 15, (array['minis', 'survival', 'story', 'kingdom', 'sprint', 'city'])[n % 6 + 1], (array[3, 6, 5, 8, 8, 8])[n % 6 + 1] from d where n >= 6;
+  select 15, (array['minis', 'survival', 'story', 'kingdom', 'sprint', 'city'])[n % 6 + 1], (array[3, 6, 5, 8, 8, 8])[n % 6 + 1] from d where n = 6
+  union all -- y desde el 31, la mina
+  select 15, (array['mine', 'survival', 'story', 'kingdom', 'sprint', 'city', 'minis'])[n % 7 + 1], (array[4, 6, 5, 8, 8, 8, 3])[n % 7 + 1] from d where n >= 7;
 $$;
 
 -- p_week: el lunes. Empiezan el 28 de diciembre de 2026
@@ -1090,7 +1108,7 @@ returns table (id integer, kind text, goal integer) language sql immutable set s
   union all
   select 24, (array['raids', 'city', 'kingdom'])[n % 3 + 1], (array[4, 40, 30])[n % 3 + 1] from w where n >= 0
   union all
-  select 25, (array['days', 'minis', 'story', 'survival', 'friend'])[n % 5 + 1], (array[4, 15, 25, 15, 3])[n % 5 + 1] from w where n >= 0;
+  select 25, (array['days', 'minis', 'mine', 'story', 'survival', 'friend'])[n % 6 + 1], (array[4, 15, 20, 25, 15, 3])[n % 6 + 1] from w where n >= 0;
 $$;
 
 create or replace function private.mission_list(p_weekly boolean, p_start date)
@@ -2127,7 +2145,8 @@ begin
           + (select count(*) from private.city_log where kingdom = k.id and created_at > k.seen_at))
       from private.kingdoms k where k.user_id = v_uid),
     'story', (select jsonb_build_object('done', count(*), 'stars', coalesce(sum(stars), 0), 'total', cardinality(private.story_path())) from private.story where user_id = v_uid),
-    'minis', (select jsonb_build_object('stars', coalesce(sum(stars), 0), 'total', 3 * private.mini_levels() * 3) from private.minis where user_id = v_uid));
+    'minis', (select jsonb_build_object('stars', coalesce(sum(stars), 0), 'total', 3 * private.mini_levels() * 3) from private.minis where user_id = v_uid),
+    'mine', (select jsonb_build_object('best', coalesce(max(level), 0), 'pot', max((private.mine_pots())[level]) filter (where state = 'open')) from private.mines where user_id = v_uid));
 end $$;
 
 create or replace function public.read_notice(p_id bigint)
@@ -2864,7 +2883,7 @@ create or replace function private.level(p_user uuid)
 returns integer language sql stable set search_path = '' as $$
   select coalesce(sum(best), 0)::int from (
     select max(score) as best from private.games
-    where user_id = p_user and ranked and finished_at is not null and not private.is_race(category) and category not in ('conquest', 'kingdom', 'story', 'minis')
+    where user_id = p_user and ranked and finished_at is not null and not private.is_race(category) and category not in ('conquest', 'kingdom', 'story', 'minis', 'mine')
       and category not like '%+%' -- esas son más largas
     group by split_part(category, '_', 1)) c;
 $$;
@@ -4430,7 +4449,7 @@ returns void language plpgsql volatile set search_path = '' as $$
 declare
   v_id uuid;
   v_n  numeric := coalesce((p_counts ->> 'hits')::numeric, 0) / 2 + coalesce((p_counts ->> 'duels')::numeric, 0) + 3 * coalesce((p_counts ->> 'wins')::numeric, 0)
-    + coalesce((p_counts ->> 'minis')::numeric, 0);
+    + coalesce((p_counts ->> 'minis')::numeric, 0) + coalesce((p_counts ->> 'mine')::numeric, 0);
 begin
   if v_n <= 0 then return; end if;
   select id into v_id from private.kingdoms where user_id = p_user for update skip locked; -- si está ocupado, no se espera: las partidas mandan
@@ -5345,6 +5364,8 @@ begin
     v_siege.place := private.end_story(v_siege);
   elsif v_siege.kind = 'quest' then
     v_siege.place := private.end_quest(v_siege);
+  elsif v_siege.kind = 'mine' then
+    v_siege.place := private.end_mine(v_siege);
   end if;
   update private.sieges set won = v_siege.won, place = v_siege.place, broken = v_siege.broken, taken = v_siege.taken, finished_at = clock_timestamp()
   where id = p_id returning * into v_siege;
@@ -5361,12 +5382,12 @@ create or replace function private.siege_gold(p_siege private.sieges)
 returns integer language sql stable set search_path = '' as $$
   select case when p_siege.kind = 'raid' and p_siege.won then prize + p_siege.taken else 0 end from private.guardian_rules(p_siege.guardian);
 $$;
--- Los que se quedaron a medias se resuelven con lo que llevaban
+-- Los que se quedaron a medias se resuelven con lo que llevaban. Los de la mina no: el pozo espera a que vuelva el jugador
 create or replace function private.sweep_sieges(p_user uuid, p_kingdom uuid)
 returns void language plpgsql volatile set search_path = '' as $$
 declare v_id uuid;
 begin
-  for v_id in select id from private.sieges where finished_at is null and served_at < now() - interval '2 minutes'
+  for v_id in select id from private.sieges where finished_at is null and served_at < now() - interval '2 minutes' and kind <> 'mine'
     and (user_id = p_user or kingdom = p_kingdom) order by created_at
   loop
     perform private.close_siege(v_id);
@@ -5463,18 +5484,18 @@ begin
   update private.sieges set hits = v_siege.hits where id = p_id;
   if v_siege.kind = 'raid' then perform private.lock_cities(v_siege); end if; -- acertar da energía a la propia: se toman las dos en orden
   if v_hit then
-    perform private.track(v_siege.user_id, jsonb_build_object('hits', 1, case v_siege.kind when 'story' then 'story' when 'quest' then 'quest' else 'kingdom' end, 1, category, 1)) from private.questions where id = v_round.question_id;
+    perform private.track(v_siege.user_id, jsonb_build_object('hits', 1, case v_siege.kind when 'story' then 'story' when 'quest' then 'quest' when 'mine' then 'digs' else 'kingdom' end, 1, category, 1)) from private.questions where id = v_round.question_id;
   end if;
 
-  -- Acaba con la última pregunta, si ya no puede vencer al guardián, si lo vence en un duelo de misiones o en un reto
-  if p_n = cardinality(v_siege.asked) or v_siege.hits + cardinality(v_siege.asked) - p_n < v_siege.need or v_siege.kind in ('quest', 'cure') and v_siege.hits >= v_siege.need then
+  -- Acaba con la última pregunta, si ya no puede vencer al guardián, si lo vence en un duelo de misiones o en un reto, o si pasa de nivel en la mina
+  if p_n = cardinality(v_siege.asked) or v_siege.hits + cardinality(v_siege.asked) - p_n < v_siege.need or v_siege.kind in ('quest', 'cure', 'mine') and v_siege.hits >= v_siege.need then
     v_siege := private.close_siege(p_id);
   else
     v_next := private.next_siege_question(p_id, 1300);
   end if;
   v_siege.last := jsonb_build_object('n', p_n, 'correct', v_correct, 'hit', v_hit, 'timed_out', v_late, 'score', v_siege.hits, 'question', v_next,
     'word', case when v_word then private.word_answer(v_round.question_id) end,
-    'end', case when v_next is not null then null when v_siege.kind in ('story', 'quest') then v_siege.place else jsonb_build_object('won', v_siege.won, 'burned', v_siege.broken, 'loot', v_siege.taken,
+    'end', case when v_next is not null then null when v_siege.kind in ('story', 'quest', 'mine') then v_siege.place else jsonb_build_object('won', v_siege.won, 'burned', v_siege.broken, 'loot', v_siege.taken,
       'silver', case when v_siege.kind = 'raid' then v_siege.hits else 0 end, 'coins', private.siege_gold(v_siege), 'xp', case when v_siege.kind = 'raid' and v_siege.won then 10 end,
       'points', case when v_siege.kind = 'raid' then v_siege.hits * 50 + case when v_siege.won
         then 100 + 25 * (select prize from private.guardian_rules(v_siege.guardian)) else 0 end else 0 end) end);
@@ -5876,6 +5897,147 @@ begin
   return v_run.result;
 end $$;
 
+-- ---------- Mina de plata ----------
+-- Se paga por bajar. Son 20 niveles de 5 preguntas, cada vez más difíciles, y con 3 aciertos se pasa; en el último hacen falta los 5.
+-- Entre nivel y nivel, el jugador sube con el pozo o arriesga por el siguiente: si no lo pasa, lo pierde todo
+create or replace function private.mine_price()
+returns integer language sql immutable set search_path = '' as $$ select 10; $$;
+-- El pozo después de cada nivel
+create or replace function private.mine_pots()
+returns integer[] language sql immutable set search_path = '' as $$
+  select '{5,10,15,20,30,40,55,70,90,120,150,190,240,300,380,480,620,800,1100,3000}'::integer[];
+$$;
+-- Dificultad de las cinco preguntas: 1 fácil, 2 media, 3 difícil y 4, las del dragón anciano
+create or replace function private.mine_mix(p_level integer)
+returns integer[] language sql immutable set search_path = '' as $$
+  select (array['{1,1,1,1,1}', '{1,1,1,1,1}', '{1,1,1,1,2}', '{1,1,1,2,2}', '{1,1,2,2,2}', '{1,2,2,2,2}', '{2,2,2,2,2}', '{2,2,2,2,2}', '{2,2,2,2,3}', '{2,2,2,3,3}',
+    '{2,2,3,3,3}', '{2,3,3,3,3}', '{3,3,3,3,3}', '{3,3,3,3,3}', '{3,3,3,3,4}', '{3,3,3,4,4}', '{3,3,4,4,4}', '{3,4,4,4,4}', '{4,4,4,4,4}', '{4,4,4,4,4}'])[p_level]::integer[];
+$$;
+
+-- De cultura general y de las regiones del mundo; las de series de cromos (Pokémon y demás) no. Primero, las que nunca vio
+create or replace function private.mine_questions(p_user uuid, p_level integer)
+returns integer[] language sql volatile set search_path = '' as $$
+  with want as (
+    select l, i, row_number() over (partition by l order by i) as k from unnest(private.mine_mix(p_level)) with ordinality as t(l, i)
+  ), pool as (
+    select q.id, q.l, row_number() over (partition by q.l order by s.at nulls first, random()) as k
+    from (select id, case category when 'elder' then 4 else level end as l from private.questions
+      where active and category in ('general', 'history', 'geography', 'science', 'football', 'movies', 'music', 'sports', 'myths', 'games',
+        'america', 'europe', 'asia', 'africa', 'elder')) q
+    left join private.seen_questions(p_user) s on s.question_id = q.id
+    where q.l = any (private.mine_mix(p_level))
+  )
+  select array_agg(pool.id order by want.i) from want join pool using (l, k);
+$$;
+
+-- Fin de una bajada. Cada acierto da 100 puntos, salga como salga
+create or replace function private.close_mine(p_mine private.mines, p_out boolean)
+returns jsonb language plpgsql volatile set search_path = '' as $$
+declare v_silver integer := case when p_out then coalesce((private.mine_pots())[p_mine.level], 0) else 0 end;
+begin
+  update private.mines set state = case when p_out then 'out' else 'lost' end, silver = v_silver, level = p_mine.level, hits = p_mine.hits, siege = null, finished_at = clock_timestamp()
+  where id = p_mine.id;
+  perform private.open_wallet(p_mine.user_id);
+  perform private.add_silver(p_mine.user_id, v_silver);
+  if p_mine.hits > 0 then
+    insert into private.games (user_id, category, ranked, score, finished_at) values (p_mine.user_id, 'mine', true, 100 * p_mine.hits, clock_timestamp());
+  end if;
+  return jsonb_build_object('level', p_mine.level, 'silver', v_silver, 'points', 100 * p_mine.hits);
+end $$;
+
+-- Resultado de un nivel. Al pasar el último, cobra sin preguntar
+create or replace function private.end_mine(p_siege private.sieges)
+returns jsonb language plpgsql volatile set search_path = '' as $$
+declare
+  v_mine private.mines;
+  v_won  boolean := p_siege.hits >= p_siege.need;
+  v_best integer;
+begin
+  select * into v_mine from private.mines where siege = p_siege.id and state = 'open' for update;
+  if not found then return null; end if;
+  select coalesce(max(level), 0) into v_best from private.mines where user_id = v_mine.user_id;
+  v_mine.hits := v_mine.hits + p_siege.hits;
+  if not v_won then
+    return private.close_mine(v_mine, false) || jsonb_build_object('won', false, 'lost', coalesce((private.mine_pots())[v_mine.level], 0));
+  end if;
+  v_mine.level := p_siege.at;
+  perform private.track(v_mine.user_id, '{"mine": 1}');
+  if v_mine.level = cardinality(private.mine_pots()) then
+    return private.close_mine(v_mine, true) || jsonb_build_object('won', true, 'done', true, 'record', v_mine.level > v_best);
+  end if;
+  update private.mines set level = v_mine.level, hits = v_mine.hits, siege = null where id = v_mine.id;
+  return jsonb_build_object('won', true, 'level', v_mine.level, 'pot', (private.mine_pots())[v_mine.level], 'record', v_mine.level > v_best);
+end $$;
+
+create or replace function public.get_mine()
+returns jsonb language plpgsql stable security definer set search_path = '' as $$
+declare v_uid uuid := auth.uid();
+begin
+  if v_uid is null then raise exception 'not_signed_in'; end if;
+  return jsonb_build_object('price', private.mine_price(), 'pots', private.mine_pots(),
+    'best', (select coalesce(max(level), 0) from private.mines where user_id = v_uid),
+    'run', (select jsonb_build_object('level', m.level, 'halfway', s.id is not null, 'hits', s.hits, 'n', s.n)
+      from private.mines m left join private.sieges s on s.id = m.siege where m.user_id = v_uid and m.state = 'open'));
+end $$;
+
+-- Baja al siguiente nivel. Con p_enter, paga una bajada nueva si no hay ninguna. Si dejó un nivel a medias, la pregunta que tenía delante cuenta como fallo
+create or replace function public.dig_mine(p_enter boolean default false)
+returns jsonb language plpgsql volatile security definer set search_path = '' as $$
+declare
+  v_uid   uuid := auth.uid();
+  v_mine  private.mines;
+  v_siege private.sieges;
+  v_next  jsonb;
+  v_wait  integer := private.ready_ms();
+begin
+  if v_uid is null then raise exception 'not_signed_in'; end if;
+  perform private.open_wallet(v_uid);
+  perform 1 from private.wallets where user_id = v_uid for update;
+  select * into v_mine from private.mines where user_id = v_uid and state = 'open' for update;
+  if not found then
+    if not coalesce(p_enter, false) then raise exception 'no_mine'; end if;
+    perform private.pay(v_uid, 'silver', private.mine_price());
+    insert into private.mines (user_id) values (v_uid) returning * into v_mine;
+    delete from private.sieges where user_id = v_uid and kind = 'mine' and created_at < now() - interval '60 days';
+  end if;
+  if v_mine.siege is null then
+    insert into private.sieges (kind, user_id, at, need, limit_ms, asked)
+    values ('mine', v_uid, v_mine.level + 1, case when v_mine.level + 1 = cardinality(private.mine_pots()) then 5 else 3 end, 10000, private.mine_questions(v_uid, v_mine.level + 1))
+    returning * into v_siege;
+    update private.mines set siege = v_siege.id where id = v_mine.id;
+    v_next := private.next_siege_question(v_siege.id, v_wait);
+  else
+    select * into v_siege from private.sieges where id = v_mine.siege for update;
+    if v_siege.served_at > clock_timestamp() - interval '4 seconds' then -- acaba de recibirla: es un reintento de red
+      v_wait := greatest(0, extract(epoch from v_siege.served_at - clock_timestamp()) * 1000);
+      v_next := private.question_json(private.siege_round(v_siege)) || jsonb_build_object('limit', private.siege_limit(v_siege));
+    elsif v_siege.hits + cardinality(v_siege.asked) - v_siege.n < v_siege.need then
+      v_siege := private.close_siege(v_siege.id);
+      return jsonb_build_object('end', v_siege.place, 'at', v_siege.at, 'score', v_siege.hits);
+    else
+      v_next := private.next_siege_question(v_siege.id, v_wait);
+    end if;
+  end if;
+  return jsonb_build_object('id', v_siege.id, 'at', v_siege.at, 'need', v_siege.need, 'total', cardinality(v_siege.asked), 'score', v_siege.hits, 'question', v_next, 'starts_in', v_wait,
+    'silver', (select silver from private.wallets where user_id = v_uid));
+end $$;
+
+-- Sube con el pozo
+create or replace function public.leave_mine()
+returns jsonb language plpgsql volatile security definer set search_path = '' as $$
+declare
+  v_uid  uuid := auth.uid();
+  v_mine private.mines;
+begin
+  if v_uid is null then raise exception 'not_signed_in'; end if;
+  select * into v_mine from private.mines where user_id = v_uid order by created_at desc limit 1 for update;
+  if v_mine.state = 'out' and v_mine.finished_at > now() - interval '1 minute' then -- reintento de red
+    return jsonb_build_object('level', v_mine.level, 'silver', v_mine.silver, 'points', 100 * v_mine.hits);
+  end if;
+  if v_mine.state is distinct from 'open' or v_mine.siege is not null or v_mine.level = 0 then raise exception 'no_mine'; end if;
+  return private.close_mine(v_mine, true);
+end $$;
+
 -- ---------- Duelos con los guardianes que se ganan con misiones ----------
 -- El primer triunfo lo une al jugador; los demás dan plata, una vez al día
 create or replace function private.end_quest(p_siege private.sieges)
@@ -5946,7 +6108,8 @@ revoke all on function public.start_game(text, text), public.next_question(uuid)
   public.start_attack(uuid, boolean, integer), public.start_cure(integer), public.name_kingdom(text, text),
   public.answer_siege(uuid, integer, integer, integer, text), public.siege_power(uuid, integer, text, integer), public.leave_siege(uuid),
   public.get_story(), public.start_story(integer), public.start_quest(text), public.say(uuid, text), public.report_message(uuid, bigint),
-  public.get_minis(), public.start_mini(text, integer), public.finish_mini(uuid, integer, jsonb)
+  public.get_minis(), public.start_mini(text, integer), public.finish_mini(uuid, integer, jsonb),
+  public.get_mine(), public.dig_mine(boolean), public.leave_mine()
   from public, anon, authenticated;
 grant execute on function public.next_question(uuid),
   public.answer_question(uuid, integer, integer, integer, text), public.use_powerup(uuid, integer, text, integer), public.word_letters(uuid, integer),
@@ -5974,4 +6137,5 @@ grant execute on function public.claim_game(uuid), public.get_profile(),
   public.start_attack(uuid, boolean, integer), public.start_cure(integer), public.name_kingdom(text, text),
   public.answer_siege(uuid, integer, integer, integer, text), public.siege_power(uuid, integer, text, integer), public.leave_siege(uuid),
   public.get_story(), public.start_story(integer), public.start_quest(text), public.say(uuid, text), public.report_message(uuid, bigint),
-  public.get_minis(), public.start_mini(text, integer), public.finish_mini(uuid, integer, jsonb) to authenticated;
+  public.get_minis(), public.start_mini(text, integer), public.finish_mini(uuid, integer, jsonb),
+  public.get_mine(), public.dig_mine(boolean), public.leave_mine() to authenticated;
