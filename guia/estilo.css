@@ -1,0 +1,59 @@
+/* Páginas públicas de la guía (/guia y /guide), con el aspecto del juego: mesa de madera y pergamino */
+:root { --wood-900: #1b110c; --wood-700: #3e2723; --edge: #8d6e63; --ink: #2e1b10; --gold: #d4af37; --gold-light: #f3dc8c; --red: #7a1a28; --display: "Cinzel", "Trajan Pro", Georgia, serif; }
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; background: var(--wood-900); }
+body {
+  margin: 0; color: #f4e4bc; font: 1.06rem/1.65 "Lora", Georgia, serif;
+  background: repeating-linear-gradient(180deg, rgba(0, 0, 0, .5) 0 2px, transparent 2px 170px), repeating-linear-gradient(178deg, rgba(255, 220, 170, .035) 0 3px, transparent 3px 11px), linear-gradient(#2c1e16, #3e2723 45%, #2c1e16);
+}
+a { color: var(--red); text-underline-offset: 3px; }
+a:focus-visible, summary:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+h1, h2, h3 { font-family: var(--display); line-height: 1.2; text-wrap: balance; }
+header { display: flex; align-items: center; gap: 6px 14px; max-width: 1080px; margin: 0 auto; padding: 12px 18px; }
+.brand { min-width: 0; margin-right: auto; padding: 11px 0; color: var(--gold); font: 700 clamp(.95rem, 4.6vw, 1.2rem)/1.2 var(--display); text-decoration: none; }
+.lang { padding: 11px 4px; color: #e9d3ac; font-size: .95rem; }
+.play { display: inline-block; padding: 11px 22px; border: 2px solid var(--gold-light); border-radius: 7px; background: linear-gradient(#e9c65a, #a87a1c); color: #2a1608; font: 700 1rem/1.25 var(--display); text-decoration: none; box-shadow: 0 4px 0 #5d3d0a; }
+.play:active { transform: translateY(3px); box-shadow: 0 1px 0 #5d3d0a; }
+main { display: grid; gap: 22px; max-width: 1080px; margin: 6px auto 0; padding: 0 14px; }
+article, nav { border: 3px solid var(--edge); border-radius: 5px; background: radial-gradient(ellipse at center, #f9ecca 0%, #f4e4bc 60%, #e2c891 100%); color: var(--ink); box-shadow: inset 0 0 34px rgba(92, 55, 24, .45), 0 10px 18px rgba(0, 0, 0, .55); }
+article { min-width: 0; padding: 22px 20px 26px; overflow-wrap: break-word; }
+h1 { margin: 6px 0 14px; font-size: clamp(1.65rem, 5.5vw, 2.4rem); font-weight: 900; }
+article h2 { clear: both; margin: 34px 0 8px; padding-top: 16px; border-top: 1px solid rgba(92, 55, 24, .35); font-size: 1.32rem; }
+p { max-width: 68ch; margin: 0 0 14px; }
+ul, ol { max-width: 68ch; margin: 0 0 16px; padding-left: 1.5em; }
+li { margin-bottom: 7px; }
+.guide { float: right; width: auto; height: 150px; margin: 0 0 8px 14px; filter: drop-shadow(0 5px 5px rgba(46, 27, 16, .4)); }
+.modes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); gap: 18px; margin: 14px 0 20px; }
+.modes section { overflow: hidden; border: 2px solid var(--edge); border-radius: 7px; background: rgba(255, 248, 224, .6); }
+.modes img { display: block; width: 100%; height: auto; aspect-ratio: 2; object-fit: cover; background: var(--wood-700); }
+.modes h3 { margin: 12px 14px 4px; font-size: 1.12rem; }
+.modes p { margin: 0 14px 14px; font-size: 1rem; line-height: 1.55; }
+.sample { max-width: 68ch; margin: 0 0 16px; padding: 14px 16px 12px; border: 2px solid var(--edge); border-radius: 7px; background: rgba(255, 248, 224, .6); }
+.sample h3 { margin: 0 0 8px; font: 700 1.08rem/1.4 "Lora", Georgia, serif; }
+.sample ol { margin-bottom: 8px; padding-left: 1.8em; }
+.sample li { margin-bottom: 3px; }
+summary { display: inline-block; padding: 9px 0; color: var(--red); font-weight: 700; cursor: pointer; }
+summary::before { content: "▸ "; }
+details[open] summary::before { content: "▾ "; }
+details p { margin: 2px 0 4px; }
+.small { font-size: .95rem; color: #5f4030; }
+.cta { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; margin: 30px 0 0; }
+nav { align-self: start; padding: 16px 20px; }
+nav h2 { margin: 0 0 8px; font-size: 1.15rem; }
+nav ul { margin: 0; padding: 0; list-style: none; }
+nav li { margin: 0; border-top: 1px solid rgba(92, 55, 24, .3); }
+nav a { display: block; padding: 10px 2px; color: var(--ink); line-height: 1.35; }
+nav a[aria-current] { font-weight: 700; text-decoration: none; }
+footer { padding: 26px 18px 34px; text-align: center; font-size: .95rem; }
+footer a { color: #e9d3ac; }
+@media (min-width: 860px) {
+  main { grid-template-columns: minmax(0, 1fr) 270px; }
+  article { padding: 30px 38px 36px; }
+  .guide { height: 220px; }
+}
+@media (max-width: 380px) {
+  header { padding: 10px 12px; gap: 8px; }
+  header .play { padding: 11px 14px; }
+  h1 { font-size: 1.5rem; }
+  .guide { height: 120px; }
+}

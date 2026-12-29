@@ -51,6 +51,7 @@ El juego se amolda a la pantalla. En vertical va en una columna; con el teléfon
 HTML, CSS y JavaScript puros, sin instalación, pero hay que servirlo como página web (no como archivo) para entrar con Google.
 
 - `index.html`: estructura y espacios para anuncios
+- `guia/` y `guide/`: páginas públicas en español e inglés (cómo se juega, los temas y las preguntas frecuentes), con el estilo del juego en `guia/estilo.css`. Se enlazan desde el pie de la portada y están en `sitemap.xml`. Sus preguntas de ejemplo no pueden estar en el juego, y los datos que dan sobre las modalidades hay que cambiarlos si cambian las reglas.
 - `ads.txt` y la etiqueta `google-adsense-account` de cada página: con ellas Google comprueba que el sitio es de la cuenta de AdSense. No cargan anuncios. El código de los anuncios, cuando se ponga, no debe cargarse en la app de Android (`stage.isApp`, en `pantalla.js`): ahí Google exige su SDK para apps.
 - `styles.css`: diseño de madera y pergamino
 - `pantalla.js`: elige la disposición según la postura y pide pantalla completa al primer toque si el teléfono está acostado
