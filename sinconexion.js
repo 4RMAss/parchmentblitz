@@ -154,11 +154,11 @@ const RULES = {
     const speed = 100 + 10 * Math.ceil(left / (round.words ? 2500 : 1000));
     const points = hit ? speed * (round.strong ? 2 : 1) : 0;
     if (hit && round.passive) round.skill = round.passive; // la habilidad continua, en las preguntas del golpe
-    const bonus = !hit ? 0 : round.skill === 'lion' ? 50 : round.skill === 'mace' ? points / 2 : 0;
+    const bonus = !hit ? 0 : round.skill === 'lion' ? 50 : round.skill === 'mace' ? Math.round(points / 3) : 0;
     Object.assign(round, {
       answered: true, hit, correct, late, choice: Number.isInteger(choice) ? choice : null, bonus,
       spared: !hit && round.skill === 'lion' ? speed / 2 : 0,
-      stolen: hit && round.skill === 'blades' ? points / 2 : 0,
+      stolen: hit && round.skill === 'blades' ? Math.round(points / 3) : 0,
       points: points + bonus
     });
     return true;
@@ -235,7 +235,7 @@ const pocket = {
   warm() {
     if (!navigator.serviceWorker || !navigator.serviceWorker.controller) return;
     const { mine } = arena;
-    const art = ['fondo', 'habilidades', 'red', ...new Set([mine, 'lion', 'trident', 'mace', 'blades'].flatMap((id) => [id, id + '2', 'figura-' + id]))].map(arenaArt);
+    const art = ['fondo', 'habilidades', ...new Set([mine, 'lion', 'trident', 'mace', 'blades'].flatMap((id) => [id, id + '2', 'figura-' + id]))].map(arenaArt);
     const { avatar, frame, shield } = online.wallet || {};
     const looks = ['avatar_wizard', avatar, frame, shield, ...(near.bridge ? [...Object.keys(EMOTES), ...SHOP_ART] : [])].map((id) => id && artUrl(id)).filter(Boolean); // con amigos cerca se ven los de cada uno
     const menus = Array.from(document.querySelectorAll('#screen-home img[src]'), (image) => image.src);
@@ -368,9 +368,9 @@ const pocket = {
     });
     const fighter = RULES.shuffle(Object.keys(FIGHTERS).filter((id) => id !== arena.mine))[0];
     const list = words || !TALENTS[fighter].passive ? [] : [2, 5].filter((n) => points[n - 1]).map((n) => { // su habilidad continua
-      const half = points[n - 1] / 2;
-      if (fighter === 'mace') points[n - 1] += half;
-      return { n, kind: fighter, spared: 0, stolen: fighter === 'blades' ? half : 0 };
+      const third = Math.round(points[n - 1] / 3);
+      if (fighter === 'mace') points[n - 1] += third;
+      return { n, kind: fighter, spared: 0, stolen: fighter === 'blades' ? third : 0 };
     });
     const before = points.slice(0, -1).reduce((sum, value) => sum + value, 0);
     const bet = RULES.stake(before, [0, 25, 25, 50, 50, 100][Math.floor(Math.random() * 6)]);

@@ -12,15 +12,15 @@ const TALENT_TEXT = {
     talents: {
       lion: ['Escudo del León', 'Si aciertas la pregunta, sumas 50 puntos más; si fallas, te quedas con la mitad.'],
       trident: ['Red del Tridente', 'Para tu reloj 3 segundos. A tu rival no le afecta.'],
-      mace: ['Terremoto', 'En las dos preguntas del golpe, si aciertas sumas la mitad más de lo que ganes.'],
-      blades: ['Doble Tajo', 'En las dos preguntas del golpe, si aciertas le quitas a tu rival la mitad de lo que ganes.']
+      mace: ['Terremoto', 'En las dos preguntas del golpe, si aciertas sumas un tercio más de lo que ganes.'],
+      blades: ['Doble Tajo', 'En las dos preguntas del golpe, si aciertas le quitas a tu rival un tercio de lo que ganes. Los pierde de verdad: no puede apostarlos.']
     },
     talentOn: {
       lion: 'Escudo puesto: +50 si aciertas, la mitad si fallas.',
       trident: 'La red ha parado tu reloj 3 segundos.',
-      mace: 'Terremoto: si aciertas, sumas la mitad más.',
-      blades: 'Doble Tajo: si aciertas, {name} pierde la mitad de lo que ganes.',
-      alone: 'Doble Tajo: si aciertas, sumas la mitad más.'
+      mace: 'Terremoto: si aciertas, sumas un tercio más.',
+      blades: 'Doble Tajo: si aciertas, {name} pierde un tercio de lo que ganes.',
+      alone: 'Doble Tajo: si aciertas, sumas un tercio más.'
     },
     talentKinds: ['Habilidad activa', 'Habilidad continua'],
     talentWhen: 'Cada 2 aciertos cargan un uso, hasta 2 por duelo.',
@@ -32,25 +32,26 @@ const TALENT_TEXT = {
     talentSpared: 'El escudo salvó {n} puntos',
     talentStolen: '{name}: le quitas {n}',
     talentLost: '{name} te quita {n}',
-    talentRobbed: 'En este duelo {name} te quitó {n} puntos; en el ranking los conservas.',
+    talentRobbed: '{name} te quitó {n} puntos en este duelo.',
     tutTalent: 'La habilidad de tu gladiador es activa: cada dos aciertos cargan un uso, hasta dos por duelo. Hoy ya la tienes lista: {name}. {help} Toca aquí para usarla.',
     tutPassive: 'La habilidad de tu gladiador es continua: {name}. {help} Actúa sola: no tienes que tocar nada.',
     tutMenuTalent: 'Nuevo: cada gladiador tiene su habilidad en los duelos de Trivia. Los pergaminos ahora sirven en otros modos; la tienda dice en cuáles.',
-    tutMenuKinds: 'Cambian las habilidades de los gladiadores. León y Tridente la tienen activa: cada dos aciertos cargan un uso, hasta dos por duelo. Maza y Dos Espadas la tienen continua: actúa sola en las dos preguntas del golpe.'
+    tutMenuKinds: 'Los gladiadores ya tienen nombre. Leo y Nerea usan una habilidad activa: cada dos aciertos cargan un uso, hasta dos por duelo. Martel y Gemina, una continua: actúa sola en las dos preguntas del golpe.',
+    tutMenuBare: 'Cambio en Trivia: ya no hay comodines, manda la habilidad de tu gladiador. Tus comodines siguen guardados y sirven en Pergamino Roto y en Conquista.'
   },
   en: {
     talents: {
       lion: ['Lion’s Shield', 'If you get the question right, you score 50 more points; if you miss, you keep half.'],
       trident: ['Trident’s Net', 'Stops your clock for 3 seconds. Your rival’s keeps running.'],
-      mace: ['Earthquake', 'On the two blow questions, a right answer earns you half as much again.'],
-      blades: ['Double Slash', 'On the two blow questions, a right answer takes half of what you earn away from your rival.']
+      mace: ['Earthquake', 'On the two blow questions, a right answer earns you a third more.'],
+      blades: ['Double Slash', 'On the two blow questions, a right answer takes a third of what you earn away from your rival. The points are really gone: they cannot be staked.']
     },
     talentOn: {
       lion: 'Shield up: +50 if you are right, half if you miss.',
       trident: 'The net has stopped your clock for 3 seconds.',
-      mace: 'Earthquake: if you are right, you earn half as much again.',
-      blades: 'Double Slash: if you are right, {name} loses half of what you earn.',
-      alone: 'Double Slash: if you are right, you earn half as much again.'
+      mace: 'Earthquake: if you are right, you earn a third more.',
+      blades: 'Double Slash: if you are right, {name} loses a third of what you earn.',
+      alone: 'Double Slash: if you are right, you earn a third more.'
     },
     talentKinds: ['Active ability', 'Passive ability'],
     talentWhen: 'Every 2 right answers load one use, up to 2 per duel.',
@@ -62,11 +63,12 @@ const TALENT_TEXT = {
     talentSpared: 'The shield saved {n} points',
     talentStolen: '{name}: rival loses {n}',
     talentLost: '{name} costs you {n}',
-    talentRobbed: '{name} took {n} points from you in this duel; you keep them in the ranking.',
+    talentRobbed: '{name} took {n} points from you in this duel.',
     tutTalent: 'Your gladiator’s ability is active: every two right answers load one use, up to two per duel. Today it is ready: {name}. {help} Tap here to use it.',
     tutPassive: 'Your gladiator’s ability is passive: {name}. {help} It works on its own: there is nothing to tap.',
     tutMenuTalent: 'New: every gladiator has an ability in Trivia duels. Scrolls now work in other modes; the shop tells you which.',
-    tutMenuKinds: 'Gladiator abilities have changed. The Lion’s and the Trident’s are active: every two right answers load one use, up to two per duel. The Mace’s and the Twin Blades’ are passive: they work on their own on the two blow questions.'
+    tutMenuKinds: 'The gladiators now have names. Leo and Nerea use an active ability: every two right answers load one use, up to two per duel. Martel and Gemina have a passive one: it works on its own on the two blow questions.',
+    tutMenuBare: 'A change in Trivia: no more power-ups, your gladiator’s ability takes over. Your power-ups are safe and work in Torn Scroll and Conquest.'
   }
 };
 
@@ -468,10 +470,10 @@ const talent = {
   HITS: 2,   // aciertos que carga cada uso
   shown: '', // lo último que se anunció como listo
 
-  /** ¿Vale en esta partida? En los torneos no, y en la práctica una activa solo cuando se enseña. */
+  /** ¿Vale en esta partida? Con amigos cerca no, y en la práctica una activa solo cuando se enseña. */
   allowed() {
     const { game } = state;
-    return arena.is() && !game.tournament && (!game.tutorial || tutorial.lends || this.passive());
+    return arena.is() && !near.owns(game.id) && (!game.tutorial || tutorial.lends || this.passive());
   },
 
   get kind() { return state.skills.length ? state.skills[0].kind : arena.mine; },
@@ -587,12 +589,28 @@ const talent = {
     return challenge && challenge.points ? this.sum(this.list(challenge.skill), 'stolen', state.results.length) : 0;
   },
 
-  /** Ya se sabe qué hizo en la pregunta n: se apunta, y lo que quitó baja del puntaje del rival grabado. */
-  land({ bonus = 0, spared = 0, stolen = 0 }, n) {
+  /** Como private.rob: el rival grabado no puede apostar lo que pierde, así que su apuesta baja en la misma proporción. */
+  rob({ score, points, bet = 0 }, stolen) {
+    const last = points[points.length - 1] || 0;
+    const sign = last > 0 ? 1 : -1;
+    const base = Math.max(0, score - sign * bet - last);
+    const left = Math.max(0, base - stolen);
+    const stake = bet >= base ? left : Math.floor((bet * left) / base / 10) * 10;
+    return { score: Math.max(0, left + last + sign * stake), bet: stake };
+  },
+
+  /** Ya se sabe qué hizo en la pregunta n: se apunta, y lo que quitó baja del puntaje y de la apuesta del rival grabado. */
+  land({ bonus = 0, spared = 0, stolen = 0, rival = null }, n) {
     const use = this.at(state.skills, n);
     if (use) Object.assign(use, { spared, stolen });
     else if (this.passive() && (bonus || stolen)) state.skills.push({ n, kind: this.kind, spared, stolen });
-    if (stolen && state.challenge && !state.room && Number.isFinite(state.challenge.score)) state.challenge.score = Math.max(0, state.challenge.score - stolen);
+    const { challenge } = state;
+    if (!stolen || !challenge || state.room || !Number.isFinite(challenge.score)) return;
+    if (!challenge.points) { challenge.score = Math.max(0, challenge.score - stolen); return; }
+    const { score, bet: stake } = rival || this.rob(challenge, stolen);
+    challenge.score = score;
+    if (challenge.bet !== undefined) challenge.bet = stake;
+    challenge.bet_points = score - challenge.points.reduce((sum, value) => sum + value, this.sum(this.list(challenge.skill), 'spared') - this.sum(state.skills, 'stolen'));
   },
 
   use() {
@@ -631,8 +649,8 @@ const talent = {
   /** En la práctica no hay servidor: lo que suma, salva o quita, como en public.answer_question. points: lo que vale la pregunta si acierta. */
   reckon(isHit, points) {
     const kind = this.allowed() ? this.live(state.skills, this.kind, state.current + 1) : '';
-    const half = Math.floor(points / 2);
-    return { bonus: !isHit ? 0 : kind === 'lion' ? 50 : kind === 'mace' ? half : 0, spared: !isHit && kind === 'lion' ? half : 0, stolen: isHit && kind === 'blades' ? half : 0 };
+    const third = Math.round(points / 3);
+    return { bonus: !isHit ? 0 : kind === 'lion' ? 50 : kind === 'mace' ? third : 0, spared: !isHit && kind === 'lion' ? Math.floor(points / 2) : 0, stolen: isHit && kind === 'blades' ? third : 0 };
   },
 
   /** Adónde va la red, en puntos de la escena: al reloj. Si no cae dentro de la escena, sale por arriba. */

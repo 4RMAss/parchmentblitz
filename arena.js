@@ -8,7 +8,17 @@
 const ARENA_TEXT = {
   es: {
     fighterTitle: 'Tu gladiador',
-    fighterNames: { lion: 'León', trident: 'Tridente', mace: 'Maza', blades: 'Dos Espadas' },
+    fighterChange: 'Cambiar',
+    fighterPick: 'Elige tu gladiador',
+    fighterFirst: 'Elige tu primer gladiador',
+    fighterFree: 'Leo o Nerea: el primero es gratis.',
+    fighterFreeAsk: '¿Eliges a {name}? El primero es gratis; los demás se compran.',
+    fighterTake: 'Elegir gratis',
+    fighterOn: 'Es tu gladiador',
+    fighterSoon: 'Pronto',
+    fighterOffline: 'Para comprarlo hace falta internet.',
+    fighterNames: { lion: 'Leo', trident: 'Nerea', mace: 'Martel', blades: 'Gemina' },
+    fighterRoles: { lion: 'Gladiador del León', trident: 'Gladiadora del Tridente', mace: 'Gladiador de la Maza', blades: 'Gladiadora de las Dos Espadas' },
     blowTitle: '¿Cómo golpeas?',
     blowSoft: 'Golpe normal',
     blowSoftHelp: 'La pregunta de siempre',
@@ -29,7 +39,17 @@ const ARENA_TEXT = {
   },
   en: {
     fighterTitle: 'Your gladiator',
-    fighterNames: { lion: 'Lion', trident: 'Trident', mace: 'Mace', blades: 'Twin Blades' },
+    fighterChange: 'Change',
+    fighterPick: 'Choose your gladiator',
+    fighterFirst: 'Choose your first gladiator',
+    fighterFree: 'Leo or Nerea: your first one is free.',
+    fighterFreeAsk: 'Choose {name}? Your first one is free; the others are for sale.',
+    fighterTake: 'Choose for free',
+    fighterOn: 'This is your gladiator',
+    fighterSoon: 'Soon',
+    fighterOffline: 'You need internet to buy it.',
+    fighterNames: { lion: 'Leo', trident: 'Nerea', mace: 'Martel', blades: 'Gemina' },
+    fighterRoles: { lion: 'Lion Gladiator', trident: 'Trident Gladiator', mace: 'Mace Gladiator', blades: 'Twin Blades Gladiator' },
     blowTitle: 'How will you strike?',
     blowSoft: 'Normal blow',
     blowSoftHelp: 'The usual question',
@@ -56,24 +76,24 @@ const arenaArt = (name) => `arena/${name}.webp?v=${ARENA_DRAWN[name] || 1}`;
 /** Cada postura en la hoja de su gladiador: x, y, ancho y alto; después, dónde pisa (x desde la izquierda y altura del suelo). Miran a la derecha.
     reach: hasta dónde llega su arma, en alturas; tip: su punta al golpear. */
 const FIGHTERS = {
+  // first: el primero de cada jugador, a elegir entre ellos, es gratis; todos se venden en la tienda (fighter_…)
   lion: {
-    tall: 478, reach: 0.86, tip: [0.6, 0.68], swing: 'cut',
+    first: true, tall: 478, reach: 0.86, tip: [0.6, 0.68], swing: 'cut',
     guard: [844, 2, 386, 478, 192, 470], run: [381, 2, 453, 485, 205, 478], strike: [1240, 2, 458, 462, 165, 455],
     hurt: [4, 530, 408, 459, 236, 452], fallen: [422, 530, 368, 429, 160, 408], cheer: [4, 2, 367, 518, 190, 510]
   },
   trident: {
-    tall: 470, reach: 1.16, tip: [0.82, 0.62], swing: 'thrust',
+    first: true, tall: 470, reach: 1.16, tip: [0.82, 0.62], swing: 'thrust',
     guard: [1098, 2, 342, 470, 188, 462], run: [1450, 2, 507, 469, 215, 462], strike: [4, 583, 629, 398, 232, 390],
     hurt: [639, 2, 449, 486, 285, 472], fallen: [347, 2, 282, 492, 125, 482], cheer: [4, 2, 333, 571, 150, 562]
   },
-  // paid: se compran en la tienda (fighter_…)
   mace: {
-    paid: true, tall: 433, reach: 0.96, tip: [0.74, 0.6], swing: 'cut',
+    tall: 433, reach: 0.96, tip: [0.74, 0.6], swing: 'cut',
     guard: [445, 2, 452, 433, 228, 426], run: [907, 2, 446, 441, 215, 432], strike: [1363, 2, 499, 431, 158, 424],
     hurt: [4, 557, 484, 442, 262, 434], fallen: [498, 557, 383, 355, 146, 348], cheer: [4, 2, 431, 545, 210, 538]
   },
   blades: {
-    paid: true, tall: 442, reach: 0.98, tip: [0.72, 0.6], swing: 'cut',
+    tall: 442, reach: 0.98, tip: [0.72, 0.6], swing: 'cut',
     guard: [415, 2, 418, 442, 204, 434], run: [843, 2, 431, 443, 175, 436], strike: [1284, 2, 531, 437, 165, 430],
     hurt: [4, 570, 515, 448, 290, 440], fallen: [529, 570, 414, 401, 175, 392], cheer: [4, 2, 401, 558, 211, 550]
   }
@@ -469,57 +489,23 @@ const arena = {
   asked: '',       // última pregunta para la que se pusieron en guardia
   used: 0,
 
-  has(id) { return !FIGHTERS[id].paid || Boolean(online.wallet && online.wallet.owned.includes('fighter_' + id)); },
+  has(id) { return online.wallet ? online.wallet.owned.includes('fighter_' + id) : Boolean(FIGHTERS[id].first); },
+  /** ¿Falta escoger el primero, que es gratis? (public.choose_fighter) */
+  get isPending() { return Boolean(online.wallet) && !Object.keys(FIGHTERS).some((id) => FIGHTERS[id].first && this.has(id)); },
+  isFree(id) { return Boolean(FIGHTERS[id].first) && this.isPending; },
 
   get mine() {
     const id = (online.wallet && online.wallet.fighter) || store.get('fighter');
-    return FIGHTERS[id] && this.has(id) ? id : 'lion';
+    return FIGHTERS[id] && (this.has(id) || this.isFree(id)) ? id : Object.keys(FIGHTERS).find((kind) => this.has(kind)) || 'lion';
   },
 
   /** Quien no ha elegido el suyo sale con uno distinto del tuyo. */
   theirs(id) { return FIGHTERS[id] ? id : Object.keys(FIGHTERS).find((kind) => kind !== this.mine); },
 
-  choose(id) {
-    if (!this.has(id)) { sound.click(); kingdom.shop('fighter'); return; }
-    store.set('fighter', id);
-    if (online.wallet) {
-      online.wallet.fighter = id;
-      online.call('choose_fighter', { p_fighter: id }, 1).catch(() => {});
-    }
-    sound.click();
-    this.drawPicks();
-  },
-
-  /** Los retratos del panel de Trivia. */
-  drawPicks() {
-    const box = $('fighterPicks');
-    if (!box.children.length) {
-      box.append(...Object.keys(FIGHTERS).map((id) => {
-        const button = Object.assign(document.createElement('button'), { type: 'button', className: 'fighter' });
-        button.dataset.fighter = id;
-        button.append(Object.assign(new Image(), { src: fighterArt(id), alt: '', loading: 'lazy', draggable: false }), document.createElement('span'));
-        button.insertAdjacentHTML('beforeend', '<svg class="icon" aria-hidden="true"><use href="#icon-lock"/></svg>');
-        button.addEventListener('click', () => this.choose(id));
-        return button;
-      }));
-    }
-    [...box.children].forEach((button) => {
-      const id = button.dataset.fighter;
-      const isMine = this.has(id);
-      const name = TEXT[state.lang].fighterNames[id];
-      button.children[1].textContent = name;
-      button.classList.toggle('is-locked', !isMine);
-      if (isMine) button.removeAttribute('aria-label'); else button.setAttribute('aria-label', name + ': ' + t('shop'));
-      button.setAttribute('aria-pressed', String(id === this.mine));
-    });
-    const [talentName, help] = TEXT[state.lang].talents[this.mine];
-    $('talentAbout').replaceChildren(Object.assign(document.createElement('small'), { textContent: talent.kindName(this.mine) }), Object.assign(document.createElement('strong'), { textContent: talentName + '.' }), ' ' + help);
-  },
-
-  /** ¿Es un duelo de Trivia? Ni palabras, ni modos rápidos, ni tierras, ni historia, ni mina. */
+  /** ¿Es un duelo de Trivia? Ni palabras, ni modos rápidos, ni tierras, ni historia, ni mina, ni un torneo sin gladiadores. */
   is() {
     const { game, category } = state;
-    return Boolean(game && !game.run && !game.siege && !game.realm && !game.words && (game.tutorial || !/^words|^survival|^sprint/.test(category)));
+    return Boolean(game && !game.run && !game.siege && !game.realm && !game.words && (!game.tournament || game.fighters) && (game.tutorial || !/^words|^survival|^sprint/.test(category)));
   },
 
   /** Contra quién se pelea: { name, fighter, scroll, hits, points, strong, skill }; null si no hay rival a la vista (pelea contra uno de la casa). */
@@ -800,6 +786,138 @@ const arena = {
   }
 };
 
+/* El recuadro de Trivia con tu gladiador y la ventana para cambiarlo, comprar otro o escoger el primero. */
+const roster = {
+  SLOTS: 16,  // los huecos sin gladiador salen como «Pronto»
+  shown: '',  // el que se está mirando
+  note: '',
+
+  /** El panel de Trivia: quién es y qué hace. */
+  drawBox() {
+    const { mine, isPending } = arena;
+    const names = TEXT[state.lang].fighterNames;
+    const kinds = isPending ? Object.keys(FIGHTERS).filter((id) => FIGHTERS[id].first) : [mine];
+    $('fighterTitle').textContent = t(isPending ? 'fighterFirst' : 'fighterTitle');
+    $('fighterName').textContent = isPending ? '' : names[mine];
+    $('fighterRole').textContent = isPending ? '' : TEXT[state.lang].fighterRoles[mine];
+    if (isPending) $('talentAbout').textContent = t('fighterFree');
+    else this.about($('talentAbout'), mine);
+    $('fighterChange').textContent = t(isPending ? 'fighterTake' : 'fighterChange');
+    if ($('fighterFace').dataset.kinds === kinds.join()) return;
+    $('fighterFace').dataset.kinds = kinds.join();
+    $('fighterFace').replaceChildren(...kinds.map((id) => Object.assign(new Image(), { src: fighterArt(id), alt: '', draggable: false })));
+  },
+
+  /** «Habilidad activa · Escudo del León. Si aciertas…» */
+  about(el, id) {
+    const [name, help] = TEXT[state.lang].talents[id];
+    const make = (tag, textContent) => Object.assign(document.createElement(tag), { textContent });
+    el.replaceChildren(make('small', talent.kindName(id)), make('strong', name + '.'), ' ' + help);
+  },
+
+  /** Se cumple al cerrarla. */
+  open(id = arena.mine) {
+    const dialog = $('fighterDialog');
+    if (!dialog.showModal || dialog.open) return Promise.resolve();
+    Object.assign(this, { shown: id, note: '' });
+    this.draw();
+    dialog.showModal();
+    $('fighterGrid').querySelector('[aria-pressed="true"]').focus();
+    if (!online.items.length && !pocket.on) online.loadShop().then(() => this.draw(), () => {}); // los precios
+    return new Promise((resolve) => { dialog.addEventListener('close', () => { this.drawBox(); resolve(); }, { once: true }); });
+  },
+
+  /** Quien aún no tiene ninguno lo escoge antes de su primer duelo. Da false si cierra sin escoger. */
+  async ready(category = state.category) {
+    if (/^words|^survival|^sprint/.test(category) || pocket.on || !arena.isPending || !$('fighterDialog').showModal) return true;
+    await this.open();
+    return !arena.isPending;
+  },
+
+  draw() {
+    const { mine, isPending } = arena;
+    const { shown } = this;
+    const names = TEXT[state.lang].fighterNames;
+    const grid = $('fighterGrid');
+    if (!grid.children.length) {
+      grid.append(...Object.keys(FIGHTERS).map((id) => {
+        const button = Object.assign(document.createElement('button'), { type: 'button', className: 'fighter' });
+        button.dataset.fighter = id;
+        button.append(Object.assign(new Image(), { src: fighterArt(id), alt: '', draggable: false }), document.createElement('span'));
+        button.insertAdjacentHTML('beforeend', '<svg class="icon" aria-hidden="true"><use href="#icon-lock"/></svg>');
+        button.addEventListener('click', () => { sound.click(); Object.assign(this, { shown: id, note: '' }); this.draw(); });
+        return button;
+      }), ...Array.from({ length: this.SLOTS - Object.keys(FIGHTERS).length }, () => {
+        const slot = Object.assign(document.createElement('div'), { className: 'fighter is-soon' });
+        slot.append(Object.assign(document.createElement('b'), { textContent: '?' }), document.createElement('span'));
+        return slot;
+      }));
+    }
+    $('fighterDialogTitle').textContent = t(isPending ? 'fighterFirst' : 'fighterPick');
+    [...grid.children].forEach((tile) => {
+      const id = tile.dataset.fighter;
+      tile.children[1].textContent = id ? names[id] : t('fighterSoon');
+      if (!id) return;
+      tile.classList.toggle('is-locked', !arena.has(id) && !arena.isFree(id));
+      tile.classList.toggle('is-mine', id === mine && !isPending);
+      tile.setAttribute('aria-pressed', String(id === shown));
+    });
+    if ($('fighterArt').dataset.kind !== shown) Object.assign($('fighterArt'), { src: fighterArt(shown) }).dataset.kind = shown;
+    $('fighterLook').textContent = names[shown];
+    $('fighterKind').textContent = TEXT[state.lang].fighterRoles[shown];
+    this.about($('fighterAbout'), shown);
+    $('fighterActions').replaceChildren(...this.actions(shown));
+    $('fighterNote').textContent = this.note || (arena.isFree(shown) ? t('fighterFree') : '');
+  },
+
+  actions(id) {
+    const button = (text, act) => {
+      const el = Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-primary', textContent: text, disabled: state.buying });
+      el.addEventListener('click', act);
+      return [el];
+    };
+    if (arena.isFree(id)) return button(t('fighterTake'), () => this.take(id));
+    if (arena.has(id)) {
+      return id === arena.mine ? [Object.assign(document.createElement('p'), { className: 'owned', textContent: t('fighterOn') })] : button(t('equip'), () => this.wear(id));
+    }
+    const item = online.items.find((other) => other.id === 'fighter_' + id);
+    if (pocket.on || !item) return [Object.assign(document.createElement('p'), { className: 'owned', textContent: t(pocket.on ? 'fighterOffline' : 'connecting') })];
+    return shopPrices(item, TEXT[state.lang].fighterNames[id], (error) => { this.note = error ? t(error) : ''; this.draw(); });
+  },
+
+  /** Uno que ya es suyo. */
+  wear(id) {
+    sound.click();
+    store.set('fighter', id);
+    if (online.wallet) {
+      online.wallet.fighter = id;
+      online.call('choose_fighter', { p_fighter: id }, 1).catch(() => {});
+    }
+    $('fighterDialog').close();
+  },
+
+  /** El primero, gratis: no se puede cambiar por el otro. */
+  async take(id) {
+    if (state.buying || !await ask(t('fighterFreeAsk', { name: TEXT[state.lang].fighterNames[id] }))) return;
+    state.buying = true;
+    this.draw();
+    let error = '';
+    try {
+      await online.call('choose_fighter', { p_fighter: id }, 1);
+      online.wallet.owned.push('fighter_' + id);
+      online.wallet.fighter = id;
+      store.set('fighter', id);
+      sound.success();
+    } catch { error = 'buyError'; }
+    state.buying = false;
+    this.note = error && t(error);
+    if (state.screen === 'shop') renderShop();
+    if (error) this.draw(); else $('fighterDialog').close();
+  },
+
+  init() { $('fighterBox').addEventListener('click', () => { sound.unlock(); sound.click(); this.open(); }); }
+};
+
 /* Antes de la 2 y de la 5: golpe normal o fuerte. En una sala, el servidor espera a los dos (room.strike); contra una partida grabada
    o en solitario, el tiempo lo lleva esta página. Quien no elige da un golpe normal. */
 const blow = {
@@ -814,7 +932,7 @@ const blow = {
   /** ¿Toca elegir antes de la pregunta n? (como private.strike_turn, en supabase/schema.sql) */
   isTurn(n) {
     const { game, room } = state;
-    return arena.is() && !room && !game.tutorial && !game.tournament && [2, 5].includes(n) && n <= duelLength();
+    return arena.is() && !room && !game.tutorial && [2, 5].includes(n) && n <= duelLength();
   },
 
   /** En una sala se llama en cada consulta, para ajustar el reloj. */

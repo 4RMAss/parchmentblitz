@@ -28,7 +28,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Lora:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'"> <!-- sin retrasar la pantalla de carga -->
-  <link rel="stylesheet" href="styles.css?v=0cf6d0cb">
+  <link rel="stylesheet" href="styles.css?v=14d282b2">
 </head>
 <body>
 
@@ -165,9 +165,9 @@
       <circle cx="86" cy="32" r="7" fill="#ff9d2e"/><circle cx="86" cy="32" r="3.500" fill="#fff3cf"/>
       <circle cx="107" cy="32" r="11" fill="#3e2723" stroke="#d4af37" stroke-width="2"/><path d="M107 25v7l5 3" fill="none" stroke="#f3dc8c" stroke-width="2" stroke-linecap="round"/>
     </symbol>
-    <symbol id="icon-intro-powers" viewBox="0 0 120 60">
+    <symbol id="icon-intro-talent" viewBox="0 0 120 60">
       <g fill="#ecd5a0" stroke="#d4af37" stroke-width="2"><rect x="2" y="12" width="36" height="36" rx="7"/><rect x="42" y="12" width="36" height="36" rx="7"/><rect x="82" y="12" width="36" height="36" rx="7"/></g>
-      <image href="tienda/power_half.webp?v=6" x="5" y="15" width="30" height="30"/><image href="tienda/power_time.webp?v=6" x="45" y="15" width="30" height="30"/><image href="tienda/power_chance.webp?v=6" x="85" y="15" width="30" height="30"/>
+      <image href="arena/habilidad-lion.webp?v=1" x="5" y="15" width="30" height="30"/><image href="arena/habilidad-trident.webp?v=1" x="45" y="15" width="30" height="30"/><image href="arena/habilidad-mace.webp?v=1" x="85" y="15" width="30" height="30"/>
     </symbol>
     <symbol id="icon-intro-duel" viewBox="0 0 120 60">
       <path d="M22 6h34v24c0 12-9 20-17 24-8-4-17-12-17-24z" fill="#1d6b46" stroke="#d4af37" stroke-width="2.500"/><path d="M64 6h34v24c0 12-9 20-17 24-8-4-17-12-17-24z" fill="#8e1b2c" stroke="#d4af37" stroke-width="2.500"/>
@@ -491,11 +491,11 @@
             </fieldset>
 
             <div class="home-play" id="homePlay">
-              <div class="fighters" id="fighters" role="group" aria-labelledby="fighterTitle">
-                <p class="field-title" id="fighterTitle" data-i18n="fighterTitle"></p>
-                <div class="fighter-picks" id="fighterPicks"></div>
-                <p class="talent-about" id="talentAbout"></p>
-              </div>
+              <button type="button" class="fighter-box" id="fighterBox">
+                <span class="fighter-face" id="fighterFace"></span>
+                <span class="fighter-info"><span class="fighter-title" id="fighterTitle"></span><strong id="fighterName"></strong><span class="fighter-role" id="fighterRole"></span><span class="talent-about" id="talentAbout"></span></span>
+                <span class="buy" id="fighterChange"></span>
+              </button>
               <button type="submit" class="btn btn-primary" id="startBtn"></button>
               <div class="action-row" id="roomBtns">
                 <button type="submit" class="btn btn-small" id="liveBtn" data-net data-i18n="live"></button>
@@ -1222,6 +1222,7 @@
               <div><dt data-i18n="tourneyPlayers"></dt><dd id="tourneyPlayers"></dd></div>
               <div><dt data-i18n="tourneyEnds"></dt><dd id="tourneyLeft"></dd></div>
             </dl>
+            <p class="tourney-arena" id="tourneyArenaRule"></p>
           </div>
           <p class="lobby-status" id="tourneyStatus" role="status"></p>
           <div class="result-actions">
@@ -1229,7 +1230,7 @@
             <button type="button" class="btn-google" id="tourneySignIn" hidden><svg aria-hidden="true"><use href="#icon-google"/></svg><span data-i18n="google"></span></button>
           </div>
           <ol class="team-table" id="tourneyTable"></ol>
-          <p class="shop-note" id="tourneyRules" data-i18n="tourneyRules"></p>
+          <p class="shop-note" id="tourneyRules"></p>
           <div class="result-actions" id="tourneyShareBox">
             <p class="room-code"><span data-i18n="tourneyCode"></span> <strong id="tourneyShown"></strong></p>
             <a class="btn" id="tourneyShare" target="_blank" rel="noopener" data-i18n="invite"></a>
@@ -1379,10 +1380,30 @@
         <label><span data-i18n="tourneyPlaces"></span><select id="tourneyPlaces"><option>4</option><option selected>8</option><option>16</option><option>32</option></select></label>
         <label><span data-i18n="tourneyTime"></span><select id="tourneyHours"></select></label>
       </div>
-      <label><span data-i18n="tourneyWho"></span><select id="tourneyListed"><option value="1" data-i18n="tourneyAll"></option><option value="" data-i18n="tourneyPrivate"></option></select></label>
+      <label id="tourneyArena"><span data-i18n="tourneyFighters"></span><select id="tourneyFight"><option value="1" data-i18n="tourneyFight"></option><option value="" data-i18n="tourneyPlain"></option></select></label>
+      <label id="tourneyWho"><span data-i18n="tourneyWho"></span><select id="tourneyListed"><option value="1" data-i18n="tourneyAll"></option><option value="" data-i18n="tourneyPrivate"></option></select></label>
       <p class="popup-help" id="tourneyError" role="alert"></p>
       <button type="submit" class="btn btn-primary" id="tourneyCreate"></button>
       <button type="button" class="link-btn" id="tourneyCancel" data-i18n="cancel"></button>
+    </form>
+  </dialog>
+
+  <!-- Elegir gladiador -->
+  <dialog class="popup fighter-popup" id="fighterDialog" aria-labelledby="fighterDialogTitle">
+    <form class="parchment" method="dialog">
+      <h2 class="popup-title" id="fighterDialogTitle"></h2>
+      <div class="fighter-grid" id="fighterGrid"></div>
+      <div class="fighter-look">
+        <img id="fighterArt" alt="" draggable="false">
+        <div>
+          <strong id="fighterLook"></strong>
+          <span class="fighter-role" id="fighterKind"></span>
+          <p class="talent-about" id="fighterAbout"></p>
+        </div>
+      </div>
+      <p class="popup-help" id="fighterNote" role="status"></p>
+      <div class="fighter-actions" id="fighterActions"></div>
+      <button type="submit" class="link-btn" data-i18n="close"></button>
     </form>
   </dialog>
 
@@ -1872,12 +1893,12 @@
   <script src="historia.js?v=7aa47449"></script>
   <script src="juegos.js?v=1d63029b"></script>
   <script src="mina.js?v=eb471951"></script>
-  <script src="arena.js?v=7b2bc9ac"></script>
-  <script src="habilidades.js?v=9b826c3e"></script>
-  <script src="sinconexion.js?v=201ef180"></script>
+  <script src="arena.js?v=c4d7e9ec"></script>
+  <script src="habilidades.js?v=3560169c"></script>
+  <script src="sinconexion.js?v=0552fe0f"></script>
   <script src="mensajes.js?v=57be3a03"></script>
   <script src="guardianes.js?v=f67a7c5a"></script>
   <script src="chat.js?v=f94ddcae"></script>
-  <script src="script.js?v=0cb7e1da"></script>
+  <script src="script.js?v=11fbd9f7"></script>
 </body>
 </html>
