@@ -125,7 +125,7 @@ const MONTHLY = {
   magus: { day: '2027-01-06', look: 'lion', tint: '#c9b0ff' }, valentine: { day: '2027-02-01', look: 'lion', tint: '#ffb3c4' }, clover: { day: '2027-03-01', look: 'mace', tint: '#b9ff9c' },
   harlequin: { day: '2027-04-01', look: 'blades', tint: '#ffd08a' }, bloom: { day: '2027-05-01', look: 'blades', tint: '#ffc2dd' }, ember: { day: '2027-06-01', look: 'mace', tint: '#ffab7a' },
   banner: { day: '2027-07-01', look: 'blades', tint: '#a8ccff' }, harvest: { day: '2027-08-01', look: 'trident', tint: '#ffe08f' }, vine: { day: '2027-09-01', look: 'mace', tint: '#d9a8ff' },
-  lantern: { day: '2027-10-01', look: 'lion', tint: '#9aa7a0' }, skull: { day: '2027-11-01', look: 'lion', tint: '#e9e4d8' }, frost: { day: '2027-12-01', look: 'mace', tint: '#a9dcff' }
+  lantern: { day: '2027-10-01', look: 'lion', tint: '#8fe0d8' }, skull: { day: '2027-11-01', look: 'lion', tint: '#e9e4d8' }, frost: { day: '2027-12-01', look: 'mace', tint: '#a9dcff' }
 };
 Object.entries(MONTHLY).forEach(([id, month]) => { FIGHTERS[id] = FIGHTERS[id] || { ...FIGHTERS[month.look], ...month, first: false }; });
 const fighterArt = (id) => arenaArt(FIGHTERS[id].look ? `habilidad-${id}` : `figura-${id}`);
