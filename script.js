@@ -1673,11 +1673,11 @@ const MOUSE_TEXT = {
    y lo que alguno no tenga traducido sale en inglés. */
 const languages = {
   FILES: { // version.sh pone las versiones
-    pt: 'idiomas/pt.json?v=2453b71f',
-    fr: 'idiomas/fr.json?v=99f90514',
-    zh: 'idiomas/zh.json?v=3ef4f7b4',
-    ja: 'idiomas/ja.json?v=beb9c8c9',
-    ko: 'idiomas/ko.json?v=54c02589'
+    pt: 'idiomas/pt.json?v=5a17a358',
+    fr: 'idiomas/fr.json?v=3915d183',
+    zh: 'idiomas/zh.json?v=9b2c4f25',
+    ja: 'idiomas/ja.json?v=fe863840',
+    ko: 'idiomas/ko.json?v=2ede1275'
   },
   SHORT: { zh: '中文', ja: '日本', ko: '한국' }, // en la barra; los demás, sus dos letras
 
@@ -6854,6 +6854,7 @@ const loading = {
   finished: null,
 
   step() {
+    if (this.done) return; // con la red muy lenta, el juego ya se abrió
     this.steps++;
     $('loadingFill').style.width = Math.round(this.steps / 3 * 100) + '%';
     if (this.steps === 3) setTimeout(() => this.ready(), 350); // deja ver la barra llena

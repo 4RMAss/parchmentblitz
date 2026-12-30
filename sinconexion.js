@@ -41,7 +41,7 @@ const OFFLINE_TEXT = {
     tutOff2: 'Estas partidas no dan monedas ni cuentan para el ranking. Cuando vuelva la conexión, el juego te avisa aquí mismo.',
     tutNear1: 'Con «Amigos cerca» juegas con quienes están a tu lado, sin internet: los teléfonos se hablan por Bluetooth o wifi.',
     tutNear2: 'Uno elige el tema y toca «Crear sala». Los demás tocan «Buscar sala» y entran en la suya. Pueden ser hasta 8.',
-    tutNear3: 'El teléfono pedirá permiso para encontrar dispositivos cercanos: acéptalo. Estas partidas no dan monedas ni cuentan para el ranking.'
+    tutNear3: 'El teléfono pedirá permiso para encontrar dispositivos cercanos (algunos lo llaman «ubicación», pero el juego no la usa): acéptalo. Estas partidas no dan monedas ni cuentan para el ranking.'
   },
   en: {
     offHome: 'No internet. You can play Trivia and Torn Scroll: they give no coins and do not count towards the ranking.',
@@ -75,7 +75,7 @@ const OFFLINE_TEXT = {
     tutOff2: 'These games give no coins and do not count towards the ranking. When the connection returns, the game will tell you right here.',
     tutNear1: 'With “Friends nearby” you play with people next to you, without internet: the phones talk over Bluetooth or Wi-Fi.',
     tutNear2: 'One player picks the theme and taps “Create room”. The others tap “Find room” and join it. Up to 8 can play.',
-    tutNear3: 'Your phone will ask for permission to find nearby devices: accept it. These games give no coins and do not count towards the ranking.'
+    tutNear3: 'Your phone will ask for permission to find nearby devices (some call it “location”, but the game does not use it): accept it. These games give no coins and do not count towards the ranking.'
   }
 };
 
@@ -556,6 +556,9 @@ const near = {
   show(step, message = '') {
     this.step = step;
     this.message = message;
+    clearTimeout(this.timer);
+    // Si el teléfono no contesta, se avisa; al abrir hay que dar tiempo a leer el permiso
+    if (['opening', 'joining'].includes(step)) this.timer = setTimeout(() => { if (this.step === step) this.hear({ type: 'error', code: 'T' }); }, step === 'opening' ? 60000 : 30000);
     this.draw();
   },
 
@@ -632,7 +635,8 @@ const near = {
     if (type === 'hosting' && this.step === 'opening') {
       this.room = new NearRoom(chosenCategory(), this.card());
       this.enter();
-    } else if (type === 'found') { this.found.set(id, cleanName(name) || '?'); if (this.step === 'searching') this.draw(); }
+    } else if (type === 'hosting' && !this.room) this.bridge.stop(); // contestó tarde: ya se había cerrado el aviso
+    else if (type === 'found') { this.found.set(id, cleanName(name) || '?'); if (this.step === 'searching') this.draw(); }
     else if (type === 'lost') { this.found.delete(id); if (this.step === 'searching') this.draw(); }
     else if (type === 'joined' && this.step === 'joining') {
       this.host = id;
