@@ -4,6 +4,7 @@ Usa solo la biblioteca estándar y openssl, para no instalar nada de terceros
 donde está la llave. Los resultados salen como avisos de la ejecución.
 """
 import base64
+import hashlib
 import json
 import os
 import subprocess
@@ -38,9 +39,11 @@ def call(url, token=None, data=None, method=None):
     if isinstance(data, dict):
         data = json.dumps(data).encode()
         headers['Content-Type'] = 'application/json'
+    elif isinstance(data, bytes) and token:
+        headers['Content-Type'] = 'application/octet-stream'
     request = urllib.request.Request(url, data=data, headers=headers, method=method)
     try:
-        with urllib.request.urlopen(request, timeout=60) as response:
+        with urllib.request.urlopen(request, timeout=180) as response:
             return json.loads(response.read() or b'{}')
     except urllib.error.HTTPError as error:
         try:
@@ -118,6 +121,30 @@ def publish_listings(token):
     say('Ficha enviada')
 
 
+def publish_release(token, track):
+    """Sube app.aab y la lanza en una prueba (nunca en producción), con las notas de notas/<idioma>.txt."""
+    if track == 'production':
+        stop('Producción solo la lanza el dueño.')
+    with open('app.aab', 'rb') as file:
+        app = file.read()
+    edit = call(API + '/edits', token, {}, 'POST')['id']
+    old = call(f'{API}/edits/{edit}/tracks/{track}', token)
+    used = [int(code) for release in old.get('releases', []) for code in release.get('versionCodes', [])]
+    upload = API.replace('/androidpublisher/', '/upload/androidpublisher/', 1)
+    bundle = call(f'{upload}/edits/{edit}/bundles?uploadType=media', token, app, 'POST')
+    if bundle.get('sha256') != hashlib.sha256(app).hexdigest() or int(bundle['versionCode']) <= max(used, default=0):
+        stop(f'La app subida no es la esperada: {bundle}')
+    notes = []
+    for name in sorted(os.listdir('notas')):
+        with open('notas/' + name, encoding='utf-8') as file:
+            notes.append({'language': name.removesuffix('.txt'), 'text': file.read().strip()})
+    call(f'{API}/edits/{edit}/tracks/{track}', token,
+         {'track': track, 'releases': [{'versionCodes': [str(bundle['versionCode'])], 'status': 'completed', 'releaseNotes': notes}]}, 'PUT')
+    call(f'{API}/edits/{edit}:validate', token, {}, 'POST')
+    call(f'{API}/edits/{edit}:commit', token, {}, 'POST')
+    say(f"Versión {bundle['versionCode']} enviada a {track}")
+
+
 if __name__ == '__main__':
     # El archivo «orden» dice qué hacer; sin orden conocida, solo consulta
     with open('orden', encoding='utf-8') as file:
@@ -125,4 +152,6 @@ if __name__ == '__main__':
     access = sign_in()
     if order == 'ficha':
         publish_listings(access)
+    if order == 'version':
+        publish_release(access, 'alpha')
     check(access)
