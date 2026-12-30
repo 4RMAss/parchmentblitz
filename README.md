@@ -94,7 +94,7 @@ HTML, CSS y JavaScript puros, sin instalación, pero hay que servirlo como pági
 - `supabase/schema.sql`: tablas, funciones y permisos de la base de datos
 - `privacidad.html`: política de privacidad
 - `manifest.webmanifest`, `sw.js`, `iconos/`: instalación como app
-- `android/`: app de Android. `GameActivity` muestra esta web en su propia ventana, sin navegador; solo el inicio de sesión con Google pasa por una pestaña, que vuelve con `parchmentblitz://entrar` (la clave de firma no está aquí)
+- `android/`: app de Android. `GameActivity` muestra esta web en su propia ventana, sin navegador; los dibujos, la música, los idiomas y el código van dentro de la app (`empaquetar.js` los prepara al compilar, con la versión `?v=` de cada uno, y deja fuera los gladiadores y guardianes que aún no salen) y `Pack` los entrega solo si la página pide justo esa versión: lo que cambie después baja de internet, sin subir otra app. solo el inicio de sesión con Google pasa por una pestaña, que vuelve con `parchmentblitz://entrar` (la clave de firma no está aquí)
 - `supabase/functions/comprar/`: comprueba la firma de Google de cada compra de diamantes y los entrega una sola vez
 - `.well-known/assetlinks.json`: vincula la app con el dominio
 - `arte.js`: dirección de cada ilustración (`artUrl`, `figureUrl`)

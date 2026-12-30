@@ -74,7 +74,7 @@ async function playSaved(request) {
   if (response.status === 200) {
     const { pathname } = new URL(request.url);
     if (pathname.startsWith('/idiomas/')) await cache.delete(request, { ignoreSearch: true }); // la versión anterior
-    await cache.put(request, response.clone());
+    if (!response.headers.has('X-Pack')) await cache.put(request, response.clone()); // lo que ya viene dentro de la app no se copia
   }
   return response;
 }

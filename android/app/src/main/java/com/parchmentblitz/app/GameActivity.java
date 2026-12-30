@@ -18,6 +18,7 @@ import android.webkit.RenderProcessGoneDetail;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -27,6 +28,7 @@ import java.net.URISyntaxException;
 
 /**
  * La ventana del juego: muestra parchmentblitz.com a pantalla completa y en horizontal, sin navegador.
+ * Los dibujos, la música y el código vienen dentro de la app (Pack); de internet baja lo que cambie.
  * Google no deja iniciar sesión dentro de una app, así que ese paso se hace en una pestaña del
  * navegador, que al terminar vuelve aquí con parchmentblitz://entrar?code=(…)
  */
@@ -40,6 +42,7 @@ public class GameActivity extends Activity {
 
     private WebView web;
     private Near near;
+    private Pack pack;
     private ImageView cover;
     private boolean isFresh; // página pedida por la app: Atrás no debe volver a la anterior
 
@@ -61,6 +64,8 @@ public class GameActivity extends Activity {
         });
         setContentView(root);
         hideBars();
+        pack = new Pack(getAssets(), SITE);
+        pack.serveWorker();
         setUp(web);
         near = new Near(this, web);
         web.addJavascriptInterface(near, "ParchmentNear"); // en esta ventana solo se abren páginas del juego
@@ -88,6 +93,11 @@ public class GameActivity extends Activity {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 return request.isForMainFrame() && opensOutside(request.getUrl());
+            }
+
+            @Override
+            public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+                return pack.open(request);
             }
 
             @Override
