@@ -15,7 +15,6 @@ const ARENA_TEXT = {
     fighterFreeAsk: '¿Eliges a {name}? El primero es gratis; los demás se compran.',
     fighterTake: 'Elegir gratis',
     fighterOn: 'Es tu gladiador',
-    fighterSoon: 'Pronto',
     fighterOffline: 'Para comprarlo hace falta internet.',
     fighterDay: 'Sale el {date}. Solo tú lo ves.',
     fighterTry: 'Probar',
@@ -57,7 +56,6 @@ const ARENA_TEXT = {
     fighterFreeAsk: 'Choose {name}? Your first one is free; the others are for sale.',
     fighterTake: 'Choose for free',
     fighterOn: 'This is your gladiator',
-    fighterSoon: 'Soon',
     fighterOffline: 'You need internet to buy it.',
     fighterDay: 'Out on {date}. Only you can see it.',
     fighterTry: 'Try it',
@@ -1082,7 +1080,6 @@ const arena = {
 
 /* El recuadro de Trivia con tu gladiador y la ventana para cambiarlo, comprar otro o escoger el primero. */
 const roster = {
-  SLOTS: 16,  // los huecos sin gladiador salen como «Pronto»
   shown: '',  // el que se está mirando
   note: '',
 
@@ -1142,6 +1139,8 @@ const roster = {
     const { kinds } = arena;
     if (grid.dataset.kinds !== kinds.join()) {
       grid.dataset.kinds = kinds.join();
+      if (kinds.length > 8) delete grid.dataset.wide;
+      else grid.dataset.wide = Math.max(2, Math.ceil(kinds.length / 2)); // columnas con el teléfono en horizontal
       grid.replaceChildren(...kinds.map((id) => {
         const button = Object.assign(document.createElement('button'), { type: 'button', className: 'fighter' });
         button.dataset.fighter = id;
@@ -1149,17 +1148,12 @@ const roster = {
         button.insertAdjacentHTML('beforeend', '<svg class="icon" aria-hidden="true"><use href="#icon-lock"/></svg>');
         button.addEventListener('click', () => { sound.click(); Object.assign(this, { shown: id, note: '' }); this.draw(); });
         return button;
-      }), ...Array.from({ length: this.SLOTS - kinds.length }, () => {
-        const slot = Object.assign(document.createElement('div'), { className: 'fighter is-soon' });
-        slot.append(Object.assign(document.createElement('b'), { textContent: '?' }), document.createElement('span'));
-        return slot;
       }));
     }
     $('fighterDialogTitle').textContent = t(isPending ? 'fighterFirst' : 'fighterPick');
     [...grid.children].forEach((tile) => {
       const id = tile.dataset.fighter;
-      tile.children[1].textContent = id ? names[id] : t('fighterSoon');
-      if (!id) return;
+      tile.children[1].textContent = names[id];
       tile.classList.toggle('is-locked', !arena.has(id) && !arena.isFree(id));
       tile.classList.toggle('is-hidden', !arena.isOut(id));
       tile.classList.toggle('is-mine', id === mine && !isPending);
