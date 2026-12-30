@@ -29,7 +29,7 @@ const CITY_TEXT = {
     aboutEnergyIn: 'La próxima, en {time}.',
     aboutSupplies: 'Los dan las granjas. Cada comercio gasta suministros para abrir. Caben {n}.',
     aboutPeople: 'Viven {n} personas y {jobs} ya trabajan en los comercios. Con más viviendas podrás abrir más.',
-    aboutGold: 'Hoy tus comercios pueden darte {n} de oro más. El máximo del día es {room}: sube 2 por cada nivel del reino y mucho más con los tesoros que construyas.',
+    aboutGold: 'Hoy tus comercios pueden darte {n} de oro más. El máximo del día es {room}: sube 4 por cada nivel del reino y mucho más con los tesoros que construyas.',
     moreGold: 'Subir el máximo', goldRoom: 'Tu máximo es de {n} de oro al día', factRoom: '+{n} de oro al día en el máximo de tus comercios',
     roads: 'Caminos y calles', roadsTab: 'Caminos', road_path: 'Camino', road_street: 'Adoquines', road_dig: 'Quitar', roadAuto: 'Automático', roadSave: 'Guardar',
     roadHelp: 'Es gratis. Traza con un dedo; con dos, mueves el mapa.', roadSaved: 'Tus calles están listas', roadLeave: '¿Salir sin guardar las calles?',
@@ -104,7 +104,7 @@ const CITY_TEXT = {
     curing: '¡Bien hecho!',
 
     tax: 'Cobrar impuestos',
-    taxHelp: 'Cada 4 habitantes dan 1 de plata al día, y más con casas de impuestos. Ahora son {n} al día y se juntan hasta {days} días.',
+    taxHelp: 'Cada 2 habitantes dan 1 de plata al día, y más con casas de impuestos. Ahora son {n} al día y se juntan hasta {days} días.',
     factTax: 'Impuestos: +{n} %, y se guardan {days} días más', factTax1: 'Impuestos: +{n} %, y se guardan 1 día más',
     taxReady: 'Hay {n} de plata por cobrar', taxHere: 'Tu reino da {n} de plata al día y guarda hasta {days} días',
     taxNone: 'Aún no hay impuestos por cobrar.',
@@ -226,7 +226,7 @@ const CITY_TEXT = {
     aboutEnergyIn: 'Next one in {time}.',
     aboutSupplies: 'Farms make them. Each shop uses supplies to open. You can store {n}.',
     aboutPeople: '{n} people live here and {jobs} already work in the shops. With more homes you can open more.',
-    aboutGold: 'Today your shops can still give you {n} gold. The daily limit is {room}: it goes up by 2 with each kingdom level and much more with the treasures you build.',
+    aboutGold: 'Today your shops can still give you {n} gold. The daily limit is {room}: it goes up by 4 with each kingdom level and much more with the treasures you build.',
     moreGold: 'Raise the limit', goldRoom: 'Your limit is {n} gold a day', factRoom: '+{n} gold a day to your shops’ limit',
     roads: 'Paths & streets', roadsTab: 'Paths', road_path: 'Path', road_street: 'Cobbles', road_dig: 'Remove', roadAuto: 'Automatic', roadSave: 'Save',
     roadHelp: 'It is free. Draw with one finger; use two to move the map.', roadSaved: 'Your streets are ready', roadLeave: 'Leave without saving the streets?',
@@ -301,7 +301,7 @@ const CITY_TEXT = {
     curing: 'Well done!',
 
     tax: 'Collect taxes',
-    taxHelp: 'Every 4 people give 1 silver a day, and more with tax houses. It is {n} a day now, and it builds up for {days} days.',
+    taxHelp: 'Every 2 people give 1 silver a day, and more with tax houses. It is {n} a day now, and it builds up for {days} days.',
     factTax: 'Taxes: +{n}%, and they build up {days} more days', factTax1: 'Taxes: +{n}%, and they build up 1 more day',
     taxReady: '{n} silver to collect', taxHere: 'Your kingdom gives {n} silver a day and keeps up to {days} days',
     taxNone: 'No taxes to collect yet.',
@@ -1111,7 +1111,7 @@ const kingdom = {
     const { mine } = this;
     const room = mine.store - mine.supplies; // lo que apenas cabría en el almacén no cuenta
     const out = { free: 0, paid: 0, shut: 0 };
-    if (mine.tax >= Math.max(1, Math.floor(mine.people / 8))) out.free++;
+    if (mine.tax >= Math.max(1, Math.floor(mine.people / 4))) out.free++;
     mine.lands.forEach((place) => { if (place.plots && place.gives && this.isFull(place) && (place.gives !== 'supplies' || room * 2 >= place.amount)) out.free++; });
     mine.buildings.forEach((data) => {
       const plan = this.plan(data.k);
@@ -1137,7 +1137,7 @@ const kingdom = {
       return data.harm ? { icon: data.harm === 'fire' ? 'bucket' : 'plague', alert: true } : { icon: 'energy' };
     }
     if (!id && !this.isHome) return this.isFull(this.here) ? { icon: { supplies: 'sack', silver: 'silver', energy: 'energy', coins: 'coin' }[this.here.gives] } : null;
-    const hasTax = mine.tax >= Math.max(1, Math.floor(mine.people / 8));
+    const hasTax = mine.tax >= Math.max(1, Math.floor(mine.people / 4));
     if (!id) return hasTax ? { icon: 'silver' } : null;
     if (mend !== undefined) return { bar: 1 - mend / 21600 };
     if (data.harm) return { icon: data.harm === 'fire' ? 'bucket' : 'plague', alert: true };
@@ -2136,7 +2136,7 @@ const kingdom = {
 
   upCard(level) {
     const news = Object.values(this.plans).filter((plan) => plan.level === level);
-    return { pic: news[0] ? news[0].id : 'castle', title: t('levelUp', { n: level }), look: 'up', lines: [t('levelUpHelp', { n: 10 + level }), news.length && t('levelUpNew', { what: news.map(({ id }) => this.what(id)).join(', ') })],
+    return { pic: news[0] ? news[0].id : 'castle', title: t('levelUp', { n: level }), look: 'up', lines: [t('levelUpHelp', { n: 20 + 2 * level }), news.length && t('levelUpNew', { what: news.map(({ id }) => this.what(id)).join(', ') })],
       buttons: [this.button(t('ok'), () => this.close(), { primary: true })] };
   },
 
@@ -2284,7 +2284,7 @@ const kingdom = {
     const next = Object.values(this.plans).filter(({ level }) => level > mine.level).sort((a, b) => a.level - b.level).slice(0, 3);
     const silver = mine.tax ? moneyText('silver', mine.tax) : t('taxNone');
     $('cityRows').replaceChildren(
-      row(this.pic('silver'), t('tax'), [silver, t('taxHelp', { n: mine.tax_day || Math.round(mine.people / 4), days: mine.tax_days || 3 })], small(t('shopTake'), () => { $('cityDialog').close(); this.act(this.map ? this.map.things.find(({ id }) => id === 0) : { id: 0, kind: 'castle', data: {} }, mine.home); }, { off: !mine.tax })),
+      row(this.pic('silver'), t('tax'), [silver, t('taxHelp', { n: mine.tax_day || Math.round(mine.people / 2), days: mine.tax_days || 3 })], small(t('shopTake'), () => { $('cityDialog').close(); this.act(this.map ? this.map.things.find(({ id }) => id === 0) : { id: 0, kind: 'castle', data: {} }, mine.home); }, { off: !mine.tax })),
       row(this.figure(mine.guardian), t('castleGuard', { guard: this.guard(mine.guardian) }), this.rule(mine.guardian), small(t('changeGuard'), () => this.openGuards(mine.home))),
       row(this.pic('lands'), t('landsTitle'), t('landsOwned', { n: mine.lands.filter(({ plots }) => plots).length }), small(t('landsSee'), () => { $('cityDialog').close(); this.openLands(); })),
       item('truce', mine.safe > 0 || mine.truce > 0, mine.safe > 0 ? t('itemTruce') : mine.truce > 0 ? t('itemRest', { time: this.time(mine.truce) }) : ''),

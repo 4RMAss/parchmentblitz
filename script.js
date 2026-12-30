@@ -101,7 +101,7 @@ const TEXT = {
     signedIn: 'Sesión iniciada',
     wordsCard: 'Escribe la respuesta letra a letra',
     wordsHelp: 'Aquí no hay opciones: la respuesta es una palabra con todas las casillas vacías. Toca las fichas para escribirla; si te equivocas, cambia las letras mientras quede tiempo. A los 10 segundos empiezan a aparecer letras solas.',
-    wordsPrize: 'Con tu cuenta ganas 1 de plata por cada letra que completes y 1 de oro por cada 3 palabras. Si completas tú toda la palabra, antes de que aparezca una letra, la plata vale el doble y ganas 1 de oro más. Los duelos también cuentan para el ranking.',
+    wordsPrize: 'Con tu cuenta ganas 1 de plata por cada letra que completes y 1 de oro por cada palabra. Si completas tú toda la palabra, antes de que aparezca una letra, la plata vale el doble y ganas 2 de oro más. Los duelos también cuentan para el ranking.',
     menuBack: 'Menú',
     trivia: 'Trivia',
     triviaCard: 'Duelos, salas y torneos con el tema que elijas',
@@ -112,7 +112,7 @@ const TEXT = {
     pairNone: 'Ninguno',
     pairWith: 'Unir con otro tema (10 preguntas)',
     wordsRules: 'Buscamos un rival de tu nivel: {n} palabras, 25 segundos cada una. Cuanto antes las completes, más puntos ganas. Puedes usar cada comodín una vez por partida.',
-    wordsCoins: 'Con tu cuenta ganas 1 de plata por cada letra que completes y 1 de oro por cada 3 palabras. Si completas tú toda la palabra: plata doble y 1 de oro más.',
+    wordsCoins: 'Con tu cuenta ganas 1 de plata por cada letra que completes y 1 de oro por cada palabra. Si completas tú toda la palabra: plata doble y 2 de oro más.',
     survivalWords: 'Las palabras son cada vez más difíciles, con 25 segundos para cada una. Si no completas una a tiempo, se acaba. Salen de todos los temas.',
     sprintWords: 'Tienes 60 segundos para completar todas las que puedas. Cada palabra suma 8 segundos y pasar una resta 3. Salen de todos los temas.',
     wordLabel: 'Palabra: {word}',
@@ -241,8 +241,8 @@ const TEXT = {
     earnToday: 'Hoy llevas {n}',
     earnWays: {
       diamonds: [['Cumplir las 5 misiones del día', 1], ['Cumplir todas las misiones de la semana', 3], ['Entrar 7 días seguidos', 1], ['Todas las estrellas de una era del modo historia', 1], ['Las 75 estrellas de la Prehistoria', 4], ['Las 90 estrellas de un minijuego', 2], ['Llegar a 100 aciertos en Supervivencia (una sola vez)', 500]],
-      coins: [['Subir de nivel', '20–100'], ['Cada acierto en «Iniciar duelo»', 1], ['Cada 3 aciertos en partidas con amigos', 1], ['Cada 3 aciertos en Supervivencia o 60 segundos', 1], ['Llegar a 5, 10, 15, 20 y 30 aciertos en Supervivencia', '5–50'], ['Cada 3 palabras de Pergamino Roto', 1], ['Cada palabra de Pergamino Roto que completes sin letras regaladas', 1], ['Cada 3 aciertos en Conquista', 1], ['Ganar una Conquista', 5], ['Los comercios de tu ciudad en Mi reino, al día', '11–110'], ['Vencer al guardián de otra ciudad', '1–15'], ['Lo que saquees en esa ciudad', '2–22'], ['Superar el reto de una era en el modo historia', '20–100'], ['Todas las estrellas de una era del modo historia', 30], ['Superar el nivel 10, 20 o 30 de un minijuego', '10–30'], ['Las 90 estrellas de un minijuego', 100], ['Cada misión del día', 10], ['Cada misión de la semana', 30]],
-      silver: [['Subir de nivel', '40–200'], ['Cada acierto en salas privadas, equipos y retos con amigos', 1], ['Ganar una de esas partidas', 3], ['Cada letra que completes en Pergamino Roto', 1], ['Cada acierto en Conquista', 1], ['Ganar una Conquista', 3], ['Cada acierto al atacar una ciudad', 1], ['Cada 4 habitantes de tu ciudad, por día', 1], ['Subir de nivel tu ciudad', '12–110'], ['Ayudar a un amigo en su ciudad', 2], ['Cada vez que tu guardián resista', 2], ['Cada estrella nueva en el modo historia', 4], ['Cada estrella nueva en los minijuegos', 2], ['Subir con el pozo de la Mina de plata', '5–7715'], ['Cada misión del día', 10], ['Cada misión de la semana', 30]]
+      coins: [['Subir de nivel', '60–300'], ['Cada acierto en «Iniciar duelo»', 3], ['Ganar uno de esos duelos', 10], ['Cada acierto en partidas con amigos', 1], ['Cada acierto en Supervivencia o 60 segundos', 1], ['Llegar a 5, 10, 15, 20 y 30 aciertos en Supervivencia', '10–100'], ['Cada palabra de Pergamino Roto', 1], ['Cada palabra de Pergamino Roto que completes sin letras regaladas', 2], ['Reparar una lámina de la Biblioteca perdida', '35–90'], ['Cada acierto en Conquista', 2], ['Ganar una Conquista', 20], ['Las 3 estrellas de una isla de la Campaña', '40–150'], ['Los comercios de tu ciudad en Mi reino, al día', '54–450'], ['Vencer al guardián de otra ciudad', '3–45'], ['Lo que saquees en esa ciudad', '6–66'], ['Superar el reto de una era en el modo historia', '60–200'], ['Todas las estrellas de una era del modo historia', 80], ['Superar el nivel 10, 20 o 30 de un minijuego', '30–90'], ['Las 90 estrellas de un minijuego', 300], ['Cada misión del día', 30], ['Cada misión de la semana', 100]],
+      silver: [['Subir de nivel', '120–600'], ['Cada acierto en salas privadas, equipos y retos con amigos', 3], ['Ganar una de esas partidas', 10], ['Cada letra que completes en Pergamino Roto', 1], ['Cada acierto en Conquista', 2], ['Ganar una Conquista', 10], ['Cada estrella nueva en la Campaña', 15], ['Cada acierto al atacar una ciudad', 3], ['Cada 2 habitantes de tu ciudad, por día', 1], ['Subir de nivel tu ciudad', '24–220'], ['Ayudar a un amigo en su ciudad', 5], ['Cada vez que tu guardián resista', 5], ['Cada estrella nueva en el modo historia', 10], ['Cada estrella nueva en los minijuegos', 6], ['Subir con el pozo de la Mina de plata', '10–8000'], ['Cada misión del día', 30], ['Cada misión de la semana', 100]]
     },
     earnMore: 'En los torneos, los primeros puestos se reparten el pozo. En la tienda, el «Doble de monedas» y los pergaminos de la Plata y del Oro duplican lo que ganas.',
     diamondsSoon: 'Próximamente podrás comprar diamantes.',
@@ -304,7 +304,7 @@ const TEXT = {
       fort: ['Fortaleza', 'En Conquista: un territorio tuyo aguanta un ataque más'],
       scroll_shield: ['Pergamino del Escudo', 'En Pergamino Roto, detiene las «Prisas»; en Mi reino, cada una de tus tierras tiene 15 de defensa más'],
       scroll_seer: ['Pergamino del Vidente', 'En Pergamino Roto, las palabras 3 y 6 salen ya con su pista'],
-      scroll_fortune: ['Pergamino de la Fortuna', '2 monedas de oro más si aciertas 5 o más en un duelo, y la mitad más en los cofres de la Historia y de los minijuegos'],
+      scroll_fortune: ['Pergamino de la Fortuna', '6 monedas de oro más si aciertas 5 o más en un duelo, y la mitad más en los cofres de la Historia y de los minijuegos'],
       scroll_flame: ['Pergamino de la Llama', 'En Pergamino Roto, desde el tercer acierto seguido cada uno vale 20 puntos más; al atacar en Conquista, tu respuesta cuenta como 1 segundo más rápida'],
       scroll_time: ['Pergamino del Tiempo', '1 segundo más en cada palabra de Pergamino Roto y en cada pregunta de la Historia'],
       scroll_silver: ['Pergamino de la Plata', 'El doble de monedas de plata en tus duelos y un 10 % más al subir de la Mina de plata'],
@@ -424,7 +424,7 @@ const TEXT = {
     tutLate: 'Se acabó el tiempo. Si dudas, arriesga: fallar no resta puntos. Este es el marcador: tu puntaje, el mío y quién va ganando.',
     tutBet: 'Antes de la última pregunta apuestas parte de tus puntos. Si aciertas, los ganas; si fallas, los pierdes. Elige una cantidad.',
     tutLoan: 'Te presto 100 puntos para probar la apuesta. Si aciertas la última pregunta, ganas lo que apuestes; si fallas, lo pierdes. Elige una cantidad.',
-    tutEnd: '¡Ya sabes jugar! Terminaste {mine} a {rival}. Los duelos de verdad tienen 7 preguntas, o 10 si unes dos temas. Con tu cuenta, cada acierto te da 1 moneda para la tienda. Ahora entra en «Trivia» y elige un tema. Pergamino Roto, Conquista, Mi reino y el modo historia tienen su propio tutorial.',
+    tutEnd: '¡Ya sabes jugar! Terminaste {mine} a {rival}. Los duelos de verdad tienen 7 preguntas, o 10 si unes dos temas. Con tu cuenta, cada acierto te da 3 monedas para la tienda, y ganar, 10 más. Ahora entra en «Trivia» y elige un tema. Pergamino Roto, Conquista, Mi reino y el modo historia tienen su propio tutorial.',
     tutPlay: 'Ir a jugar',
     tutMenu: 'Las preguntas están en «Trivia»: eliges el tema y juegas un duelo, una sala con amigos, un torneo o un modo rápido. Los otros cuadros son las demás modalidades.',
     tutMenuCode: '¿Un amigo te dio un código? Escríbelo aquí. Sirve para las salas de cualquier modalidad y para los torneos.',
@@ -504,7 +504,7 @@ const TEXT = {
       friends: 'Gana {n} veces a amigos en salas, retos o por equipos',
       category: 'Acierta {n} preguntas de {category}'
     },
-    modeCoins: 'Con tu cuenta ganas 1 moneda de oro por cada 3 aciertos.',
+    modeCoins: 'Con tu cuenta ganas 1 moneda de oro por acierto.',
     goalsTitle: 'Premios extra por llegar a:',
     goalNext: 'Premio a los {n} aciertos:',
     goalLeft: 'Te quedaste a {n} del premio de los {goal} aciertos:',
@@ -836,7 +836,7 @@ const TEXT = {
     signedIn: 'Signed in',
     wordsCard: 'Spell the answer letter by letter',
     wordsHelp: 'There are no options here: the answer is a word with every space empty. Tap the tiles to spell it; if you get it wrong, change the letters while there is time left. After 10 seconds, letters start to appear on their own.',
-    wordsPrize: 'With your account you earn 1 silver for each letter you fill in and 1 gold for every 3 words. If you fill in the whole word yourself, before any letter appears, you get double silver and 1 extra gold. Duels also count for the ranking.',
+    wordsPrize: 'With your account you earn 1 silver for each letter you fill in and 1 gold for each word. If you fill in the whole word yourself, before any letter appears, you get double silver and 2 extra gold. Duels also count for the ranking.',
     menuBack: 'Menu',
     trivia: 'Trivia',
     triviaCard: 'Duels, rooms and tournaments on the theme you choose',
@@ -847,7 +847,7 @@ const TEXT = {
     pairNone: 'None',
     pairWith: 'Join with another theme (10 questions)',
     wordsRules: 'We find you a rival of your level: {n} words, 25 seconds each. The sooner you complete them, the more you score. You can use each power-up once per game.',
-    wordsCoins: 'With your account you earn 1 silver for each letter you fill in and 1 gold for every 3 words. Fill in the whole word yourself: double silver and 1 extra gold.',
+    wordsCoins: 'With your account you earn 1 silver for each letter you fill in and 1 gold for each word. Fill in the whole word yourself: double silver and 2 extra gold.',
     survivalWords: 'Words get harder and harder, with 25 seconds for each. If you do not complete one in time, it is over. They come from every theme.',
     sprintWords: 'You have 60 seconds to complete as many as you can. Each word adds 8 seconds and passing takes away 3. They come from every theme.',
     wordLabel: 'Word: {word}',
@@ -976,8 +976,8 @@ const TEXT = {
     earnToday: 'Today: {n}',
     earnWays: {
       diamonds: [['Complete the 5 daily missions', 1], ['Complete every weekly mission', 3], ['Come back 7 days in a row', 1], ['All the stars of an era in Story mode', 1], ['All 75 stars of Prehistory', 4], ['All 90 stars of a minigame', 2], ['Reach 100 right answers in Survival (only once)', 500]],
-      coins: [['Leveling up', '20–100'], ['Each correct answer in “Start Duel”', 1], ['Every 3 correct answers in games with friends', 1], ['Every 3 correct answers in Survival or 60 seconds', 1], ['Reaching 5, 10, 15, 20 and 30 right answers in Survival', '5–50'], ['Every 3 words in Torn Scroll', 1], ['Each Torn Scroll word you complete without free letters', 1], ['Every 3 correct answers in Conquest', 1], ['Winning a Conquest', 5], ['The shops of your city in My Kingdom, per day', '11–110'], ['Beating the guardian of another city', '1–15'], ['What you loot in that city', '2–22'], ['Beating the challenge of an era in Story mode', '20–100'], ['All the stars of an era in Story mode', 30], ['Beating level 10, 20 or 30 of a minigame', '10–30'], ['All 90 stars of a minigame', 100], ['Each daily mission', 10], ['Each weekly mission', 30]],
-      silver: [['Leveling up', '40–200'], ['Each correct answer in private rooms, teams and friend challenges', 1], ['Winning one of those games', 3], ['Each letter you fill in in Torn Scroll', 1], ['Each correct answer in Conquest', 1], ['Winning a Conquest', 3], ['Each right answer when attacking a city', 1], ['Every 4 people in your city, per day', 1], ['Leveling up your city', '12–110'], ['Helping a friend in their city', 2], ['Each time your guardian holds', 2], ['Each new star in Story mode', 4], ['Each new star in the minigames', 2], ['Coming up with the pot from the Silver Mine', '5–7715'], ['Each daily mission', 10], ['Each weekly mission', 30]]
+      coins: [['Leveling up', '60–300'], ['Each correct answer in “Start Duel”', 3], ['Winning one of those duels', 10], ['Each correct answer in games with friends', 1], ['Each correct answer in Survival or 60 seconds', 1], ['Reaching 5, 10, 15, 20 and 30 right answers in Survival', '10–100'], ['Each word in Torn Scroll', 1], ['Each Torn Scroll word you complete without free letters', 2], ['Mending a plate of the Lost Library', '35–90'], ['Each correct answer in Conquest', 2], ['Winning a Conquest', 20], ['All 3 stars of a Campaign island', '40–150'], ['The shops of your city in My Kingdom, per day', '54–450'], ['Beating the guardian of another city', '3–45'], ['What you loot in that city', '6–66'], ['Beating the challenge of an era in Story mode', '60–200'], ['All the stars of an era in Story mode', 80], ['Beating level 10, 20 or 30 of a minigame', '30–90'], ['All 90 stars of a minigame', 300], ['Each daily mission', 30], ['Each weekly mission', 100]],
+      silver: [['Leveling up', '120–600'], ['Each correct answer in private rooms, teams and friend challenges', 3], ['Winning one of those games', 10], ['Each letter you fill in in Torn Scroll', 1], ['Each correct answer in Conquest', 2], ['Winning a Conquest', 10], ['Each new Campaign star', 15], ['Each right answer when attacking a city', 3], ['Every 2 people in your city, per day', 1], ['Leveling up your city', '24–220'], ['Helping a friend in their city', 5], ['Each time your guardian holds', 5], ['Each new star in Story mode', 10], ['Each new star in the minigames', 6], ['Coming up with the pot from the Silver Mine', '10–8000'], ['Each daily mission', 30], ['Each weekly mission', 100]]
     },
     earnMore: 'In tournaments, the top places share the pot. In the shop, “Double coins” and the Scrolls of Silver and Gold double what you earn.',
     diamondsSoon: 'Buying diamonds is coming soon.',
@@ -1039,7 +1039,7 @@ const TEXT = {
       fort: ['Fortress', 'In Conquest: a territory of yours withstands one more attack'],
       scroll_shield: ['Scroll of the Shield', 'In Torn Scroll, it stops every “Rush” used on you; in My Kingdom, each of your lands gets 15 more defense'],
       scroll_seer: ['Scroll of the Seer', 'In Torn Scroll, words 3 and 6 already show their hint'],
-      scroll_fortune: ['Scroll of Fortune', '2 more gold coins if you get 5 or more right in a duel, and half as much again from Story and minigame chests'],
+      scroll_fortune: ['Scroll of Fortune', '6 more gold coins if you get 5 or more right in a duel, and half as much again from Story and minigame chests'],
       scroll_flame: ['Scroll of the Flame', 'In Torn Scroll, from the third right answer in a row each one is worth 20 more points; when you attack in Conquest, your answer counts as 1 second faster'],
       scroll_time: ['Scroll of Time', '1 more second for every word in Torn Scroll and every question in the Story'],
       scroll_silver: ['Scroll of Silver', 'Twice the silver coins in your duels, and 10% more when you leave the Silver Mine'],
@@ -1159,7 +1159,7 @@ const TEXT = {
     tutLate: 'Time is up. When in doubt, take a guess: wrong answers cost nothing. This is the scoreboard: your score, mine and who is winning.',
     tutBet: 'Before the last question you bet some of your points. Get it right to win them; miss it and you lose them. Pick an amount.',
     tutLoan: 'I will lend you 100 points to try the bet. Get the last question right to win your bet; miss it and you lose it. Pick an amount.',
-    tutEnd: 'Now you know how to play! You finished {mine} to {rival}. Real duels have 7 questions, or 10 if you join two themes. With your account, each correct answer earns you 1 coin for the shop. Now open “Trivia” and choose a theme. Torn Scroll, Conquest, My Kingdom and Story mode have their own tutorials.',
+    tutEnd: 'Now you know how to play! You finished {mine} to {rival}. Real duels have 7 questions, or 10 if you join two themes. With your account, each correct answer earns you 3 coins for the shop, and winning, 10 more. Now open “Trivia” and choose a theme. Torn Scroll, Conquest, My Kingdom and Story mode have their own tutorials.',
     tutPlay: 'Go play',
     tutMenu: 'The questions are in “Trivia”: choose a theme and play a duel, a room with friends, a tournament or a quick mode. The other cards are the rest of the game modes.',
     tutMenuCode: 'Did a friend give you a code? Type it here. It works for the rooms of any mode and for tournaments.',
@@ -1239,7 +1239,7 @@ const TEXT = {
       friends: 'Beat friends {n} times in rooms, challenges or teams',
       category: 'Answer {n} {category} questions correctly'
     },
-    modeCoins: 'With an account you earn 1 gold coin for every 3 right answers.',
+    modeCoins: 'With an account you earn 1 gold coin for each right answer.',
     goalsTitle: 'Extra prizes for reaching:',
     goalNext: 'Prize at {n} right answers:',
     goalLeft: 'You were {n} short of the prize for {goal} right answers:',
@@ -1678,11 +1678,11 @@ const MOUSE_TEXT = {
    y lo que alguno no tenga traducido sale en inglés. */
 const languages = {
   FILES: { // version.sh pone las versiones
-    pt: 'idiomas/pt.json?v=6760a879',
-    fr: 'idiomas/fr.json?v=317366ec',
-    zh: 'idiomas/zh.json?v=2516685c',
-    ja: 'idiomas/ja.json?v=d2d96916',
-    ko: 'idiomas/ko.json?v=cc44ad70'
+    pt: 'idiomas/pt.json?v=e9f6b9dd',
+    fr: 'idiomas/fr.json?v=c7ea7bde',
+    zh: 'idiomas/zh.json?v=ba6d1214',
+    ja: 'idiomas/ja.json?v=8c5120eb',
+    ko: 'idiomas/ko.json?v=473e4ae8'
   },
   SHORT: { zh: '中文', ja: '日本', ko: '한국' }, // en la barra; los demás, sus dos letras
 
@@ -2108,7 +2108,7 @@ const levelReached = (wallet) => Math.max(levelOf(wallet.points), wallet.level |
 const RANK_LEVELS = [1, 5, 10, 20, 30, 40, 55, 70, 85, MAX_LEVEL]; // nivel en el que empieza cada rango
 const LADDER = RANK_LEVELS.map(levelStart);
 function levelPrize(level) {
-  const coins = level % 10 === 0 ? 100 : level % 5 === 0 ? 50 : 20;
+  const coins = level % 10 === 0 ? 300 : level % 5 === 0 ? 150 : 60;
   const basic = level % 10 === 0 ? 2 : level % 5 === 0 ? 1 : 0;
   return { coins, silver: coins * 2, powers: { half: basic, time: basic, hint: basic, rush: Number(level % 10 === 0), answer: Number(level % 25 === 0) } };
 }
@@ -4209,7 +4209,7 @@ const words = {
 
 // ---------- Modos en solitario ----------
 
-const GOALS = [[5, 5], [10, 10], [15, 15], [20, 25], [30, 50]]; // aciertos y oro; las mismas metas que private.goal_prize
+const GOALS = [[5, 10], [10, 20], [15, 30], [20, 50], [30, 100]]; // aciertos y oro; las mismas metas que private.goal_prize
 const GRAND = [100, 500, 'diamonds']; // el premio mayor, una sola vez: private.grand_prize
 
 /** Próximo premio de Supervivencia, solo para quien tiene cuenta. */
@@ -4466,7 +4466,7 @@ function earnSilver(silver) {
 }
 
 /** Muestra si la respuesta fue correcta. */
-function showOutcome({ points, correct, timed_out: timedOut, second, flame = 0, bonus = 0, spared = 0, stolen = 0, bet_points: betPoints = 0, word, place, rival_pin: rivalPin, letters, gold = 1, whole, prize, gems }, chosen) {
+function showOutcome({ points, correct, timed_out: timedOut, second, flame = 0, bonus = 0, spared = 0, stolen = 0, bet_points: betPoints = 0, word, place, rival_pin: rivalPin, letters, gold = 3, whole, prize, gems }, chosen) {
   Object.assign(state.round[state.current], { correct, word, place, rivalPin });
   state.betPoints = betPoints;
   state.outcome = { type: points > 0 ? 'good' : timedOut ? 'timeout' : 'bad', chosen, points, second, flame, bonus, spared, stolen, bet: betPoints, letters, gold, whole, prize, gems };

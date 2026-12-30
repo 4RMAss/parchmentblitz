@@ -13,15 +13,15 @@ const FILES = [
   'efectos.js?v=640f821c',
   'victoria.js?v=748f38a1',
   'mundo.js?v=6427659e',
-  'conquista.js?v=71ecb217',
+  'conquista.js?v=6bc55f07',
   'campana.js?v=2c05ea6c',
-  'biblioteca.js?v=f54461b3',
-  'reinos.js?v=3eb99f19',
+  'biblioteca.js?v=5d6dc8e6',
+  'reinos.js?v=5a06f4cd',
   'calles.js?v=7afe7b4f',
   'tierras.js?v=e86e2d3a',
-  'ciudad.js?v=f1a57ea1',
-  'historia.js?v=7aa47449',
-  'juegos.js?v=1d63029b',
+  'ciudad.js?v=197d7b27',
+  'historia.js?v=02f9ebdf',
+  'juegos.js?v=ad1fded8',
   'mina.js?v=eb471951',
   'arena.js?v=c4d7e9ec',
   'habilidades.js?v=3560169c',
@@ -29,10 +29,10 @@ const FILES = [
   'mensajes.js?v=57be3a03',
   'guardianes.js?v=f67a7c5a',
   'chat.js?v=f94ddcae',
-  'script.js?v=11fbd9f7',
+  'script.js?v=781ebf62',
   'vendor/supabase.js?v=af329581'
 ];
-const VERSION = 'bbfd32d2';
+const VERSION = '3f98cdaf';
 const MUSIC = 'musica-1'; // música e ilustraciones: cambiar si se sustituye alguna (y su ?v=)
 
 const OFFLINE = `<!DOCTYPE html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>ParchmentBlitz</title>

@@ -16,7 +16,7 @@ const REALM_TEXT = {
       'A los castillos se los ataca con preguntas de número: gana quien más se acerque. Aguantan 3 derrotas.',
       'Gana quien tenga más territorios después de 15 turnos o el último castillo en pie.'
     ],
-    realmPrize: 'Da puntos para el ranking, 1 de plata por acierto y 1 de oro cada 3. Quien gana suma 5 de oro y 3 de plata más.',
+    realmPrize: 'Da puntos para el ranking, 2 de oro y 2 de plata por acierto. Quien gana suma 20 de oro y 10 de plata más.',
     realmFind: 'Buscar rivales',
     realmFindHelp: 'Si no llega nadie, juegan los guardias del reino.',
     realmRoom: 'Crear sala con amigos',
@@ -94,7 +94,7 @@ const REALM_TEXT = {
       'Castles are attacked with number questions: the closest answer wins. They withstand 3 defeats.',
       'The lord with the most territories after 15 turns wins, or the last castle standing.'
     ],
-    realmPrize: 'Earns ranking points, 1 silver per correct answer and 1 gold for every 3. The winner gets 5 more gold and 3 more silver.',
+    realmPrize: 'Earns ranking points, 2 gold and 2 silver per correct answer. The winner gets 20 more gold and 10 more silver.',
     realmFind: 'Find rivals',
     realmFindHelp: 'If nobody shows up, the guards of the realm play.',
     realmRoom: 'Create a room for friends',

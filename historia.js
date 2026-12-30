@@ -358,7 +358,7 @@ const story = {
     const have = levels.reduce((sum, { n }) => sum + this.stars(n), 0);
     const total = levels.length * 3;
     const all = i === STORY_ERAS.length;
-    return { levels, have, total, isOpen: have === total, name: all ? t('storyAllEras') : TEXT[state.lang].eraNames[i], guard: all ? 'chief' : STORY_ERAS[i].guard, coins: all ? 0 : 30, diamonds: all ? 4 : 1 };
+    return { levels, have, total, isOpen: have === total, name: all ? t('storyAllEras') : TEXT[state.lang].eraNames[i], guard: all ? 'chief' : STORY_ERAS[i].guard, coins: all ? 0 : 80, diamonds: all ? 4 : 1 };
   },
 
   /** La cuenta atrás de un nivel: el paisaje de su era y su dibujo en movimiento. */
@@ -457,7 +457,7 @@ const story = {
     const { lesson, id } = STORY_LEVELS[n - 1];
     puppet.fetch(storyArt(id, 'grande/'), id);
     this.fill(n, '', this.stars(n));
-    $('storyTale').textContent = lesson ? TEXT[state.lang].lessons[lesson][1] : t('storyBoss', { n: n === STORY_LEVELS.length ? 100 : 20 });
+    $('storyTale').textContent = lesson ? TEXT[state.lang].lessons[lesson][1] : t('storyBoss', { n: n === STORY_LEVELS.length ? 200 : 60 });
     $('storyLines').replaceChildren(Object.assign(document.createElement('li'), { textContent: t('storyRules', { total: lesson ? 5 : 7, seconds: 12, need: lesson ? 3 : 5 }) }));
     $('storyPrize').hidden = true;
     this.drawWear(false);

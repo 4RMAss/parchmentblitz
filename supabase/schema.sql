@@ -180,7 +180,7 @@ create table if not exists private.wallets (
   n_half    integer not null default 3 check (n_half >= 0),   -- regalo de bienvenida: 3 de cada
   n_time    integer not null default 3 check (n_time >= 0),
   n_chance  integer not null default 3 check (n_chance >= 0),
-  hits      integer not null default 0,                       -- aciertos premiados
+  hits      integer not null default 0,                       -- ya no se usa
   streak    integer not null default 0,                       -- días seguidos entrando
   last_day  date,
   owned     text[] not null default '{}',
@@ -417,10 +417,10 @@ alter table private.gifts add column if not exists n_answer integer not null def
 alter table private.gifts add column if not exists n_hint   integer not null default 0;
 insert into private.gifts (id, n_answer) values ('answer', 1) on conflict (id) do update set n_answer = excluded.n_answer;
 insert into private.gifts (id, starts, ends, coins, silver, n_half, n_time, n_hint) values
-  ('newyear',     '01-01', '01-03', 100, 100, 1, 1, 1),
-  ('halloween',   '10-30', '11-01', 50,  50,  1, 1, 1),
-  ('christmas',   '12-24', '12-27', 150, 150, 2, 2, 2),
-  ('anniversary', null,    null,    300, 300, 3, 3, 3)
+  ('newyear',     '01-01', '01-03', 300, 300, 1, 1, 1),
+  ('halloween',   '10-30', '11-01', 200, 200, 1, 1, 1),
+  ('christmas',   '12-24', '12-27', 500, 500, 2, 2, 2),
+  ('anniversary', null,    null,    1000, 1000, 3, 3, 3)
 on conflict (id) do update set starts = excluded.starts, ends = excluded.ends, coins = excluded.coins, silver = excluded.silver,
   n_half = excluded.n_half, n_time = excluded.n_time, n_hint = excluded.n_hint, n_chance = 0;
 create table if not exists private.gifts_given (
@@ -787,7 +787,7 @@ end $$;
 -- La última parcela de cada tierra (en el muelle, de ahí en adelante es mar) y lo que da su fortaleza, si no es la capital, cada tantas horas
 create or replace function private.land_rules()
 returns table (land integer, last_plot integer, gives text, n integer, hours integer) language sql immutable set search_path = '' as $$
-  values (1, 80, 'supplies', 60, 3), (2, 53, 'silver', 20, 6), (3, 80, 'energy', 6, 6), (4, 80, 'coins', 3, 6);
+  values (1, 80, 'supplies', 60, 3), (2, 53, 'silver', 40, 6), (3, 80, 'energy', 6, 6), (4, 80, 'coins', 10, 6);
 $$;
 
 -- Lo que se puede construir. Todas las cifras del juego salen de aquí: la aplicación las recibe con la ciudad
@@ -830,13 +830,13 @@ insert into private.plans (id, kind, level, size, coins, silver, energy, work, p
   ('guild',     'home',  42,  2, null, 600,  3, 120, 40,  0,   0,  0,    0,  0,  0, 0,  5),
   ('manor',     'home',  62,  3, null, 1200, 4, 240, 75,  0,   0,  0,    0,  0,  0, 0,  6),
   ('palace',    'home',  92,  3, null, 3000, 6, 480, 150, 0,   0,  0,    0,  0,  0, 0,  7),
-  ('bakery',    'shop',  1,   2, 30,   null, 1, 2,   4,   5,   2,  5,    2,  0,  0, 0,  11),
-  ('tavern',    'shop',  7,   2, 70,   null, 2, 10,  8,   10,  4,  20,   4,  0,  0, 0,  12),
-  ('smithy',    'shop',  16,  2, 150,  null, 2, 30,  14,  16,  6,  60,   6,  0,  0, 0,  13),
-  ('tailor',    'shop',  28,  2, 260,  null, 3, 60,  20,  24,  9,  120,  8,  0,  0, 0,  14),
-  ('alchemist', 'shop',  45,  2, 450,  null, 3, 120, 30,  36,  13, 240,  11, 0,  0, 0,  15),
-  ('market',    'shop',  65,  3, 800,  null, 4, 240, 50,  60,  20, 480,  15, 0,  0, 0,  16),
-  ('goldsmith', 'shop',  88,  2, 1500, null, 5, 360, 70,  90,  32, 720,  20, 0,  0, 0,  17),
+  ('bakery',    'shop',  1,   2, 30,   null, 1, 2,   4,   5,   4,  5,    2,  0,  0, 0,  11),
+  ('tavern',    'shop',  7,   2, 70,   null, 2, 10,  8,   10,  8,  20,   4,  0,  0, 0,  12),
+  ('smithy',    'shop',  16,  2, 150,  null, 2, 30,  14,  16,  12, 60,   6,  0,  0, 0,  13),
+  ('tailor',    'shop',  28,  2, 260,  null, 3, 60,  20,  24,  18, 120,  8,  0,  0, 0,  14),
+  ('alchemist', 'shop',  45,  2, 450,  null, 3, 120, 30,  36,  26, 240,  11, 0,  0, 0,  15),
+  ('market',    'shop',  65,  3, 800,  null, 4, 240, 50,  60,  40, 480,  15, 0,  0, 0,  16),
+  ('goldsmith', 'shop',  88,  2, 1500, null, 5, 360, 70,  90,  64, 720,  20, 0,  0, 0,  17),
   ('garden',    'farm',  1,   2, null, 25,   1, 1,   0,   8,   0,  5,    1,  0,  0, 0,  21),
   ('farm',      'farm',  5,   3, null, 80,   1, 5,   0,   25,  0,  20,   2,  0,  0, 0,  22),
   ('mill',      'farm',  10,  2, null, 160,  2, 15,  0,   30,  0,  40,   3,  0,  0, 0,  23),
@@ -866,10 +866,10 @@ insert into private.plans (id, kind, level, size, silver, energy, work, bonus, r
 on conflict (id) do update set kind = excluded.kind, level = excluded.level, size = excluded.size, silver = excluded.silver, energy = excluded.energy,
   work = excluded.work, bonus = excluded.bonus, reach = excluded.reach, sort = excluded.sort;
 insert into private.plans (id, kind, level, size, silver, energy, work, room, rise, sort) values
-  ('chest',    'vault', 2,  1, 60,   1, 5,   3,  25, 41),
-  ('treasury', 'vault', 10, 1, 200,  2, 30,  8,  25, 42),
-  ('mint',     'vault', 24, 2, 600,  3, 120, 20, 25, 43),
-  ('vault',    'vault', 48, 3, 1800, 5, 360, 50, 25, 44)
+  ('chest',    'vault', 2,  1, 60,   1, 5,   6,  25, 41),
+  ('treasury', 'vault', 10, 1, 200,  2, 30,  16, 25, 42),
+  ('mint',     'vault', 24, 2, 600,  3, 120, 40, 25, 43),
+  ('vault',    'vault', 48, 3, 1800, 5, 360, 100, 25, 44)
 on conflict (id) do update set kind = excluded.kind, level = excluded.level, size = excluded.size, silver = excluded.silver, energy = excluded.energy,
   work = excluded.work, room = excluded.room, rise = excluded.rise, sort = excluded.sort;
 insert into private.plans (id, kind, level, size, silver, energy, work, tax, days, rise, sort) values
@@ -1104,13 +1104,13 @@ returns void language sql volatile set search_path = '' as $$
   insert into private.wallets (user_id) values (p_user) on conflict do nothing;
 $$;
 
--- 1 moneda por acierto. Los diamantes no se ganan jugando.
+-- Oro de una partida. Los diamantes no se ganan jugando.
 drop function if exists private.reward(uuid, integer);
-create or replace function private.reward(p_user uuid, p_hits integer)
+create or replace function private.reward(p_user uuid, p_coins integer)
 returns void language plpgsql volatile set search_path = '' as $$
 begin
   perform private.open_wallet(p_user);
-  update private.wallets set coins = coins + p_hits, hits = hits + p_hits where user_id = p_user;
+  update private.wallets set coins = coins + p_coins where user_id = p_user;
 end $$;
 
 create or replace function private.add_silver(p_user uuid, p_silver integer)
@@ -1162,7 +1162,7 @@ declare
 begin
   select level into v_from from private.wallets where user_id = p_user for update;
   if v_to <= v_from then return; end if;
-  select sum(case when n % 10 = 0 then 100 when n % 5 = 0 then 50 else 20 end)::integer as coins,
+  select sum(case when n % 10 = 0 then 300 when n % 5 = 0 then 150 else 60 end)::integer as coins,
          sum(case when n % 10 = 0 then 2 when n % 5 = 0 then 1 else 0 end)::integer as basic, -- de 50:50, +5 segundos y Pista
          count(*) filter (where n % 10 = 0)::integer as rush,
          count(*) filter (where n % 25 = 0)::integer as answer
@@ -1280,7 +1280,7 @@ $$;
 -- money: oro y plata por cada misión; gems: diamantes al cumplirlas todas
 create or replace function private.mission_prize(p_weekly boolean)
 returns table (money integer, gems integer) language sql immutable set search_path = '' as $$
-  select case when p_weekly then 30 else 10 end, case when p_weekly then 3 else 1 end;
+  select case when p_weekly then 100 else 30 end, case when p_weekly then 3 else 1 end;
 $$;
 
 -- Suma lo hecho y paga al momento cada misión cumplida. Devuelve true si con esto las cumplió todas
@@ -1420,7 +1420,7 @@ begin
     from tasks group by guardian, level, own, is_open, again_on
   )
   select jsonb_agg(jsonb_build_object('id', b.guardian, 'level', b.level, 'open', b.own or b.is_open, 'own', b.own, 'ready', b.is_open and b.done and not b.own,
-    'turn', n.turn, 'again', b.own and b.again_on is distinct from private.mission_day(), 'silver', 2 * r.prize, 'need', r.need, 'total', cardinality(r.levels), 'seconds', r.limit_ms / 1000,
+    'turn', n.turn, 'again', b.own and b.again_on is distinct from private.mission_day(), 'silver', 6 * r.prize, 'need', r.need, 'total', cardinality(r.levels), 'seconds', r.limit_ms / 1000,
     'tasks', b.list) order by n.turn)
   from board b cross join lateral private.guardian_rules(b.guardian) r
   join (select guardian, row_number() over (order by day) - 1 as turn from private.next_guardians()) n on n.guardian = b.guardian);
@@ -1480,7 +1480,7 @@ returns jsonb language sql stable security definer set search_path = '' as $$
 $$;
 
 -- Premio por una partida terminada en una sala privada o un reto entre amigos:
--- 1 de plata por acierto, 3 más por ganar y 1 de oro por cada 3 aciertos
+-- 3 de plata por acierto, 10 más por ganar y 1 de oro por acierto
 drop function if exists private.give_silver(uuid, boolean);
 drop function if exists private.pay_silver(uuid, uuid);
 create or replace function private.hit_count(p_game uuid)
@@ -1491,29 +1491,33 @@ $$;
 -- En «Pergamino Roto» la plata es por letra completada, no por acierto
 create or replace function private.silver_count(p_game uuid)
 returns integer language sql stable set search_path = '' as $$
-  select coalesce(sum(case when cardinality(option_order) = 1 then letters else 1 end), 0)::integer
+  select coalesce(sum(case when cardinality(option_order) = 1 then letters else 3 end), 0)::integer
   from private.rounds where game_id = p_game and points > 0;
 $$;
 
--- Pergamino de la fortuna: 2 de oro por acertar 5 o más
+-- Pergamino de la fortuna: 6 de oro por acertar 5 o más
 create or replace function private.fortune(p_game uuid)
 returns integer language sql stable set search_path = '' as $$
-  select case when scroll = 'scroll_fortune' and private.hit_count(id) >= 5 then 2 else 0 end from private.games where id = p_game;
+  select case when scroll = 'scroll_fortune' and private.hit_count(id) >= 5 then 6 else 0 end from private.games where id = p_game;
 $$;
 
--- 1 cada 3 aciertos y, en «Pergamino Roto», 1 más por cada palabra completada sin letras regaladas
+-- 1 por acierto y, en «Pergamino Roto», 2 más por cada palabra completada sin letras regaladas
 create or replace function private.gold_count(p_game uuid)
 returns integer language sql stable set search_path = '' as $$
-  select (count(*) / 3 + count(*) filter (where whole))::integer
+  select (count(*) + 2 * count(*) filter (where whole))::integer
     * (select case when scroll = 'scroll_gold' then 2 else 1 end from private.games where id = p_game) + private.fortune(p_game)
   from private.rounds where game_id = p_game and points > 0;
 $$;
+
+-- Ganar a un rival al azar: 10 de oro. Por cada acierto ya cobró 3 (public.answer_question)
+create or replace function private.win_gold()
+returns integer language sql immutable set search_path = '' as $$ select 10; $$;
 
 create or replace function private.pay_game(p_game uuid, p_won boolean)
 returns void language plpgsql volatile set search_path = '' as $$
 declare
   v_user   uuid := (select user_id from private.games where id = p_game);
-  v_silver integer := (private.silver_count(p_game) + case when p_won then 3 else 0 end)
+  v_silver integer := (private.silver_count(p_game) + case when p_won then 10 else 0 end)
     * (select case when scroll = 'scroll_silver' then 2 else 1 end from private.games where id = p_game);
 begin
   perform private.track(v_user, case when p_won then '{"wins": 1, "friend": 1, "streak": 1}'::jsonb else '{"streak": -1}' end);
@@ -2382,12 +2386,12 @@ begin
     where id = p_game returning * into v_game;
     if v_round.stolen > 0 and v_game.rival_score is not null then v_game := private.rob(v_game, v_round.stolen); end if;
 
-    -- 1 de oro por acierto solo en «Iniciar duelo» y con cuenta. En las salas privadas y
+    -- 3 de oro por acierto solo en «Iniciar duelo» y con cuenta. En las salas privadas y
     -- los retos entre amigos se paga al terminar (private.pay_game)
     -- En «Pergamino Roto», la plata es por letra y el oro, como en private.gold_count (en grupo, al terminar)
     v_pays := v_game.ranked and v_game.user_id is not null and not private.in_private_room(p_game);
     if v_round.points > 0 and v_pays then
-      v_coins := case when v_word then (private.hit_count(p_game) % 3 = 0)::integer + v_round.whole::integer else 1 end;
+      v_coins := case when v_word then 1 + 2 * v_round.whole::integer else 3 end;
       perform private.reward(v_game.user_id, v_coins);
       if v_word then
         v_silver := v_round.letters * v_shine;
@@ -2410,6 +2414,11 @@ begin
       perform private.add_money(v_game.user_id, 'coins', private.fortune(p_game));
       v_coins := v_coins + private.fortune(p_game);
     end if;
+    -- Le ganó a la partida grabada de su rival; si juegan los dos en vivo, se cobra al acabar la sala (public.room_state)
+    if v_pays and v_game.finished_at is not null and not v_game.in_room and greatest(0, v_game.total - v_game.lost) > v_game.rival_score then
+      perform private.reward(v_game.user_id, private.win_gold());
+      v_coins := v_coins + private.win_gold();
+    end if;
     if v_game.finished_at is not null and not v_game.in_room then
       perform private.settle_duel(d.id, v_game.score) from private.duels d where d.receiver_game = p_game;
     end if;
@@ -2420,7 +2429,8 @@ begin
     'word', case when v_word then private.word_answer(v_round.question_id) end,
     'place', private.place_json(v_round), 'rival_pin', case when v_globe then (select to_jsonb(r.pin) from private.rounds r -- contra una partida ya jugada
       where r.game_id in (v_game.rival_game, (select sender_game from private.duels where receiver_game = p_game)) and r.n = p_n and r.question_id = v_round.question_id) end,
-    'letters', v_round.letters * v_shine, 'gold', case when v_game.scroll = 'scroll_gold' or v_game.boosted then 2 else 1 end, 'whole', v_round.whole, 'letter_silver', v_silver, -- pagada ya; la de las salas va en silver
+    'letters', v_round.letters * v_shine, 'gold', case when v_game.scroll = 'scroll_gold' or v_game.boosted then 6 else 3 end, 'whole', v_round.whole, -- el de una palabra entera
+    'letter_silver', v_silver, -- pagada ya; la de las salas va en silver
     'coins', v_coins + case when v_game.in_room then 0 else private.friend_gold(p_game) end,
     'silver', (select silver from private.games where id = p_game),
     'rival', case when v_round.stolen > 0 and v_game.rival_score is not null then jsonb_build_object('score', v_game.rival_score, 'bet', v_game.rival_bet) end, -- con lo que le quitaron
@@ -2453,7 +2463,7 @@ begin
     'wins', coalesce(greatest(0, v_game.total - v_game.lost) > v_game.rival_score, false)::integer));
   select r.finished into v_done from private.team_rooms r join private.team_players p on p.room_id = r.id where p.game_id = p_game;
   if v_room.id is null and v_done is distinct from false then
-    perform private.reward(auth.uid(), case when v_done or v_game.category like 'words%' then private.gold_count(p_game) else v_used.hits end);
+    perform private.reward(auth.uid(), case when v_done or v_game.category like 'words%' then private.gold_count(p_game) else 3 * v_used.hits end);
     if v_done or v_game.category like 'words%' then perform private.add_silver(auth.uid(), private.silver_count(p_game)); end if;
   elsif v_room.finished then -- si no, se paga cuando termine la sala
     perform private.pay_duel(p_game, case when v_room.host = p_game then v_room.guest else v_room.host end);
@@ -2815,7 +2825,7 @@ begin
     elsif v_now >= v_room.closed_at + interval '3 seconds' then
       if v_room.n = v_last then
         v_room.finished := true;
-        if not v_room.open then -- con rival al azar ya se ganan monedas de oro
+        if not v_room.open then -- con rival al azar, el oro va en cada acierto y por ganar
           perform private.tally(h.user_id, private.duel_score(h.total, g.id), g.user_id, private.duel_score(g.total, h.id))
           from private.games h, private.games g where h.id = v_room.host and g.id = v_room.guest;
           perform private.pay_duel(v_room.host, v_room.guest);
@@ -2824,6 +2834,8 @@ begin
           perform private.track(a.user_id, case when private.duel_score(a.total, b.id) > private.duel_score(b.total, a.id) then '{"wins": 1, "streak": 1}'::jsonb else '{"streak": -1}' end)
           from private.games a, private.games b
           where (a.id, b.id) in ((v_room.host, v_room.guest), (v_room.guest, v_room.host)) and private.duel_score(a.total, b.id) <> private.duel_score(b.total, a.id);
+          perform private.reward(a.user_id, private.win_gold()) from private.games a, private.games b where a.user_id is not null
+            and (a.id, b.id) in ((v_room.host, v_room.guest), (v_room.guest, v_room.host)) and private.duel_score(a.total, b.id) > private.duel_score(b.total, a.id);
         end if;
       else
         v_room.n := v_room.n + 1;
@@ -2877,7 +2889,9 @@ begin
     'me', jsonb_build_object(
       'name', case when v_is_host then v_room.host_name else v_room.guest_name end,
       'avatar', private.avatar(v_me.user_id), 'frame', private.frame(v_me.user_id), 'shield', private.shield(v_me.user_id),
-      'rematch', case when v_is_host then v_room.host_rematch else v_room.guest_rematch end) || private.me_json(v_me, v_mine, v_now),
+      'rematch', case when v_is_host then v_room.host_rematch else v_room.guest_rematch end) || private.me_json(v_me, v_mine, v_now)
+      || case when v_room.open and v_room.finished and v_me.user_id is not null and private.duel_score(v_me.total, v_rival.id) > private.duel_score(v_rival.total, p_game)
+        then jsonb_build_object('coins', private.win_gold()) else '{}' end,
     'rival', case when v_rival.id is not null then jsonb_build_object(
       'name', case when v_is_host then v_room.guest_name else v_room.host_name end,
       'avatar', private.avatar(v_rival.user_id), 'frame', private.frame(v_rival.user_id), 'shield', private.shield(v_rival.user_id),
@@ -3202,7 +3216,7 @@ drop function if exists public.answer_run(uuid, integer, integer, integer);
 create or replace function private.goal_prize(p_score integer)
 returns integer language sql immutable set search_path = '' as $$
   select coalesce(sum(coins), 0)::integer
-  from (values (5, 5), (10, 10), (15, 15), (20, 25), (30, 50)) as goal (hits, coins) where hits <= p_score;
+  from (values (5, 10), (10, 20), (15, 30), (20, 50), (30, 100)) as goal (hits, coins) where hits <= p_score;
 $$;
 
 -- Diamantes que ganaría al llegar a 100 aciertos en Supervivencia: una sola vez por jugador, en cualquiera
@@ -3271,8 +3285,8 @@ begin
     v_run.left_ms := 0;
   end if;
   v_run.score := v_run.score + v_hit::int;
-  -- Con amigos, además, 1 de plata por acierto; las palabras ya la dan por letras
-  v_silver := v_letters + (v_hit and not v_run.words and private.has_rivals(v_seat.game_id))::integer;
+  -- Con amigos, además, 3 de plata por acierto; las palabras ya la dan por letras
+  v_silver := v_letters + 3 * (v_hit and not v_run.words and private.has_rivals(v_seat.game_id))::integer;
   v_run.letters := v_run.letters + v_silver;
   v_run.wholes := v_run.wholes + v_whole::integer;
   update private.runs set score = v_run.score, letters = v_run.letters, wholes = v_run.wholes, left_ms = v_run.left_ms where id = p_run;
@@ -3288,10 +3302,7 @@ begin
   if v_hit and v_run.user_id is not null then -- se guarda en cada acierto: salir o perder la conexión no lo borra
     insert into private.records as r (user_id, mode, score) values (v_run.user_id, v_run.mode || case when v_run.words then '_words' else '' end, v_run.score)
     on conflict (user_id, mode) do update set score = excluded.score, at = now() where excluded.score > r.score;
-    if v_run.score % 3 = 0 or v_whole or v_prize > 0 then -- 1 moneda de oro por cada 3 aciertos, otra por palabra entera y las metas
-      perform private.open_wallet(v_run.user_id);
-      update private.wallets set coins = coins + (v_run.score % 3 = 0)::integer + v_whole::integer + v_prize where user_id = v_run.user_id;
-    end if;
+    perform private.reward(v_run.user_id, 1 + 2 * v_whole::integer + v_prize); -- 1 de oro por acierto, 2 más por palabra entera y las metas
     if v_silver > 0 then
       perform private.open_wallet(v_run.user_id);
       perform private.add_silver(v_run.user_id, v_silver);
@@ -3306,7 +3317,7 @@ begin
     'word', case when v_run.words then private.word_answer(v_round.question_id) end, 'letters', v_letters, 'whole', v_whole,
     'silver', case when v_run.user_id is not null then v_run.letters else 0 end,
     'prize', case when v_run.user_id is not null then v_prize else 0 end, 'gems', v_gems,
-    'coins', case when v_run.user_id is not null then v_run.score / 3 + v_run.wholes
+    'coins', case when v_run.user_id is not null then v_run.score + 2 * v_run.wholes
       + case when v_run.mode = 'survival' then private.goal_prize(v_run.score) else 0 end else 0 end); -- las de toda la partida
   update private.runs set last = v_run.last, finished_at = case when v_next is null then clock_timestamp() end
   where id = p_run;
@@ -4432,7 +4443,7 @@ $$;
 -- Oro del cofre de una isla: se abre con sus tres estrellas
 create or replace function private.isle_chest(p_isle integer)
 returns integer language sql immutable set search_path = '' as $$
-  select 10 + 4 * p_isle;
+  select 30 + 10 * p_isle;
 $$;
 
 -- Lo que ve el jugador de una isla
@@ -4689,15 +4700,15 @@ begin
     if v_paid then
       insert into private.games (user_id, category, ranked, score, finished_at) values (v_seat.user_id, 'conquest', true, v_seat.score, clock_timestamp());
       perform private.open_wallet(v_seat.user_id);
-      update private.wallets set coins = coins + v_seat.hits / 3 + case when v_seat.place = 1 then 5 else 0 end where user_id = v_seat.user_id;
-      perform private.add_silver(v_seat.user_id, v_seat.hits + case when v_seat.place = 1 then 3 else 0 end);
+      update private.wallets set coins = coins + 2 * v_seat.hits + case when v_seat.place = 1 then 20 else 0 end where user_id = v_seat.user_id;
+      perform private.add_silver(v_seat.user_id, 2 * v_seat.hits + case when v_seat.place = 1 then 10 else 0 end);
       perform private.track(v_seat.user_id, '{"duels": 1, "conquest": 1}'::jsonb || case when v_seat.place > 1 then '{}'::jsonb
         when v_realm.open or (select count(*) from private.realm_players where realm = p_realm and user_id is not null) < 2 then '{"wins": 1, "crowns": 1}'::jsonb
         else '{"wins": 1, "crowns": 1, "friend": 1}'::jsonb end);
     end if;
     v_list := v_list || jsonb_build_object('seat', v_seat.seat, 'place', v_seat.place, 'lands', v_seat.lands, 'score', v_seat.score,
-      'coins', case when v_paid then v_seat.hits / 3 + case when v_seat.place = 1 then 5 else 0 end else 0 end,
-      'silver', case when v_paid then v_seat.hits + case when v_seat.place = 1 then 3 else 0 end else 0 end);
+      'coins', case when v_paid then 2 * v_seat.hits + case when v_seat.place = 1 then 20 else 0 end else 0 end,
+      'silver', case when v_paid then 2 * v_seat.hits + case when v_seat.place = 1 then 10 else 0 end else 0 end);
   end loop;
   update private.realms set phase = 'finished', places = v_list where id = p_realm;
 end $$;
@@ -4764,8 +4775,8 @@ begin
       select count(*) filter (where (isle - 1) / 4 = (v_realm.isle - 1) / 4) = 4, count(*) = 12 into v_sea, v_all from private.campaign where user_id = v_me.user_id and marks = 7;
     end if;
     v_gems := 2 * v_sea::integer + 4 * v_all::integer;
-    v_silver := v_me.hits + v_me.mined + 5 * v_stars;
-    v_coins := v_me.hits / 3 + v_chest;
+    v_silver := 2 * v_me.hits + v_me.mined + 15 * v_stars;
+    v_coins := 2 * v_me.hits + v_chest;
     perform private.open_wallet(v_me.user_id);
     perform private.add_silver(v_me.user_id, v_silver);
     update private.wallets set coins = coins + v_coins, diamonds = diamonds + v_gems,
@@ -5263,7 +5274,7 @@ begin
   perform private.charge(p_kingdom, greatest(0, private.energy_room(v_king) - private.city_energy(v_king)));
   if v_king.user_id is not null then
     perform private.open_wallet(v_king.user_id);
-    perform private.add_silver(v_king.user_id, (v_to - v_from) * 10 + v_to);
+    perform private.add_silver(v_king.user_id, (v_to - v_from) * 20 + 2 * v_to);
   end if;
   return v_to;
 end $$;
@@ -5292,20 +5303,20 @@ returns integer language sql stable set search_path = '' as $$
   select 100 + 10 * private.city_level(p_king.xp)
     + 300 * (select count(*) from private.buildings where kingdom = p_king.id and kind = 'granary' and built_at <= now())::integer;
 $$;
--- Impuestos: 1 de plata al día por cada 4 habitantes, y se juntan hasta 3 días. Las casas de impuestos suben las dos cosas; los días, hasta 30
+-- Impuestos: 1 de plata al día por cada 2 habitantes, y se juntan hasta 3 días. Las casas de impuestos suben las dos cosas; los días, hasta 30
 create or replace function private.tax_rules(p_kingdom uuid, out a_day numeric, out days integer)
 returns record language sql stable set search_path = '' as $$
-  select private.city_people(p_kingdom) / 4.0 * (100 + coalesce(sum(p.tax), 0)) / 100, least(30, 3 + coalesce(sum(p.days), 0))::integer
+  select private.city_people(p_kingdom) / 2.0 * (100 + coalesce(sum(p.tax), 0)) / 100, least(30, 3 + coalesce(sum(p.days), 0))::integer
   from private.buildings b join private.plans p on p.id = b.kind where b.kingdom = p_kingdom and p.days > 0 and b.built_at <= now() and b.harm is null;
 $$;
 create or replace function private.city_tax(p_king private.kingdoms)
 returns integer language sql stable set search_path = '' as $$
   select floor(r.a_day * least(r.days, extract(epoch from now() - p_king.paid_at) / 86400))::integer from private.tax_rules(p_king.id) r;
 $$;
--- Oro que dejan cobrar los comercios cada día: 10, uno más por nivel y lo que suban los tesoros
+-- Oro que dejan cobrar los comercios cada día: 50, 4 más por nivel y lo que suban los tesoros
 create or replace function private.gold_room(p_king private.kingdoms)
 returns integer language sql stable set search_path = '' as $$
-  select 20 + 2 * private.city_level(p_king.xp)
+  select 50 + 4 * private.city_level(p_king.xp)
     + coalesce((select sum(p.room) from private.buildings b join private.plans p on p.id = b.kind where b.kingdom = p_king.id and p.room > 0 and b.built_at <= now() and b.harm is null), 0)::integer;
 $$;
 -- Y el que queda hoy
@@ -5431,7 +5442,7 @@ begin
   if v_id is null then raise exception 'nickname_length'; end if; -- todavía sin nombre
   return v_id;
 end $$;
--- Lo que exige cada guardián, más cuanto más poderoso era en la época. levels: 1 fácil, 2 media, 3 difícil; 13, palabra difícil. prize: oro por vencerlo.
+-- Lo que exige cada guardián, más cuanto más poderoso era en la época. levels: 1 fácil, 2 media, 3 difícil; 13, palabra difícil. prize: cada unidad son 3 de oro por vencerlo.
 -- theme: el único tema del que preguntan los especialistas; null, de todos. Como no todo el mundo lo domina, un tema difícil de saber
 -- (ciencia, videojuegos) lleva preguntas más fáciles, y uno medio (música, geografía) alguna; el cine, que casi todos ven, ninguna
 drop function if exists private.guardian_rules(text); -- antes no tenía theme
@@ -5575,7 +5586,7 @@ declare
   v_n     integer;
   v_shop  private.buildings;
 begin
-  if p_king.bandit is not null then return 2 + private.city_level(p_king.xp) / 5; end if;
+  if p_king.bandit is not null then return 6 + 3 * private.city_level(p_king.xp) / 5; end if;
   for v_shop in select b.* from private.buildings b join private.plans p on p.id = b.kind
     where b.kingdom = p_king.id and b.land = p_land and p.kind = 'shop' and b.harm is null and b.ready_at <= now() order by random() limit 3 loop
     v_n := ceil(private.city_yield(v_shop) * v_share);
@@ -6075,7 +6086,7 @@ declare
   v_taken  jsonb := '[]'; -- lo que dio cada edificio
   v_city   jsonb;
 begin
-  if v_silver < greatest(1, private.city_people(v_king.id) / 8) then v_silver := 0; end if; -- si no, por recoger a menudo se perderían los picos
+  if v_silver < greatest(1, private.city_people(v_king.id) / 4) then v_silver := 0; end if; -- si no, por recoger a menudo se perderían los picos
   if v_silver > 0 then update private.kingdoms set paid_at = now() where id = v_king.id; v_new := true; end if;
   for v in select g.land, r.gives, r.n from private.regions g join private.land_rules() r on r.land = g.land
     where g.kingdom = v_king.id and g.land <> v_king.home and r.gives <> 'supplies' and g.taken_at <= now() - r.hours * interval '1 hour' for update of g loop
@@ -6246,9 +6257,9 @@ begin
   perform private.charge(p_kingdom, 1);
   perform private.charge(v_mine, 1);
   perform private.open_wallet(v_uid);
-  perform private.add_silver(v_uid, 2);
+  perform private.add_silver(v_uid, 5);
   v_up := private.earn_xp(v_mine, 3);
-  return private.city_change(v_mine, null, jsonb_build_object('silver', 2, 'energy', 1, 'xp', 3, 'up', v_up))
+  return private.city_change(v_mine, null, jsonb_build_object('silver', 5, 'energy', 1, 'xp', 3, 'up', v_up))
     || jsonb_build_object('building', (select private.building_json(b) from private.buildings b where id = p_id), 'helps', private.helps_left(v_uid, p_kingdom));
 end $$;
 -- Quién defiende una tierra; null, un soldado
@@ -6328,15 +6339,15 @@ begin
       if v_siege.catapult then -- solo se gasta si gana
         update private.wallets set bag = bag || jsonb_build_object('catapult', greatest(0, (bag ->> 'catapult')::integer - 1)) where user_id = v_siege.user_id;
       end if;
-    elsif v_king.user_id is not null then -- al dueño, 2 de plata por la defensa
+    elsif v_king.user_id is not null then -- al dueño, 5 de plata por la defensa
       perform private.open_wallet(v_king.user_id);
-      perform private.add_silver(v_king.user_id, 2);
+      perform private.add_silver(v_king.user_id, 5);
     end if;
     if v_siege.hits > 0 then
       insert into private.games (user_id, category, ranked, score, finished_at) values (v_siege.user_id, 'kingdom', true,
         v_siege.hits * 50 + case when v_siege.won then 100 + 25 * v_prize else 0 end, clock_timestamp());
       perform private.open_wallet(v_siege.user_id);
-      perform private.add_silver(v_siege.user_id, v_siege.hits);
+      perform private.add_silver(v_siege.user_id, 3 * v_siege.hits);
       update private.wallets set coins = coins + private.siege_gold(v_siege) where user_id = v_siege.user_id;
     end if;
     if v_siege.won then
@@ -6367,7 +6378,7 @@ end $$;
 -- Oro de un ataque ganado: el premio por el guardián y lo que se llevó de los comercios
 create or replace function private.siege_gold(p_siege private.sieges)
 returns integer language sql stable set search_path = '' as $$
-  select case when p_siege.kind = 'raid' and p_siege.won then prize + p_siege.taken else 0 end from private.guardian_rules(p_siege.guardian);
+  select case when p_siege.kind = 'raid' and p_siege.won then 3 * prize + p_siege.taken else 0 end from private.guardian_rules(p_siege.guardian);
 $$;
 -- Los que se quedaron a medias se resuelven con lo que llevaban. Los de la mina no: el pozo espera a que vuelva el jugador
 create or replace function private.sweep_sieges(p_user uuid, p_kingdom uuid)
@@ -6484,7 +6495,7 @@ begin
   v_siege.last := jsonb_build_object('n', p_n, 'correct', v_correct, 'hit', v_hit, 'timed_out', v_late, 'score', v_siege.hits, 'question', v_next,
     'word', case when v_word then private.word_answer(v_round.question_id) end,
     'end', case when v_next is not null then null when v_siege.kind in ('story', 'quest', 'mine', 'page') then v_siege.place else jsonb_build_object('won', v_siege.won, 'burned', v_siege.broken, 'loot', v_siege.taken,
-      'silver', case when v_siege.kind = 'raid' then v_siege.hits else 0 end, 'coins', private.siege_gold(v_siege), 'xp', case when v_siege.kind = 'raid' and v_siege.won then 10 end,
+      'silver', case when v_siege.kind = 'raid' then 3 * v_siege.hits else 0 end, 'coins', private.siege_gold(v_siege), 'xp', case when v_siege.kind = 'raid' and v_siege.won then 10 end,
       'points', case when v_siege.kind = 'raid' then v_siege.hits * 50 + case when v_siege.won
         then 100 + 25 * (select prize from private.guardian_rules(v_siege.guardian)) else 0 end else 0 end) end);
   update private.sieges set last = v_siege.last where id = p_id;
@@ -6597,12 +6608,12 @@ declare
 begin
   select * into v_old from private.story where user_id = p_siege.user_id and level = p_siege.at;
   if v_stars > 0 then
-    v_silver := 4 * greatest(0, v_stars - coalesce(v_old.stars, 0));
+    v_silver := 10 * greatest(0, v_stars - coalesce(v_old.stars, 0));
     v_score := greatest(0, v_score - coalesce(v_old.score, 0));
     insert into private.story (user_id, level, stars, score) values (p_siege.user_id, p_siege.at, v_stars, v_score)
     on conflict (user_id, level) do update set stars = greatest(story.stars, excluded.stars), score = story.score + excluded.score;
     if v_old.level is null and v_path[p_siege.at] = '*' then -- la primera vez que supera el reto de una era
-      v_coins := case p_siege.at when 25 then 100 else 20 end; -- el 25 cierra la Prehistoria
+      v_coins := case p_siege.at when 25 then 200 else 60 end; -- el 25 cierra la Prehistoria
       if p_siege.at = 25 then v_title := 'title_time'; end if;
     end if;
     if v_stars = 3 and coalesce(v_old.stars, 0) < 3 then
@@ -6613,7 +6624,7 @@ begin
       from private.story where user_id = p_siege.user_id and stars = 3;
       if v_gems > 0 then v_guards := '{chief}'; end if;
       if v_era then
-        v_coins := v_coins + 30 + private.lucky(p_siege.user_id, 30);
+        v_coins := v_coins + 80 + private.lucky(p_siege.user_id, 80);
         v_gems := v_gems + 1;
         v_guards := v_guards || case left(v_path[v_from], 1) when 'm' then '{raptor}'::text[] when 'c' then '{mammoth}' else '{}' end;
       end if;
@@ -6847,7 +6858,7 @@ begin
 exception when invalid_text_representation or numeric_value_out_of_range or null_value_not_allowed or invalid_parameter_value then return false; -- lo recibido no se entiende
 end $$;
 
--- p_ms: lo que tardó según el teléfono; se admiten 6 segundos de diferencia con el reloj del servidor. Premia solo lo que mejora la marca: 2 de plata
+-- p_ms: lo que tardó según el teléfono; se admiten 6 segundos de diferencia con el reloj del servidor. Premia solo lo que mejora la marca: 6 de plata
 -- y 50 puntos por estrella, oro la primera vez que se superan los niveles 10, 20 y 30, y un cofre con las 90 estrellas del juego
 create or replace function public.finish_mini(p_id uuid, p_ms integer, p_proof jsonb)
 returns jsonb language plpgsql volatile security definer set search_path = '' as $$
@@ -6877,19 +6888,19 @@ begin
   v_more := greatest(0, v_stars - coalesce(v_old.stars, 0));
   insert into private.minis (user_id, game, level, stars, ms) values (v_run.user_id, v_run.game, v_run.level, v_stars, v_ms)
   on conflict (user_id, game, level) do update set stars = greatest(minis.stars, excluded.stars), ms = least(minis.ms, excluded.ms);
-  if v_old.level is null and v_run.level % 10 = 0 then v_coins := v_run.level; end if;
+  if v_old.level is null and v_run.level % 10 = 0 then v_coins := 3 * v_run.level; end if;
   if v_more > 0 and (select sum(stars) from private.minis where user_id = v_run.user_id and game = v_run.game) = 3 * private.mini_levels() then
-    v_coins := v_coins + 100 + private.lucky(v_run.user_id, 100);
+    v_coins := v_coins + 300 + private.lucky(v_run.user_id, 300);
     v_gems := 2;
   end if;
-  perform private.add_silver(v_run.user_id, 2 * v_more);
+  perform private.add_silver(v_run.user_id, 6 * v_more);
   update private.wallets set coins = coins + v_coins, diamonds = diamonds + v_gems where user_id = v_run.user_id;
   if v_more > 0 then
     insert into private.games (user_id, category, ranked, score, finished_at) values (v_run.user_id, 'minis', true, 50 * v_more, clock_timestamp());
   end if;
   perform private.track(v_run.user_id, '{"minis": 1}');
   update private.mini_runs set finished_at = now(), result = jsonb_build_object('stars', v_stars, 'best', greatest(v_stars, coalesce(v_old.stars, 0)), 'first', v_old.level is null,
-    'ms', v_ms, 'record', v_ms < v_old.ms, 'silver', 2 * v_more, 'coins', v_coins, 'diamonds', v_gems, 'points', 50 * v_more, 'chest', v_gems > 0) where id = p_id
+    'ms', v_ms, 'record', v_ms < v_old.ms, 'silver', 6 * v_more, 'coins', v_coins, 'diamonds', v_gems, 'points', 50 * v_more, 'chest', v_gems > 0) where id = p_id
   returning result into v_run.result;
   return v_run.result;
 end $$;
@@ -6902,7 +6913,7 @@ returns integer language sql immutable set search_path = '' as $$ select 10; $$;
 -- Lo que suma al pozo cada nivel
 create or replace function private.mine_prizes()
 returns integer[] language sql immutable set search_path = '' as $$
-  select '{5,10,15,20,30,40,55,70,90,120,150,190,240,300,380,480,620,800,1100,3000}'::integer[];
+  select '{10,15,20,30,40,50,65,80,100,130,160,200,250,310,390,490,630,810,1110,3110}'::integer[];
 $$;
 -- El pozo después de cada nivel: la suma de los premios hasta ahí
 create or replace function private.mine_pots()
@@ -7063,7 +7074,7 @@ begin
       insert into private.quests as q (user_id, guardian, again_on) values (p_siege.user_id, p_siege.guardian, private.mission_day())
       on conflict (user_id, guardian) do update set again_on = excluded.again_on where q.again_on is distinct from excluded.again_on;
       if found then
-        select 2 * prize into v_silver from private.guardian_rules(p_siege.guardian);
+        select 6 * prize into v_silver from private.guardian_rules(p_siege.guardian);
         perform private.add_silver(p_siege.user_id, v_silver);
       end if;
       perform private.count_quests(p_siege.user_id, jsonb_build_object('beat_' || p_siege.guardian, 1));
@@ -7157,7 +7168,7 @@ returns uuid language sql stable set search_path = '' as $$
 $$;
 
 create or replace function private.plate_chest(p_plate integer)
-returns integer language sql immutable set search_path = '' as $$ select 10 + 2 * p_plate; $$;
+returns integer language sql immutable set search_path = '' as $$ select 30 + 5 * p_plate; $$;
 
 create or replace function private.folio_json(p_folio uuid, p_user uuid)
 returns jsonb language sql stable set search_path = '' as $$
@@ -7191,7 +7202,7 @@ declare
   v_seal  integer := case when p_misses = 0 then 3 when p_misses <= 2 then 2 else 1 end;
   v_old   integer := (select seal from private.plates where user_id = p_user and plate = p_plate);
   v_chest integer := 0;
-  v_bonus integer := case when v_seal = 3 and coalesce(v_old, 0) < 3 then 10 else 0 end;
+  v_bonus integer := case when v_seal = 3 and coalesce(v_old, 0) < 3 then 30 else 0 end;
   v_tome  boolean := false;
   v_all   boolean := false;
   v_gems  integer;
@@ -7257,11 +7268,11 @@ begin
   v_points := 100 + 10 * ceil(greatest(0, 25000 - v_ms) / 2500);
   perform private.open_wallet(p_siege.user_id);
   perform private.add_silver(p_siege.user_id, v_silver);
-  if v_whole then update private.wallets set coins = coins + 1 where user_id = p_siege.user_id; end if;
+  perform private.reward(p_siege.user_id, 1 + 2 * v_whole::integer);
   insert into private.games (user_id, category, ranked, score, finished_at) values (p_siege.user_id, 'words_library', true, v_points, clock_timestamp());
   if v_whole then perform private.track(p_siege.user_id, '{"whole": 1}'); end if;
   perform private.set_piece(v_piece.folio, v_piece.at, p_siege.user_id, null);
-  return jsonb_build_object('won', true, 'at', v_piece.at, 'silver', v_silver, 'whole', v_whole, 'coins', v_whole::integer, 'points', v_points, 'folio', private.folio_json(v_piece.folio, p_siege.user_id));
+  return jsonb_build_object('won', true, 'at', v_piece.at, 'silver', v_silver, 'whole', v_whole, 'coins', 1 + 2 * v_whole::integer, 'points', v_points, 'folio', private.folio_json(v_piece.folio, p_siege.user_id));
 end $$;
 
 -- Todas las láminas del jugador. news: las que terminaron sus amigos desde la última vez que entró

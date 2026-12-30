@@ -4,7 +4,7 @@ Duelo de trivia contra el reloj, en español e inglés: 7 preguntas, 10 segundos
 
 Para jugar hay que registrarse con Google; sin cuenta solo se puede hacer la práctica guiada. Lo controlan `CONFIG.GUESTS`, en `script.js`, y los permisos del final de `supabase/schema.sql`.
 
-En «Pergamino Roto», en lugar de elegir una opción, hay que escribir la respuesta con fichas de letras (25 segundos). Es la categoría `words`, así que se juega en los mismos modos y cuenta para el ranking. Da 1 de plata por letra y 1 de oro cada 3 palabras; si el jugador completa la palabra entera antes de que aparezca una letra (a los 10 segundos), la plata es doble y gana 1 de oro más. Cada palabra tiene un tema (`questions.theme`): `words` mezcla todos y `words_pokemon` reparte solo las de Pokémon. Los temas están en `THEMES`, en `script.js`.
+En «Pergamino Roto», en lugar de elegir una opción, hay que escribir la respuesta con fichas de letras (25 segundos). Es la categoría `words`, así que se juega en los mismos modos y cuenta para el ranking. Da 1 de plata por letra y 1 de oro por palabra; si el jugador completa la palabra entera antes de que aparezca una letra (a los 10 segundos), la plata es doble y gana 2 de oro más. Cada palabra tiene un tema (`questions.theme`): `words` mezcla todos y `words_pokemon` reparte solo las de Pokémon. Los temas están en `THEMES`, en `script.js`.
 
 Se pueden unir dos temas en una partida: la categoría es entonces `games+pokemon` (o `words_games+pokemon`), siempre por orden alfabético, y hay 10 preguntas, 5 de cada uno (`private.game_length` y `gameLength`). En el ranking de cada tema cuenta la mitad de los puntos; en el general, todos.
 
