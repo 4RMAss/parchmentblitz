@@ -1104,7 +1104,7 @@ const realm = {
     $('realmPanelHead').textContent = this.attackText();
     $('realmPanelHead').dataset.seat = this.side(s.attacker);
     $('realmPanelTheme').textContent = s.number ? t('realmSiegeTag') : categoryName(s.theme);
-    $('realmQuestion').textContent = text.q;
+    writeText($('realmQuestion'), text.q);
     const isHeld = !revealing && performance.now() < this.heldUntil;
     $('realmTime').classList.toggle('stopped', revealing);
     $('realmTime').classList.toggle('held', isHeld);
@@ -1151,7 +1151,7 @@ const realm = {
       list.append(button);
     }
     [...list.children].forEach((button, i) => {
-      button.querySelector('.option-text').textContent = options[i];
+      writeText(button.querySelector('.option-text'), options[i]);
       const removed = (s.me.removed || []).includes(i);
       button.className = 'option';
       button.classList.toggle('is-removed', removed && !revealing);

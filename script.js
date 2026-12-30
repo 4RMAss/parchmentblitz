@@ -38,7 +38,7 @@ const CONFIG = {
 };
 const gameLength = (category) => (category.includes('+') ? CONFIG.QUESTIONS_PER_PAIR : CONFIG.QUESTIONS_PER_DUEL);
 const maxScore = (category) => gameLength(category) * (CONFIG.BASE_POINTS + CONFIG.SECONDS * CONFIG.POINTS_PER_SECOND);
-const THEMES = ['general', 'history', 'geography', 'science', 'football', 'movies', 'music', 'sports', 'myths', 'games', 'pokemon', 'yugioh', 'digimon'];
+const THEMES = ['general', 'history', 'geography', 'science', 'football', 'movies', 'music', 'sports', 'myths', 'games', 'pokemon', 'yugioh', 'digimon', 'religion', 'emojis'];
 const CATEGORIES = [...THEMES, 'america', 'europe', 'asia', 'africa', 'argentina', 'brazil', 'chile', 'colombia', 'cuba', 'ecuador', 'spain', 'usa', 'morocco', 'mexico', 'peru',
   'venezuela', 'words', ...THEMES.map((id) => 'words_' + id)]; // en Pergamino Roto, 'words' mezcla todos los temas
 /** Une dos temas: 'games+pokemon' o, en Pergamino Roto, 'words_games+pokemon'. Siempre por orden alfabético, como los espera el servidor. */
@@ -427,6 +427,7 @@ const TEXT = {
     tutPlay: 'Ir a jugar',
     tutMenu: 'Las preguntas están en «Trivia»: eliges el tema y juegas un duelo, una sala con amigos, un torneo o un modo rápido. Los otros cuadros son las demás modalidades.',
     tutMenuCode: '¿Un amigo te dio un código? Escríbelo aquí. Sirve para las salas de cualquier modalidad y para los torneos.',
+    tutMenuThemes: 'Dos temas nuevos en Trivia y en Pergamino Roto: Religión y Emojis. A ver si adivinas: 🦁👑',
     tutMenuFriends: 'En «Amigos» puedes buscar a cualquier jugador por su nombre y pedirle amistad. También desde el ranking, en las salas y al terminar una partida.',
     tutMenuStory: '¿Juegas solo? Este es el «Modo historia»: un camino de niveles que empieza cuando nace la Tierra. Avanzas a tu ritmo y repites cuando quieras.',
     tutMenuPowers: 'Los comodines ahora son dibujos. Durante la partida, deja el dedo sobre uno y te dirá qué hace. En la tienda están todos explicados.',
@@ -775,7 +776,7 @@ const TEXT = {
     deleteError: 'No se pudo eliminar la cuenta. Inténtalo de nuevo.',
     guidePage: 'Guía',
     privacy: 'Privacidad',
-    categories: { general: 'Cultura General', history: 'Historia Mundial', geography: 'Geografía', science: 'Ciencia y Misterios', football: 'Fútbol', movies: 'Cine y Series', music: 'Música', sports: 'Deportes', myths: 'Mitología', games: 'Videojuegos', pokemon: 'Pokémon', yugioh: 'Yu-Gi-Oh!', digimon: 'Digimon', america: 'América', europe: 'Europa', asia: 'Asia y Oceanía', africa: 'África', argentina: 'Argentina', brazil: 'Brasil', chile: 'Chile', colombia: 'Colombia', cuba: 'Cuba', ecuador: 'Ecuador', spain: 'España', usa: 'Estados Unidos', morocco: 'Marruecos', mexico: 'México', peru: 'Perú', venezuela: 'Venezuela', words: 'Pergamino Roto' },
+    categories: { general: 'Cultura General', history: 'Historia Mundial', geography: 'Geografía', science: 'Ciencia y Misterios', football: 'Fútbol', movies: 'Cine y Series', music: 'Música', sports: 'Deportes', myths: 'Mitología', games: 'Videojuegos', pokemon: 'Pokémon', yugioh: 'Yu-Gi-Oh!', digimon: 'Digimon', religion: 'Religión', emojis: 'Emojis', america: 'América', europe: 'Europa', asia: 'Asia y Oceanía', africa: 'África', argentina: 'Argentina', brazil: 'Brasil', chile: 'Chile', colombia: 'Colombia', cuba: 'Cuba', ecuador: 'Ecuador', spain: 'España', usa: 'Estados Unidos', morocco: 'Marruecos', mexico: 'México', peru: 'Perú', venezuela: 'Venezuela', words: 'Pergamino Roto' },
     ladder: ['Aprendiz', 'Escudero', 'Escriba', 'Cronista', 'Erudito', 'Sabio', 'Maestro', 'Gran Maestro', 'Oráculo', 'Leyenda'],
     ranksTitle: 'Rangos',
     levels: 'Niveles',
@@ -1157,6 +1158,7 @@ const TEXT = {
     tutPlay: 'Go play',
     tutMenu: 'The questions are in “Trivia”: choose a theme and play a duel, a room with friends, a tournament or a quick mode. The other cards are the rest of the game modes.',
     tutMenuCode: 'Did a friend give you a code? Type it here. It works for the rooms of any mode and for tournaments.',
+    tutMenuThemes: 'Two new themes in Trivia and Torn Scroll: Religion and Emojis. Can you guess this one? 🦁👑',
     tutMenuFriends: 'In “Friends” you can find any player by name and send a request. You can also do it from the ranking, in the rooms and after a match.',
     tutMenuStory: 'Playing alone? This is “Story mode”: a path of levels that starts when the Earth is born. Go at your own pace and replay any time.',
     tutMenuPowers: 'Power-ups are now pictures. During a game, hold your finger on one and it will tell you what it does. The shop explains them all.',
@@ -1505,7 +1507,7 @@ const TEXT = {
     deleteError: 'Could not delete the account. Please try again.',
     guidePage: 'Guide',
     privacy: 'Privacy',
-    categories: { general: 'General Knowledge', history: 'World History', geography: 'Geography', science: 'Science & Mysteries', football: 'Football', movies: 'Movies & TV', music: 'Music', sports: 'Sports', myths: 'Mythology', games: 'Video Games', pokemon: 'Pokémon', yugioh: 'Yu-Gi-Oh!', digimon: 'Digimon', america: 'The Americas', europe: 'Europe', asia: 'Asia & Oceania', africa: 'Africa', argentina: 'Argentina', brazil: 'Brazil', chile: 'Chile', colombia: 'Colombia', cuba: 'Cuba', ecuador: 'Ecuador', spain: 'Spain', usa: 'United States', morocco: 'Morocco', mexico: 'Mexico', peru: 'Peru', venezuela: 'Venezuela', words: 'Torn Scroll' },
+    categories: { general: 'General Knowledge', history: 'World History', geography: 'Geography', science: 'Science & Mysteries', football: 'Football', movies: 'Movies & TV', music: 'Music', sports: 'Sports', myths: 'Mythology', games: 'Video Games', pokemon: 'Pokémon', yugioh: 'Yu-Gi-Oh!', digimon: 'Digimon', religion: 'Religion', emojis: 'Emojis', america: 'The Americas', europe: 'Europe', asia: 'Asia & Oceania', africa: 'Africa', argentina: 'Argentina', brazil: 'Brazil', chile: 'Chile', colombia: 'Colombia', cuba: 'Cuba', ecuador: 'Ecuador', spain: 'Spain', usa: 'United States', morocco: 'Morocco', mexico: 'Mexico', peru: 'Peru', venezuela: 'Venezuela', words: 'Torn Scroll' },
     ladder: ['Apprentice', 'Squire', 'Scribe', 'Chronicler', 'Scholar', 'Sage', 'Master', 'Grandmaster', 'Oracle', 'Legend'],
     ranksTitle: 'Ranks',
     levels: 'Levels',
@@ -1569,6 +1571,16 @@ function chosenCategory() {
   return ids.length === 2 && canJoin(...ids) ? joinThemes(...ids) : ids[ids.length - 1];
 }
 /** También de un tema de Pergamino Roto ('words_pokemon') o de un modo rápido ('survival_words'). */
+/** Escribe una pregunta o una respuesta. Los emojis del principio (tema «Emojis») van aparte y más grandes. */
+const EMOJI_HEAD = /^((?:\p{Extended_Pictographic}|[\u{1F3FB}-\u{1F3FF}\uFE0F\u200D\u20E3]|\d(?=\uFE0F))+)(?:\s+(.+))?$/su;
+function writeText(node, text) {
+  if (node.said === text && node.hasChildNodes()) return;
+  node.said = text;
+  const [, emojis, rest] = EMOJI_HEAD.exec(text) || [];
+  node.classList.toggle('with-emojis', Boolean(emojis));
+  if (!emojis) { node.textContent = text; return; }
+  node.replaceChildren(Object.assign(document.createElement('span'), { className: 'emojis', textContent: emojis }), ...(rest ? [' ' + rest] : []));
+}
 const categoryName = (id) => id.split('_').map((part) => part.split('+').map((name) => TEXT[state.lang].categories[name] || t(name)).join(' + ')).join(' · ');
 
 for (const lang of ['es', 'en']) Object.assign(TEXT[lang], READY_TEXT[lang], REALM_TEXT[lang], KINGDOM_TEXT[lang], CITY_TEXT[lang], CAMPAIGN_TEXT[lang], BOOKS_TEXT[lang], STORY_TEXT[lang], QUEST_TEXT[lang], FAIR_TEXT[lang], MINE_TEXT[lang], ARENA_TEXT[lang], TALENT_TEXT[lang], INBOX_TEXT[lang], CHAT_TEXT[lang], MUNDO_TEXT[lang]); // los de «Conquista», «Mi reino», el modo historia, los minijuegos, la mina, el planeta, los guardianes de las misiones y el chat están en sus archivos
@@ -1661,11 +1673,11 @@ const MOUSE_TEXT = {
    y lo que alguno no tenga traducido sale en inglés. */
 const languages = {
   FILES: { // version.sh pone las versiones
-    pt: 'idiomas/pt.json?v=5bc0c5b2',
-    fr: 'idiomas/fr.json?v=f32d5db7',
-    zh: 'idiomas/zh.json?v=2da9e66b',
-    ja: 'idiomas/ja.json?v=7f9e2a47',
-    ko: 'idiomas/ko.json?v=e08ec736'
+    pt: 'idiomas/pt.json?v=23acb6e3',
+    fr: 'idiomas/fr.json?v=00545efe',
+    zh: 'idiomas/zh.json?v=e26d0607',
+    ja: 'idiomas/ja.json?v=ca04af05',
+    ko: 'idiomas/ko.json?v=bd080fd1'
   },
   SHORT: { zh: '中文', ja: '日本', ko: '한국' }, // en la barra; los demás, sus dos letras
 
@@ -2736,7 +2748,7 @@ function renderGame() {
 
   $('questionCat').textContent = battle ? siege.headline(battle) : run ? runName(run) + (run.best ? ' · ' + t('myRecord', { n: run.best }) : '')
     : (state.game.tutorial ? t('practice') : categoryName(state.category)) + (state.stake && state.current + 1 === total ? ' · ' + t('betMine', { n: state.stake }) : '') + (round.strong ? ' · ' + t('blowOn') : '');
-  $('questionText').textContent = question.q;
+  writeText($('questionText'), question.q);
 
   document.querySelectorAll('.power').forEach((button) => {
     const kind = button.dataset.power;
@@ -2769,7 +2781,7 @@ function renderGame() {
   optionButtons.forEach(({ button, key, label, rival, letter }, i) => {
     const isCorrect = answered && i === round.correct;
     const isWrong = round.firstChoice === i || (answered && !isCorrect && outcome.chosen === i);
-    label.textContent = question.options[i] || '';
+    writeText(label, question.options[i] || '');
     key.textContent = isCorrect ? '✓' : isWrong ? '✗' : letter;
     button.classList.toggle('is-correct', isCorrect);
     button.classList.toggle('is-wrong', isWrong);
@@ -3905,7 +3917,7 @@ const menu = {
     Al añadir algo a un tutorial, se pone en él y también aquí: a quien ya lo vio solo se le enseña lo nuevo.
     «quest» no es un tutorial: qué guardianes de las misiones se le han presentado, un bit por cada uno (quests.greet). */
 const lessons = {
-  NEWS: { intro: [], menu: [['tutMenuFriends', '#friendsNav', { next: 'tutMenuGo' }], ['tutMenuStory', '#storyOpen', { next: 'tutMenuGo' }], ['tutMenuPowers', '#shopNav', { next: 'tutMenuGo' }], ['tutMenuGlobe', '#triviaOpen', { next: 'tutMenuGo' }], ['tutMenuFair', '#fairOpen', { next: 'tutMenuGo' }], ['tutMenuMine', '#triviaOpen', { next: 'tutMenuGo' }], ['tutMenuInbox', '#inboxNav', { next: 'tutMenuGo' }], ['tutMenuArena', '#triviaOpen', { next: 'tutMenuGo' }], ['tutMenuTalent', '#triviaOpen', { next: 'tutMenuGo' }], ['tutMenuBooks', '#wordsOpen', { next: 'tutMenuGo' }], ['tutMenuQuests', '.home-form [data-missions]:not([hidden])', { next: 'tutMenuGo' }]], fair: [], mine: [], memory: [], ropes: [], paths: [], words: [['tutWordsBooks', '#booksOpen', { next: 'tutMenuGo' }]], library: [], page: [], realm: [['tutRealmCamp', '#campaignOpen', { next: 'tutMenuGo' }]], campaign: [['tutCamp5', '.camp-node', { next: 'tutMenuGo' }]], city: [['tutCityLands', '#cityLand', { next: 'tutMenuGo' }], ['tutCityMoat', '#cityBuild', { next: 'tutMenuGo' }], ['tutCityGold', '#cityBuild', { next: 'tutMenuGo' }], ['tutCityRoads', '#cityBuild', { next: 'tutMenuGo' }], ['tutCityCollect', '#cityCollect', { next: 'tutMenuGo' }]], story: [['tutStoryPrize', '#storyCount', { next: 'tutMenuGo' }]], quest: [] }, // lo añadido, por orden: [clave del texto, qué señala, opciones de coach.say]
+  NEWS: { intro: [], menu: [['tutMenuFriends', '#friendsNav', { next: 'tutMenuGo' }], ['tutMenuStory', '#storyOpen', { next: 'tutMenuGo' }], ['tutMenuPowers', '#shopNav', { next: 'tutMenuGo' }], ['tutMenuGlobe', '#triviaOpen', { next: 'tutMenuGo' }], ['tutMenuFair', '#fairOpen', { next: 'tutMenuGo' }], ['tutMenuMine', '#triviaOpen', { next: 'tutMenuGo' }], ['tutMenuInbox', '#inboxNav', { next: 'tutMenuGo' }], ['tutMenuArena', '#triviaOpen', { next: 'tutMenuGo' }], ['tutMenuTalent', '#triviaOpen', { next: 'tutMenuGo' }], ['tutMenuBooks', '#wordsOpen', { next: 'tutMenuGo' }], ['tutMenuThemes', '#triviaOpen', { next: 'tutMenuGo' }], ['tutMenuQuests', '.home-form [data-missions]:not([hidden])', { next: 'tutMenuGo' }]], fair: [], mine: [], memory: [], ropes: [], paths: [], words: [['tutWordsBooks', '#booksOpen', { next: 'tutMenuGo' }]], library: [], page: [], realm: [['tutRealmCamp', '#campaignOpen', { next: 'tutMenuGo' }]], campaign: [['tutCamp5', '.camp-node', { next: 'tutMenuGo' }]], city: [['tutCityLands', '#cityLand', { next: 'tutMenuGo' }], ['tutCityMoat', '#cityBuild', { next: 'tutMenuGo' }], ['tutCityGold', '#cityBuild', { next: 'tutMenuGo' }], ['tutCityRoads', '#cityBuild', { next: 'tutMenuGo' }], ['tutCityCollect', '#cityCollect', { next: 'tutMenuGo' }]], story: [['tutStoryPrize', '#storyCount', { next: 'tutMenuGo' }]], quest: [] }, // lo añadido, por orden: [clave del texto, qué señala, opciones de coach.say]
   here: {}, // los de esta visita, aunque el navegador no deje guardar nada
 
   key: (name) => (name === 'intro' ? name : 'tut-' + name),

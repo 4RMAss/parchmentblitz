@@ -437,6 +437,12 @@ button.category:focus-visible { outline: 3px solid var(--ink); outline-offset: 2
   font: 600 clamp(1.18rem, calc(var(--w) * 0.048), 1.6rem)/1.3 var(--body);
   text-wrap: balance;
 }
+.emojis { /* preguntas y respuestas del tema «Emojis»: ver writeText */
+  display: inline-block; vertical-align: middle;
+  font: 400 1.9em/1.15 "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
+  letter-spacing: .05em; text-shadow: none; white-space: nowrap;
+}
+.option .emojis { font-size: 1.55em; line-height: 1; }
 .feedback { min-height: 1.5em; font-weight: 700; }
 .feedback.good { color: var(--good); }
 .feedback.bad { color: var(--crimson); }
@@ -2794,6 +2800,9 @@ button.land-view { cursor: pointer; }
 .low :is(.rival-state, .rival-place) { font-size: .82rem; line-height: 1.15; }
 .low .question-card { grid-area: card; padding: 10px 20px 8px; }
 .low .question { min-height: 2.7em; font-size: clamp(1.1rem, calc(var(--w) * .0235), 1.6rem); line-height: 1.25; }
+.low .question.with-emojis { grid-auto-flow: column; place-content: center; gap: .5em; }
+.low .emojis { font-size: 1.7em; }
+.low .option .emojis { font-size: 1.4em; }
 .low .question-cat { font-size: .84rem; }
 .low .powers { grid-area: side; align-content: start; align-self: start; gap: 11px 14px; width: 11rem; margin: 0; }
 .low .power { width: 56px; height: 56px; }

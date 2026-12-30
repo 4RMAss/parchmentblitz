@@ -315,7 +315,7 @@ create unique index if not exists profiles_code_key on private.profiles (code);
 
 alter table private.questions drop constraint if exists questions_category_check;
 alter table private.questions add constraint questions_category_check
-  check (category in ('general', 'history', 'geography', 'science', 'football', 'movies', 'music', 'sports', 'myths', 'games', 'pokemon', 'yugioh', 'digimon',
+  check (category in ('general', 'history', 'geography', 'science', 'football', 'movies', 'music', 'sports', 'myths', 'games', 'pokemon', 'yugioh', 'digimon', 'religion', 'emojis',
     'america', 'europe', 'asia', 'africa', 'argentina', 'brazil', 'chile', 'colombia', 'cuba', 'ecuador', 'spain', 'usa', 'morocco', 'mexico',
     'peru', 'venezuela', 'words', 'elder', 'globe')); -- 'elder': las más difíciles, solo del dragón anciano
 -- En 'words' («Pergamino Roto») no hay opciones: es_options y en_options solo tienen la palabra que hay que completar.
@@ -1212,7 +1212,10 @@ returns table (id integer, kind text, goal integer) language sql immutable set s
   select 11, (array['duels', 'hits', 'wins', 'hits'])[n % 4 + 1], (array[3, 20, 2, 15])[n % 4 + 1] from d -- trivia
   union all
   select 12, (array['movies', 'myths', 'general', 'games', 'america', 'history', 'europe', 'music', 'asia', 'geography',
-    'africa', 'sports', 'science', 'football', 'pokemon', 'yugioh', 'digimon'])[n % 17 + 1], 5 from d
+    'africa', 'sports', 'science', 'football', 'pokemon', 'yugioh', 'digimon'])[n % 17 + 1], 5 from d where n < 8
+  union all -- desde el 1 de enero de 2027, también religión y emojis
+  select 12, (array['emojis', 'asia', 'geography', 'religion', 'africa', 'sports', 'science', 'football', 'pokemon', 'yugioh', 'digimon', 'movies',
+    'myths', 'general', 'games', 'america', 'history', 'europe', 'music'])[(n - 8) % 19 + 1], 5 from d where n >= 8
   union all
   select 13, (array['words', 'whole', 'words', 'words'])[n % 4 + 1], (array[5, 2, 8, 6])[n % 4 + 1] from d where n < 7 -- «Pergamino Roto»
   union all -- desde el 31 de diciembre de 2026, también la Biblioteca
@@ -1616,7 +1619,7 @@ create trigger apply_scroll before insert on private.rounds for each row execute
 create or replace function private.mix()
 returns text[] language sql immutable set search_path = '' as $$
   -- Los temas de «De todo un poco»
-  select array['general', 'history', 'geography', 'science', 'football', 'movies', 'music', 'sports', 'myths', 'games', 'pokemon', 'yugioh', 'digimon'];
+  select array['general', 'history', 'geography', 'science', 'football', 'movies', 'music', 'sports', 'myths', 'games', 'pokemon', 'yugioh', 'digimon', 'religion', 'emojis'];
 $$;
 
 create or replace function private.seen_questions(p_user uuid)
@@ -6789,7 +6792,7 @@ returns integer[] language sql volatile set search_path = '' as $$
     select q.id, q.l, row_number() over (partition by q.l order by t.lang is null, s.at nulls first, random()) as k
     from (select id, case category when 'elder' then 4 else level end as l from private.questions
       where active and category in ('general', 'history', 'geography', 'science', 'football', 'movies', 'music', 'sports', 'myths', 'games',
-        'america', 'europe', 'asia', 'africa', 'elder')) q
+        'religion', 'emojis', 'america', 'europe', 'asia', 'africa', 'elder')) q
     left join private.seen_questions(p_user) s on s.question_id = q.id
     left join private.translations t on t.question_id = q.id and t.lang = private.lang()
     where q.l = any (private.mine_mix(p_level))
@@ -6973,7 +6976,7 @@ $$;
 -- p_not: el tema que no se repite
 create or replace function private.piece_theme(p_not text default null)
 returns text language sql volatile set search_path = '' as $$
-  select x from unnest('{general,history,geography,science,myths,music,movies,sports}'::text[]) x where x is distinct from p_not order by random() limit 1;
+  select x from unnest('{general,history,geography,science,myths,music,movies,sports,religion,emojis}'::text[]) x where x is distinct from p_not order by random() limit 1;
 $$;
 
 -- La palabra de un trozo, en el idioma del jugador: primero las que nunca vio y luego las que hace más tiempo que vio
@@ -7003,7 +7006,7 @@ begin
   insert into private.folio_players (folio, user_id) values (v_id, p_user);
   insert into private.folio_pieces (folio, at, theme)
   select v_id, i, coalesce(t.x, private.piece_theme()) from generate_series(1, 9) i left join (
-    select x, row_number() over (order by random()) as k from unnest('{general,history,geography,science,myths,music,movies,sports}'::text[]) x) t on t.k = i;
+    select x, row_number() over (order by random()) as k from unnest('{general,history,geography,science,myths,music,movies,sports,religion,emojis}'::text[]) x) t on t.k = i;
   return v_id;
 end $$;
 
