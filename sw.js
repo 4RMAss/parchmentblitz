@@ -19,7 +19,7 @@ const FILES = [
   'reinos.js?v=3eb99f19',
   'calles.js?v=7afe7b4f',
   'tierras.js?v=e86e2d3a',
-  'ciudad.js?v=d59077bc',
+  'ciudad.js?v=f1a57ea1',
   'historia.js?v=7aa47449',
   'juegos.js?v=1d63029b',
   'mina.js?v=eb471951',
@@ -29,10 +29,10 @@ const FILES = [
   'mensajes.js?v=57be3a03',
   'guardianes.js?v=f67a7c5a',
   'chat.js?v=f94ddcae',
-  'script.js?v=50792005',
+  'script.js?v=261838c5',
   'vendor/supabase.js?v=af329581'
 ];
-const VERSION = 'a564b7e1';
+const VERSION = '381a0e63';
 const MUSIC = 'musica-1'; // música e ilustraciones: cambiar si se sustituye alguna (y su ?v=)
 
 const OFFLINE = `<!DOCTYPE html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>ParchmentBlitz</title>

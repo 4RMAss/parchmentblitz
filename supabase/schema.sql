@@ -5781,7 +5781,7 @@ begin
     'wallet', private.wallet_json(v_uid));
 end $$;
 
--- Ciudades para visitar: amigos, las del juego y otros jugadores, de los más parecidos en puntos a los menos
+-- Ciudades para visitar: las de los amigos, de los más parecidos en puntos a los menos, y las del juego. A un desconocido solo se llega por la revancha
 create or replace function public.list_cities()
 returns jsonb language plpgsql volatile security definer set search_path = '' as $$
 declare
@@ -5792,11 +5792,9 @@ begin
   perform private.bot_cities();
   return jsonb_build_object('list', (
     select jsonb_agg(private.city_card(x.id) order by x.friend desc, x.bandit desc nulls last, x.away) from (
-      select k.id, k.bandit, private.are_friends(v_uid, k.user_id) as friend, abs(coalesce(private.points(k.user_id), 0) - v_me) as away
+      select k.id, k.bandit, k.bandit is null as friend, abs(coalesce(private.points(k.user_id), 0) - v_me) as away
       from private.kingdoms k where k.bandit is not null or k.user_id in (
-        select case when a = v_uid then b else a end from private.friendships where (a = v_uid or b = v_uid) and accepted
-        union (select user_id from private.profiles where not hidden order by seen_at desc nulls last limit 40))
-      order by friend desc, k.bandit nulls last, away limit 40) x
+        select case when a = v_uid then b else a end from private.friendships where (a = v_uid or b = v_uid) and accepted)) x
     where private.can_raid(v_uid, x.id)));
 end $$;
 
