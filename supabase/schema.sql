@@ -82,6 +82,8 @@ alter table private.rounds add column if not exists veiled       smallint;      
 alter table private.rounds add column if not exists skill        text;                            -- gladiador que la usó en esta pregunta
 alter table private.rounds add column if not exists bonus        smallint not null default 0;     -- puntos que sumó con ella al acertar (van dentro de points)
 alter table private.rounds add column if not exists spared       smallint not null default 0;     -- puntos que salvó el Escudo del León al fallar (points sigue en 0: es un fallo)
+alter table private.rounds add column if not exists stolen       smallint not null default 0;     -- puntos que las Dos Espadas le quitaron al rival. Solo bajan su marcador en ese duelo, no lo que suma al ranking
+alter table private.games  add column if not exists lost         integer  not null default 0;     -- contra una partida grabada: lo que el rival le quita con ellas (en una sala, private.lost)
 alter table private.rounds add column if not exists strong       boolean;                         -- en la 2 y la 5: golpe fuerte (true) o normal; null, aún no eligió
 alter table private.rounds add column if not exists calm_id      integer;                         -- con el golpe fuerte, la pregunta que le tocaba y el orden de sus opciones
 alter table private.rounds add column if not exists calm_order   smallint[];
@@ -1417,8 +1419,8 @@ create trigger track_hit after update on private.rounds for each row
 create or replace function private.track_game()
 returns trigger language plpgsql set search_path = '' as $$
 begin
-  perform private.track(new.user_id, jsonb_build_object('duels', 1, 'wins', coalesce(new.total > new.rival_score, false)::integer,
-    'streak', coalesce(sign(new.total - new.rival_score), 0)::integer)); -- un empate no corta la racha
+  perform private.track(new.user_id, jsonb_build_object('duels', 1, 'wins', coalesce(greatest(0, new.total - new.lost) > new.rival_score, false)::integer,
+    'streak', coalesce(sign(greatest(0, new.total - new.lost) - new.rival_score), 0)::integer)); -- un empate no corta la racha
   return null;
 end $$;
 drop trigger if exists track_game on private.games;
@@ -1517,7 +1519,7 @@ begin
   select * into v_rival from private.games where id = p_rival;
   if v_game.finished_at is not null and v_game.user_id is not null and v_rival.id is not null
      and v_rival.user_id is distinct from v_game.user_id then
-    perform private.pay_game(p_game, v_game.total > v_rival.total);
+    perform private.pay_game(p_game, private.duel_score(v_game.total, p_rival) > private.duel_score(v_rival.total, p_game));
   else
     update private.games set silver = 0 where id = p_game;
   end if;
@@ -1528,8 +1530,8 @@ create or replace function private.settle_duel(p_duel uuid, p_score integer)
 returns void language plpgsql volatile set search_path = '' as $$
 declare v_duel private.duels;
 begin
-  update private.duels d set done_at = now(), receiver_score = p_score,
-    sender_score = (select score from private.games where id = d.sender_game)
+  update private.duels d set done_at = now(), receiver_score = private.duel_score(p_score, d.sender_game),
+    sender_score = private.duel_score((select score from private.games where id = d.sender_game), d.receiver_game)
   where id = p_duel and done_at is null returning * into v_duel;
   if found then
     perform private.tally(v_duel.sender, v_duel.sender_score, v_duel.receiver, v_duel.receiver_score);
@@ -1664,7 +1666,7 @@ returns integer language sql immutable set search_path = '' as $$
   select 3000 * ((p_round.removed is not null)::int + p_round.extra_time::int + p_round.second_chance::int + p_round.revealed::int
                 + p_round.hinted::int + (p_round.letter is not null)::int + p_round.rushing::int)
        + 1500 * (p_round.first_choice is not null)::int
-       + case p_round.skill when 'trident' then 3000 when 'lion' then 1500 when 'mace' then 1500 when 'blades' then 1500 else 0 end;
+       + case p_round.skill when 'trident' then 3000 when 'lion' then 1500 else 0 end;
 $$;
 
 -- Milisegundos de reloj que lleva una pregunta
@@ -1977,15 +1979,20 @@ begin
 end $$;
 
 -- ---------- Habilidad del gladiador ----------
--- En qué pregunta la usó, con qué gladiador y los puntos que salvó. Null si no la ha usado
+-- Activas: León y Tridente. Cada dos aciertos se pueden usar una vez, hasta dos por duelo de Trivia (public.use_skill).
+--   León: si acierta esa pregunta, 50 puntos más; si falla, se queda con la mitad. Tridente: para su reloj 3 segundos.
+-- Continuas: Maza y Dos Espadas. Actúan solas en las preguntas del golpe (private.strike_turn), si las acierta.
+--   Maza: suma la mitad más de lo que ganó. Dos Espadas: se la quita a su rival; sin un rival enfrente, la suma.
+-- Los puntos los pone public.answer_question, que apunta también en rounds.skill las continuas. En torneos no hay: hay premio.
+
+-- Las que ha usado: la última y, en list, todas. Null si ninguna
 create or replace function private.skill_json(p_game uuid)
 returns jsonb language sql stable set search_path = '' as $$
-  select jsonb_build_object('n', n, 'kind', skill, 'spared', spared) from private.rounds where game_id = p_game and skill is not null limit 1;
+  select jsonb_build_object('n', max(n), 'kind', (array_agg(skill order by n desc))[1], 'spared', sum(spared),
+    'list', jsonb_agg(jsonb_build_object('n', n, 'kind', skill, 'spared', spared, 'stolen', stolen) order by n))
+  from private.rounds where game_id = p_game and skill is not null having count(*) > 0;
 $$;
 
--- Una vez por duelo de Trivia, con tres aciertos, en la pregunta que está en juego. En torneos no: hay premio.
--- León: si falla esa pregunta, se queda con la mitad de los puntos. Tridente: tacha una incorrecta y para el reloj 3 segundos.
--- Maza: 80 puntos más si acierta. Dos Espadas: 40 más en esa y en la siguiente. Los suma public.answer_question
 create or replace function public.use_skill(p_game uuid, p_n integer)
 returns jsonb language plpgsql volatile security definer set search_path = '' as $$
 declare
@@ -1996,17 +2003,29 @@ begin
   select * into v_round from private.rounds where game_id = p_game and n = p_n for update;
   if v_round.skill is null then -- si no, es un reintento de red
     if v_round.game_id is null or v_round.served_at is null or v_round.answered_at is not null or v_game.tournament is not null
-       or cardinality(v_round.option_order) <> 4
-       or (v_kind = 'trident' and v_round.removed is not null) -- con el 50:50 solo quedaría la correcta
-       or (select count(*) filter (where points > 0) < 3 or count(skill) > 0 from private.rounds where game_id = p_game) then
+       or cardinality(v_round.option_order) <> 4 or v_kind not in ('lion', 'trident')
+       or (select count(skill) >= least(2, count(*) filter (where points > 0) / 2) from private.rounds where game_id = p_game) then
       raise exception 'skill_unavailable';
     end if;
-    update private.rounds set skill = v_kind, veiled = case when v_kind = 'trident' then (
-        select i - 1 from unnest(option_order) with ordinality as t(o, i) where o <> 0 and i - 1 is distinct from first_choice order by random() limit 1) end
-    where game_id = p_game and n = p_n returning * into v_round;
+    update private.rounds set skill = v_kind where game_id = p_game and n = p_n;
   end if;
-  return private.skill_json(p_game) || jsonb_build_object('veiled', v_round.veiled);
+  return private.skill_json(p_game);
 end $$;
+
+-- Lo que una partida le ha quitado a la de su rival
+create or replace function private.stolen(p_game uuid)
+returns integer language sql stable set search_path = '' as $$
+  select coalesce(sum(stolen), 0)::integer from private.rounds where game_id = p_game;
+$$;
+-- Lo que su rival le ha quitado a esta
+create or replace function private.lost(p_game private.games)
+returns integer language sql stable set search_path = '' as $$
+  select case when p_game.in_room then private.stolen((select case when host = p_game.id then guest else host end from private.rooms where p_game.id in (host, guest)))
+    else p_game.lost end;
+$$;
+-- El marcador de un duelo: los puntos de uno, sin lo que le quitó el otro
+create or replace function private.duel_score(p_points integer, p_rival uuid)
+returns integer language sql stable set search_path = '' as $$ select greatest(0, p_points - private.stolen(p_rival)); $$;
 
 create or replace function public.start_game(p_category text, p_code text default null)
 returns jsonb language plpgsql volatile security definer set search_path = '' as $$
@@ -2019,7 +2038,7 @@ begin
     where share_code = p_code and category = p_category and finished_at is not null and (ranked or not in_room);
   end if;
   v_game := private.new_game(p_category, v_rival.id is null, false);
-  update private.games set rival_game = v_rival.id, rival_score = v_rival.total where id = v_game.id;
+  update private.games set rival_game = v_rival.id, rival_score = v_rival.total, lost = private.stolen(v_rival.id) where id = v_game.id;
   if v_rival.id is null then
     perform private.deal_questions(v_game.id, p_category);
   else
@@ -2078,7 +2097,7 @@ declare
   v_mine   text;
   v_round  private.rounds;
   v_bet    integer;
-  v_spared integer; -- lo que le salvó al rival el Escudo del León
+  v_spared integer; -- lo que le salvó al rival el Escudo del León, menos lo que le han quitado las Dos Espadas
   v_less   integer := (select case cardinality(option_order) when 1 then 10 when 2 then 8 else 4 end from private.rounds where game_id = p_game.id and n = p_n + 1);
 begin
   -- Contra una partida grabada cambia lo que hizo el rival: 4 segundos menos son 40 puntos, o no llegó a tiempo
@@ -2089,7 +2108,7 @@ begin
       p_game.rival_points[p_n + 1] := case when p_game.rival_points[p_n + 1] > 140 then p_game.rival_points[p_n + 1] - 40 else 0 end;
     end if;
     v_bet := p_game.rival_bet * case when p_game.rival_points[cardinality(p_game.rival_points)] > 0 then 1 else -1 end;
-    p_game.rival_score := v_bet + v_spared + (select sum(x) from unnest(p_game.rival_points) x);
+    p_game.rival_score := greatest(0, v_bet + v_spared + (select sum(x) from unnest(p_game.rival_points) x));
     update private.games set rival_points = p_game.rival_points, rival_score = p_game.rival_score where id = p_game.id;
     return jsonb_build_object('blocked', false, 'seconds', v_less,
       'rival', jsonb_build_object('points', p_game.rival_points, 'bet_points', v_bet, 'score', p_game.rival_score));
@@ -2180,7 +2199,7 @@ begin
     letter = case when p_kind = 'letter' then coalesce(letter, p_at) else letter end,
     removed = case when p_kind = 'half' and removed is null then array(
       select (i - 1)::smallint from unnest(option_order) with ordinality as t(o, i)
-      where o <> 0 order by i - 1 = veiled desc nulls last, random() limit 2) else removed end -- cuenta la que ya atrapó la Red del Tridente
+      where o <> 0 order by random() limit 2) else removed end
   where game_id = p_game and n = p_n returning * into v_round;
   return jsonb_build_object('removed', v_round.removed,
     'revealed', case when v_round.revealed then array_position(v_round.option_order, 0::smallint) - 1 end,
@@ -2232,6 +2251,7 @@ declare
   v_found    text;
   v_hit      boolean;
   v_flame    integer := 0;
+  v_kind     text;
   v_shine    integer := case when v_game.scroll = 'scroll_silver' then 2 else 1 end; -- plata ×2
   v_pays     boolean;
 begin
@@ -2272,13 +2292,22 @@ begin
       when v_word then 100 + 10 * ceil(least(v_limit - v_elapsed, 25000) / 2500)
       else (100 + 10 * ceil(least(v_limit - v_elapsed, 10000) / 1000)) / case when v_round.first_choice is null then 1 else 2 end end
       * case when v_round.strong then 2 else 1 end; -- golpe fuerte
-    if v_hit then -- la habilidad del gladiador: no se dobla con el golpe fuerte
-      v_round.bonus := case when v_round.skill = 'mace' then 80
-        when v_round.skill = 'blades' or exists (select 1 from private.rounds where game_id = p_game and n = p_n - 1 and skill = 'blades') then 40 else 0 end;
-      v_round.points := v_round.points + v_round.bonus;
-    elsif v_round.skill = 'lion' then
-      v_round.spared := (100 + 10 * ceil(greatest(0, least(v_limit - v_elapsed, 10000)) / 1000)) / 2;
+    if v_round.skill = 'lion' then
+      if v_hit then v_round.bonus := 50;
+      else v_round.spared := (100 + 10 * ceil(greatest(0, least(v_limit - v_elapsed, 10000)) / 1000)) / 2; end if;
+    elsif v_hit and v_game.tournament is null and private.strike_turn(v_game.category, p_n) then -- las habilidades continuas
+      v_kind := private.fighter(v_game.user_id);
+      if v_kind in ('mace', 'blades') then
+        v_round.skill := v_kind;
+        if v_kind = 'blades' and (v_game.rival_score is not null or exists (select 1 from private.rooms where p_game in (host, guest))
+          or exists (select 1 from private.duels where receiver_game = p_game)) then
+          v_round.stolen := v_round.points / 2;
+        else
+          v_round.bonus := v_round.points / 2;
+        end if;
+      end if;
     end if;
+    v_round.points := v_round.points + v_round.bonus;
     -- Pergamino de la Llama, en «Pergamino Roto»: 20 puntos más desde el tercer acierto seguido
     if v_hit and v_word and v_game.scroll = 'scroll_flame' and (
         select count(*) from private.rounds where game_id = p_game and n in (p_n - 1, p_n - 2) and points > 0) = 2 then
@@ -2293,11 +2322,12 @@ begin
 
     update private.rounds
     set answered_at = v_round.answered_at, timed_out = v_round.timed_out,
-        choice = v_round.choice, pin = v_round.pin, points = v_round.points, bonus = v_round.bonus, spared = v_round.spared, letters = v_round.letters, whole = v_round.whole
+        choice = v_round.choice, pin = v_round.pin, points = v_round.points, skill = v_round.skill, bonus = v_round.bonus, spared = v_round.spared, stolen = v_round.stolen, letters = v_round.letters, whole = v_round.whole
     where game_id = p_game and n = p_n;
 
     update private.games
     set score = score + v_round.points + v_round.spared,
+        rival_score = case when v_round.stolen > 0 then greatest(0, rival_score - v_round.stolen) else rival_score end,
         bet_points = case when p_n < private.game_length(category) then 0 when v_round.points > 0 then coalesce(bet, 0) else -coalesce(bet, 0) end,
         finished_at = case when exists (select 1 from private.rounds where game_id = p_game and answered_at is null)
                       then null else clock_timestamp() end
@@ -2336,7 +2366,7 @@ begin
     end if;
   end if;
 
-  return jsonb_build_object('correct', v_correct, 'points', v_round.points, 'bonus', v_round.bonus, 'spared', v_round.spared, 'timed_out', v_round.timed_out,
+  return jsonb_build_object('correct', v_correct, 'points', v_round.points, 'bonus', v_round.bonus, 'spared', v_round.spared, 'stolen', v_round.stolen, 'timed_out', v_round.timed_out,
     'second', v_round.first_choice is not null, 'flame', v_flame,
     'word', case when v_word then private.word_answer(v_round.question_id) end,
     'place', private.place_json(v_round), 'rival_pin', case when v_globe then (select to_jsonb(r.pin) from private.rounds r -- contra una partida ya jugada
@@ -2370,7 +2400,7 @@ begin
   into v_used from private.rounds where game_id = p_game;
   perform private.spend_powers(auth.uid(), v_used.half, v_used.extra, v_used.chance, v_used.hint, v_used.letter);
   perform private.track(auth.uid(), jsonb_build_object('duels', 1, 'hits', v_used.hits, split_part(v_game.category, '_', 1), v_used.hits,
-    'wins', coalesce(v_game.total > v_game.rival_score, false)::integer));
+    'wins', coalesce(greatest(0, v_game.total - v_game.lost) > v_game.rival_score, false)::integer));
   select r.finished into v_done from private.team_rooms r join private.team_players p on p.room_id = r.id where p.game_id = p_game;
   if v_room.id is null and v_done is distinct from false then
     perform private.reward(auth.uid(), case when v_done or v_game.category like 'words%' then private.gold_count(p_game) else v_used.hits end);
@@ -2633,10 +2663,10 @@ $$;
 create or replace function private.me_json(p_game private.games, p_round private.rounds, p_now timestamptz)
 returns jsonb language sql stable set search_path = '' as $$
   select jsonb_build_object(
-    'score', p_game.total, 'scroll', p_game.scroll, 'bet', p_game.bet, 'bet_points', p_game.bet_points,
+    'score', greatest(0, p_game.total - private.lost(p_game)), 'total', p_game.total, 'lost', private.lost(p_game), 'scroll', p_game.scroll, 'bet', p_game.bet, 'bet_points', p_game.bet_points,
     'hits', private.hits(p_game.id), 'silver', p_game.silver, 'coins', private.friend_gold(p_game.id),
     'answered', p_round.answered_at is not null, 'choice', p_round.choice, 'points', p_round.points,
-    'skill', private.skill_json(p_game.id), 'bonus', p_round.bonus, 'spared', p_round.spared,
+    'skill', private.skill_json(p_game.id), 'bonus', p_round.bonus, 'spared', p_round.spared, 'stolen', p_round.stolen,
     'timed_out', p_round.timed_out, 'removed', p_round.removed, 'extra_time', p_round.extra_time,
     'second_chance', p_round.second_chance, 'first_choice', p_round.first_choice, 'second', p_round.first_choice is not null,
     'revealed', case when p_round.revealed then array_position(p_round.option_order, 0::smallint) - 1 end,
@@ -2733,20 +2763,21 @@ begin
       if v_room.n = v_last then
         v_room.finished := true;
         if not v_room.open then -- con rival al azar ya se ganan monedas de oro
-          perform private.tally(h.user_id, h.total, g.user_id, g.total)
+          perform private.tally(h.user_id, private.duel_score(h.total, g.id), g.user_id, private.duel_score(g.total, h.id))
           from private.games h, private.games g where h.id = v_room.host and g.id = v_room.guest;
           perform private.pay_duel(v_room.host, v_room.guest);
           perform private.pay_duel(v_room.guest, v_room.host);
         else
-          perform private.track(a.user_id, case when a.total > b.total then '{"wins": 1, "streak": 1}'::jsonb else '{"streak": -1}' end) from private.games a, private.games b
-          where (a.id, b.id) in ((v_room.host, v_room.guest), (v_room.guest, v_room.host)) and a.total <> b.total;
+          perform private.track(a.user_id, case when private.duel_score(a.total, b.id) > private.duel_score(b.total, a.id) then '{"wins": 1, "streak": 1}'::jsonb else '{"streak": -1}' end)
+          from private.games a, private.games b
+          where (a.id, b.id) in ((v_room.host, v_room.guest), (v_room.guest, v_room.host)) and private.duel_score(a.total, b.id) <> private.duel_score(b.total, a.id);
         end if;
       else
         v_room.n := v_room.n + 1;
         v_room.starts_at := v_now + v_breath + case when private.strike_turn(v_room.category, v_room.n) then private.strike_ms() else 0 end * interval '1 millisecond';
         v_room.closed_at := null;
         if v_room.n = v_last then -- hora de apostar; sin puntos no hay nada que elegir
-          update private.games set bet = 0 where id in (v_room.host, v_room.guest) and score = 0;
+          update private.games g set bet = 0 where id in (v_room.host, v_room.guest) and score <= private.lost(g);
           if exists (select 1 from private.games where id in (v_room.host, v_room.guest) and bet is null) then
             v_room.starts_at := v_now + interval '9 seconds' + v_reveal;
           end if;
@@ -2799,10 +2830,10 @@ begin
       'avatar', private.avatar(v_rival.user_id), 'frame', private.frame(v_rival.user_id), 'shield', private.shield(v_rival.user_id),
       'contact', private.contact(v_rival.user_id), 'online', v_seen > v_now - interval '8 seconds', 'emote', private.emote_json(v_rival),
       'total', case when v_room.n < 2 and v_phase in ('lobby', 'countdown') and v_rival.user_id is not null then private.points(v_rival.user_id) end, -- solo se ve en la sala
-      'score', v_rival.total, 'scroll', v_rival.scroll, 'hits', private.hits(v_rival.id),
+      'score', private.duel_score(v_rival.total, p_game), 'scroll', v_rival.scroll, 'hits', private.hits(v_rival.id),
       -- Su apuesta se ve cuando ya nadie puede cambiar la suya
       'bet', case when v_room.n = v_last and v_now >= v_room.starts_at - v_reveal then coalesce(v_rival.bet, 0) end,
-      'answered', v_other.answered_at is not null, 'points', v_other.points,
+      'answered', v_other.answered_at is not null, 'points', v_other.points, 'stolen', v_other.stolen,
       'strong', v_phase in ('question', 'reveal') and coalesce(v_other.strong, false), 'fighter', private.fighter(v_rival.user_id), 'skill', private.skill_json(v_rival.id),
       -- Qué eligió el rival solo se ve después de responder, si era la misma pregunta
       'choice', case when v_mine.answered_at is not null and v_other.question_id = v_mine.question_id then v_other.choice end,
@@ -2817,6 +2848,7 @@ declare
   v_room private.rooms;
   v_game private.games;
   v_last integer;
+  v_mine integer;
 begin
   if p_share is null or p_share not in (0, 25, 50, 100) then raise exception 'bad_bet'; end if;
   select * into v_room from private.rooms where host = p_game or guest = p_game for update;
@@ -2832,7 +2864,8 @@ begin
      or exists (select 1 from private.rounds where game_id = p_game and n = v_last and served_at is not null) then
     raise exception 'bet_closed'; -- la última pregunta ya se vio
   end if;
-  update private.games set bet = case p_share when 100 then score else score * p_share / 1000 * 10 end
+  v_mine := greatest(0, v_game.score - private.lost(v_game)); -- lo que ve en su marcador
+  update private.games set bet = case p_share when 100 then v_mine else v_mine * p_share / 1000 * 10 end
   where id = p_game returning * into v_game;
   return v_game.bet;
 end $$;
@@ -3361,7 +3394,7 @@ begin
     perform private.copy_rounds(v_rival.id, p_game);
   end if;
   with played as (select * from private.recorded_rounds(v_rival.id, v_extra, v_size))
-  update private.games set rival_bet = coalesce(v_rival.bet, 0), rival_points = (select array_agg(points order by n) from played),
+  update private.games set lost = case when v_extra is null then private.stolen(v_rival.id) else 0 end, rival_bet = coalesce(v_rival.bet, 0), rival_points = (select array_agg(points order by n) from played),
     rival_score = (select sum(points) from played) + v_rival.bet_points
       + case when v_extra is null then coalesce((private.skill_json(v_rival.id) ->> 'spared')::integer, 0) else 0 end
   where id = p_game and v_rival.id is not null returning * into v_game;

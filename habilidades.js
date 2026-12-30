@@ -1,7 +1,8 @@
-/* Las habilidades de los gladiadores de la Arena. Cada acierto carga un tercio; con tres, el jugador la usa cuando quiera, una vez por duelo.
+/* Las habilidades de los gladiadores de la Arena. Activas (León y Tridente): cada dos aciertos cargan un uso, hasta dos por duelo, y las
+   lanza el jugador. Continuas (Maza y Dos Espadas): actúan solas en las dos preguntas del golpe, si las acierta.
    Lo que hace cada una lo decide el servidor (public.use_skill y public.answer_question, en supabase/schema.sql); aquí están el botón (`talent`)
-   y cómo se ve en el combate: la carga y el lanzamiento de cada gladiador, que se añaden a ArenaScene. Cada uno tiene lo suyo:
-   León, el escudo se enciende y sale rugiendo el león que lleva pintado; Tridente, le sube el agua a los pies y lanza la red;
+   y cómo se ve en el combate: la carga y la jugada de cada gladiador, que se añaden a ArenaScene. Cada uno tiene lo suyo:
+   León, el escudo se enciende y sale rugiendo el león que lleva pintado; Tridente, le sube el agua a los pies y lanza la red al reloj;
    Maza, el suelo se agrieta y tiembla; Dos Espadas, se le encienden las hojas y da dos tajos cruzados.
    Se carga después de arena.js y antes que script.js. */
 'use strict';
@@ -9,49 +10,63 @@
 const TALENT_TEXT = {
   es: {
     talents: {
-      lion: ['Escudo del León', 'Si fallas la pregunta, te quedas con la mitad de los puntos.'],
-      trident: ['Red del Tridente', 'Atrapa una respuesta falsa y para el reloj 3 segundos.'],
-      mace: ['Terremoto', 'Si aciertas la pregunta, sumas 80 puntos más.'],
-      blades: ['Doble Tajo', 'Cada acierto en esta pregunta y en la siguiente suma 40 puntos más.']
+      lion: ['Escudo del León', 'Si aciertas la pregunta, sumas 50 puntos más; si fallas, te quedas con la mitad.'],
+      trident: ['Red del Tridente', 'Para tu reloj 3 segundos. A tu rival no le afecta.'],
+      mace: ['Terremoto', 'En las dos preguntas del golpe, si aciertas sumas la mitad más de lo que ganes.'],
+      blades: ['Doble Tajo', 'En las dos preguntas del golpe, si aciertas le quitas a tu rival la mitad de lo que ganes.']
     },
     talentOn: {
-      lion: 'Escudo puesto: si fallas, salvas la mitad.',
-      trident: 'La red atrapó una respuesta falsa.',
-      mace: '¡Terremoto! Si aciertas, 80 puntos más.',
-      blades: 'Hojas en llamas: 40 puntos más si aciertas.'
+      lion: 'Escudo puesto: +50 si aciertas, la mitad si fallas.',
+      trident: 'La red ha parado tu reloj 3 segundos.',
+      mace: 'Terremoto: si aciertas, sumas la mitad más.',
+      blades: 'Doble Tajo: si aciertas, {name} pierde la mitad de lo que ganes.',
+      alone: 'Doble Tajo: si aciertas, sumas la mitad más.'
     },
-    talentWhen: 'Se enciende con 3 aciertos. Una vez por duelo.',
-    talentLeft: ['', 'Falta 1 acierto', 'Faltan 2 aciertos', 'Faltan 3 aciertos'],
+    talentKinds: ['Habilidad activa', 'Habilidad continua'],
+    talentWhen: 'Cada 2 aciertos cargan un uso, hasta 2 por duelo.',
+    talentAuto: 'Actúa sola, no hay que tocar nada.',
+    talentLeft: ['', 'Falta 1 acierto', 'Faltan 2 aciertos'],
     talentReady: '¡Habilidad lista!',
-    talentSpent: 'Ya usaste la habilidad en este duelo.',
-    talentNoNet: 'Con el 50:50 puesto, la red no sirve en esta pregunta.',
+    talentSpent: 'Ya usaste la habilidad dos veces en este duelo.',
     talentBonus: '{name} +{n}',
     talentSpared: 'El escudo salvó {n} puntos',
-    tutTalent: 'Con tres aciertos se enciende la habilidad de tu gladiador. Hoy ya la tienes lista: {name}. {help} Toca aquí para usarla.',
-    tutMenuTalent: 'Nuevo: cada gladiador tiene su habilidad. Con tres aciertos en un duelo de Trivia se enciende, y la usas una vez, cuando quieras. Los pergaminos ahora sirven en otros modos; la tienda dice en cuáles.'
+    talentStolen: '{name}: le quitas {n}',
+    talentLost: '{name} te quita {n}',
+    talentRobbed: 'En este duelo {name} te quitó {n} puntos; en el ranking los conservas.',
+    tutTalent: 'La habilidad de tu gladiador es activa: cada dos aciertos cargan un uso, hasta dos por duelo. Hoy ya la tienes lista: {name}. {help} Toca aquí para usarla.',
+    tutPassive: 'La habilidad de tu gladiador es continua: {name}. {help} Actúa sola: no tienes que tocar nada.',
+    tutMenuTalent: 'Nuevo: cada gladiador tiene su habilidad en los duelos de Trivia. Los pergaminos ahora sirven en otros modos; la tienda dice en cuáles.',
+    tutMenuKinds: 'Cambian las habilidades de los gladiadores. León y Tridente la tienen activa: cada dos aciertos cargan un uso, hasta dos por duelo. Maza y Dos Espadas la tienen continua: actúa sola en las dos preguntas del golpe.'
   },
   en: {
     talents: {
-      lion: ['Lion’s Shield', 'If you miss the question, you keep half the points.'],
-      trident: ['Trident’s Net', 'Catches a wrong answer and stops the clock for 3 seconds.'],
-      mace: ['Earthquake', 'If you get the question right, you score 80 more points.'],
-      blades: ['Double Slash', 'Each right answer in this question and the next scores 40 more points.']
+      lion: ['Lion’s Shield', 'If you get the question right, you score 50 more points; if you miss, you keep half.'],
+      trident: ['Trident’s Net', 'Stops your clock for 3 seconds. Your rival’s keeps running.'],
+      mace: ['Earthquake', 'On the two blow questions, a right answer earns you half as much again.'],
+      blades: ['Double Slash', 'On the two blow questions, a right answer takes half of what you earn away from your rival.']
     },
     talentOn: {
-      lion: 'Shield up: if you miss, you save half.',
-      trident: 'The net caught a wrong answer.',
-      mace: 'Earthquake! 80 more points if you are right.',
-      blades: 'Burning blades: 40 more points if you are right.'
+      lion: 'Shield up: +50 if you are right, half if you miss.',
+      trident: 'The net has stopped your clock for 3 seconds.',
+      mace: 'Earthquake: if you are right, you earn half as much again.',
+      blades: 'Double Slash: if you are right, {name} loses half of what you earn.',
+      alone: 'Double Slash: if you are right, you earn half as much again.'
     },
-    talentWhen: 'It lights up after 3 right answers. Once per duel.',
-    talentLeft: ['', '1 right answer to go', '2 right answers to go', '3 right answers to go'],
+    talentKinds: ['Active ability', 'Passive ability'],
+    talentWhen: 'Every 2 right answers load one use, up to 2 per duel.',
+    talentAuto: 'It works on its own; there is nothing to tap.',
+    talentLeft: ['', '1 right answer to go', '2 right answers to go'],
     talentReady: 'Ability ready!',
-    talentSpent: 'You already used your ability in this duel.',
-    talentNoNet: 'With 50:50 on, the net is no use in this question.',
+    talentSpent: 'You already used your ability twice in this duel.',
     talentBonus: '{name} +{n}',
     talentSpared: 'The shield saved {n} points',
-    tutTalent: 'After three right answers, your gladiator’s ability lights up. Today it is ready: {name}. {help} Tap here to use it.',
-    tutMenuTalent: 'New: every gladiator has an ability. After three right answers in a Trivia duel it lights up, and you use it once, whenever you like. Scrolls now work in other modes; the shop tells you which.'
+    talentStolen: '{name}: rival loses {n}',
+    talentLost: '{name} costs you {n}',
+    talentRobbed: '{name} took {n} points from you in this duel; you keep them in the ranking.',
+    tutTalent: 'Your gladiator’s ability is active: every two right answers load one use, up to two per duel. Today it is ready: {name}. {help} Tap here to use it.',
+    tutPassive: 'Your gladiator’s ability is passive: {name}. {help} It works on its own: there is nothing to tap.',
+    tutMenuTalent: 'New: every gladiator has an ability in Trivia duels. Scrolls now work in other modes; the shop tells you which.',
+    tutMenuKinds: 'Gladiator abilities have changed. The Lion’s and the Trident’s are active: every two right answers load one use, up to two per duel. The Mace’s and the Twin Blades’ are passive: they work on their own on the two blow questions.'
   }
 };
 
@@ -59,12 +74,12 @@ const TALENT_ART = 'v=1';
 /** Trozos de arena/habilidades.webp: x, y, ancho y alto. */
 const TALENT_PIECES = { lion: [4, 4, 366, 560], net: [384, 4, 560, 560], rocks: [[4, 580, 84, 84], [96, 580, 84, 84], [188, 580, 84, 84]], flames: [[284, 580, 100, 160], [392, 580, 100, 160], [500, 580, 100, 160]] };
 
-/** seconds: lo que para el reloj (como private.free_ms). hold: dónde está su escudo o su arma en cada postura, en píxeles de su hoja. */
+/** seconds: lo que para el reloj una activa (como private.free_ms); passive: es continua. hold: dónde está su escudo o su arma en cada postura, en píxeles de su hoja. */
 const TALENTS = {
   lion: { seconds: 1.5, color: '#ffc23d', hold: { guard: [[1165, 285]], run: [[699, 300]], strike: [[1583, 290]], cheer: [[306, 341]], hurt: [[314, 757]], fallen: [[734, 827]] } },
   trident: { seconds: 3, color: '#5cc4ff', hold: { guard: [[1290, 300]], run: [[1722, 270]], strike: [[300, 850]], cheer: [[290, 290]], hurt: [[960, 200]], fallen: [[540, 390]] } },
-  mace: { seconds: 1.5, color: '#ff8a2e', hold: { guard: [[511, 66]], run: [[1034, 62]], strike: [[1800, 170]], cheer: [[62, 52]], hurt: [[68, 614]], fallen: [[554, 854]] } },
-  blades: { seconds: 1.5, color: '#ff7a24', hold: { guard: [[438, 110], [822, 110]], run: [[968, 103], [1262, 124]], strike: [[1758, 145], [1634, 252]], cheer: [[41, 80], [387, 80]], hurt: [[21, 683], [476, 728]], fallen: [[765, 931], [890, 910]] } }
+  mace: { passive: true, color: '#ff8a2e', hold: { guard: [[511, 66]], run: [[1034, 62]], strike: [[1800, 170]], cheer: [[62, 52]], hurt: [[68, 614]], fallen: [[554, 854]] } },
+  blades: { passive: true, color: '#ff7a24', hold: { guard: [[438, 110], [822, 110]], run: [[968, 103], [1262, 124]], strike: [[1758, 145], [1634, 252]], cheer: [[41, 80], [387, 80]], hurt: [[21, 683], [476, 728]], fallen: [[765, 931], [890, 910]] } }
 };
 
 /** Grietas de un golpe en el centro, en un círculo de radio 1: ramas de puntos, y a qué distancia empieza cada una. */
@@ -126,11 +141,11 @@ Object.assign(ArenaScene.prototype, {
   },
 
   /* ---- La carga ---- */
-  /** f.charge: de 0 a 3; f.talent: la que tiene puesta en esta pregunta. */
+  /** f.charge: de 0 a 1; f.talent: la que tiene puesta en esta pregunta. */
   charge(f, step) {
-    const goal = f.talent ? 1 : f.charge / 3;
+    const goal = f.talent ? 1 : f.charge;
     f.level += (goal - f.level) * Math.min(1, step * 3.5);
-    f.isReady = Boolean(f.talent) || f.charge >= 3;
+    f.isReady = Boolean(f.talent) || f.charge >= 1;
   },
 
   /** Lo que se ve en el suelo y por detrás. */
@@ -260,7 +275,7 @@ Object.assign(ArenaScene.prototype, {
     if (note) this.notes.push({ text: note, x: f.home, y: floor - tall * 1.08, age: -0.12, color: '#ffd75e', size: tall * 0.2 });
   },
 
-  /* ---- El lanzamiento ---- */
+  /* ---- Las activas: el lanzamiento ---- */
   /** Los dos pueden usarla a la vez: se ven por turno. */
   perform(f, kind, target = null) {
     this.queue = (this.queue || Promise.resolve()).then(async () => {
@@ -324,7 +339,7 @@ Object.assign(ArenaScene.prototype, {
     await this.wait(0.34);
   },
 
-  /** Tridente: la envuelve una ola y lanza la red. target(): adónde va, { x, y, size }; sin él, al suelo, delante. */
+  /** Tridente: la envuelve una ola y lanza la red. target(): dónde está el reloj, { x, y, size }; sin él, al suelo, delante. */
   async cast_trident(f, turn, target) {
     const { stage, tall, floor } = this;
     Object.assign(f, { pose: 'guard', still: true });
@@ -366,22 +381,24 @@ Object.assign(ArenaScene.prototype, {
     await this.wait(0.35);
   },
 
-  /** Maza: salta, da el mazazo y tiembla la tierra. */
-  async cast_mace(f, turn) {
+  /* ---- Las continuas: son el golpe mismo, cuando acierta ---- */
+  /** Maza: salta sobre el rival, da el mazazo y tiembla la tierra. land(): lo que le pasa al otro. */
+  async smite_mace(f, b, turn, land) {
     const { stage, tall, floor } = this;
     Object.assign(f, { pose: 'cheer', still: true, flat: 0.88 });
     stage.go(f, { flat: 1 }, 0.2);
     arena.roar(0.4, 0.5, 120, 300);
-    await stage.go(f, { lift: Math.max(tall * 0.12, Math.min(tall * 0.45, floor - tall * 1.3)) }, 0.36, { how: 'out' });
+    stage.go(f, { x: b.home - f.way * tall * 0.72 }, 0.42, { how: 'line' });
+    await stage.go(f, { lift: Math.max(tall * 0.12, Math.min(tall * 0.45, floor - tall * 1.3)) }, 0.32, { how: 'out' });
     if (turn !== this.turn) return;
-    await this.wait(0.1);
     f.pose = 'strike';
     await stage.go(f, { lift: 0 }, 0.1, { how: 'in' });
     if (turn !== this.turn) return;
     f.flat = 0.82;
     stage.go(f, { flat: 1 }, 0.35, { how: 'back' });
-    this.quake(f.x + f.way * tall * 0.72, 1);
-    await this.wait(0.85);
+    this.quake(b.home, 1);
+    land();
+    await this.wait(0.62);
   },
 
   /** El suelo se abre: grietas con fuego, piedras y polvo. */
@@ -407,33 +424,26 @@ Object.assign(ArenaScene.prototype, {
     arena.boom();
   },
 
-  /** Dos Espadas: carrera, dos tajos de fuego en cruz y vuelta. */
-  async cast_blades(f, turn) {
+  /** Dos Espadas: carrera y dos tajos de fuego en cruz. */
+  async smite_blades(f, b, turn, land) {
     const { stage, tall } = this;
-    const spot = f.home + f.way * Math.min(tall * 0.8, Math.max(tall * 0.2, Math.abs(this.foe.home - this.me.home) - tall * 0.9));
-    f.pose = 'guard';
     for (let i = 0; i < 12; i++) this.hold(f).forEach(([x, y]) => this.flame(x + (Math.random() - 0.5) * tall * 0.16, y + (Math.random() - 0.4) * tall * 0.4, tall * 0.2));
     arena.roar(0.45, 0.4, 700, 1800);
-    await this.wait(0.26);
-    if (turn !== this.turn) return;
-    Object.assign(f, { pose: 'run', isRunning: true });
-    await stage.go(f, { x: spot }, 0.18, { how: 'in' });
+    Object.assign(f, { pose: 'run', isRunning: true, still: false });
+    await stage.go(f, { x: b.home - f.way * tall * 0.62 }, Math.max(0.22, Math.min(0.4, Math.abs(b.home - f.x) / (tall * 7))), { how: 'in' });
     if (turn !== this.turn) return;
     for (const [i, tilt] of [-1, 1].entries()) {
       Object.assign(f, { pose: i ? 'cheer' : 'strike', still: true, isRunning: false, flat: 0.9 });
       stage.go(f, { flat: 1 }, 0.16, { how: 'back' });
-      this.slash(f.x + f.way * tall * 0.62, this.floor - tall * 0.56, tilt, f.way, 1);
+      this.slash(b.home, this.floor - tall * 0.56, tilt, f.way, 1);
       arena.swish();
       sound.tone(i ? 1500 : 1150, { length: 0.16, volume: 0.12, slideTo: 420 });
-      this.shake = 0.24;
+      if (i) land(); else this.shake = 0.24;
       await this.wait(0.17);
       if (turn !== this.turn) return;
     }
-    Object.assign(f, { pose: 'strike' });
-    await this.wait(0.3);
-    if (turn !== this.turn) return;
-    Object.assign(f, { pose: 'run', face: -f.way, isRunning: true, still: false });
-    await stage.go(f, { x: f.home }, 0.2, { how: 'out' });
+    f.pose = 'strike';
+    await this.wait(0.36);
   },
 
   /** Un tajo de fuego que se queda ardiendo un momento. tilt: hacia qué lado cae. */
@@ -452,29 +462,51 @@ Object.assign(ArenaScene.prototype, {
   }
 });
 
-/** El botón de la habilidad y cuándo se puede usar. */
+/** El botón de la habilidad y cuándo se puede usar. Las usadas van en listas de { n, kind, spared, stolen }: la del jugador, state.skills. */
 const talent = {
+  USES: 2,   // por duelo
+  HITS: 2,   // aciertos que carga cada uso
   shown: '', // lo último que se anunció como listo
 
-  /** ¿Vale en esta partida? En los torneos no, y en la práctica solo cuando se enseña. */
+  /** ¿Vale en esta partida? En los torneos no, y en la práctica una activa solo cuando se enseña. */
   allowed() {
     const { game } = state;
-    return arena.is() && !game.tournament && (!game.tutorial || Boolean(tutorial.lends));
+    return arena.is() && !game.tournament && (!game.tutorial || tutorial.lends || this.passive());
   },
 
-  get kind() { return state.skill ? state.skill.kind : arena.mine; },
-  get hits() { return state.game.tutorial ? 3 : Math.min(3, state.results.filter(Boolean).length); },
+  get kind() { return state.skills.length ? state.skills[0].kind : arena.mine; },
+  get hits() { return state.game.tutorial ? this.HITS : state.results.filter(Boolean).length; },
+  passive(kind = this.kind) { return Boolean(TALENTS[kind].passive); },
 
-  /** La que está puesta en una pregunta: la de Dos Espadas dura dos. used: { n, kind }. */
-  live(used, n) { return used && (used.n === n || (used.kind === 'blades' && used.n === n - 1)) ? used.kind : ''; },
+  /** Las que manda el servidor de una partida: { n, kind, spared, list }, o null. */
+  list(used) { return used ? used.list || [used] : []; },
+  /** Puntos que salvaron o quitaron hasta la pregunta n. */
+  sum(list, what, n = Infinity) { return list.reduce((sum, use) => sum + (use.n <= n && use[what] || 0), 0); },
+  at(list, n) { return list.find((use) => use.n === n); },
+
+  /** Las preguntas del golpe, donde actúan las continuas (como private.strike_turn). */
+  isStrike(n) { return state.game.tutorial ? n === 2 : (n === 2 || n === 5) && n <= duelLength(); },
+  /** La que está puesta en la pregunta n. */
+  live(list, kind, n) { return this.passive(kind) ? (this.isStrike(n) ? kind : '') : this.at(list, n) ? kind : ''; },
+
+  /** Cuánto lleva cargado el próximo uso, de 0 a 1; hits: aciertos. */
+  load(list, kind, hits) {
+    if (this.passive(kind)) return 0.3;
+    if (list.length >= this.USES) return 0;
+    return Math.min(1, hits / this.HITS - list.length);
+  },
+
+  /** ¿Hay un rival al que quitarle puntos? */
+  get hasRival() { const { room, challenge } = state; return room ? !room.players && Boolean(room.rival) : Boolean(challenge); },
 
   /** Por qué no se puede usar ahora; '' si se puede. */
   why() {
     const round = state.round[state.current];
-    if (state.skill) return this.live(state.skill, state.current + 1) ? 'on' : 'talentSpent';
-    if (this.hits < 3) return 'talentLeft';
-    if (state.phase !== 'question' || round.revealing || Number.isInteger(round.revealed)) return 'wait';
-    return this.kind === 'trident' && (round.removed || round.halving) ? 'talentNoNet' : '';
+    if (this.passive()) return 'auto';
+    if (this.at(state.skills, state.current + 1)) return 'on';
+    if (state.skills.length >= this.USES) return 'talentSpent';
+    if (this.load(state.skills, this.kind, this.hits) < 1) return 'talentLeft';
+    return state.phase !== 'question' || round.revealing || Number.isInteger(round.revealed) ? 'wait' : '';
   },
 
   /** Con cada cambio de la partida (renderGame). */
@@ -484,60 +516,101 @@ const talent = {
     button.hidden = !isShown;
     if (!isShown) return;
     const { kind, hits } = this;
+    const isAuto = this.passive();
     const why = this.why();
+    const isOn = Boolean(this.live(state.skills, kind, state.current + 1));
+    const left = this.USES - state.skills.length;
+    const isReady = !isAuto && !isOn && this.load(state.skills, kind, hits) === 1;
     const src = `arena/habilidad-${kind}.webp?${TALENT_ART}`;
     const image = button.querySelector('img');
     if (image.getAttribute('src') !== src) image.src = src;
     button.dataset.kind = kind;
-    button.style.setProperty('--full', state.skill ? 0 : hits / 3);
-    button.classList.toggle('is-ready', !state.skill && hits === 3);
-    button.classList.toggle('is-on', why === 'on');
+    button.style.setProperty('--full', isAuto || isOn ? 0 : this.load(state.skills, kind, hits));
+    button.classList.toggle('is-ready', isReady);
+    button.classList.toggle('is-on', isOn);
+    button.classList.toggle('is-auto', isAuto);
     button.classList.toggle('is-spent', why === 'talentSpent');
+    button.querySelector('.stock').hidden = isAuto || !left;
+    button.querySelector('.stock').textContent = '×' + left;
     button.setAttribute('aria-disabled', String(Boolean(why)));
-    button.setAttribute('aria-label', [...this.about(), this.stateText()].filter(Boolean).join('. '));
-    const key = state.game.id + hits;
-    if (hits === 3 && !state.skill && this.shown !== key && !state.game.tutorial) {
+    button.setAttribute('aria-label', [this.about()[0], this.kindName(), this.about()[1], this.stateText()].filter(Boolean).join('. '));
+    const key = [state.game.id, left].join();
+    if (isReady && this.shown !== key && !state.game.tutorial) {
       this.shown = key;
       [659, 880, 1319].forEach((freq, i) => sound.tone(freq, { delay: 0.45 + i * 0.09, length: 0.4, volume: 0.13 }));
     }
   },
 
   about() { return TEXT[state.lang].talents[this.kind]; },
-  stateText() { return state.skill ? '' : this.hits < 3 ? TEXT[state.lang].talentLeft[3 - this.hits] : t('talentReady'); },
+  /** «Habilidad activa» o «Habilidad continua». */
+  kindName(kind = this.kind) { return TEXT[state.lang].talentKinds[this.passive(kind) ? 1 : 0]; },
+  stateText() {
+    if (this.passive()) return '';
+    if (state.skills.length >= this.USES) return t('talentSpent').replace(/\.$/, '');
+    const missing = Math.max(0, this.HITS * (state.skills.length + 1) - this.hits);
+    return missing ? TEXT[state.lang].talentLeft[missing] || '' : t('talentReady');
+  },
 
   /** Lo que se lee al dejar el dedo sobre el botón. */
   tip() {
     const [name, help] = this.about();
-    return [name, help + ' ' + (state.skill ? t('talentSpent') : this.hits < 3 ? t('talentWhen') + ' ' + this.stateText() + '.' : t('talentReady'))];
+    return [`${name} · ${this.kindName()}`, help + ' ' + (this.passive() ? t('talentAuto') : t('talentWhen') + ' ' + this.stateText())];
   },
 
   /** Aviso bajo la pregunta mientras está puesta. */
   note() {
-    const kind = this.live(state.skill, state.current + 1);
-    return kind ? TEXT[state.lang].talentOn[kind] : '';
+    const kind = this.allowed() && this.live(state.skills, this.kind, state.current + 1);
+    if (!kind) return '';
+    const rival = kind === 'blades' && this.hasRival ? (state.room ? state.room.rival : state.challenge).name : '';
+    return TEXT[state.lang].talentOn[kind === 'blades' && !rival ? 'alone' : kind].replace('{name}', rival);
   },
 
-  /** Lo que sumó o salvó en esta respuesta. */
-  outcome({ bonus, spared }) {
-    if (bonus) return t('talentBonus', { name: this.about()[0], n: bonus });
-    return spared ? t('talentSpared', { n: spared }) : '';
+  /** Lo que sumó, salvó o quitó en esta respuesta, y lo que le quitó el rival. */
+  outcome({ bonus, spared, stolen }) {
+    const [name] = this.about();
+    const lost = this.robbed();
+    return [bonus ? t('talentBonus', { name, n: bonus }) : '', spared ? t('talentSpared', { n: spared }) : '', stolen ? t('talentStolen', { name, n: stolen }) : '',
+      lost ? t('talentLost', { name: TEXT[state.lang].talents.blades[0], n: lost }) : ''].filter(Boolean).join(' · ');
+  },
+
+  /** Lo que el rival le quitó en la pregunta que se ve. */
+  robbed() {
+    const { room, challenge, current } = state;
+    const use = this.at(this.list(room ? !room.players && room.rival && room.rival.skill : challenge && challenge.points && challenge.skill), current + 1);
+    return use ? use.stolen || 0 : 0;
+  },
+
+  /** Lo que el rival le lleva quitado, hasta donde se ha visto. */
+  lost() {
+    const { room, challenge } = state;
+    if (room) return room.players ? 0 : room.me.lost || 0;
+    return challenge && challenge.points ? this.sum(this.list(challenge.skill), 'stolen', state.results.length) : 0;
+  },
+
+  /** Ya se sabe qué hizo en la pregunta n: se apunta, y lo que quitó baja del puntaje del rival grabado. */
+  land({ bonus = 0, spared = 0, stolen = 0 }, n) {
+    const use = this.at(state.skills, n);
+    if (use) Object.assign(use, { spared, stolen });
+    else if (this.passive() && (bonus || stolen)) state.skills.push({ n, kind: this.kind, spared, stolen });
+    if (stolen && state.challenge && !state.room && Number.isFinite(state.challenge.score)) state.challenge.score = Math.max(0, state.challenge.score - stolen);
   },
 
   use() {
     const why = this.why();
-    const round = state.round[state.current];
     if (why) {
-      if (why === 'talentLeft') toast(this.about()[0] + ': ' + t('talentWhen') + ' ' + this.stateText() + '.');
-      else if (why.startsWith('talent')) toast(t(why));
+      const [name, help] = this.about();
+      if (why === 'auto') toast(`${name}: ${help} ${t('talentAuto')}`);
+      else if (why === 'talentLeft') toast(`${name}: ${t('talentWhen')} ${this.stateText()}.`);
+      else if (why === 'talentSpent') toast(t(why));
       return;
     }
     const { kind } = this;
     const { seconds } = TALENTS[kind];
     const { game } = state;
     const n = state.current + 1;
-    state.skill = { n, kind, spared: 0 };
+    const before = state.skills;
+    state.skills = [...before, { n, kind, spared: 0, stolen: 0 }];
     if (game.tutorial) {
-      if (kind === 'trident') round.veiled = tutorial.list[state.current].net;
       renderGame();
       coach.next();
       return;
@@ -545,33 +618,31 @@ const talent = {
     clock.freeze(seconds);
     renderGame();
     const request = online.call('use_skill', { p_game: game.id, p_n: n }, 1).then((result) => {
-      if (state.game !== game) return;
-      state.skill = { n: result.n, kind: result.kind, spared: result.spared };
-      if (Number.isInteger(result.veiled)) round.veiled = result.veiled;
+      if (state.game === game) state.skills = this.list(result);
     }, () => {
       if (state.game !== game) return;
-      state.skill = null;
+      state.skills = before;
       if (state.phase === 'question' && state.current + 1 === n) clock.freeze(-seconds);
       toast(t('powerError'));
     }).then(() => { if (state.game === game && state.screen === 'game') renderGame(); });
     powerRequest = Promise.all([powerRequest, request]);
   },
 
-  /** En la práctica no hay servidor: los puntos de más o los que salva, como en public.answer_question. */
-  reckon(isHit, left) {
-    const kind = this.live(state.skill, state.current + 1);
-    return { bonus: isHit ? { mace: 80, blades: 40 }[kind] || 0 : 0, spared: !isHit && kind === 'lion' ? (CONFIG.BASE_POINTS + CONFIG.POINTS_PER_SECOND * Math.ceil(left)) / 2 : 0 };
+  /** En la práctica no hay servidor: lo que suma, salva o quita, como en public.answer_question. points: lo que vale la pregunta si acierta. */
+  reckon(isHit, points) {
+    const kind = this.allowed() ? this.live(state.skills, this.kind, state.current + 1) : '';
+    const half = Math.floor(points / 2);
+    return { bonus: !isHit ? 0 : kind === 'lion' ? 50 : kind === 'mace' ? half : 0, spared: !isHit && kind === 'lion' ? half : 0, stolen: isHit && kind === 'blades' ? half : 0 };
   },
 
-  /** Adónde va la red, en puntos de la escena: a la respuesta falsa si se ve en ella, o fuera por abajo. */
+  /** Adónde va la red, en puntos de la escena: al reloj. Si no cae dentro de la escena, sale por arriba. */
   target() {
     const { scene } = arena;
     const { stage } = scene;
     const own = $('arena').getBoundingClientRect();
-    const { veiled } = state.round[state.current] || {};
-    const at = (Number.isInteger(veiled) ? optionButtons[veiled].button : $('options')).getBoundingClientRect();
+    const at = $('timer').getBoundingClientRect();
     const [x, y] = [(at.left + at.width / 2 - own.left) * stage.width / own.width, (at.top + at.height / 2 - own.top) * stage.height / own.height];
-    if (y > stage.height) return { x: stage.width / 2, y: stage.height * 1.5, size: scene.tall * 0.9, out: true };
-    return { x, y, size: Math.max(90, Math.min(at.width * 0.62, 190)) };
+    if (y < 0 || y > stage.height) return { x: Math.max(0, Math.min(stage.width, x)), y: y < 0 ? -stage.height * 0.4 : stage.height * 1.5, size: scene.tall * 0.9, out: true };
+    return { x, y, size: Math.max(90, Math.min(at.width * 0.5, 170)) };
   }
 };

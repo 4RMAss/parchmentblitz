@@ -145,10 +145,11 @@ class ArenaScene {
 
   wait(seconds) { return this.stage.go({ k: 0 }, { k: 1 }, seconds, { how: 'line' }); }
 
-  /** a corre hasta b y golpea. parry: b lo para con el arma; hard: golpe fuerte; note: lo que sube desde a; talent: la habilidad que lleva puesta a;
-      spared: los puntos que salva b con el Escudo del León. */
-  async blow(a, b, turn, { parry = false, hard = false, note = '', slow = 1, talent: gift = '', spared = 0 } = {}) {
+  /** a corre hasta b y golpea. parry: b lo para con el arma; hard: golpe fuerte; note: lo que sube desde a; gift: la habilidad que lleva puesta a;
+      spared: los puntos que salva b con el Escudo del León; stolen: los que pierde con las Dos Espadas. */
+  async blow(a, b, turn, { slow = 1, ...how } = {}) {
     const { stage, tall } = this;
+    const { hard, parry, gift } = how;
     const { reach, tip, swing } = FIGHTERS[a.kind];
     const spot = b.home - a.way * tall * reach;
     const secs = Math.max(0.2, Math.min(0.44, Math.abs(spot - a.x) / (tall * 7))) * slow;
@@ -163,9 +164,23 @@ class ArenaScene {
     this.marks.push({ swing, x: spot + a.way * tall * tip[0] * 0.72, y: this.floor - tall * tip[1], way: a.way, size: tall * (hard ? 1.25 : 1), age: 0, life: 0.26, color: gift ? '#ff9b3c' : hard ? '#ffe08a' : '#ffffff' });
     this.marks.push({ swing: 'burst', x, y, size: tall * (parry ? 0.26 : hard ? 0.6 : 0.42), age: 0, life: hard ? 0.42 : 0.3, color: parry ? '#fff2c4' : gift ? '#ff8a2a' : '#ffd45a', turn: Math.random() });
     stage.spray(x, y, { many: parry ? 12 : hard ? 26 : 16, color: parry ? '#ffe9a8' : gift ? '#ff8a2a' : '#ffc64d', speed: tall * (hard ? 3.6 : 2.6), angle: a.way > 0 ? -0.5 : Math.PI + 0.5, open: 2.6, fall: tall * 5, life: 0.55, size: tall * 0.045 });
-    if (gift === 'mace') this.quake(b.home, 0.75);
-    if (gift === 'blades') [-1, 1].forEach((tilt) => this.slash(x, y - tall * 0.04, tilt, a.way, 0.8));
+    this.land(a, b, how);
+    await this.wait((hard ? 0.46 : 0.34) * slow);
+  }
+
+  /** El golpe de una habilidad continua (smite_mace y smite_blades). */
+  async smite(a, b, turn, how) {
+    this.front = a;
+    a.face = a.way;
+    this.shout(a, TEXT[state.lang].talents[a.kind][0]);
+    await this['smite_' + a.kind](a, b, turn, () => this.land(a, b, how));
+  }
+
+  /** Lo que pasa cuando el golpe de a llega a b. */
+  land(a, b, { parry = false, hard = false, note = '', spared = 0, stolen = 0 }) {
+    const { stage, tall } = this;
     if (spared) this.shatter(b, '+' + spared);
+    if (stolen) this.notes.push({ text: '−' + stolen, x: b.home, y: this.floor - tall * 0.82, age: -0.15, color: '#ff8a6a', size: tall * 0.24 });
     if (note) this.notes.push({ text: note, x: a.home, y: this.floor - tall * 1.08, age: 0, color: hard ? '#ffe07a' : '#fff6d8', size: tall * (hard ? 0.24 : 0.19) });
     if (parry) {
       arena.clang();
@@ -176,9 +191,8 @@ class ArenaScene {
       stage.go(b, { flash: 0 }, 0.25);
       stage.go(b, { x: b.home + a.way * tall * (hard ? 0.26 : 0.15) }, 0.2, { how: 'out' });
       this.puff(b.home, 6);
-      this.shake = hard ? 0.35 : 0.18;
+      this.shake = Math.max(this.shake, hard ? 0.35 : 0.18);
     }
-    await this.wait((hard ? 0.46 : 0.34) * slow);
   }
 
   /** a vuelve a su sitio y b se repone. */
@@ -191,7 +205,7 @@ class ArenaScene {
     Object.assign(a, { pose: 'guard', face: a.way, isRunning: false });
   }
 
-  /** Lo que pasa cuando se saben las dos respuestas. mine y theirs: { hit, points, strong }. */
+  /** Lo que pasa cuando se saben las dos respuestas. mine y theirs: { hit, points, strong, talent, spared, stolen }. */
   async exchange(mine, theirs, isAlone) {
     if (!this.me.sheet || !this.foe.sheet) return;
     const turn = ++this.turn;
@@ -200,16 +214,20 @@ class ArenaScene {
     this.isCasting = false;
     [this.me, this.foe].forEach((f) => { f.still = false; f.lift = 0; });
     const note = (side) => (side.points ? '+' + side.points : '');
+    const strike = async (a, b, side, more) => {
+      const how = { hard: side.strong || Boolean(side.talent), gift: side.talent, stolen: side.stolen, note: note(side), ...more };
+      await (side.talent && TALENTS[a.kind].passive ? this.smite(a, b, turn, how) : this.blow(a, b, turn, how));
+      if (turn === this.turn) await this.retire(a, b, turn);
+    };
     if (mine.hit !== theirs.hit) {
       const [a, b, side, other] = mine.hit ? [this.me, this.foe, mine, theirs] : [this.foe, this.me, theirs, mine];
-      await this.blow(a, b, turn, { hard: side.strong || Boolean(side.talent), parry: Boolean(other.spared), talent: side.talent, spared: other.spared, note: isAlone && !mine.hit ? '' : note(side) });
-      if (turn === this.turn) await this.retire(a, b, turn);
-    } else if (mine.hit) { // los dos aciertan: ataca el que sacó más y el otro lo para
-      const isMine = mine.points >= theirs.points;
-      const [a, b, side] = isMine ? [this.me, this.foe, mine] : [this.foe, this.me, theirs];
+      await strike(a, b, side, { parry: Boolean(other.spared), spared: other.spared, note: isAlone && !mine.hit ? '' : note(side) });
+    } else if (mine.hit) { // los dos aciertan: ataca el que usa su habilidad o sacó más, y el otro lo para
+      const isMine = Boolean(mine.talent) === Boolean(theirs.talent) ? mine.points >= theirs.points : Boolean(mine.talent);
+      const [a, b, side, other] = isMine ? [this.me, this.foe, mine, theirs] : [this.foe, this.me, theirs, mine];
+      if (other.stolen) this.notes.push({ text: '−' + other.stolen, x: a.home, y: this.floor - this.tall * 0.82, age: -0.4, color: '#ff8a6a', size: this.tall * 0.2 });
       this.notes.push({ text: note(isMine ? theirs : mine), x: b.home, y: this.floor - this.tall * 1.08, age: -0.25, color: '#fff6d8', size: this.tall * 0.17 });
-      await this.blow(a, b, turn, { parry: true, hard: side.strong || Boolean(side.talent), talent: side.talent, note: note(side) });
-      if (turn === this.turn) await this.retire(a, b, turn);
+      await strike(a, b, side, { parry: true });
     } else {
       [[this.me, mine], [this.foe, theirs]].forEach(([f, side]) => { if (side.spared) this.shatter(f, '+' + side.spared); });
       await this.whiff(turn);
@@ -495,7 +513,7 @@ const arena = {
       button.setAttribute('aria-pressed', String(id === this.mine));
     });
     const [talentName, help] = TEXT[state.lang].talents[this.mine];
-    $('talentAbout').replaceChildren(Object.assign(document.createElement('strong'), { textContent: talentName + '.' }), ' ' + help);
+    $('talentAbout').replaceChildren(Object.assign(document.createElement('small'), { textContent: talent.kindName(this.mine) }), Object.assign(document.createElement('strong'), { textContent: talentName + '.' }), ' ' + help);
   },
 
   /** ¿Es un duelo de Trivia? Ni palabras, ni modos rápidos, ni tierras, ni historia, ni mina. */
@@ -595,31 +613,32 @@ const arena = {
     if (!isKnown) return; // en vivo, el rival aún piensa
     this.done = key;
     this.roar(0.7, 0.1);
-    const spared = rival && rival.skill && rival.skill.n === current + 1 ? rival.skill.spared : 0;
-    scene.exchange({ hit, points: state.outcome.points, strong: Boolean(now.strong), talent: me.talent, spared: state.outcome.spared },
-      rival ? { hit: Boolean(rival.hits[current]), points: rival.points, strong: rival.strong, talent: foe.talent, spared } : { hit: !hit, points: 0, strong: false }, !rival);
+    const { points, bonus, spared, stolen } = state.outcome;
+    const theirs = talent.at(talent.list(rival && rival.skill), current + 1);
+    scene.exchange({ hit, points, strong: Boolean(now.strong), talent: bonus || stolen || !talent.passive() ? me.talent : '', spared, stolen },
+      rival ? { hit: Boolean(rival.hits[current]), points: rival.points, strong: rival.strong, talent: theirs ? foe.talent : '', spared: theirs ? theirs.spared : 0, stolen: theirs ? theirs.stolen : 0 } : { hit: !hit, points: 0, strong: false }, !rival);
   },
 
   /** Cómo va la habilidad de cada uno; si alguno la acaba de usar, se ve. */
   charge(rival, now, phase, current, key) {
     const { scene } = this;
     const { me, foe } = scene;
-    const theirs = rival && rival.skill;
-    const isMine = talent.allowed() && !now.globe;
-    const full = (hits) => Math.min(3, hits.filter(Boolean).length);
-    me.charge = !isMine || state.skill ? 0 : talent.hits;
-    me.talent = isMine ? talent.live(state.skill, current + 1) : '';
-    foe.talent = isMine ? talent.live(theirs, current + 1) : '';
-    foe.charge = isMine && rival && (state.room || (theirs && theirs.n > current)) ? full(rival.hits) : 0; // en una partida grabada, solo si la llegó a usar
-    if (theirs && theirs.n <= current + 1) foe.charge = 0;
+    const isOn = talent.allowed() && !now.globe;
+    const theirs = talent.list(rival && rival.skill);
+    const isLive = Boolean(state.room);
+    const seen = theirs.filter((use) => use.n <= current + 1);
+    me.charge = isOn ? talent.load(state.skills, talent.kind, talent.hits) : 0;
+    me.talent = isOn ? talent.live(state.skills, talent.kind, current + 1) : '';
+    foe.talent = isOn && rival && foe.kind ? talent.live(theirs, foe.kind, current + 1) : '';
+    foe.charge = isOn && rival && foe.kind && (isLive || talent.passive(foe.kind) || theirs.length > seen.length) ? talent.load(seen, foe.kind, rival.hits.filter(Boolean).length) : 0; // en una partida grabada, solo si la llegó a usar
     if (phase === 'answered') return;
     scene.wants = () => state.screen === 'game' && state.phase === 'question' && this.asked === key;
-    [[me, state.skill, talent.target], [foe, theirs, null]].forEach(([f, used, target]) => {
-      if (!f.talent || used.n !== current + 1 || f.cast === key) return;
+    [[me, state.skills, talent.target], [foe, theirs, null]].forEach(([f, used, target]) => {
+      if (!f.talent || talent.passive(f.talent) || !talent.at(used, current + 1) || f.cast === key) return; // las continuas se ven en el golpe
       f.cast = key;
       if (f === foe && this.isTiny) return;
-      if (f === me || state.room) scene.perform(f, used.kind, target);
-      else setTimeout(() => scene.perform(f, used.kind), Math.min(1600, state.challenge.times[current] / 2)); // grabado: a su ritmo
+      if (f === me || isLive) scene.perform(f, f.talent, target);
+      else setTimeout(() => scene.perform(f, f.talent), Math.min(1600, state.challenge.times[current] / 2)); // grabado: a su ritmo
     });
   },
 
@@ -630,7 +649,11 @@ const arena = {
     this.isFresh = false;
     if (!this.isEnding) this.fit();
     $('arena').classList.toggle('is-fighting', Boolean(scene.isBusy)); // mientras pelean, por delante del tablero
-    if (this.isShown || this.isEnding) scene.paint(step); else Object.assign(scene, { marks: [], notes: [], acts: [] });
+    if (this.isShown || this.isEnding) scene.paint(step);
+    else { // no se ve: que nada se quede guardado para luego
+      Object.assign(scene, { marks: [], notes: [], acts: [] });
+      stage.parts = [];
+    }
     stage.fps = scene.isBusy || this.isEnding || scene.marks.length || scene.notes.length || scene.acts.length || stage.moves.length ? 60 : 24; // en guardia basta con la mitad: el teléfono no se calienta
   },
 
@@ -718,7 +741,7 @@ const arena = {
   scores(rival, challenge) {
     const { room } = state;
     if (room) return { mine: room.players ? state.score : room.me.score, theirs: rival ? rival.score : 0 };
-    return { mine: state.score, theirs: challenge && Number.isFinite(challenge.score) ? challenge.score : rival ? rival.score : 0 };
+    return { mine: duelPoints(), theirs: challenge && Number.isFinite(challenge.score) ? challenge.score : rival ? rival.score : 0 };
   },
 
   close() {

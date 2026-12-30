@@ -81,7 +81,7 @@ const OFFLINE_TEXT = {
 
 /* ---------- Las reglas, como en supabase/schema.sql ---------- */
 const RULES = {
-  FREE: { trident: 3000, lion: 1500, mace: 1500, blades: 1500 }, // lo que se detiene el reloj con cada habilidad
+  FREE: { trident: 3000, lion: 1500 }, // lo que se detiene el reloj con cada habilidad activa
   REVEAL: 3000,   // para ver las respuestas de todos
   PAUSE: 1200,    // entre preguntas, en una sala
   AWAY: 8000,     // sin noticias de alguien durante este tiempo, no se le espera
@@ -126,7 +126,7 @@ const RULES = {
 
   /** private.question_json */
   question(round, n, ms = 0) {
-    const out = { n, strong: Boolean(round.strong), shift: 0, rushed_by: null, shielded: null, veiled: Number.isInteger(round.veiled) ? round.veiled : null };
+    const out = { n, strong: Boolean(round.strong), shift: 0, rushed_by: null, shielded: null };
     this.langs(round.item).forEach((lang) => {
       const { q, o } = round.item[lang];
       if (!round.words) { out[lang] = { q, options: round.order.map((i) => o[i]) }; return; }
@@ -145,18 +145,21 @@ const RULES = {
   free(round) { return this.FREE[round.skill] || 0; },
 
   /** Corrige una respuesta y la apunta en la pregunta. Da false si es una palabra que aún se puede volver a intentar. */
-  judge(round, { choice, text, elapsed, limit = this.limit(round), before }) {
+  judge(round, { choice, text, elapsed, limit = this.limit(round) }) {
     const correct = round.words ? null : round.order.indexOf(0);
     const late = (round.words ? typeof text !== 'string' : !Number.isInteger(choice)) || elapsed >= limit;
     const hit = !late && (round.words ? this.isWord(round.item, text) : choice === correct);
     if (round.words && !hit && !late && text !== '') return false;
     const left = Math.max(0, Math.min(limit - elapsed, this.limit(round)));
-    const bonus = hit ? (round.skill === 'mace' ? 80 : round.skill === 'blades' || (before && before.skill === 'blades') ? 40 : 0) : 0;
     const speed = 100 + 10 * Math.ceil(left / (round.words ? 2500 : 1000));
+    const points = hit ? speed * (round.strong ? 2 : 1) : 0;
+    if (hit && round.passive) round.skill = round.passive; // la habilidad continua, en las preguntas del golpe
+    const bonus = !hit ? 0 : round.skill === 'lion' ? 50 : round.skill === 'mace' ? points / 2 : 0;
     Object.assign(round, {
       answered: true, hit, correct, late, choice: Number.isInteger(choice) ? choice : null, bonus,
       spared: !hit && round.skill === 'lion' ? speed / 2 : 0,
-      points: hit ? speed * (round.strong ? 2 : 1) + bonus : 0
+      stolen: hit && round.skill === 'blades' ? points / 2 : 0,
+      points: points + bonus
     });
     return true;
   },
@@ -363,13 +366,19 @@ const pocket = {
       if (Math.random() >= chance) return 0;
       return (100 + 10 * Math.ceil((limit - seconds) / (words ? 2.5 : 1))) * (strong.includes(i + 1) ? 2 : 1);
     });
+    const fighter = RULES.shuffle(Object.keys(FIGHTERS).filter((id) => id !== arena.mine))[0];
+    const list = words || !TALENTS[fighter].passive ? [] : [2, 5].filter((n) => points[n - 1]).map((n) => { // su habilidad continua
+      const half = points[n - 1] / 2;
+      if (fighter === 'mace') points[n - 1] += half;
+      return { n, kind: fighter, spared: 0, stolen: fighter === 'blades' ? half : 0 };
+    });
     const before = points.slice(0, -1).reduce((sum, value) => sum + value, 0);
     const bet = RULES.stake(before, [0, 25, 25, 50, 50, 100][Math.floor(Math.random() * 6)]);
     const bet_points = points[points.length - 1] ? bet : -bet;
     return {
       name: t('scribe'), recorded: true, tutor: true, bot: true, code: null, contact: null, category: state.category, times, points, strong, bet, bet_points,
       score: before + points[points.length - 1] + bet_points, avatar: 'avatar_wizard', frame: '', shield: '',
-      fighter: RULES.shuffle(Object.keys(FIGHTERS).filter((id) => id !== arena.mine))[0]
+      fighter, skill: list.length ? { n: list[list.length - 1].n, kind: fighter, spared: 0, list } : null
     };
   },
 
@@ -421,12 +430,13 @@ const pocket = {
       const game = this.game(p_game);
       const round = game.rounds[p_n - 1];
       if (!round.answered) {
-        if (!RULES.judge(round, { choice: p_choice, text: p_text, elapsed: this.elapsed(round, p_elapsed_ms), before: game.rounds[p_n - 2] })) return { retry: true };
+        if (!game.words && [2, 5].includes(p_n) && TALENTS[arena.mine].passive) round.passive = arena.mine;
+        if (!RULES.judge(round, { choice: p_choice, text: p_text, elapsed: this.elapsed(round, p_elapsed_ms) })) return { retry: true };
         game.score += round.points + round.spared;
         if (p_n === game.rounds.length) game.betPoints = (game.bet || 0) * (round.points ? 1 : -1);
       }
       return {
-        correct: round.correct, points: round.points, bonus: round.bonus, spared: round.spared, timed_out: round.late, second: false, flame: 0,
+        correct: round.correct, points: round.points, bonus: round.bonus, spared: round.spared, stolen: round.stolen, timed_out: round.late, second: false, flame: 0,
         word: game.words ? RULES.word(round.item) : null, letters: 0, gold: 1, whole: false, letter_silver: 0, coins: 0, silver: 0,
         score: game.score, bet_points: p_n === game.rounds.length ? game.betPoints : 0, share_code: null
       };
@@ -453,7 +463,7 @@ const pocket = {
 
     place_bet({ p_game, p_share }) {
       const game = this.game(p_game);
-      if (game.bet === null) game.bet = RULES.stake(game.score, p_share);
+      if (game.bet === null) game.bet = RULES.stake(duelPoints(), p_share);
       return game.bet;
     },
 
@@ -461,11 +471,11 @@ const pocket = {
       const { rounds } = this.game(p_game);
       const round = rounds[p_n - 1];
       if (!round.skill) {
-        if (rounds.some((other) => other.skill) || rounds.filter((other) => other.points).length < 3) throw new Error('skill_unavailable');
+        const uses = rounds.filter((other) => other.skill).length;
+        if (TALENTS[arena.mine].passive || uses >= Math.min(talent.USES, Math.floor(rounds.filter((other) => other.points).length / talent.HITS))) throw new Error('skill_unavailable');
         round.skill = arena.mine;
-        if (round.skill === 'trident') round.veiled = RULES.shuffle([0, 1, 2, 3].filter((i) => round.order[i]))[0];
       }
-      return { n: p_n, kind: round.skill, spared: 0, veiled: round.veiled };
+      return { list: rounds.flatMap((other, i) => (other.skill ? [{ n: i + 1, kind: other.skill, spared: other.spared || 0, stolen: 0 }] : [])) };
     },
 
     choose_fighter() {},
@@ -821,7 +831,7 @@ class NearRoom {
       phase, code: '', category: this.category, melee: true, n: this.n, chat: null, starts_in: Math.max(0, Math.round(this.startsAt - now)),
       question: isSeen ? RULES.question(round, this.n, elapsed) : null,
       me: {
-        name: me.name, team: 0, host: me.id === 'host', score: me.score, scroll: '', bet: null, bet_points: 0,
+        name: me.name, team: 0, host: me.id === 'host', score: me.score, total: me.score, lost: 0, scroll: '', bet: null, bet_points: 0,
         hits: me.rounds.filter((other) => other.answered).map((other) => other.points > 0), silver: 0, coins: 0,
         answered, choice: answered ? round.choice : null, points: answered ? round.points : null, bonus: 0, spared: 0, timed_out: answered && round.late, skill: null,
         removed: null, extra_time: false, second_chance: false, first_choice: null, second: false, revealed: null, elapsed: Math.round(elapsed),
