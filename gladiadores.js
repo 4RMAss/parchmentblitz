@@ -8,7 +8,7 @@
 const MONTH_PIECES = {
   star: [4, 4, 230, 230], crown: [240, 4, 230, 202], clover: [476, 4, 206, 230], shoe: [688, 4, 137, 143], mask: [4, 240, 230, 185], ballr: [240, 240, 143, 143], ballg: [389, 240, 143, 143],
   bally: [538, 240, 143, 143], log: [687, 240, 230, 144], wheat: [4, 431, 115, 230], heart: [125, 431, 230, 218], arrowheart: [361, 431, 230, 170], rose: [597, 431, 230, 224],
-  petal: [833, 431, 97, 143], leaf: [4, 667, 143, 136], sun: [153, 667, 230, 208], banner: [389, 667, 181, 230], grapes: [576, 667, 175, 230], pumpkin: [757, 667, 230, 223],
+  petal: [833, 431, 97, 143], leaf: [4, 667, 143, 136], sun: [153, 667, 230, 208], banner: [389, 667, 181, 230], grapes: [576, 667, 175, 230], lamp: [757, 667, 158, 230],
   ghost: [4, 903, 230, 226], ghost2: [240, 903, 216, 230], skull: [462, 903, 230, 228], marigold: [698, 903, 143, 143], gift: [4, 1139, 230, 228], coal: [240, 1139, 230, 207], flake: [476, 1139, 127, 143]
 };
 
@@ -19,7 +19,7 @@ Object.entries({
   harlequin: { seconds: 1.5, color: '#ffb84a', float: ['ballr', 'ballg', 'bally'] },
   ember: { seconds: 1.5, color: '#ff7a2a', float: [] },
   harvest: { seconds: 1.5, color: '#ffd75a', float: ['wheat', 'wheat', 'wheat'] },
-  lantern: { seconds: 1.5, told: true, color: '#7ff0e2', float: ['ghost2', 'pumpkin', 'ghost'] },
+  lantern: { seconds: 1.5, told: true, color: '#7ff0e2', float: ['ghost2', 'lamp', 'ghost'] },
   valentine: { passive: true, when: 'all', color: '#ff6e86', float: ['heart', 'heart', 'heart'] },
   bloom: { passive: true, when: 'all', color: '#ff9cc4', float: ['rose', 'petal', 'rose'] },
   banner: { passive: true, when: 'last', color: '#ffc94a', float: ['sun'] },
@@ -235,14 +235,14 @@ Object.assign(ArenaScene.prototype, {
     await this.wait(0.45);
   },
 
-  /** Jack: la calabaza se enciende y salen los espíritus hacia el rival. */
+  /** Jack: su farol se enciende y salen los espíritus hacia el rival. */
   async cast_lantern(f, turn) {
     const { stage, tall, floor } = this;
     const b = f === this.me ? this.foe : this.me;
     Object.assign(f, { pose: 'cheer', still: true });
     const [x, y] = [f.x + f.way * tall * 0.36, floor - tall * 0.55];
-    this.vision('pumpkin', x, y, tall * 0.6, { life: 1.5, turn: (k) => Math.sin(k * 14) * 0.1 });
-    this.act(1.5, (k) => stage.glow(x, y, tall * (0.8 + 0.12 * Math.sin(k * 50)), '#ff9a2a', 0.5 * Math.min(1, (1 - k) * 4)));
+    this.vision('lamp', x, y, tall * 0.62, { life: 1.5, turn: (k) => Math.sin(k * 14) * 0.1 });
+    this.act(1.5, (k) => stage.glow(x, y, tall * (0.8 + 0.12 * Math.sin(k * 50)), '#5fe6da', 0.5 * Math.min(1, (1 - k) * 4)));
     sound.tone(392, { type: 'sine', length: 1.3, volume: 0.16, slideTo: 233 });
     sound.tone(587, { type: 'sine', delay: 0.25, length: 1.1, volume: 0.1, slideTo: 330 });
     arena.roar(1.4, 0.3, 700, 300);

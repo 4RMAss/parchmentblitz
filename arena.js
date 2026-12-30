@@ -27,7 +27,7 @@ const ARENA_TEXT = {
       lion: 'Gladiador del León', trident: 'Gladiadora del Tridente', mace: 'Gladiador de la Maza', blades: 'Gladiadora de las Dos Espadas',
       magus: 'Gladiador de la Estrella', valentine: 'Gladiador del Corazón', clover: 'Gladiador del Trébol', harlequin: 'Gladiador de la Feria',
       bloom: 'Gladiadora de las Flores', ember: 'Gladiador de la Hoguera', banner: 'Gladiadora del Estandarte', harvest: 'Gladiadora de la Cosecha',
-      vine: 'Gladiador de la Vendimia', lantern: 'Gladiador de la Calabaza', skull: 'Caballero Calavera', frost: 'Gladiador del Invierno'
+      vine: 'Gladiador de la Vendimia', lantern: 'Gladiador de los Espíritus', skull: 'Caballero Calavera', frost: 'Gladiador del Invierno'
     },
     blowTitle: '¿Cómo golpeas?',
     blowSoft: 'Golpe normal',
@@ -68,7 +68,7 @@ const ARENA_TEXT = {
       lion: 'Lion Gladiator', trident: 'Trident Gladiator', mace: 'Mace Gladiator', blades: 'Twin Blades Gladiator',
       magus: 'Star Gladiator', valentine: 'Heart Gladiator', clover: 'Clover Gladiator', harlequin: 'Fairground Gladiator',
       bloom: 'Flower Gladiator', ember: 'Bonfire Gladiator', banner: 'Banner Gladiator', harvest: 'Harvest Gladiator',
-      vine: 'Vineyard Gladiator', lantern: 'Pumpkin Gladiator', skull: 'Skull Knight', frost: 'Winter Gladiator'
+      vine: 'Vineyard Gladiator', lantern: 'Spirit Gladiator', skull: 'Skull Knight', frost: 'Winter Gladiator'
     },
     blowTitle: 'How will you strike?',
     blowSoft: 'Normal blow',
