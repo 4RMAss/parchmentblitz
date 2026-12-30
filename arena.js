@@ -17,8 +17,18 @@ const ARENA_TEXT = {
     fighterOn: 'Es tu gladiador',
     fighterSoon: 'Pronto',
     fighterOffline: 'Para comprarlo hace falta internet.',
-    fighterNames: { lion: 'Leo', trident: 'Nerea', mace: 'Martel', blades: 'Gemina' },
-    fighterRoles: { lion: 'Gladiador del León', trident: 'Gladiadora del Tridente', mace: 'Gladiador de la Maza', blades: 'Gladiadora de las Dos Espadas' },
+    fighterDay: 'Sale el {date}. Solo tú lo ves.',
+    fighterTry: 'Probar',
+    fighterNames: {
+      lion: 'Leo', trident: 'Nerea', mace: 'Martel', blades: 'Gemina', magus: 'Baltasar', valentine: 'Valerio', clover: 'Patricio', harlequin: 'Arlequín',
+      bloom: 'Flora', ember: 'Ignacio', banner: 'Líbera', harvest: 'Ceres', vine: 'Baco', lantern: 'Jack', skull: 'Macario', frost: 'Nevio'
+    },
+    fighterRoles: {
+      lion: 'Gladiador del León', trident: 'Gladiadora del Tridente', mace: 'Gladiador de la Maza', blades: 'Gladiadora de las Dos Espadas',
+      magus: 'Gladiador de la Estrella', valentine: 'Gladiador del Corazón', clover: 'Gladiador del Trébol', harlequin: 'Gladiador de la Feria',
+      bloom: 'Gladiadora de las Flores', ember: 'Gladiador de la Hoguera', banner: 'Gladiadora del Estandarte', harvest: 'Gladiadora de la Cosecha',
+      vine: 'Gladiador de la Vendimia', lantern: 'Gladiador de la Calabaza', skull: 'Caballero Calavera', frost: 'Gladiador del Invierno'
+    },
     blowTitle: '¿Cómo golpeas?',
     blowSoft: 'Golpe normal',
     blowSoftHelp: 'La pregunta de siempre',
@@ -48,8 +58,18 @@ const ARENA_TEXT = {
     fighterOn: 'This is your gladiator',
     fighterSoon: 'Soon',
     fighterOffline: 'You need internet to buy it.',
-    fighterNames: { lion: 'Leo', trident: 'Nerea', mace: 'Martel', blades: 'Gemina' },
-    fighterRoles: { lion: 'Lion Gladiator', trident: 'Trident Gladiator', mace: 'Mace Gladiator', blades: 'Twin Blades Gladiator' },
+    fighterDay: 'Out on {date}. Only you can see it.',
+    fighterTry: 'Try it',
+    fighterNames: {
+      lion: 'Leo', trident: 'Nerea', mace: 'Martel', blades: 'Gemina', magus: 'Balthazar', valentine: 'Valerio', clover: 'Patrick', harlequin: 'Harlequin',
+      bloom: 'Flora', ember: 'Ignatius', banner: 'Libera', harvest: 'Ceres', vine: 'Bacchus', lantern: 'Jack', skull: 'Macario', frost: 'Nevio'
+    },
+    fighterRoles: {
+      lion: 'Lion Gladiator', trident: 'Trident Gladiator', mace: 'Mace Gladiator', blades: 'Twin Blades Gladiator',
+      magus: 'Star Gladiator', valentine: 'Heart Gladiator', clover: 'Clover Gladiator', harlequin: 'Fairground Gladiator',
+      bloom: 'Flower Gladiator', ember: 'Bonfire Gladiator', banner: 'Banner Gladiator', harvest: 'Harvest Gladiator',
+      vine: 'Vineyard Gladiator', lantern: 'Pumpkin Gladiator', skull: 'Skull Knight', frost: 'Winter Gladiator'
+    },
     blowTitle: 'How will you strike?',
     blowSoft: 'Normal blow',
     blowSoftHelp: 'The usual question',
@@ -98,7 +118,17 @@ const FIGHTERS = {
     hurt: [4, 570, 515, 448, 290, 440], fallen: [529, 570, 414, 401, 175, 392], cheer: [4, 2, 401, 558, 211, 550]
   }
 };
-const fighterArt = (id) => arenaArt(`figura-${id}`);
+
+/** Los doce que salen uno cada mes (private.next_fighters, en supabase/schema.sql): el día y, hasta que tengan sus dibujos, los de quién usan y de qué color.
+    Antes de su día solo los ve el creador, que puede probarlos. Al llegar los dibujos, su ficha va arriba, en FIGHTERS, y aquí queda solo el día. */
+const MONTHLY = {
+  magus: { day: '2027-01-06', look: 'lion', tint: '#c9b0ff' }, valentine: { day: '2027-02-01', look: 'lion', tint: '#ffb3c4' }, clover: { day: '2027-03-01', look: 'mace', tint: '#b9ff9c' },
+  harlequin: { day: '2027-04-01', look: 'blades', tint: '#ffd08a' }, bloom: { day: '2027-05-01', look: 'blades', tint: '#ffc2dd' }, ember: { day: '2027-06-01', look: 'mace', tint: '#ffab7a' },
+  banner: { day: '2027-07-01', look: 'blades', tint: '#a8ccff' }, harvest: { day: '2027-08-01', look: 'trident', tint: '#ffe08f' }, vine: { day: '2027-09-01', look: 'mace', tint: '#d9a8ff' },
+  lantern: { day: '2027-10-01', look: 'lion', tint: '#9aa7a0' }, skull: { day: '2027-11-01', look: 'lion', tint: '#e9e4d8' }, frost: { day: '2027-12-01', look: 'mace', tint: '#a9dcff' }
+};
+Object.entries(MONTHLY).forEach(([id, month]) => { FIGHTERS[id] = FIGHTERS[id] || { ...FIGHTERS[month.look], ...month, first: false }; });
+const fighterArt = (id) => arenaArt(FIGHTERS[id].look ? `habilidad-${id}` : `figura-${id}`);
 
 /** Color del aura de los pergaminos que valen en Trivia: los de monedas. Los demás actúan en otros modos y aquí no se ven. */
 const SCROLL_LIGHT = { scroll_fortune: '#ffd75e', scroll_silver: '#dbe8f5', scroll_gold: '#ffc93d' };
@@ -116,7 +146,8 @@ class ArenaScene {
     this.foe = this.fighter(-1);
     this.marks = [];    // tajos y destellos
     this.notes = [];    // puntos que suben
-    this.acts = [];     // lo que se ve un momento de cada habilidad (habilidades.js)
+    this.acts = [];     // lo que se ve un momento de cada habilidad (habilidades.js y gladiadores.js)
+    this.told = {};     // qué habilidades continuas se anunciaron ya en este duelo
   }
 
   /** way: 1, a la izquierda y mirando a la derecha; -1, al revés. */
@@ -126,7 +157,8 @@ class ArenaScene {
 
   /** Los dos gladiadores; si llevan el mismo, el del rival va de otro color. */
   async dress(mine, theirs) {
-    const wanted = [[this.me, mine, mine], [this.foe, theirs, theirs === mine ? theirs + '2' : theirs]];
+    const [own, other] = [mine, theirs].map((id) => FIGHTERS[id].look || id);
+    const wanted = [[this.me, mine, own], [this.foe, theirs, other === own ? other + '2' : other]];
     await Promise.all(wanted.map(async ([fighter, kind, sheet]) => {
       fighter.wanted = sheet;
       this.sheets[sheet] = this.sheets[sheet] || motor.load(arenaArt(sheet)).then((image) => this.stage.picture(image, { mips: true }));
@@ -166,10 +198,11 @@ class ArenaScene {
   wait(seconds) { return this.stage.go({ k: 0 }, { k: 1 }, seconds, { how: 'line' }); }
 
   /** a corre hasta b y golpea. parry: b lo para con el arma; hard: golpe fuerte; note: lo que sube desde a; gift: la habilidad que lleva puesta a;
-      spared: los puntos que salva b con el Escudo del León; stolen: los que pierde con las Dos Espadas. */
+      spared: los puntos que salva b con su habilidad (negativo: los que le da a a); stolen: los que le quita la de a (negativo: los que le da). */
   async blow(a, b, turn, { slow = 1, ...how } = {}) {
     const { stage, tall } = this;
     const { hard, parry, gift } = how;
+    const blaze = gift && TALENTS[gift].float ? TALENTS[gift].color : '';
     const { reach, tip, swing } = FIGHTERS[a.kind];
     const spot = b.home - a.way * tall * reach;
     const secs = Math.max(0.2, Math.min(0.44, Math.abs(spot - a.x) / (tall * 7))) * slow;
@@ -181,26 +214,33 @@ class ArenaScene {
     stage.go(a, { flat: 1 }, 0.22, { how: 'back' });
     stage.go(a, { x: spot + a.way * tall * 0.1 }, 0.09, { how: 'out' });
     const [x, y] = [b.home - a.way * tall * 0.16, this.floor - tall * 0.5];
-    this.marks.push({ swing, x: spot + a.way * tall * tip[0] * 0.72, y: this.floor - tall * tip[1], way: a.way, size: tall * (hard ? 1.25 : 1), age: 0, life: 0.26, color: gift ? '#ff9b3c' : hard ? '#ffe08a' : '#ffffff' });
-    this.marks.push({ swing: 'burst', x, y, size: tall * (parry ? 0.26 : hard ? 0.6 : 0.42), age: 0, life: hard ? 0.42 : 0.3, color: parry ? '#fff2c4' : gift ? '#ff8a2a' : '#ffd45a', turn: Math.random() });
-    stage.spray(x, y, { many: parry ? 12 : hard ? 26 : 16, color: parry ? '#ffe9a8' : gift ? '#ff8a2a' : '#ffc64d', speed: tall * (hard ? 3.6 : 2.6), angle: a.way > 0 ? -0.5 : Math.PI + 0.5, open: 2.6, fall: tall * 5, life: 0.55, size: tall * 0.045 });
+    this.marks.push({ swing, x: spot + a.way * tall * tip[0] * 0.72, y: this.floor - tall * tip[1], way: a.way, size: tall * (hard ? 1.25 : 1), age: 0, life: 0.26, color: blaze || (gift ? '#ff9b3c' : hard ? '#ffe08a' : '#ffffff') });
+    this.marks.push({ swing: 'burst', x, y, size: tall * (parry ? 0.26 : hard ? 0.6 : 0.42), age: 0, life: hard ? 0.42 : 0.3, color: parry ? '#fff2c4' : blaze || (gift ? '#ff8a2a' : '#ffd45a'), turn: Math.random() });
+    stage.spray(x, y, { many: parry ? 12 : hard ? 26 : 16, color: parry ? '#ffe9a8' : blaze || (gift ? '#ff8a2a' : '#ffc64d'), speed: tall * (hard ? 3.6 : 2.6), angle: a.way > 0 ? -0.5 : Math.PI + 0.5, open: 2.6, fall: tall * 5, life: 0.55, size: tall * 0.045 });
     this.land(a, b, how);
     await this.wait((hard ? 0.46 : 0.34) * slow);
   }
 
-  /** El golpe de una habilidad continua (smite_mace y smite_blades). */
+  /** El golpe de una habilidad continua: el suyo (smite_mace y smite_blades) o el de siempre, con lo que la acompaña (bless_…). */
   async smite(a, b, turn, how) {
     this.front = a;
     a.face = a.way;
-    this.shout(a, TEXT[state.lang].talents[a.kind][0]);
-    await this['smite_' + a.kind](a, b, turn, () => this.land(a, b, how));
+    if (!this.told[a.way] || TALENTS[a.kind].when !== 'all') this.shout(a, TEXT[state.lang].talents[a.kind][0]); // las que actúan en todas se anuncian una vez
+    this.told[a.way] = true;
+    if (this['smite_' + a.kind]) { await this['smite_' + a.kind](a, b, turn, () => this.land(a, b, how)); return; }
+    if (this['bless_' + a.kind]) this['bless_' + a.kind](a, b, how);
+    await this.blow(a, b, turn, how);
   }
+
+  /** Los puntos que uno pierde o recibe, sobre su cabeza. */
+  tally(f, n, late = 0) { this.notes.push({ text: (n > 0 ? '−' : '+') + Math.abs(n), x: f.home, y: this.floor - this.tall * 0.82, age: -late, color: n > 0 ? '#ff8a6a' : '#b8f59a', size: this.tall * 0.24 }); }
 
   /** Lo que pasa cuando el golpe de a llega a b. */
   land(a, b, { parry = false, hard = false, note = '', spared = 0, stolen = 0 }) {
     const { stage, tall } = this;
-    if (spared) this.shatter(b, '+' + spared);
-    if (stolen) this.notes.push({ text: '−' + stolen, x: b.home, y: this.floor - tall * 0.82, age: -0.15, color: '#ff8a6a', size: tall * 0.24 });
+    if (spared > 0) this.shatter(b, '+' + spared);
+    if (spared < 0) this.give(b, a, -spared);
+    if (stolen) this.tally(b, stolen, 0.15);
     if (note) this.notes.push({ text: note, x: a.home, y: this.floor - tall * 1.08, age: 0, color: hard ? '#ffe07a' : '#fff6d8', size: tall * (hard ? 0.24 : 0.19) });
     if (parry) {
       arena.clang();
@@ -241,15 +281,16 @@ class ArenaScene {
     };
     if (mine.hit !== theirs.hit) {
       const [a, b, side, other] = mine.hit ? [this.me, this.foe, mine, theirs] : [this.foe, this.me, theirs, mine];
-      await strike(a, b, side, { parry: Boolean(other.spared), spared: other.spared, note: isAlone && !mine.hit ? '' : note(side) });
+      await strike(a, b, side, { parry: other.spared > 0, spared: other.spared, note: isAlone && !mine.hit ? '' : note(side) });
     } else if (mine.hit) { // los dos aciertan: ataca el que usa su habilidad o sacó más, y el otro lo para
       const isMine = Boolean(mine.talent) === Boolean(theirs.talent) ? mine.points >= theirs.points : Boolean(mine.talent);
       const [a, b, side, other] = isMine ? [this.me, this.foe, mine, theirs] : [this.foe, this.me, theirs, mine];
-      if (other.stolen) this.notes.push({ text: '−' + other.stolen, x: a.home, y: this.floor - this.tall * 0.82, age: -0.4, color: '#ff8a6a', size: this.tall * 0.2 });
+      if (other.stolen) this.tally(a, other.stolen, 0.4);
+      if (other.talent && this['bless_' + other.talent]) this['bless_' + other.talent](b, a, other);
       this.notes.push({ text: note(isMine ? theirs : mine), x: b.home, y: this.floor - this.tall * 1.08, age: -0.25, color: '#fff6d8', size: this.tall * 0.17 });
       await strike(a, b, side, { parry: true });
     } else {
-      [[this.me, mine], [this.foe, theirs]].forEach(([f, side]) => { if (side.spared) this.shatter(f, '+' + side.spared); });
+      [[this.me, mine], [this.foe, theirs]].forEach(([f, side]) => { if (side.spared > 0) this.shatter(f, '+' + side.spared); });
       await this.whiff(turn);
     }
     if (turn === this.turn) this.isBusy = false;
@@ -412,7 +453,7 @@ class ArenaScene {
     stage.turn(lean * f.face);
     stage.grow(size * f.face * (2 - f.flat) * (2 - breath), size * f.flat * breath);
     const [cx, cy] = [wide / 2 - foot, high / 2 - sole];
-    stage.sprite(f.sheet, cx, cy, wide, high, { from: [x, y, wide, high] });
+    stage.sprite(f.sheet, cx, cy, wide, high, { from: [x, y, wide, high], ...(look.tint && { color: look.tint }) });
     if (f.flash > 0) stage.sprite(f.sheet, cx, cy, wide, high, { from: [x, y, wide, high], alpha: f.flash * 0.75, add: 1 });
     if (f.shine) { // armadura de plata o de oro
       const pulse = Math.max(0, Math.sin(time * 1.4 + f.seed)) ** 6;
@@ -490,17 +531,23 @@ const arena = {
   used: 0,
 
   has(id) { return online.wallet ? online.wallet.owned.includes('fighter_' + id) : Boolean(FIGHTERS[id].first); },
+  /** ¿Ya salió? Los de cada mes, cuando están en la tienda o ya son suyos. */
+  isOut(id) { return !FIGHTERS[id].day || this.has(id) || online.items.some((item) => item.id === 'fighter_' + id); },
+  get isCreator() { return Boolean(online.wallet && online.wallet.unlimited); },
+  /** Los que se ven al elegir; el creador, también los que no han salido. */
+  get kinds() { return Object.keys(FIGHTERS).filter((id) => this.isOut(id) || this.isCreator); },
   /** ¿Falta escoger el primero, que es gratis? (public.choose_fighter) */
   get isPending() { return Boolean(online.wallet) && !Object.keys(FIGHTERS).some((id) => FIGHTERS[id].first && this.has(id)); },
   isFree(id) { return Boolean(FIGHTERS[id].first) && this.isPending; },
 
   get mine() {
+    if (state.game && state.game.trying && state.screen !== 'home') return state.game.trying; // el creador prueba uno (pocket.duel)
     const id = (online.wallet && online.wallet.fighter) || store.get('fighter');
     return FIGHTERS[id] && (this.has(id) || this.isFree(id)) ? id : Object.keys(FIGHTERS).find((kind) => this.has(kind)) || 'lion';
   },
 
   /** Quien no ha elegido el suyo sale con uno distinto del tuyo. */
-  theirs(id) { return FIGHTERS[id] ? id : Object.keys(FIGHTERS).find((kind) => kind !== this.mine); },
+  theirs(id) { return FIGHTERS[id] ? id : Object.keys(FIGHTERS).find((kind) => kind !== this.mine); }, // los primeros son los de siempre
 
   /** ¿Es un duelo de Trivia? Ni palabras, ni modos rápidos, ni tierras, ni historia, ni mina, ni un torneo sin gladiadores. */
   is() {
@@ -599,9 +646,9 @@ const arena = {
     if (!isKnown) return; // en vivo, el rival aún piensa
     this.done = key;
     this.roar(0.7, 0.1);
-    const { points, bonus, spared, stolen } = state.outcome;
-    const theirs = talent.at(talent.list(rival && rival.skill), current + 1);
-    scene.exchange({ hit, points, strong: Boolean(now.strong), talent: bonus || stolen || !talent.passive() ? me.talent : '', spared, stolen },
+    const { points, spared, stolen } = state.outcome;
+    const [own, theirs] = [state.skills, talent.list(rival && rival.skill)].map((list) => talent.at(list, current + 1));
+    scene.exchange({ hit, points, strong: Boolean(now.strong), talent: own ? me.talent : '', spared, stolen },
       rival ? { hit: Boolean(rival.hits[current]), points: rival.points, strong: rival.strong, talent: theirs ? foe.talent : '', spared: theirs ? theirs.spared : 0, stolen: theirs ? theirs.stolen : 0 } : { hit: !hit, points: 0, strong: false }, !rival);
   },
 
@@ -619,7 +666,7 @@ const arena = {
     foe.charge = isOn && rival && foe.kind && (isLive || talent.passive(foe.kind) || theirs.length > seen.length) ? talent.load(seen, foe.kind, rival.hits.filter(Boolean).length) : 0; // en una partida grabada, solo si la llegó a usar
     if (phase === 'answered') return;
     scene.wants = () => state.screen === 'game' && state.phase === 'question' && this.asked === key;
-    [[me, state.skills, talent.target], [foe, theirs, null]].forEach(([f, used, target]) => {
+    [[me, state.skills, () => talent.target()], [foe, theirs, null]].forEach(([f, used, target]) => {
       if (!f.talent || talent.passive(f.talent) || !talent.at(used, current + 1) || f.cast === key) return; // las continuas se ven en el golpe
       f.cast = key;
       if (f === foe && this.isTiny) return;
@@ -750,6 +797,7 @@ const arena = {
     if (this.isEnding) this.close();
     if (this.scene) { this.scene.stage.stop(); this.scene.settle(); }
     this.done = this.asked = '';
+    if (this.scene) this.scene.told = {};
   },
 
   /* ---- Sonidos ---- */
@@ -808,6 +856,12 @@ const roster = {
     $('fighterFace').replaceChildren(...kinds.map((id) => Object.assign(new Image(), { src: fighterArt(id), alt: '', draggable: false })));
   },
 
+  /** Nombre y explicación, para la tienda. */
+  label(id) {
+    const { fighterNames, fighterRoles, talents } = TEXT[state.lang];
+    return [fighterNames[id], `${fighterRoles[id]}. ${talent.kindName(id)} · ${talents[id][0]}. ${talents[id][1]}`];
+  },
+
   /** «Habilidad activa · Escudo del León. Si aciertas…» */
   about(el, id) {
     const [name, help] = TEXT[state.lang].talents[id];
@@ -839,15 +893,17 @@ const roster = {
     const { shown } = this;
     const names = TEXT[state.lang].fighterNames;
     const grid = $('fighterGrid');
-    if (!grid.children.length) {
-      grid.append(...Object.keys(FIGHTERS).map((id) => {
+    const { kinds } = arena;
+    if (grid.dataset.kinds !== kinds.join()) {
+      grid.dataset.kinds = kinds.join();
+      grid.replaceChildren(...kinds.map((id) => {
         const button = Object.assign(document.createElement('button'), { type: 'button', className: 'fighter' });
         button.dataset.fighter = id;
         button.append(Object.assign(new Image(), { src: fighterArt(id), alt: '', draggable: false }), document.createElement('span'));
         button.insertAdjacentHTML('beforeend', '<svg class="icon" aria-hidden="true"><use href="#icon-lock"/></svg>');
         button.addEventListener('click', () => { sound.click(); Object.assign(this, { shown: id, note: '' }); this.draw(); });
         return button;
-      }), ...Array.from({ length: this.SLOTS - Object.keys(FIGHTERS).length }, () => {
+      }), ...Array.from({ length: this.SLOTS - kinds.length }, () => {
         const slot = Object.assign(document.createElement('div'), { className: 'fighter is-soon' });
         slot.append(Object.assign(document.createElement('b'), { textContent: '?' }), document.createElement('span'));
         return slot;
@@ -859,6 +915,7 @@ const roster = {
       tile.children[1].textContent = id ? names[id] : t('fighterSoon');
       if (!id) return;
       tile.classList.toggle('is-locked', !arena.has(id) && !arena.isFree(id));
+      tile.classList.toggle('is-hidden', !arena.isOut(id));
       tile.classList.toggle('is-mine', id === mine && !isPending);
       tile.setAttribute('aria-pressed', String(id === shown));
     });
@@ -880,9 +937,22 @@ const roster = {
     if (arena.has(id)) {
       return id === arena.mine ? [Object.assign(document.createElement('p'), { className: 'owned', textContent: t('fighterOn') })] : button(t('equip'), () => this.wear(id));
     }
+    if (!arena.isOut(id)) {
+      const day = new Date(FIGHTERS[id].day + 'T12:00').toLocaleDateString(state.lang, { day: 'numeric', month: 'long' });
+      return [Object.assign(document.createElement('p'), { className: 'owned', textContent: t('fighterDay', { date: day }) }), ...button(t('fighterTry'), () => this.tryOut(id))];
+    }
     const item = online.items.find((other) => other.id === 'fighter_' + id);
     if (pocket.on || !item) return [Object.assign(document.createElement('p'), { className: 'owned', textContent: t(pocket.on ? 'fighterOffline' : 'connecting') })];
     return shopPrices(item, TEXT[state.lang].fighterNames[id], (error) => { this.note = error ? t(error) : ''; this.draw(); });
+  },
+
+  /** El creador prueba uno que aún no sale: un duelo contra el Escriba, sin servidor ni premios. */
+  async tryOut(id) {
+    $('fighterDialog').close();
+    if (!pocket.pack) await pocket.fill();
+    state.name = online.nickname;
+    state.challenge = null;
+    pocket.duel(id);
   },
 
   /** Uno que ya es suyo. */

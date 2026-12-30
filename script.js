@@ -336,10 +336,6 @@ const TEXT = {
       effect_banners: ['Estandartes reales'],
       effect_runes: ['Círculo de runas'],
       effect_storm: ['Furia de la tormenta'],
-      fighter_lion: ['Leo', 'Gladiador del León. Habilidad activa, Escudo del León: si aciertas sumas 50 puntos más y si fallas te quedas con la mitad'],
-      fighter_trident: ['Nerea', 'Gladiadora del Tridente. Habilidad activa, Red del Tridente: para tu reloj 3 segundos'],
-      fighter_mace: ['Martel', 'Gladiador de la Maza. Habilidad continua, Terremoto: en las dos preguntas del golpe, si aciertas sumas un tercio más de lo que ganes'],
-      fighter_blades: ['Gemina', 'Gladiadora de las Dos Espadas. Habilidad continua, Doble Tajo: en las dos preguntas del golpe, si aciertas le quitas a tu rival un tercio de lo que ganes'],
       rename: ['Nombre nuevo', 'Tu ranking y tus amigos se mantienen'],
       title_scribe: ['Escriba Real'],
       title_keeper: ['Guardián del Reloj'],
@@ -1071,10 +1067,6 @@ const TEXT = {
       effect_banners: ['Royal banners'],
       effect_runes: ['Rune circle'],
       effect_storm: ['Storm’s fury'],
-      fighter_lion: ['Leo', 'Lion Gladiator. Active ability, Lion’s Shield: score 50 more points if you are right and keep half if you miss'],
-      fighter_trident: ['Nerea', 'Trident Gladiator. Active ability, Trident’s Net: stops your clock for 3 seconds'],
-      fighter_mace: ['Martel', 'Mace Gladiator. Passive ability, Earthquake: on the two blow questions, a right answer earns you a third more'],
-      fighter_blades: ['Gemina', 'Twin Blades Gladiator. Passive ability, Double Slash: on the two blow questions, a right answer takes a third of what you earn away from your rival'],
       rename: ['New name', 'You keep your ranking and friends'],
       title_scribe: ['Royal Scribe'],
       title_keeper: ['Keeper of the Clock'],
@@ -1678,11 +1670,11 @@ const MOUSE_TEXT = {
    y lo que alguno no tenga traducido sale en inglés. */
 const languages = {
   FILES: { // version.sh pone las versiones
-    pt: 'idiomas/pt.json?v=e9f6b9dd',
-    fr: 'idiomas/fr.json?v=c7ea7bde',
-    zh: 'idiomas/zh.json?v=ba6d1214',
-    ja: 'idiomas/ja.json?v=8c5120eb',
-    ko: 'idiomas/ko.json?v=473e4ae8'
+    pt: 'idiomas/pt.json?v=abdff3a3',
+    fr: 'idiomas/fr.json?v=9724e2e8',
+    zh: 'idiomas/zh.json?v=417b6082',
+    ja: 'idiomas/ja.json?v=7dee176d',
+    ko: 'idiomas/ko.json?v=16ff16ff'
   },
   SHORT: { zh: '中文', ja: '日本', ko: '한국' }, // en la barra; los demás, sus dos letras
 
@@ -2664,7 +2656,7 @@ function recordedRival(challenge) {
   return { ...challenge, hits: points.map((value) => value > 0), score: Math.max(0, points.reduce((sum, value) => sum + value, more)) };
 }
 
-/** Tu puntaje en el marcador del duelo: lo que llevas, sin lo que te quitó el rival con las Dos Espadas. */
+/** Tu puntaje en el marcador del duelo: lo que llevas, sin lo que te quitó el rival con su habilidad. */
 function duelPoints() { return Math.max(0, state.score - talent.lost()); }
 
 /** Quiénes se comparan en el marcador: tú (o tu equipo) y el rival. Sin rival, null. */
@@ -2686,10 +2678,11 @@ function scoreSides() {
   const hit = rival.hits[current];
   const lastBet = current + 1 === duelLength() && rival.bet;
   const isGood = phase === 'answered' && outcome.type === 'good';
-  const minus = (n) => (n ? ' −' + n : ''); // lo que le quitan las Dos Espadas
+  const net = outcome ? outcome.spared - (!isGood && current + 1 === duelLength() ? state.stake : 0) : 0; // lo que salvó, sin la apuesta perdida
+  const minus = (n) => (n ? (n > 0 ? ' −' : ' +') + Math.abs(n) : ''); // lo que le quita (o le da) la habilidad del otro
   return [
     { name: state.name, avatar: online.avatar, frame: myFrame(), score: duelPoints(), hits: state.results,
-      line: phase !== 'answered' ? '' : (isGood || outcome.spared ? '+' + (outcome.points + outcome.spared) : t('rivalMiss')) + minus(talent.robbed()), tone: isGood ? 'good' : 'bad' },
+      line: phase !== 'answered' ? '' : (isGood || net > 0 ? '+' + (outcome.points + net) : minus(-net).trim() || t('rivalMiss')) + minus(talent.robbed()), tone: isGood ? 'good' : 'bad' },
     { ...rival, tag: recorded && !challenge.tutor, tone: answered ? (hit ? 'good' : 'bad') : '',
       line: t(answered ? (hit ? 'rivalHit' : 'rivalMiss') : recorded && state.rivalDone ? 'rivalDone' : !recorded && !rival.online ? 'rivalGone' : lastBet ? 'betTheirs' : 'thinking', { n: lastBet }) + minus(phase === 'answered' && answered && outcome.stolen) }
   ];
@@ -2761,7 +2754,7 @@ function renderGame() {
   renderRival();
 
   $('questionCat').textContent = battle ? siege.headline(battle) : run ? runName(run) + (run.best ? ' · ' + t('myRecord', { n: run.best }) : '')
-    : (state.game.tutorial ? t('practice') : categoryName(state.category)) + (state.stake && state.current + 1 === total ? ' · ' + t('betMine', { n: state.stake }) : '') + (round.strong ? ' · ' + t('blowOn') : '');
+    : (state.game.tutorial ? t('practice') : categoryName(round.topic || state.category)) + (state.stake && state.current + 1 === total ? ' · ' + t('betMine', { n: state.stake }) : '') + (round.strong ? ' · ' + t('blowOn') : '');
   writeText($('questionText'), question.q);
 
   const isAllowed = powersHere(round);
@@ -2796,15 +2789,18 @@ function renderGame() {
   const rivalChoice = answered && room && room.n === state.current + 1 && room.rival ? room.rival.choice : null;
   optionButtons.forEach(({ button, key, label, rival, letter }, i) => {
     const isCorrect = answered && i === round.correct;
-    const isWrong = round.firstChoice === i || (answered && !isCorrect && outcome.chosen === i);
+    const isWrong = round.firstChoice === i || (answered && !isCorrect && [outcome.chosen, round.marked, round.also].includes(i));
+    const isVeiled = talent.isVeiled(round);
     writeText(label, question.options[i] || '');
+    button.classList.toggle('is-veiled', isVeiled);
+    if (isVeiled) button.setAttribute('aria-label', t('veiledOption', { letter })); else button.removeAttribute('aria-label');
     key.textContent = isCorrect ? '✓' : isWrong ? '✗' : letter;
     button.classList.toggle('is-correct', isCorrect);
     button.classList.toggle('is-wrong', isWrong);
     const removed = Boolean(round.removed && round.removed.includes(i)) || (Number.isInteger(round.revealed) && i !== round.revealed);
     rival.hidden = rivalChoice !== i;
     rival.textContent = rivalChoice === i ? room.rival.name : '';
-    button.classList.toggle('is-chosen', checking && outcome.chosen === i);
+    button.classList.toggle('is-chosen', (checking && outcome.chosen === i) || (!answered && [round.marked, round.also].includes(i)));
     button.classList.toggle('is-removed', removed);
     button.classList.toggle('is-revealed', !answered && !checking && round.revealed === i);
     button.setAttribute('aria-disabled', String(answered || checking || removed || isWrong || Boolean(round.revealing && round.revealed !== i)));
@@ -2829,6 +2825,7 @@ function renderGame() {
       + (waiting ? ' · ' + t('waitAnswer', { name: room.rival.name }) : waitingTeams ? ' · ' + t('waitTeams') : '')
     : checking ? t('checking') : round.place ? t('globeOn', { place: said(round.place) }) : round.word ? t('wordOn') : round.missed ? t('wordRetry') : Number.isInteger(round.revealed) ? t('answerOn', { letter: LETTERS[round.revealed] }) : round.revealing ? t('answerWait') : retrying ? t('chanceRetry') : round.secondChance ? t('chanceOn') : question.hint ? t('hintText', { hint: question.hint }) : rushText(round) || talent.note();
   const plain = feedback.className === 'feedback';
+  feedback.classList.toggle('is-long', answered && feedback.textContent.length > 52);
   feedback.classList.toggle('hint', Boolean(question.hint) && plain);
   feedback.classList.toggle('rushed', plain && !question.hint && Boolean(round.rushed_by) && !round.shielded && !answered && !checking && !round.secondChance);
   feedback.classList.toggle('guarded', plain && round.shielded === true && !answered && !checking);
@@ -2943,7 +2940,7 @@ function renderResults() {
     : diff === 0 ? t('tie') : t(table ? 'meleeWin' : players ? 'teamWin' : 'win', { name: diff > 0 ? mine.name : rival.name });
   if (players) renderTeamTable($('teamTable'), table || [...players].sort((a, b) => b.score - a.score));
   $('duelDetail').textContent = table ? t('meleeDetail', { n: table.find((p) => p.me).place, total: table.length }) : players ? t('teamDetail') : t(diff === 0 ? 'tieDetail' : diff > 0 ? 'winDetail' : 'loseDetail', { rival: rival.name, diff: Math.abs(diff) })
-    + (!players && talent.lost() ? ' ' + t('talentRobbed', { name: TEXT[state.lang].fighterNames.blades, n: talent.lost() }) : '')
+    + (!players && talent.lost() ? ' ' + t(talent.lost() > 0 ? 'talentRobbed' : 'talentGifted', { name: talent.theirs('fighterNames'), n: Math.abs(talent.lost()) }) : '')
     + (rival.recorded ? ' ' + t(rival.bot ? 'offRival' : rival.other ? 'recordedOther' : 'recordedDetail', { name: rival.name }) : '');
   $('duelMyName').textContent = mine.name;
   setAvatar($('duelMyAvatar'), mine.name, mine.avatar, mine.frame);
@@ -3149,7 +3146,7 @@ function shopPrices(item, name, after = () => {}) {
 
 function shopItem(item) {
   const { wallet } = online;
-  const [name, detail] = TEXT[state.lang].items[item.id] || [item.id];
+  const [name, detail] = (item.kind === 'fighter' ? roster.label(item.id.slice(8)) : TEXT[state.lang].items[item.id]) || [item.id];
   const row = document.createElement('li');
   if (['frame', 'avatar'].includes(item.kind)) { // vista previa: los marcos, con la foto del jugador
     const isFrame = item.kind === 'frame';
@@ -3628,7 +3625,7 @@ async function startDuel(request, origin = 'friends', count = null) {
     Object.assign(state.challenge, game.rival_play);
   }
 
-  state.game = { id: game.id, ranked: game.ranked, saved: game.saved, live: false, shareCode: null, friend: game.friend || '', tournament: game.tournament || '', fighters: Boolean(game.fighters) };
+  state.game = { id: game.id, ranked: game.ranked, saved: game.saved, live: false, shareCode: null, friend: game.friend || '', tournament: game.tournament || '', fighters: Boolean(game.fighters), trying: game.trying || '' };
   resetDuel();
   if (state.challenge && state.challenge.points && !state.challenge.recorded) { // lo que apostó, para que el marcador acabe en su puntaje
     state.challenge.bet_points = state.challenge.score - state.challenge.points.reduce((sum, value) => sum + value, talent.sum(talent.list(state.challenge.skill), 'spared'));
@@ -3683,10 +3680,12 @@ function beginQuestion(left = questionSeconds(), limit = questionSeconds()) {
 }
 
 function answer(position) {
-  const { removed, firstChoice, revealing, revealed } = state.round[state.current] || {};
+  const { removed, firstChoice, revealing, revealed, marked } = state.round[state.current] || {};
   if (coach.step || state.phase !== 'question' || firstChoice === position || (removed && removed.includes(position))) return;
   if ((revealing || Number.isInteger(revealed)) && position !== revealed) return; // no se puede desperdiciar «Respuesta correcta»
-  finishQuestion(clock.remaining() > 0 ? position : null);
+  if (state.round[state.current].isSwapping) return; // está llegando la pregunta que pidió Baltasar
+  if (clock.remaining() > 0 && talent.marks(position)) return; // Macario marca dos
+  finishQuestion(clock.remaining() > 0 ? (Number.isInteger(marked) ? marked : position) : null);
 }
 
 let powerRequest = Promise.resolve();
@@ -4401,7 +4400,10 @@ function renderRace() {
 /** position: opción elegida (0-3), o null si se agotó el tiempo. text: lo mismo con palabras; vacío si pasa. */
 async function finishQuestion(position, text = null) {
   if (state.phase !== 'question') return;
-  const left = clock.remaining();
+  const { marked, also } = state.round[state.current];
+  const isLast = position === null && Number.isInteger(marked); // se acabó el tiempo con una ya marcada: vale esa
+  if (isLast) position = marked;
+  const left = isLast ? 0.05 : clock.remaining();
   const elapsed = Math.round((clock.limit - left) * 1000);
   const { game, current } = state;
   const isWord = Boolean(state.round[current].es.bank);
@@ -4423,7 +4425,7 @@ async function finishQuestion(position, text = null) {
   try {
     await powerRequest; // el comodín debe llegar al servidor antes que la respuesta
     result = await online.call('answer_question', {
-      p_game: game.id, p_n: current + 1, p_choice: position, p_elapsed_ms: elapsed, ...((isWord || isGlobe) && { p_text: text })
+      p_game: game.id, p_n: current + 1, p_choice: position, p_elapsed_ms: elapsed, ...((isWord || isGlobe) && { p_text: text }), ...(Number.isInteger(also) && { p_text: String(also) })
     }, 2);
   } catch {
     if (!game.live && state.game === game) abortDuel(); // en vivo, la sala se pone al día sola
@@ -4446,6 +4448,7 @@ async function finishQuestion(position, text = null) {
   state.game.shareCode = result.share_code;
   state.score += result.points + (result.spared || 0) + (result.bet_points || 0);
   talent.land(result, current + 1);
+  talent.unveil(result.question);
   state.results.push(result.points > 0);
   if (online.wallet && result.coins) {
     online.wallet.coins += result.coins;
@@ -4732,7 +4735,7 @@ const tutorial = {
     this.put(1, blow.chosen);
     renderGame();
     const [name, help] = talent.about();
-    if (talent.passive()) await coach.say('tutPassive', '#talent', { vars: { name, help } });
+    if (talent.passive()) await coach.say('tutPassive', '#talent', { vars: { name, help: `${help} ${talent.alone()}` } });
     if (gone()) return;
     await this.ask();
     await this.pause(CONFIG.FEEDBACK_MS);
@@ -4747,12 +4750,15 @@ const tutorial = {
 
     this.put(2);
     this.lends = true;
-    if (!talent.passive()) state.phase = 'question'; // el reloj sigue parado hasta que use la habilidad
+    const { told, seconds } = TALENTS[talent.kind]; // told: aquí no se puede usar, solo se cuenta
+    const isUsed = !talent.passive() && !told;
+    if (isUsed) state.phase = 'question'; // el reloj sigue parado hasta que use la habilidad
     showScreen('game');
-    if (!talent.passive()) await coach.say('tutTalent', '#talent', { action: true, vars: { name, help } });
+    if (isUsed) await coach.say('tutTalent', '#talent', { action: true, vars: { name, help } });
+    else if (told) await coach.say('tutTalentTold', '#talent', { vars: { name, help } });
     if (gone()) return;
     const third = this.ask();
-    if (!talent.passive()) clock.freeze(TALENTS[talent.kind].seconds);
+    if (isUsed) clock.freeze(seconds);
     await third;
     await this.pause(CONFIG.FEEDBACK_MS);
     if (gone()) return;
@@ -4849,6 +4855,9 @@ const tutorial = {
     clock.burn();
   },
 
+  /** Dos respuestas incorrectas de la pregunta que se ve (Trébol de la Suerte). */
+  wrong() { return [0, 1, 2, 3].filter((i) => i !== this.list[state.current].correct).slice(0, 2); },
+
   /** Pone en marcha el reloj y espera la respuesta. */
   ask() {
     return new Promise((resolve) => {
@@ -4884,14 +4893,15 @@ const tutorial = {
     const { word } = said(this.list[state.current]);
     if (word && text && text !== word) { words.again(true); return; }
     clock.stop();
-    const hit = word ? text === word : position === correct;
-    const worth = (CONFIG.BASE_POINTS + CONFIG.POINTS_PER_SECOND * Math.ceil(left)) * (hit && state.round[state.current].strong ? 2 : 1);
-    const { bonus, spared, stolen } = talent.reckon(hit, worth);
+    const hit = word ? text === word : position === correct || (position !== null && state.round[state.current].also === correct);
+    const speed = CONFIG.BASE_POINTS + CONFIG.POINTS_PER_SECOND * Math.ceil(left);
+    const worth = hit ? speed * (state.round[state.current].strong ? 2 : 1) : 0;
+    const { bonus, spared, stolen, skill } = talent.reckon(hit, worth, speed, clock.limit - left);
     const points = hit ? worth + bonus : 0;
     const betPoints = hit ? state.stake : -state.stake;
     state.score += points + spared + betPoints;
     state.results.push(hit);
-    talent.land({ bonus, spared, stolen }, state.current + 1);
+    talent.land({ spared, stolen, skill }, state.current + 1);
     showOutcome({ points, bonus, spared, stolen, correct, timed_out: word ? text === null : position === null, bet_points: betPoints, word: word && Object.fromEntries(Object.keys(TEXT).map((lang) => [lang, this.list[state.current][lang].word])) }, position);
     this.answered();
   },
@@ -5091,6 +5101,7 @@ const live = {
       state.results = me.hits;
       state.used = me.used;
       state.skills = talent.list(me.skill);
+      if ($('themeDialog').open) topics.close();
       state.round[n - 1] = { ...room.question, removed: me.removed, extraTime: me.extra_time, secondChance: me.second_chance, revealed: me.revealed, firstChoice: me.first_choice, word: me.word, place: me.place };
       const limit = questionSeconds() + (me.extra_time ? CONFIG.EXTRA_SECONDS : 0);
       state.phase = 'checking';
@@ -5105,8 +5116,13 @@ const live = {
       clock.stop();
       state.score = me.total;
       state.results = me.hits;
+      talent.unveil(room.question);
       showOutcome(me, me.choice);
       return;
+    }
+    if (me.answered && phase === 'reveal') { // con las dos respuestas, lo que hicieron las habilidades
+      state.score = me.total;
+      Object.assign(state.outcome, { points: me.points, bonus: me.bonus, spared: me.spared, stolen: me.stolen });
     }
     renderGame();
   },

@@ -16,6 +16,7 @@ const INBOX_TEXT = {
     msgWin: '¡Superaste a {name}!', msgLose: '{name} superó tu reto', msgTie: 'Empataste con {name}',
     msgFriend: '¡{name} y tú ya son amigos!',
     msgGuard: 'Nuevo guardián: {name}', msgGuardHint: 'Gánatelo en Misiones',
+    msgFighter: 'Nuevo gladiador: {name}', msgFighterHint: 'Ya está en la tienda',
     msgCity: 'Ver mi reino',
     see: 'Ver',
     exchange: 'Casa de cambio',
@@ -42,6 +43,7 @@ const INBOX_TEXT = {
     msgWin: 'You beat {name}!', msgLose: '{name} beat your challenge', msgTie: 'You tied with {name}',
     msgFriend: 'You and {name} are now friends!',
     msgGuard: 'New guardian: {name}', msgGuardHint: 'Win it in Missions',
+    msgFighter: 'New gladiator: {name}', msgFighterHint: 'Out now in the shop',
     msgCity: 'See my kingdom',
     see: 'See',
     exchange: 'Money changer',
@@ -158,6 +160,7 @@ const inbox = {
       }
       case 'page': return { title: t('msgPage', { name }), lines: [books.name(one.plate), !one.open && t('msgPageClosed')], pic: face(), buttons: [one.open && [t('msgPageGo'), () => books.join(one.id)]] };
       case 'plate': return { title: t('msgPlate', { name: name || '—' }), lines: [books.name(one.plate)], pic: sign('scroll'), prize: one.prize, buttons: [[t('see'), () => books.open(), true]] };
+      case 'fighter': return { title: t('msgFighter', { name: roster.label(one.id)[0] }), lines: [t('msgFighterHint')], pic: art(fighterArt(one.id)), buttons: [[t('see'), () => kingdom.shop('fighter')]] };
       case 'guardian': return { title: t('msgGuard', { name: TEXT[state.lang].items[one.id][0] }), lines: [t('msgGuardHint')], pic: art(artUrl('guard_' + one.id)), buttons: [[t('see'), () => missions.open('guards')]] };
       case 'gift': {
         const [title, text] = TEXT[state.lang].gifts[one.id] || TEXT[state.lang].gifts.answer;

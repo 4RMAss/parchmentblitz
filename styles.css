@@ -446,6 +446,7 @@ button.category:focus-visible { outline: 3px solid var(--ink); outline-offset: 2
 .feedback { min-height: 1.5em; font-weight: 700; }
 .feedback.good { color: var(--good); }
 .feedback.bad { color: var(--crimson); }
+.feedback.is-long { font-size: .84em; line-height: 1.22; text-wrap: balance; }
 .feedback.given { width: fit-content; margin-inline: auto; padding: 1px 16px; border-radius: 14px; background: var(--mark); color: var(--mark-ink); }
 
 .options { display: grid; gap: 13px; margin-top: 18px; }
@@ -645,9 +646,6 @@ button.category:focus-visible { outline: 3px solid var(--ink); outline-offset: 2
   box-shadow: 0 4px 0 #1a0e08, 0 0 0 2px #1a0e08;
 }
 .talent[hidden] { display: none; }
-.talent[data-kind="trident"] { --glow: #5cc4ff; }
-.talent[data-kind="mace"] { --glow: #ff8a2e; }
-.talent[data-kind="blades"] { --glow: #ff6a3c; }
 .talent img { position: relative; display: block; width: 100%; height: 100%; border-radius: 50%; object-fit: contain; pointer-events: none; }
 .talent[aria-disabled="true"] { cursor: default; }
 .talent:not(.is-ready, .is-on) img { filter: grayscale(.75) brightness(.62); }
@@ -668,6 +666,24 @@ button.category:focus-visible { outline: 3px solid var(--ink); outline-offset: 2
 .option.is-revealed { opacity: 1; border-color: #fff0a8; background: linear-gradient(#ecd06a, #b38426); color: #26140a; text-shadow: none; box-shadow: 0 5px 0 var(--lip), 0 0 22px 5px rgba(255, 224, 120, .7); animation: revealed .55s ease-in-out infinite alternate; }
 @keyframes revealed { to { transform: scale(1.025); box-shadow: 0 5px 0 var(--lip), 0 0 30px 9px rgba(255, 224, 120, .9); } }
 .option.is-removed { opacity: .22; text-decoration: line-through; cursor: default; }
+/* Los espíritus de Jack tapan las opciones */
+.option.is-veiled { background: linear-gradient(#36545a, #1b2f38); border-color: #8ff0e4; }
+.option.is-veiled .option-key + span { flex: 1; align-self: stretch; min-height: 34px; background: url("arena/fantasmas.webp?v=1") 50% / auto 34px no-repeat; animation: spirit 1.6s ease-in-out infinite alternate; }
+.option.is-veiled:nth-child(even) .option-key + span { animation-delay: -.8s; }
+@keyframes spirit { from { transform: translate(-9%, 2px) rotate(-1.5deg); opacity: .8; } to { transform: translate(9%, -3px) rotate(1.5deg); } }
+@media (prefers-reduced-motion: reduce) { .option.is-veiled .option-key + span { animation: none; } }
+
+/* Los temas para la pregunta de Baltasar */
+.theme-popup { width: min(100% - 24px, 560px); }
+.popup.theme-popup .parchment { gap: 10px; padding: 20px 14px; }
+.theme-popup .blow-head { width: 100%; }
+.theme-popup .popup-title { margin: 0; }
+.theme-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 104px), 1fr)); gap: 8px; width: 100%; max-height: 68vh; overflow-y: auto; overscroll-behavior: contain; padding: 2px 2px 6px; }
+.theme-grid .btn { width: 100%; min-height: 42px; padding: 4px 6px; font-size: .84rem; line-height: 1.1; letter-spacing: 0; overflow-wrap: anywhere; }
+.low .popup.theme-popup { width: min(calc(var(--w) - 24px), 760px); }
+.low .popup.theme-popup .parchment { padding: 10px 14px; gap: 8px; }
+.low .theme-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.low .theme-grid .btn { min-height: 42px; font-size: .8rem; }
 
 /* Pergamino Roto */
 .cells { display: flex; justify-content: center; gap: 4px; margin: 8px -14px 10px; }
@@ -3255,7 +3271,9 @@ html:not(.min-460) .city-folk { flex: 1 0 100%; }
   background: radial-gradient(ellipse at 50% 38%, #c98f52, #7a4a28 62%, #4a2a18); color: #fdf1d3; font: 700 .86rem/1.1 var(--body); text-align: center;
 }
 .fighter img { display: block; width: auto; max-width: 100%; height: 68px; object-fit: contain; }
-.fighter span { max-width: 100%; overflow-wrap: anywhere; }
+.fighter span { max-width: 100%; }
+.upright .fighter span { font-size: .74rem; letter-spacing: -.01em; }
+.fighter span:is(:lang(ja), :lang(ko)) { font-size: .66rem; letter-spacing: -.03em; }
 .fighter[aria-pressed="true"] { border-color: var(--gold-light); box-shadow: 0 0 0 2px var(--gold), 0 0 12px rgba(255, 214, 110, .65); }
 .fighter.is-mine::before { content: "✓"; position: absolute; left: 5px; top: 5px; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: #2f7a3c; color: #fff; font: 700 .8rem/1 var(--body); }
 .fighter > .icon { display: none; position: absolute; right: 5px; top: 5px; width: 20px; height: 20px; padding: 3px; border-radius: 50%; background: #2a150a; color: var(--gold-light); }
@@ -3263,9 +3281,11 @@ html:not(.min-460) .city-folk { flex: 1 0 100%; }
 .fighter.is-locked img { filter: brightness(.7) saturate(.75); }
 .fighter:focus-visible { outline: 3px solid #ffe28a; outline-offset: 2px; }
 .fighter.is-soon { border-style: dashed; background: #5a3a22; color: #d9bd8c; cursor: default; }
+.fighter.is-hidden { border-style: dashed; }
 .fighter.is-soon b { font: 900 1.9rem/1 var(--display); opacity: .55; }
 .fighter-look { display: flex; align-items: center; justify-content: center; gap: 14px; width: 100%; text-align: left; }
 .fighter-look > img { flex: none; width: auto; height: 150px; max-width: 150px; object-fit: contain; filter: drop-shadow(0 4px 5px rgba(50, 22, 6, .45)); }
+.upright .fighter-look > img { max-width: 104px; }
 .fighter-look > div { display: grid; min-width: 0; }
 .fighter-look > div > strong { font: 900 1.35rem/1.15 var(--display); }
 .fighter-look .talent-about { margin-top: 6px; text-align: left; text-wrap: pretty; }
