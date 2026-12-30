@@ -1583,7 +1583,7 @@ function writeText(node, text) {
 }
 const categoryName = (id) => id.split('_').map((part) => part.split('+').map((name) => TEXT[state.lang].categories[name] || t(name)).join(' + ')).join(' · ');
 
-for (const lang of ['es', 'en']) Object.assign(TEXT[lang], READY_TEXT[lang], REALM_TEXT[lang], KINGDOM_TEXT[lang], CITY_TEXT[lang], CAMPAIGN_TEXT[lang], BOOKS_TEXT[lang], STORY_TEXT[lang], QUEST_TEXT[lang], FAIR_TEXT[lang], MINE_TEXT[lang], ARENA_TEXT[lang], TALENT_TEXT[lang], INBOX_TEXT[lang], CHAT_TEXT[lang], MUNDO_TEXT[lang]); // los de «Conquista», «Mi reino», el modo historia, los minijuegos, la mina, el planeta, los guardianes de las misiones y el chat están en sus archivos
+for (const lang of ['es', 'en']) Object.assign(TEXT[lang], READY_TEXT[lang], REALM_TEXT[lang], KINGDOM_TEXT[lang], CITY_TEXT[lang], CAMPAIGN_TEXT[lang], BOOKS_TEXT[lang], STORY_TEXT[lang], QUEST_TEXT[lang], FAIR_TEXT[lang], MINE_TEXT[lang], ARENA_TEXT[lang], TALENT_TEXT[lang], INBOX_TEXT[lang], OFFLINE_TEXT[lang], CHAT_TEXT[lang], MUNDO_TEXT[lang]); // los de «Conquista», «Mi reino», el modo historia, los minijuegos, la mina, el planeta, los guardianes de las misiones y el chat están en sus archivos
 
 /* En una computadora: los textos que hablan de tocar o del dedo, dichos para ratón y teclado. Los de los demás
    idiomas, en «mouse», en sus archivos. */
@@ -1673,11 +1673,11 @@ const MOUSE_TEXT = {
    y lo que alguno no tenga traducido sale en inglés. */
 const languages = {
   FILES: { // version.sh pone las versiones
-    pt: 'idiomas/pt.json?v=23acb6e3',
-    fr: 'idiomas/fr.json?v=00545efe',
-    zh: 'idiomas/zh.json?v=e26d0607',
-    ja: 'idiomas/ja.json?v=ca04af05',
-    ko: 'idiomas/ko.json?v=bd080fd1'
+    pt: 'idiomas/pt.json?v=2453b71f',
+    fr: 'idiomas/fr.json?v=99f90514',
+    zh: 'idiomas/zh.json?v=3ef4f7b4',
+    ja: 'idiomas/ja.json?v=beb9c8c9',
+    ko: 'idiomas/ko.json?v=54c02589'
   },
   SHORT: { zh: '中文', ja: '日本', ko: '한국' }, // en la barra; los demás, sus dos letras
 
@@ -1715,6 +1715,7 @@ const languages = {
       store.set('lang', id);
       $('langDialog').close();
       render();
+      pocket.fill();
     } catch { toast(t('languageError')); }
     list.classList.remove('is-busy');
   }
@@ -2424,13 +2425,14 @@ const IN_APP = /FBAN|FBAV|Instagram|musical_ly|TikTok/i.test(navigator.userAgent
 
 function renderHome() {
   const { challenge, invite } = state;
-  const ready = online.status === 'ready';
+  const ready = online.status === 'ready' || pocket.on;
   const guest = !online.user;
   const mustJoin = guest && !CONFIG.GUESTS;
   const loading = state.phase === 'loading';
-  $('homeStatus').hidden = ready;
-  $('homeStatus').textContent = ready ? '' : t(online.status === 'failed' ? 'offline' : 'connecting');
-  $('homeRetry').hidden = online.status !== 'failed';
+  $('homeStatus').hidden = ready && !pocket.on;
+  $('homeStatus').textContent = pocket.on ? t(pocket.isBack ? 'offBack' : 'offHome') : ready ? '' : t(online.status === 'failed' ? 'offEmpty' : 'connecting');
+  $('homeRetry').hidden = online.status !== 'failed' && !pocket.on;
+  $('homeRetry').textContent = t(pocket.isBack ? 'offJoin' : 'retry');
   $('homeSignIn').hidden = !ready || !guest;
   $('orGuest').hidden = mustJoin;
   $('joinWhy').hidden = !mustJoin;
@@ -2475,6 +2477,8 @@ function renderHome() {
   $('startBtn').disabled = loading || mustJoin;
   $('startBtn').textContent = t(loading ? 'preparing' : invite && invite.page ? 'pageJoin' : invite ? 'joinRoom' : challenge ? 'accept' : 'start');
   $('roomBtns').hidden = !free;
+  $('nearBtn').hidden = !free || !near.bridge;
+  $('nearBtn').disabled = loading;
   $('soloModes').hidden = !free;
   $('mineOpen').hidden = !free || inWords;
   $('fighters').hidden = !ready || mustJoin || inWords || Boolean(invite && invite.page);
@@ -2489,7 +2493,7 @@ function renderHome() {
   $('teamBtn').disabled = loading;
   $('meleeBtn').disabled = loading;
   $('tourneyBtn').disabled = loading;
-  $('joinField').hidden = !atMain;
+  $('joinField').hidden = !atMain || pocket.on;
   $('declineBtn').hidden = !challenge && !invite;
   $('rulesText').hidden = mustJoin && !challenge && !invite;
   $('rulesText').textContent = invite && invite.page ? t('pageJoinHelp') : invite && invite.isle ? t('campRoomHelp') : invite && invite.realm ? TEXT[state.lang].realmHow[4] + ' ' + t('realmRoomHelp') : invite && invite.team ? teamRules(invite.category, invite.melee) : invite ? t('rulesLive', { n: gameLength(invite.category) })
@@ -2594,7 +2598,9 @@ function renderTeam() {
   const ready = melee ? present.length > 1 : [0, 1].every((team) => present.some((p) => p.team === team));
   const host = players.find((p) => p.host) || me;
   $('teamTitle').textContent = t(melee ? 'melee' : 'teamTitle');
-  $('teamHelp').textContent = teamRules(category, melee);
+  const isNear = near.owns(state.game.id);
+  $('teamHelp').textContent = isNear ? t('nearLobby') : teamRules(category, melee);
+  $('teamShare').classList.toggle('is-near', isNear);
   $('teamCards').classList.toggle('melee', Boolean(melee));
   $('teamCat').textContent = categoryName(category);
   $('teamCount').textContent = counting ? Math.max(1, live.secondsToStart()) : 'VS';
@@ -2741,7 +2747,7 @@ function renderGame() {
   $('progressText').textContent = t(run ? 'runProgress' : 'progress', { n: state.current + 1, total });
   $('scoreLabel').textContent = t(run || battle ? 'hitsLabel' : 'score');
   renderGoal($('goal'), 'goalNext');
-  $('powers').hidden = Boolean(run) && !isWord;
+  $('powers').hidden = (Boolean(run) && !isWord) || pocket.hosts(state.game);
   $('scoreText').textContent = state.score + (battle && battle.need ? '/' + battle.need : '');
   renderPips($('pips'), state.results, state.current);
   renderRival();
@@ -2902,13 +2908,14 @@ function renderResults() {
   $('linkField').hidden = !state.copyFallback;
 
   const { live: isLive, ranked, saved, friend, open, tournament } = state.game;
+  const isPocket = pocket.hosts(state.game);
   const isRoom = isLive && !open; // sala privada: se puede pedir la revancha
   renderEarned($('earned'));
   books.drawClaim();
-  $('saveText').textContent = friend && !state.challenge ? t('saveSent', { name: friend }) : t(tournament ? 'tourneySaved' : !ranked ? 'saveFriendly' : saved ? 'saveDone' : 'saveInvite', { n: score });
+  $('saveText').textContent = friend && !state.challenge ? t('saveSent', { name: friend }) : t(tournament ? 'tourneySaved' : isPocket ? 'offSave' : !ranked ? 'saveFriendly' : saved ? 'saveDone' : 'saveInvite', { n: score });
   $('saveSignIn').hidden = !ranked || saved;
-  $('saveRanking').hidden = Boolean(friend) || (ranked && !saved);
-  $('shareBox').hidden = isRoom || Boolean(friend || tournament);
+  $('saveRanking').hidden = Boolean(friend) || isPocket || (ranked && !saved);
+  $('shareBox').hidden = isRoom || isPocket || Boolean(friend || tournament);
   $('resultFriends').hidden = !friend;
   $('againBtn').hidden = isRoom;
   $('againBtn').textContent = t(tournament ? 'tourneyReturn' : ranked ? 'nextRival' : 'again');
@@ -2927,7 +2934,7 @@ function renderResults() {
     : diff === 0 ? t('tie') : t(table ? 'meleeWin' : players ? 'teamWin' : 'win', { name: diff > 0 ? mine.name : rival.name });
   if (players) renderTeamTable($('teamTable'), table || [...players].sort((a, b) => b.score - a.score));
   $('duelDetail').textContent = table ? t('meleeDetail', { n: table.find((p) => p.me).place, total: table.length }) : players ? t('teamDetail') : t(diff === 0 ? 'tieDetail' : diff > 0 ? 'winDetail' : 'loseDetail', { rival: rival.name, diff: Math.abs(diff) })
-    + (rival.recorded ? ' ' + t(rival.other ? 'recordedOther' : 'recordedDetail', { name: rival.name }) : '');
+    + (rival.recorded ? ' ' + t(rival.bot ? 'offRival' : rival.other ? 'recordedOther' : 'recordedDetail', { name: rival.name }) : '');
   $('duelMyName').textContent = mine.name;
   setAvatar($('duelMyAvatar'), mine.name, mine.avatar, mine.frame);
   setAvatar($('duelRivalAvatar'), rival.name, rival.avatar, rival.frame);
@@ -3404,6 +3411,7 @@ function showScreen(name) {
   } else if (finished && lostDuel()) music.ending('derrota');
   else music.update();
   if (['home', 'results', 'run', 'shop', 'guards'].includes(name)) missions.refresh();
+  if (name === 'home') { pocket.leave(); setTimeout(() => pocket.check(), 1500); }
   stage.top();
   if (['lobby', 'team', 'game'].includes(name) && globe.is(state.category)) globe.prepare();
   if (name !== 'game') { globe.rest(); arena.rest(); }
@@ -3510,6 +3518,7 @@ async function startMatch() {
   if (state.phase === 'loading') return;
   clearTimeout(advanceId);
   clearChallenge();
+  if (pocket.on) { pocket.duel(); return; }
   state.matchWait = CONFIG.MATCH_MS * (1 + 0.8 * Math.random());
   state.phase = 'loading';
   render();
@@ -3518,6 +3527,7 @@ async function startMatch() {
     await live.enter(id);
   } catch (error) {
     state.phase = 'idle';
+    if (error.lost && pocket.open()) { toast(t('offNow')); pocket.duel(); return; }
     showScreen('home');
     toast(t(error.message === 'rate_limit' ? 'rate_limit' : 'startError'));
   }
@@ -3881,10 +3891,12 @@ const menu = {
     const left = () => state.screen !== 'home' || state.menu !== name;
     if (name === 'words') lessons.teach('words', () => tutorial.startWords(), left);
     if (name === 'trivia') lessons.teach('intro', openIntro, left);
+    if (!name) pocket.leave();
   },
 
   /** En el inicio, sin nada más en pantalla: primero la presentación del juego y luego dónde está cada cosa. */
   async tour() {
+    if (pocket.on) return;
     const idle = () => state.screen === 'home' && !state.menu && !state.challenge && !state.invite && state.phase !== 'loading';
     if (!loading.done || online.status === 'loading' || state.linking || (online.user && !online.nickname) || !idle() || coach.step || online.gifts.length || store.get('room') || document.querySelector('dialog[open]')) return;
     if (online.status === 'ready' && !missions.asked) return; // un paso las señala; al llegar se dibuja otra vez
@@ -3917,7 +3929,7 @@ const menu = {
     Al añadir algo a un tutorial, se pone en él y también aquí: a quien ya lo vio solo se le enseña lo nuevo.
     «quest» no es un tutorial: qué guardianes de las misiones se le han presentado, un bit por cada uno (quests.greet). */
 const lessons = {
-  NEWS: { intro: [], menu: [['tutMenuFriends', '#friendsNav', { next: 'tutMenuGo' }], ['tutMenuStory', '#storyOpen', { next: 'tutMenuGo' }], ['tutMenuPowers', '#shopNav', { next: 'tutMenuGo' }], ['tutMenuGlobe', '#triviaOpen', { next: 'tutMenuGo' }], ['tutMenuFair', '#fairOpen', { next: 'tutMenuGo' }], ['tutMenuMine', '#triviaOpen', { next: 'tutMenuGo' }], ['tutMenuInbox', '#inboxNav', { next: 'tutMenuGo' }], ['tutMenuArena', '#triviaOpen', { next: 'tutMenuGo' }], ['tutMenuTalent', '#triviaOpen', { next: 'tutMenuGo' }], ['tutMenuBooks', '#wordsOpen', { next: 'tutMenuGo' }], ['tutMenuThemes', '#triviaOpen', { next: 'tutMenuGo' }], ['tutMenuQuests', '.home-form [data-missions]:not([hidden])', { next: 'tutMenuGo' }]], fair: [], mine: [], memory: [], ropes: [], paths: [], words: [['tutWordsBooks', '#booksOpen', { next: 'tutMenuGo' }]], library: [], page: [], realm: [['tutRealmCamp', '#campaignOpen', { next: 'tutMenuGo' }]], campaign: [['tutCamp5', '.camp-node', { next: 'tutMenuGo' }]], city: [['tutCityLands', '#cityLand', { next: 'tutMenuGo' }], ['tutCityMoat', '#cityBuild', { next: 'tutMenuGo' }], ['tutCityGold', '#cityBuild', { next: 'tutMenuGo' }], ['tutCityRoads', '#cityBuild', { next: 'tutMenuGo' }], ['tutCityCollect', '#cityCollect', { next: 'tutMenuGo' }]], story: [['tutStoryPrize', '#storyCount', { next: 'tutMenuGo' }]], quest: [] }, // lo añadido, por orden: [clave del texto, qué señala, opciones de coach.say]
+  NEWS: { intro: [], menu: [['tutMenuFriends', '#friendsNav', { next: 'tutMenuGo' }], ['tutMenuStory', '#storyOpen', { next: 'tutMenuGo' }], ['tutMenuPowers', '#shopNav', { next: 'tutMenuGo' }], ['tutMenuGlobe', '#triviaOpen', { next: 'tutMenuGo' }], ['tutMenuFair', '#fairOpen', { next: 'tutMenuGo' }], ['tutMenuMine', '#triviaOpen', { next: 'tutMenuGo' }], ['tutMenuInbox', '#inboxNav', { next: 'tutMenuGo' }], ['tutMenuArena', '#triviaOpen', { next: 'tutMenuGo' }], ['tutMenuTalent', '#triviaOpen', { next: 'tutMenuGo' }], ['tutMenuBooks', '#wordsOpen', { next: 'tutMenuGo' }], ['tutMenuThemes', '#triviaOpen', { next: 'tutMenuGo' }], [window.ParchmentNear ? 'tutMenuNear' : 'tutMenuOffline', '#triviaOpen', { next: 'tutMenuGo' }], ['tutMenuQuests', '.home-form [data-missions]:not([hidden])', { next: 'tutMenuGo' }]], fair: [], mine: [], memory: [], ropes: [], paths: [], words: [['tutWordsBooks', '#booksOpen', { next: 'tutMenuGo' }]], library: [], page: [], offline: [], near: [], realm: [['tutRealmCamp', '#campaignOpen', { next: 'tutMenuGo' }]], campaign: [['tutCamp5', '.camp-node', { next: 'tutMenuGo' }]], city: [['tutCityLands', '#cityLand', { next: 'tutMenuGo' }], ['tutCityMoat', '#cityBuild', { next: 'tutMenuGo' }], ['tutCityGold', '#cityBuild', { next: 'tutMenuGo' }], ['tutCityRoads', '#cityBuild', { next: 'tutMenuGo' }], ['tutCityCollect', '#cityCollect', { next: 'tutMenuGo' }]], story: [['tutStoryPrize', '#storyCount', { next: 'tutMenuGo' }]], quest: [] }, // lo añadido, por orden: [clave del texto, qué señala, opciones de coach.say]
   here: {}, // los de esta visita, aunque el navegador no deje guardar nada
 
   key: (name) => (name === 'intro' ? name : 'tut-' + name),
@@ -4171,7 +4183,7 @@ const GRAND = [100, 500, 'diamonds']; // el premio mayor, una sola vez: private.
 /** Próximo premio de Supervivencia, solo para quien tiene cuenta. */
 function renderGoal(el, text) {
   const { run } = state.game;
-  const next = run && run.mode === 'survival' && online.wallet && [...GOALS, ...(run.grand ? [GRAND] : [])].find(([hits]) => hits > state.score);
+  const next = run && run.mode === 'survival' && online.wallet && !pocket.hosts(state.game) && [...GOALS, ...(run.grand ? [GRAND] : [])].find(([hits]) => hits > state.score);
   el.hidden = !next;
   if (next) el.replaceChildren(t(text, { n: text === 'goalLeft' ? next[0] - state.score : next[0], goal: next[0] }), money(next[2] || 'coins', next[1]));
 }
@@ -4192,8 +4204,10 @@ const solo = {
     const key = this.key(mode, isWords);
     $('modeTitle').textContent = t(mode);
     $('modeRules').textContent = t(mode + (isWords ? 'Words' : 'Rules'));
-    $('modeCoins').textContent = t(isWords ? 'wordsCoins' : 'modeCoins');
-    $('modeGoals').hidden = mode !== 'survival';
+    $('modeCoins').textContent = t(pocket.on ? 'offSolo' : isWords ? 'wordsCoins' : 'modeCoins');
+    $('modeGoals').hidden = mode !== 'survival' || pocket.on;
+    $('modeFriends').hidden = pocket.on;
+    $('modeFriendsHelp').hidden = pocket.on;
     $('goalList').replaceChildren(...[...GOALS, GRAND].map(([hits, n, currency]) => {
       const item = document.createElement('li');
       const goal = document.createElement('strong');
@@ -4232,6 +4246,7 @@ const solo = {
       data = await online.call('start_run', { p_mode: mode, p_words: isWords });
     } catch (error) {
       state.phase = 'idle';
+      if (error.lost && !pocket.on && pocket.open()) { toast(t('offNow')); this.start(mode, isWords); return; }
       showScreen('home');
       toast(t(error.message === 'rate_limit' ? 'rate_limit' : 'startError'));
       return;
@@ -4337,7 +4352,7 @@ function renderRace() {
   const room = isLive && state.room;
   const finished = Boolean(room) && room.phase === 'finished';
   $('raceBox').hidden = !room;
-  $('runShare').hidden = Boolean(room);
+  $('runShare').hidden = Boolean(room) || pocket.hosts(state.game);
   $('runWait').hidden = !finished || room.me.host;
   $('runWait').textContent = t('teamAgainWait');
   $('runAgain').hidden = Boolean(room) && !(finished && room.me.host);
@@ -4939,12 +4954,12 @@ const live = {
   /** team: sala por equipos. */
   enter(id, team = false) {
     clearTimeout(advanceId);
-    state.game = { id, ranked: true, saved: false, live: true, team, shareCode: null };
+    state.game = { id, ranked: !near.owns(id), saved: false, live: true, team, shareCode: null };
     state.room = null;
     resetDuel();
     state.current = -1;
     state.phase = 'loading';
-    store.set('room', (team ? 'team:' : '') + id);
+    if (!near.owns(id)) store.set('room', (team ? 'team:' : '') + id);
     this.lastOk = performance.now();
     return this.poll();
   },
@@ -6546,12 +6561,15 @@ async function connect(params) {
   state.linking = Boolean(inviteCode || state.friendLink || cupCode); // hasta abrir lo del enlace, ni presentación ni visita guiada
   renderHome();
 
-  await online.init();
+  await Promise.race([online.init(), pocket.late()]);
+  if (online.status === 'failed') pocket.open();
   loading.step();
   if (!$('playerName').value) $('playerName').value = cleanName(store.get('name'));
   render();
   await loading.finished;
+  if (pocket.on) { pocket.greet(); return; }
   if (online.status !== 'ready') return;
+  setTimeout(() => pocket.fill(), 4000);
   if (!returning) announceGift();
   social.poll();
   missions.refresh();
@@ -6922,7 +6940,7 @@ $('startForm').addEventListener('submit', (event) => {
 
 /** Comprueba el nombre del jugador: true si ya puede jugar. */
 async function readyName() {
-  if ($('startBtn').disabled || online.status !== 'ready') return false;
+  if ($('startBtn').disabled || (online.status !== 'ready' && !pocket.on)) return false;
   const typed = cleanName($('playerName').value);
   if (!online.user) {
     if (!typed) {
@@ -7005,6 +7023,7 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) { // sin esto, la música seguiría sonando con el juego cerrado
     if (sound.ctx) sound.ctx.suspend().catch(() => {});
     updates.hiddenAt = Date.now();
+    pocket.keep();
     if (online.user) online.call('step_away').catch(() => {}); // los amigos dejan de verlo en línea
     return;
   }
@@ -7054,6 +7073,8 @@ $('earnDialog').addEventListener('close', () => {
   openFriends();
 }));
 $('tourneyBtn').addEventListener('click', () => { sound.unlock(); tourney.openList(); });
+pocket.init();
+near.init();
 realm.init();
 campaign.init();
 kingdom.init();
@@ -7136,7 +7157,7 @@ $('shopRetry').addEventListener('click', openShop);
 $('shopHome').addEventListener('click', () => showScreen('home'));
 $('rankNav').addEventListener('click', openRanking);
 $('homeAccount').addEventListener('click', openRanking);
-$('homeRetry').addEventListener('click', () => window.location.reload());
+$('homeRetry').addEventListener('click', () => { if (pocket.on) pocket.look(true); else window.location.reload(); });
 $('saveRanking').addEventListener('click', openRanking);
 $('rankHome').addEventListener('click', () => showScreen('home'));
 $('boardRetry').addEventListener('click', loadBoard);

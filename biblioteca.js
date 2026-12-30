@@ -826,7 +826,7 @@ const books = {
   /* ---- Una partida normal también repara un trozo ---- */
   async claim() {
     const { game } = state;
-    if (!online.user || !game || !game.id || game.tutorial || game.siege || !state.category.startsWith('words')) return;
+    if (!online.user || !game || !game.id || pocket.hosts(game) || game.tutorial || game.siege || !state.category.startsWith('words')) return;
     const hits = state.results.filter(Boolean).length;
     if (hits < 3) { game.piece = { hint: true }; return; }
     let got = null;

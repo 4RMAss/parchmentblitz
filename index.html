@@ -28,7 +28,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Lora:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'"> <!-- sin retrasar la pantalla de carga -->
-  <link rel="stylesheet" href="styles.css?v=2f113d9f">
+  <link rel="stylesheet" href="styles.css?v=eecbc961">
 </head>
 <body>
 
@@ -173,6 +173,9 @@
       <path d="M22 6h34v24c0 12-9 20-17 24-8-4-17-12-17-24z" fill="#1d6b46" stroke="#d4af37" stroke-width="2.500"/><path d="M64 6h34v24c0 12-9 20-17 24-8-4-17-12-17-24z" fill="#8e1b2c" stroke="#d4af37" stroke-width="2.500"/>
       <text x="60" y="35" font-family="Cinzel, Georgia, serif" font-weight="900" font-size="15" text-anchor="middle" fill="#f3dc8c" stroke="#1b110c" stroke-width="4" paint-order="stroke">VS</text>
     </symbol>
+    <symbol id="icon-near" viewBox="0 0 24 24">
+      <path d="M4 5h6v14H4zM14 5h6v14h-6zM6.4 16.6h1.2M16.4 16.6h1.2M11 9.4c1.2.9 1.2 0 2 0M11 12h2M11 14.6h2"/>
+    </symbol>
     <symbol id="icon-user" viewBox="0 0 24 24">
       <circle cx="12" cy="8" r="4"/><path d="M4 20.500c.6-4.600 3.700-7 8-7s7.400 2.400 8 7"/>
     </symbol>
@@ -257,16 +260,16 @@
     <header class="topbar">
       <span class="brand">ParchmentBlitz</span>
       <nav class="nav">
-        <button type="button" class="tool" id="rankNav">
+        <button type="button" class="tool" id="rankNav" data-net>
           <svg class="icon" aria-hidden="true"><use href="#icon-trophy"/></svg><span data-i18n="ranking"></span>
         </button>
-        <button type="button" class="tool" id="shopNav">
+        <button type="button" class="tool" id="shopNav" data-net>
           <svg class="icon" aria-hidden="true"><use href="#icon-shop"/></svg><span data-i18n="shop"></span>
         </button>
-        <button type="button" class="tool" id="friendsNav">
+        <button type="button" class="tool" id="friendsNav" data-net>
           <svg class="icon" aria-hidden="true"><use href="#icon-friends"/></svg><span data-i18n="friends"></span><span class="badge" id="friendsBadge" hidden></span>
         </button>
-        <button type="button" class="tool" id="inboxNav">
+        <button type="button" class="tool" id="inboxNav" data-net>
           <svg class="icon" aria-hidden="true"><use href="#icon-letter"/></svg><span data-i18n="inbox"></span><span class="badge" id="inboxBadge" hidden></span>
         </button>
       </nav>
@@ -318,10 +321,10 @@
             </div>
             <button type="button" class="btn btn-small" id="homeRetry" data-i18n="retry" hidden></button>
             <div class="home-user" id="homeUser" hidden>
-              <span class="who"><span class="avatar" id="homeAvatar" aria-hidden="true"></span><span class="who-name"><span id="homeSignedAs"></span><button type="button" class="home-rank" id="homeRank" data-ranks hidden></button></span></span>
-              <button type="button" class="link-btn" id="homeAccount"><svg class="icon" aria-hidden="true"><use href="#icon-user"/></svg><span data-i18n="account"></span></button>
+              <span class="who"><span class="avatar" id="homeAvatar" aria-hidden="true"></span><span class="who-name"><span id="homeSignedAs"></span><button type="button" class="home-rank" id="homeRank" data-net data-ranks hidden></button></span></span>
+              <button type="button" class="link-btn" id="homeAccount" data-net><svg class="icon" aria-hidden="true"><use href="#icon-user"/></svg><span data-i18n="account"></span></button>
               <div class="purse-row">
-                <button type="button" class="purse" id="homePurse"></button>
+                <button type="button" class="purse" id="homePurse" data-net></button>
                 <button type="button" class="earn-btn" data-earn data-i18n-aria="earnTitle" hidden>?</button>
               </div>
             </div>
@@ -350,18 +353,18 @@
                 <strong class="sr-only" data-cat="words"></strong>
                 <span data-i18n="wordsCard"></span>
               </button>
-              <button type="button" class="realm-card art-card" id="realmOpen">
+              <button type="button" class="realm-card art-card" id="realmOpen" data-net>
                 <img class="card-art" src="menu/conquista.webp?v=1" width="840" height="480" alt="">
                 <strong data-cat="conquest"></strong>
                 <span data-i18n="realmCard"></span>
               </button>
-              <button type="button" class="realm-card kingdom-card" id="kingdomOpen">
+              <button type="button" class="realm-card kingdom-card" id="kingdomOpen" data-net>
                 <span class="kingdom-art" aria-hidden="true"><img id="cardGuard" alt="" hidden><img id="kingdomArt" width="840" height="503" alt=""></span>
                 <strong id="kingdomName"></strong>
                 <span id="kingdomHint" data-i18n="kingdomCard"></span>
                 <em id="kingdomStats" hidden></em>
               </button>
-              <button type="button" class="story-card" id="storyOpen">
+              <button type="button" class="story-card" id="storyOpen" data-net>
                 <svg class="story-strip" viewBox="0 0 640 116" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
                   <defs><linearGradient id="ages"><stop offset="0" stop-color="#6b2413"/><stop offset=".22" stop-color="#17606b"/><stop offset=".48" stop-color="#4c6a2b"/><stop offset=".7" stop-color="#54768c"/><stop offset="1" stop-color="#80573a"/></linearGradient></defs>
                   <path d="M0 0h640v116H0z" fill="url(#ages)"/><path d="M0 94q80-14 160-4t160-2 160 0 160-4v32H0z" fill="#1b0f08" opacity=".72"/>
@@ -369,7 +372,7 @@
                 </svg>
                 <span class="story-label"><strong data-i18n="story"></strong><span id="storyHint" data-i18n="storyCard"></span><em id="storyStats" hidden></em></span>
               </button>
-              <button type="button" class="story-card fair-card" id="fairOpen">
+              <button type="button" class="story-card fair-card" id="fairOpen" data-net>
                 <img class="story-strip" src="menu/feria.webp?v=1" width="1280" height="232" alt="">
                 <span class="story-label"><strong data-i18n="fair"></strong><span id="fairHint" data-i18n="fairCard"></span><em id="fairStats" hidden></em></span>
               </button>
@@ -495,16 +498,17 @@
               </div>
               <button type="submit" class="btn btn-primary" id="startBtn"></button>
               <div class="action-row" id="roomBtns">
-                <button type="submit" class="btn btn-small" id="liveBtn" data-i18n="live"></button>
-                <button type="submit" class="btn btn-small" id="teamBtn" data-i18n="teams"></button>
-                <button type="submit" class="btn btn-small" id="meleeBtn" data-i18n="melee"></button>
-                <button type="button" class="btn btn-small" id="tourneyBtn" data-i18n="tourneys"></button>
+                <button type="submit" class="btn btn-small" id="liveBtn" data-net data-i18n="live"></button>
+                <button type="submit" class="btn btn-small" id="teamBtn" data-net data-i18n="teams"></button>
+                <button type="submit" class="btn btn-small" id="meleeBtn" data-net data-i18n="melee"></button>
+                <button type="button" class="btn btn-small" id="tourneyBtn" data-net data-i18n="tourneys"></button>
               </div>
-              <button type="button" class="mine-card" id="mineOpen" hidden>
+              <button type="button" class="btn btn-small near-btn" id="nearBtn" hidden><svg class="icon" aria-hidden="true"><use href="#icon-near"/></svg><span data-i18n="near"></span></button>
+              <button type="button" class="mine-card" id="mineOpen" data-net hidden>
                 <img src="mina/carreta.webp?v=1" loading="lazy" width="293" height="260" alt="">
                 <span><strong data-i18n="mine"></strong><span id="mineHint"></span></span>
               </button>
-              <button type="button" class="mine-card books-card" id="booksOpen" hidden>
+              <button type="button" class="mine-card books-card" id="booksOpen" data-net hidden>
                 <img src="biblioteca/libro.webp?v=1" loading="lazy" width="300" height="230" alt="">
                 <span><strong data-i18n="library"></strong><span id="booksHint"></span></span>
               </button>
@@ -1085,7 +1089,7 @@
               <button type="button" class="btn btn-small" id="homeBtn" data-i18n="home"></button>
             </div>
             <button type="button" class="btn btn-small" id="resultFriends" data-i18n="goFriends" hidden></button>
-            <button type="button" class="btn btn-small" id="resultShop" data-i18n="goShop"></button>
+            <button type="button" class="btn btn-small" id="resultShop" data-net data-i18n="goShop"></button>
           </div>
         </div>
       </section>
@@ -1415,7 +1419,7 @@
       <div class="mode-body" tabindex="0" role="group" aria-labelledby="modeTitle">
         <p id="modeRules"></p>
         <p id="modeCoins"></p>
-        <p data-i18n="modeFriendsHelp"></p>
+        <p id="modeFriendsHelp" data-i18n="modeFriendsHelp"></p>
         <div class="goals" id="modeGoals" hidden>
           <p data-i18n="goalsTitle"></p>
           <ul id="goalList"></ul>
@@ -1423,7 +1427,7 @@
       </div>
       <p class="mode-best" id="modeBest"></p>
       <button type="submit" class="btn btn-primary" value="go" data-i18n="modeGo" autofocus></button>
-      <button type="submit" class="btn" value="friends" data-i18n="modeFriends"></button>
+      <button type="submit" class="btn" id="modeFriends" value="friends" data-i18n="modeFriends"></button>
       <button type="submit" class="link-btn" value="" data-i18n="notNow"></button>
     </form>
   </dialog>
@@ -1613,6 +1617,18 @@
   <div class="power-tip" id="powerTip" role="status" hidden><strong></strong><span></span></div>
 
   <!-- Cómo ganar monedas y diamantes -->
+  <dialog class="popup near-popup" id="nearDialog" aria-labelledby="nearTitle">
+    <form class="parchment" method="dialog">
+      <h2 class="popup-title" id="nearTitle" data-i18n="near"></h2>
+      <p id="nearText" role="status"></p>
+      <ul class="near-rooms" id="nearRooms" hidden></ul>
+      <div class="action-row" id="nearActions">
+        <button type="button" class="btn btn-primary" id="nearCreate" data-i18n="nearHost"></button>
+        <button type="button" class="btn btn-primary" id="nearSearch" data-i18n="nearFind"></button>
+      </div>
+      <button type="submit" class="link-btn" data-i18n="close"></button>
+    </form>
+  </dialog>
   <dialog class="popup" id="exchangeDialog" aria-labelledby="exchangeTitle">
     <form class="parchment" method="dialog">
       <h2 class="popup-title" id="exchangeTitle" data-i18n="exchange"></h2>
@@ -1839,7 +1855,7 @@
   </noscript>
   <script src="vendor/supabase.js?v=af329581"></script>
   <script src="arte.js?v=e303c80f"></script>
-  <script src="online.js?v=3176b1b9"></script>
+  <script src="online.js?v=b3bfa43d"></script>
   <script src="vivo.js?v=2aa961cc"></script>
   <script src="cuenta.js?v=49f6e33e"></script>
   <script src="motor.js?v=9f37df99"></script>
@@ -1848,7 +1864,7 @@
   <script src="mundo.js?v=6427659e"></script>
   <script src="conquista.js?v=71ecb217"></script>
   <script src="campana.js?v=2c05ea6c"></script>
-  <script src="biblioteca.js?v=2f9c98fa"></script>
+  <script src="biblioteca.js?v=f54461b3"></script>
   <script src="reinos.js?v=3eb99f19"></script>
   <script src="calles.js?v=7afe7b4f"></script>
   <script src="tierras.js?v=e86e2d3a"></script>
@@ -1858,9 +1874,10 @@
   <script src="mina.js?v=eb471951"></script>
   <script src="arena.js?v=b14006e5"></script>
   <script src="habilidades.js?v=2ba1325f"></script>
+  <script src="sinconexion.js?v=ae69d454"></script>
   <script src="mensajes.js?v=57be3a03"></script>
   <script src="guardianes.js?v=f67a7c5a"></script>
   <script src="chat.js?v=f94ddcae"></script>
-  <script src="script.js?v=e6651f30"></script>
+  <script src="script.js?v=aad0dcc3"></script>
 </body>
 </html>

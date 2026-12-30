@@ -27,7 +27,7 @@ async function request(url, options) {
 
 const online = {
   client: null,
-  status: 'loading', // loading | ready | failed
+  status: 'loading', // loading | ready | failed | offline (se juega sin internet)
   user: null,
   nickname: null,
   kingdom: null,    // resumen para el inicio: { name, level, guardian, ready, harmed, news }
@@ -47,13 +47,15 @@ const online = {
       // Google solo puede devolver al jugador a una página web, no a un archivo
       if (!window.supabase || !/^https?:$/.test(window.location.protocol)) throw new Error('offline');
       this.client = window.supabase.createClient(ONLINE_CONFIG.URL, ONLINE_CONFIG.KEY, { auth: { flowType: 'pkce' }, global: { fetch: request } });
-      const { data } = await this.client.auth.getSession();
+      const { data, error } = await this.client.auth.getSession();
+      if (error && error.name === 'AuthRetryableFetchError') throw error; // sin internet no se pudo renovar, pero la sesión sigue guardada
+      if (this.status !== 'loading') return; // tardó tanto que ya se juega sin internet
       this.user = data.session ? data.session.user : null;
-      this.client.auth.onAuthStateChange((event, session) => { this.user = session ? session.user : null; });
+      this.client.auth.onAuthStateChange((event, session) => { if (!pocket.on) this.user = session ? session.user : null; });
       if (this.user) await Promise.all([this.loadProfile(), this.loadShop().catch(() => {})]);
-      this.status = 'ready';
+      if (this.status === 'loading') this.status = 'ready';
     } catch {
-      this.status = 'failed';
+      if (this.status === 'loading') this.status = 'failed';
     }
   },
 
@@ -68,6 +70,7 @@ const online = {
     fresh.forEach(({ notice }) => this.notices.add(notice));
     Object.assign(this, { items, wallet, packs, rates, kingdom, story: path, minis, mine: dig, bonus: bonus || this.bonus, gifts: this.gifts.concat(fresh, gifts || []), streakSaved: saved || this.streakSaved });
     if (wallet) lessons.sync();
+    pocket.keep();
   },
 
   /** Retrato de la tienda o, si no lleva ninguno, la foto de su cuenta de Google. */
@@ -75,7 +78,10 @@ const online = {
 
   /** Llama a una función del servidor. "retries" solo para las que se pueden repetir sin riesgo. */
   async call(name, args = {}, retries = 0, renewed = false) {
-    if (!this.client) throw new Error('offline');
+    const id = args.p_game || args.p_run || args.p_id;
+    if (near.owns(id)) return near.call(name, args);
+    if (pocket.on || pocket.owns(id)) return pocket.call(name, args);
+    if (!this.client) throw Object.assign(new Error('offline'), { lost: true });
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), ONLINE_CONFIG.TIMEOUT_MS);
     const { data, error } = await this.client.rpc(name, args).abortSignal(controller.signal);
@@ -89,7 +95,7 @@ const online = {
       await new Promise((resolve) => setTimeout(resolve, 500));
       return this.call(name, args, retries - 1, renewed);
     }
-    throw new Error(error.message);
+    throw Object.assign(new Error(error.message), { lost: !error.code || Number(error.code) === 20 }); // lost: no llegó al servidor (20: se agotó la espera)
   },
 
   async signIn(returnTo) {
@@ -105,5 +111,6 @@ const online = {
     this.gifts = [];
     this.notices.clear();
     this.friends = null;
+    pocket.forget();
   }
 };

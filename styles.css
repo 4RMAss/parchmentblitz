@@ -3238,3 +3238,20 @@ html:not(.min-460) .city-folk { flex: 1 0 100%; }
 .ready.is-arena .ready-sky { background: linear-gradient(rgba(24, 9, 2, .5), rgba(24, 9, 2, .1) 55%), url("arena/fondo.webp?v=1") 50% 100% / cover; }
 .ready.is-arena :is(.ready-ground, .ready-roof) { display: none; }
 .ready.is-arena { --floor: #d59a57; --near: #9a5c2b; --edge-line: rgba(92, 48, 18, .75); }
+
+/* ---------- Jugar sin internet ---------- */
+.is-offline [data-net] { opacity: .5; filter: grayscale(.75); }
+.is-offline .home-status { margin-bottom: 8px; }
+.is-offline #homeRetry { margin-bottom: 14px; }
+.near-btn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; margin-top: 12px; }
+.near-btn[hidden] { display: none; }
+.near-btn .icon { width: 1.4em; height: 1.4em; }
+.near-rooms { display: grid; gap: 10px; width: 100%; max-height: 40vh; margin: 0; padding: 0 0 5px; list-style: none; overflow-y: auto; }
+.near-rooms[hidden], #nearActions[hidden] { display: none; }
+.near-popup .is-waiting { animation: near-wait 1.4s ease-in-out infinite alternate; }
+@keyframes near-wait { to { opacity: .55; } }
+.is-near .room-code, .is-near .action-row { display: none; }
+.low.is-offline .is-wide .home-status { grid-row: 1; grid-column: 1; margin: 0; align-self: center; font-size: .95rem; text-align: left; }
+.low.is-offline .is-wide #homeRetry { grid-row: 1; grid-column: 2; margin: 0; }
+.low.is-offline .is-wide .home-form > .home-user { margin-top: 10px; }
+.is-offline .in-menu .menu-head { margin-top: 10px; }

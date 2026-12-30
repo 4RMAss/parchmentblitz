@@ -35,10 +35,11 @@ public class GameActivity extends Activity {
     private static final int WOOD = 0xFF2C1E16, WOOD_DARK = 0xFF1B110C;
     private static final String OFFLINE = "<!DOCTYPE html><meta charset=utf-8><meta name=viewport content='width=device-width'>"
         + "<body style='margin:0;min-height:100vh;display:grid;place-items:center;text-align:center;background:#2c1e16;color:#f4e4bc;font:1.15rem Georgia,serif'>"
-        + "<main style='padding:24px'><h1 style='color:#d4af37'>ParchmentBlitz</h1><p>Necesitas conexión a internet para jugar.<p lang=en>You need an internet connection to play.</p>"
+        + "<main style='padding:24px'><h1 style='color:#d4af37'>ParchmentBlitz</h1><p>Conéctate a internet para abrir el juego por primera vez.<p lang=en>Connect to the internet to open the game for the first time.</p>"
         + "<button onclick=\"location.replace('" + HOME + "')\" style='margin-top:12px;padding:14px 28px;border:2px solid #d4af37;border-radius:8px;background:#5d4037;color:#fbeecb;font:inherit'>Reintentar / Retry</button></main>";
 
     private WebView web;
+    private Near near;
     private ImageView cover;
     private boolean isFresh; // página pedida por la app: Atrás no debe volver a la anterior
 
@@ -61,6 +62,8 @@ public class GameActivity extends Activity {
         setContentView(root);
         hideBars();
         setUp(web);
+        near = new Near(this, web);
+        web.addJavascriptInterface(near, "ParchmentNear"); // en esta ventana solo se abren páginas del juego
 
         // Si Android vuelve a crear la ventana, el enlace con el que se abrió ya se atendió
         boolean isOld = saved != null || (getIntent().getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0;
@@ -185,7 +188,20 @@ public class GameActivity extends Activity {
     }
 
     @Override
+    public void onRequestPermissionsResult(int request, String[] permissions, int[] results) {
+        super.onRequestPermissionsResult(request, permissions, results);
+        if (request == Near.PERMISSIONS) near.onPermissions();
+    }
+
+    @Override
+    protected void onActivityResult(int request, int result, Intent data) {
+        super.onActivityResult(request, result, data);
+        if (request == Near.BLUETOOTH) near.onBluetooth(result == RESULT_OK);
+    }
+
+    @Override
     protected void onDestroy() {
+        near.destroy();
         web.destroy();
         super.onDestroy();
     }

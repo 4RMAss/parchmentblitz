@@ -1622,6 +1622,17 @@ returns text[] language sql immutable set search_path = '' as $$
   select array['general', 'history', 'geography', 'science', 'football', 'movies', 'music', 'sports', 'myths', 'games', 'pokemon', 'yugioh', 'digimon', 'religion', 'emojis'];
 $$;
 
+-- ---------- Jugar sin internet ----------
+-- El paquete de preguntas que cada jugador lleva guardado en su aparato. Como van con su respuesta,
+-- cuentan como vistas: con internet salen las últimas.
+create table if not exists private.offline_packs (
+  user_id   uuid primary key references auth.users (id) on delete cascade,
+  made_at   timestamptz not null default now(),
+  questions integer[] not null,
+  before    integer[] not null default '{}' -- las del paquete anterior
+);
+alter table private.offline_packs enable row level security;
+
 create or replace function private.seen_questions(p_user uuid)
 returns table (question_id integer, at timestamptz) language sql stable set search_path = '' as $$
   select id, max(served_at) from (
@@ -1634,7 +1645,9 @@ returns table (question_id integer, at timestamptz) language sql stable set sear
     select unnest(r.asked), r.created_at from private.realm_players p join private.realms r on r.id = p.realm
     where p.user_id = p_user and r.created_at > now() - interval '60 days'
     union all
-    select unnest(asked[:n]), created_at from private.sieges where user_id = p_user) seen
+    select unnest(asked[:n]), created_at from private.sieges where user_id = p_user
+    union all
+    select unnest(questions || before), made_at from private.offline_packs where user_id = p_user and made_at > now() - interval '60 days') seen
   group by id;
 $$;
 
@@ -2920,6 +2933,39 @@ begin
   if auth.uid() is null then raise exception 'not_signed_in'; end if;
   update private.realm_players set name = null where user_id = auth.uid(); -- en «Conquista», su puesto pasa a un guardia
   delete from auth.users where id = auth.uid(); -- borra en cascada perfil y partidas
+end $$;
+
+-- Preguntas para jugar sin internet: las mismas hasta que el juego pide otras porque ya se gastaron
+create or replace function public.offline_pack(p_new boolean default false)
+returns jsonb language plpgsql volatile security definer set search_path = '' as $$
+declare
+  v_uid  uuid := auth.uid();
+  v_pack private.offline_packs;
+  v_ids  integer[];
+begin
+  if v_uid is null then raise exception 'not_signed_in'; end if;
+  select * into v_pack from private.offline_packs where user_id = v_uid for update;
+  if not found or (p_new and v_pack.made_at < now() - interval '2 days') then
+    select array_agg(id) into v_ids from (
+      select q.id, q.category, q.level, row_number() over (partition by q.category, q.theme, q.level order by s.at nulls first, random()) as i
+      from private.questions q left join private.seen_questions(v_uid) s on s.question_id = q.id
+      where q.active and q.category not in ('elder', 'globe')) x
+    where i <= case
+      when category = 'words' then (array[4, 4, 2])[level]
+      when category in ('argentina', 'brazil', 'chile', 'colombia', 'cuba', 'ecuador', 'mexico', 'morocco', 'peru', 'spain', 'usa', 'venezuela') then (array[4, 6, 4])[level]
+      else (array[8, 10, 6])[level] end;
+    insert into private.offline_packs as p (user_id, questions) values (v_uid, v_ids)
+    on conflict (user_id) do update set made_at = now(), before = p.questions, questions = excluded.questions
+    returning * into v_pack;
+  end if;
+  return jsonb_build_object('at', round(extract(epoch from v_pack.made_at)), 'lang', private.lang(), 'list', (
+    select jsonb_agg(jsonb_strip_nulls(jsonb_build_object('i', q.id, 'c', case when q.category = 'words' then 'words_' || q.theme else q.category end, 'l', q.level,
+        'es', jsonb_build_object('q', q.es_q, 'o', q.es_options, 'h', case when q.category = 'words' then q.es_hint end),
+        'en', jsonb_build_object('q', q.en_q, 'o', q.en_options, 'h', case when q.category = 'words' then q.en_hint end))
+      || case when t.lang is null then '{}' else jsonb_build_object(t.lang,
+        jsonb_build_object('q', t.q, 'o', t.options, 'h', case when q.category = 'words' then t.hint end)) end))
+    from private.questions q left join private.translations t on t.question_id = q.id and t.lang = private.lang()
+    where q.id = any (v_pack.questions) and q.active));
 end $$;
 
 -- ---------- Compra de diamantes ----------
@@ -7308,7 +7354,7 @@ end $$;
 
 -- ---------- Permisos: solo lo imprescindible ----------
 revoke all on all functions in schema private from public, anon, authenticated;
-revoke all on function public.start_game(text, text), public.next_question(uuid),
+revoke all on function public.offline_pack(boolean), public.start_game(text, text), public.next_question(uuid),
   public.answer_question(uuid, integer, integer, integer, text), public.use_powerup(uuid, integer, text, integer), public.word_letters(uuid, integer),
   public.claim_game(uuid), public.create_room(text, text), public.room_info(text), public.join_room(text, text),
   public.room_state(uuid), public.send_emote(uuid, text), public.room_rematch(uuid), public.leave_room(uuid), public.get_profile(),
@@ -7346,7 +7392,7 @@ grant execute on function public.next_question(uuid),
 -- Empezar una partida pide cuenta. Para dejar jugar a invitados: estas ocho, también a anon, y CONFIG.GUESTS en script.js
 grant execute on function public.start_game(text, text), public.find_rival(text, text), public.play_recorded(uuid), public.start_run(text, boolean),
   public.create_room(text, text), public.join_room(text, text), public.create_team(text, text, boolean), public.join_team(text, text) to authenticated;
-grant execute on function public.choose_fighter(text), public.claim_game(uuid), public.get_profile(),
+grant execute on function public.offline_pack(boolean), public.choose_fighter(text), public.claim_game(uuid), public.get_profile(),
   public.set_nickname(text, text), public.delete_account(),
   public.read_notice(bigint), public.learn(jsonb), public.buy_item(text, text), public.equip_item(text),
   public.get_friends(boolean, boolean), public.add_friend(text, text), public.find_players(text), public.step_away(), public.friend_action(text, text),

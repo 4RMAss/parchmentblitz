@@ -3,10 +3,10 @@
 // (ver «updates» en script.js): nunca se mezclan archivos de dos versiones.
 // version.sh actualiza estas líneas:
 const FILES = [
-  'styles.css?v=2f113d9f',
+  'styles.css?v=eecbc961',
   'pantalla.js?v=e8e32121',
   'arte.js?v=e303c80f',
-  'online.js?v=3176b1b9',
+  'online.js?v=b3bfa43d',
   'vivo.js?v=2aa961cc',
   'cuenta.js?v=49f6e33e',
   'motor.js?v=9f37df99',
@@ -15,7 +15,7 @@ const FILES = [
   'mundo.js?v=6427659e',
   'conquista.js?v=71ecb217',
   'campana.js?v=2c05ea6c',
-  'biblioteca.js?v=2f9c98fa',
+  'biblioteca.js?v=f54461b3',
   'reinos.js?v=3eb99f19',
   'calles.js?v=7afe7b4f',
   'tierras.js?v=e86e2d3a',
@@ -25,13 +25,14 @@ const FILES = [
   'mina.js?v=eb471951',
   'arena.js?v=b14006e5',
   'habilidades.js?v=2ba1325f',
+  'sinconexion.js?v=ae69d454',
   'mensajes.js?v=57be3a03',
   'guardianes.js?v=f67a7c5a',
   'chat.js?v=f94ddcae',
-  'script.js?v=e6651f30',
+  'script.js?v=aad0dcc3',
   'vendor/supabase.js?v=af329581'
 ];
-const VERSION = '8335dc6a';
+const VERSION = 'e430e4be';
 const MUSIC = 'musica-1'; // música e ilustraciones: cambiar si se sustituye alguna (y su ?v=)
 
 const OFFLINE = `<!DOCTYPE html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>ParchmentBlitz</title>
@@ -77,6 +78,19 @@ async function playSaved(request) {
   return response;
 }
 
+/** La lista de letras cambia de vez en cuando: se usa la guardada y se cambia para la próxima vez. */
+async function letters(request) {
+  const cache = await caches.open(MUSIC);
+  const saved = await cache.match(request);
+  const next = fetch(request).then(async (response) => {
+    if (response.ok || response.type === 'opaque') await cache.put(request, response.clone());
+    return response;
+  });
+  if (!saved) return next;
+  next.catch(() => {});
+  return saved;
+}
+
 const fresh = (request) => fetch(request, { cache: 'no-cache' });
 
 async function openPage(request) {
@@ -92,9 +106,13 @@ self.addEventListener('install', (event) => event.waitUntil(install()));
 self.addEventListener('activate', (event) => event.waitUntil(activate()));
 self.addEventListener('fetch', (event) => {
   const { request } = event;
-  if (request.method !== 'GET' || new URL(request.url).origin !== self.location.origin) return;
+  if (request.method !== 'GET') return;
+  const { origin } = new URL(request.url);
+  if (origin === 'https://fonts.gstatic.com') { event.respondWith(playSaved(request)); return; }
+  if (origin === 'https://fonts.googleapis.com') { event.respondWith(letters(request)); return; }
+  if (origin !== self.location.origin) return;
   if (request.mode === 'navigate') event.respondWith(openPage(request));
-  else if (/^\/(musica|reino|historia|tienda|mapa|ciudad|juegos|mina|idiomas)\//.test(new URL(request.url).pathname)) event.respondWith(playSaved(request));
+  else if (/^\/(musica|reino|historia|tienda|mapa|ciudad|juegos|mina|idiomas|arena|menu|biblioteca|campana)\//.test(new URL(request.url).pathname)) event.respondWith(playSaved(request));
   else if (['script', 'style'].includes(request.destination)) {
     event.respondWith(caches.match(request).then((saved) => saved || fresh(request)));
   }
