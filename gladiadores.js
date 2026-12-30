@@ -238,7 +238,7 @@ Object.assign(ArenaScene.prototype, {
   /** Jack: su farol se enciende y salen los espíritus hacia el rival. */
   async cast_lantern(f, turn) {
     const { stage, tall, floor } = this;
-    const b = f === this.me ? this.foe : this.me;
+    const b = f.way > 0 ? this.foe : this.me;
     Object.assign(f, { pose: 'cheer', still: true });
     const [x, y] = [f.x + f.way * tall * 0.36, floor - tall * 0.55];
     this.vision('lamp', x, y, tall * 0.62, { life: 1.5, turn: (k) => Math.sin(k * 14) * 0.1 });

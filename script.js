@@ -2596,6 +2596,7 @@ function renderTeam() {
   const host = players.find((p) => p.host) || me;
   $('teamTitle').textContent = t(melee ? 'melee' : 'teamTitle');
   const isNear = near.owns(state.game.id);
+  if (!RACES.includes(category) && !category.startsWith('words')) arena.warm(); // los gladiadores de quienes van llegando
   $('teamHelp').textContent = isNear ? t('nearLobby') : teamRules(category, melee);
   $('teamShare').classList.toggle('is-near', isNear);
   $('teamCards').classList.toggle('melee', Boolean(melee));

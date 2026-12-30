@@ -198,8 +198,8 @@ Object.assign(ArenaScene.prototype, {
   /** Dónde tiene ahora mismo el escudo o las armas. */
   hold(f) {
     const [x, y, , , foot, sole] = f.body[f.pose];
-    const size = this.tall / f.body.tall;
-    return TALENTS[f.kind].hold[f.pose].map(([sx, sy]) => [f.x + f.face * (sx - x - foot) * size, this.floor - f.lift + (sy - y - sole) * size]);
+    const size = f.tall / f.body.tall;
+    return TALENTS[f.kind].hold[f.pose].map(([sx, sy]) => [f.x + f.face * (sx - x - foot) * size, f.floor - f.lift + (sy - y - sole) * size]);
   },
 
   /** Algo que se ve un momento. draw(k, step): k va de 0 a 1; back: por detrás de los gladiadores. */
@@ -223,11 +223,13 @@ Object.assign(ArenaScene.prototype, {
   shout(f, text, color = '#ffe28a') {
     const { stage, tall } = this;
     const look = { font: 'Cinzel, serif', weight: 900 };
-    const wish = Math.max(15, Math.min(tall * 0.2, 34));
+    const isOther = Boolean(f.name) && f !== this.me; // en grupo, el de otro va sobre su cabeza, y lo sigue si está atacando
+    const wish = isOther ? Math.max(12, Math.min(f.base.tall * 0.17, 26)) : Math.max(15, Math.min(tall * 0.2, 34));
     const wide = stage.glyph(text, wish, look).wide;
-    const size = wish * Math.min(1, stage.width * 0.94 / wide);
-    const half = wide * size / wish / 2 + 6;
-    this.notes.push({ text, x: Math.max(half, Math.min(stage.width - half, f.home)), y: Math.min(stage.height - size, this.floor + tall * 0.1), age: 0, color, size, swell: 0.02 });
+    const [from, to] = isOther && this.isAside && this.nook ? [-0.43, 0.43].map((k) => (f.way > 0 ? this.me : this.foe).home + this.nook * k) : [0, stage.width]; // por detrás del tablero, sin salirse del hueco
+    const size = wish * Math.min(1, (to - from) * 0.94 / wide);
+    const half = wide * size / wish / 2 + (this.nook && isOther ? 0 : 6);
+    this.notes.push({ text, x: Math.max(from + half, Math.min(to - half, f.home)), y: isOther ? f.base.floor - f.base.tall * 1.3 : Math.min(stage.height - size, this.floor + tall * 0.1), age: 0, color, size, swell: 0.02, on: isOther && !this.isCasting ? f : null, half });
   },
 
   /* ---- La carga ---- */
@@ -375,18 +377,19 @@ Object.assign(ArenaScene.prototype, {
       if (!f.sheet || f.talent !== kind || !this.wants(f)) return;
       const turn = ++this.turn;
       this.isBusy = this.isCasting = true;
+      this.isAside = Boolean(f.name) && f !== this.me; // en grupo, la de otro no se pone por delante de la pregunta
       this.halt();
       this.front = f;
       Object.assign(f, { isRunning: false, face: f.way });
-      this.shout(f, TEXT[state.lang].talents[kind][0]);
+      f.lane.shout(f, TEXT[state.lang].talents[kind][0]);
       const { sheet } = f;
-      await this['cast_' + (f.kind || kind)](f, turn, target);
-      this.isCasting = false;
+      await f.lane['cast_' + (f.kind || kind)](f, turn, target);
+      this.isCasting = this.isAside = false;
       if (turn !== this.turn || f.sheet !== sheet) return;
       Object.assign(f, { pose: 'guard', still: false, lift: 0, face: f.way, isRunning: false });
       this.stage.go(f, { x: f.home }, 0.2);
       this.isBusy = false;
-    }).catch(() => { this.isBusy = this.isCasting = false; });
+    }).catch(() => { this.isBusy = this.isCasting = this.isAside = false; });
   },
 
   /** León: sale el león del escudo, ruge y, al volver, deja una cúpula que lo protege. */

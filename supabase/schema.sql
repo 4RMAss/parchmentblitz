@@ -3956,6 +3956,7 @@ declare
   v_host   uuid;
   v_scores integer[];
   v_race   boolean := private.is_race(v_room.category);
+  v_arena  boolean := not v_race and v_room.category not like 'words%'; -- pelean los gladiadores de todos
   v_run    private.runs;
 begin
   update private.team_players set seen = v_now, has_left = false where game_id = p_game returning * into v_player;
@@ -3977,7 +3978,7 @@ begin
         perform private.close_round(game_id, v_room.n) from private.team_players where room_id = v_room.id;
         v_room.closed_at := v_now;
       end if;
-    elsif v_now >= v_room.closed_at + interval '3 seconds' then
+    elsif v_now >= v_room.closed_at + interval '1 second' * (3 + (v_arena and (select count(*) > 2 from private.team_players where room_id = v_room.id))::integer) then -- más, para ver la pelea entera
       if v_room.n = private.game_length(v_room.category) then
         v_room.finished := true;
       else
@@ -4028,7 +4029,8 @@ begin
         'contact', private.contact(g.user_id),
         'score', case when v_race then coalesce(u.score, 0) else g.score end, -- en una carrera, los aciertos
         'answered', case when v_race then u.finished_at is not null or p.has_left else r.answered_at is not null end, 'pin', case when v_round.answered_at is not null then to_jsonb(r.pin) end, 'online', p.seen > v_now - interval '8 seconds',
-        'emote', private.emote_json(g)) order by p.joined_at)
+        'emote', private.emote_json(g)) || case when v_arena then jsonb_build_object('fighter', private.fighter(g.user_id), 'skill', private.skill_json(g.id),
+          'hits', private.hits(g.id), 'points', r.points) else '{}' end order by p.joined_at)
       from private.team_players p join private.games g on g.id = p.game_id
       left join private.rounds r on r.game_id = p.game_id and r.n = v_room.n
       left join private.runs u on u.id = p.run

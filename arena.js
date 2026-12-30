@@ -201,6 +201,14 @@ const fighterArt = (id) => arenaArt(`figura-${id}`);
 /** Color del aura de los pergaminos que valen en Trivia: los de monedas. Los demás actúan en otros modos y aquí no se ven. */
 const SCROLL_LIGHT = { scroll_fortune: '#ffd75e', scroll_silver: '#dbe8f5', scroll_gold: '#ffc93d' };
 
+/** Dónde se pone cada uno de un bando de hasta cuatro, del primero al último: [cuánto se aleja del centro, cuánto sube al fondo (en tamaños), tamaño].
+    pit: en el hueco que deja el tablero a cada lado; row: en fila, en la franja y en el golpe final; deep: en el golpe final, con la pantalla en vertical. */
+const RANKS = {
+  pit: [[[0, 0, 1]], [[-0.3, 0, 0.86], [0.38, 0.36, 0.68]], [[-0.34, 0, 0.78], [0.42, 0.24, 0.62], [-0.3, 0.6, 0.54]], [[-0.36, 0, 0.74], [0.44, 0.2, 0.6], [-0.4, 0.54, 0.52], [0.36, 0.7, 0.46]]],
+  row: [[[0, 0, 1]], [[0, 0, 0.96], [0.72, 0.1, 0.8]], [[0, 0, 0.94], [0.5, 0.12, 0.78], [1, 0.06, 0.72]], [[0, 0, 0.9], [0.34, 0.16, 0.72], [0.67, 0.02, 0.72], [1, 0.18, 0.62]]],
+  deep: [[[0, 0, 1]], [[-0.35, 0, 1], [0.5, 0.55, 0.88]], [[-0.35, 0, 0.98], [0.55, 0.5, 0.88], [-0.3, 1, 0.8]], [[-0.35, 0, 0.96], [0.6, 0.45, 0.88], [-0.3, 0.9, 0.8], [0.55, 1.35, 0.72]]]
+};
+
 class ArenaScene {
   constructor(stage) {
     this.stage = stage;
@@ -212,74 +220,105 @@ class ArenaScene {
     this.isFinale = false;
     this.me = this.fighter(1);
     this.foe = this.fighter(-1);
+    this.sides = [[this.me], [this.foe]]; // en una sala de grupo, hasta cuatro por lado; los dos primeros son siempre estos
     this.marks = [];    // tajos y destellos
     this.notes = [];    // puntos que suben
     this.acts = [];     // lo que se ve un momento de cada habilidad (habilidades.js y gladiadores.js)
-    this.told = {};     // qué habilidades continuas se anunciaron ya en este duelo
+    this.told = new Set(); // quiénes anunciaron ya su habilidad continua en este duelo
   }
 
-  /** way: 1, a la izquierda y mirando a la derecha; -1, al revés. */
+  get fighters() { return this.sides.flat(); }
+
+  /** way: 1, a la izquierda y mirando a la derecha; -1, al revés. home y base: su sitio, y el tamaño y el suelo que tiene allí; tall y floor, los de ahora mismo.
+      lane: esta misma escena, con el tamaño y el suelo de él: lo que se dibuja o pasa donde él pisa se pide a su lane. */
   fighter(way) {
-    return { way, face: way, kind: '', body: null, sheet: null, pose: 'guard', x: 0, home: 0, lift: 0, lean: 0, flat: 1, flash: 0, strong: 0, charge: 0, level: 0, talent: '', ward: 0, still: false, isRunning: false, dust: 0, light: '', scroll: null, seed: way * 1.7 };
+    const f = { way, face: way, kind: '', body: null, sheet: null, pose: 'guard', x: 0, home: 0, tall: this.tall, floor: this.floor, base: { tall: this.tall, floor: this.floor }, lift: 0, lean: 0, flat: 1, flash: 0, strong: 0, charge: 0, level: 0, talent: '', ward: 0, still: false, isRunning: false, dust: 0, light: '', scroll: null, seed: way * 1.7, name: '', tone: '' };
+    f.lane = new Proxy(this, { get: (scene, key) => (key === 'tall' || key === 'floor' ? f[key] : scene[key]) });
+    return f;
   }
 
-  /** Los dos gladiadores; si llevan el mismo, el del rival va de otro color. Si no llega un dibujo (sin internet solo están los primeros), pelea otro por él. */
-  async dress(mine, theirs) {
-    const [own, other] = [bodyOf(mine, theirs), bodyOf(theirs, mine)];
-    const wanted = [[this.me, mine, own, own], [this.foe, theirs, other, other === own ? other + '2' : other]];
+  /** Los gladiadores de cada lado, por orden: [[los tuyos], [los de enfrente]]. Si alguien de enfrente lleva uno que ya está en tu lado, va de otro color.
+      Si no llega un dibujo (sin internet solo están los primeros), pelea otro por él. tags: el nombre y el color de cada uno, en una sala de grupo. */
+  async dress(kinds, tags = null) {
+    this.sides = this.sides.map((side, s) => kinds[s].map((kind, i) => side[i] || Object.assign(this.fighter(s ? -1 : 1), { seed: (s ? -1.7 : 1.7) + i * 2.1 })));
+    this.fighters.forEach((f) => Object.assign(f, { name: '', tone: '' }));
+    if (tags) tags.forEach((list, s) => list.forEach((tag, i) => Object.assign(this.sides[s][i], tag)));
+    const bodies = kinds.map((side, s) => side.map((kind, i) => bodyOf(kind, kinds[1 - s][i % kinds[1 - s].length])));
+    const wanted = this.sides.flatMap((side, s) => side.map((f, i) => {
+      const body = bodies[s][i];
+      return [f, kinds[s][i], body, s && FIGHTERS[body] && bodies[0].includes(body) ? body + '2' : body];
+    }));
     const load = (sheet) => {
       this.sheets[sheet] = this.sheets[sheet] || motor.load(arenaArt(sheet)).then((image) => this.stage.picture(image, { mips: true }));
       return this.sheets[sheet].catch(() => { this.sheets[sheet] = null; return null; });
     };
     await Promise.all(wanted.map(async ([fighter, kind, body, sheet]) => {
       fighter.wanted = sheet;
-      const spare = fighter === this.me ? 'lion' : 'trident';
+      const spare = fighter.way > 0 ? 'lion' : 'trident';
       const [picture, shape] = [await load(sheet) || await load(spare), this.sheets[sheet] ? body : spare];
       if (picture && fighter.wanted === sheet) Object.assign(fighter, { kind, body: FIGHTERS[shape] || GUISES[shape], sheet: picture });
     }));
+    this.trim();
   }
 
-  /** Dónde pisan y cuánto miden. */
-  place(tall, floor, left, right) {
-    Object.assign(this, { tall, floor });
-    if (!this.isBusy) this.halt();
-    [[this.me, left], [this.foe, right]].forEach(([fighter, x]) => {
-      const off = fighter.x - fighter.home;
-      fighter.home = x;
-      fighter.x = this.isBusy ? x + off : x;
+  /** Con muchos dibujos en memoria (de otras partidas en grupo), se sueltan los que no lleva nadie. */
+  async trim() {
+    const names = Object.keys(this.sheets).filter((name) => this.sheets[name]);
+    if (names.length <= 6) return;
+    const pictures = await Promise.all(names.map((name) => this.sheets[name].catch(() => null)));
+    const worn = this.fighters.flatMap((f) => [f.wanted, f.sheet]);
+    names.forEach((name, i) => {
+      if (!pictures[i] || worn.includes(name) || worn.includes(pictures[i]) || !this.sheets[name]) return;
+      this.sheets[name] = null;
+      pictures[i].drop();
     });
   }
 
+  /** Dónde pisan y cuánto miden. reach: hasta dónde pueden apartarse los demás de cada bando; ranks: cómo se colocan (RANKS). */
+  place(tall, floor, left, right, reach = 0, ranks = RANKS.pit) {
+    Object.assign(this, { tall, floor });
+    if (!this.isBusy) this.halt();
+    this.sides.forEach((side, s) => side.forEach((f, i) => {
+      const [out, up, size] = ranks[side.length - 1][i];
+      const x = (s ? right : left) - f.way * out * reach;
+      const off = f.x - f.home;
+      Object.assign(f, { home: x, x: this.isBusy ? x + off : x, base: { tall: tall * size, floor: floor - tall * up } }, { tall: tall * size, floor: floor - tall * up });
+    }));
+  }
+
   halt() {
-    this.stage.moves = this.stage.moves.filter((move) => move.target !== this.me && move.target !== this.foe);
-    [this.me, this.foe].forEach((fighter) => Object.assign(fighter, { flat: 1, flash: 0 }));
+    const { fighters } = this;
+    this.stage.moves = this.stage.moves.filter((move) => !fighters.includes(move.target));
+    fighters.forEach((f) => Object.assign(f, { flat: 1, flash: 0 }));
   }
 
   /** Los dos a su sitio y en guardia, dejando lo que estuvieran haciendo. */
   settle() {
     this.turn++;
     this.queue = null;
-    this.isBusy = this.isCasting = false;
+    this.isBusy = this.isCasting = this.isAside = false;
     this.halt();
-    [this.me, this.foe].forEach((fighter) => {
-      Object.assign(fighter, { pose: 'guard', face: fighter.way, isRunning: false, still: false, lift: 0, ward: 0 });
-      if (Math.abs(fighter.x - fighter.home) > 1) this.stage.go(fighter, { x: fighter.home }, 0.2);
+    this.fighters.forEach((f) => {
+      Object.assign(f, { pose: 'guard', face: f.way, isRunning: false, still: false, lift: 0, ward: 0 });
+      if (Math.abs(f.x - f.home) > 1 || f.tall !== f.base.tall) this.stage.go(f, { x: f.home, ...f.base }, 0.2);
     });
   }
 
   wait(seconds) { return this.stage.go({ k: 0 }, { k: 1 }, seconds, { how: 'line' }); }
 
   /** a corre hasta b y golpea. parry: b lo para con el arma; hard: golpe fuerte; note: lo que sube desde a; gift: la habilidad que lleva puesta a;
-      spared: los puntos que salva b con su habilidad (negativo: los que le da a a); stolen: los que le quita la de a (negativo: los que le da). */
-  async blow(a, b, turn, { slow = 1, ...how } = {}) {
+      spared: los puntos que salva b con su habilidad (negativo: los que le da a a); stolen: los que le quita la de a (negativo: los que le da);
+      gap: cuánto más lejos se queda, si ya hay otro pegándole; also: a quiénes más tumba ese golpe, { f, spared }. Se pide al lane de b: pasa donde pisa él. */
+  async blow(a, b, turn, { slow = 1, gap = 0, ...how } = {}) {
     const { stage, tall } = this;
     const { hard, parry, gift } = how;
     const blaze = gift && TALENTS[gift].float ? TALENTS[gift].color : '';
     const { reach, tip, swing } = a.body;
-    const spot = b.home - a.way * tall * reach;
+    const spot = b.home - a.way * tall * (reach + gap);
     const secs = Math.max(0.2, Math.min(0.44, Math.abs(spot - a.x) / (tall * 7))) * slow;
     this.front = a;
     Object.assign(a, { pose: 'run', face: a.way, isRunning: true, still: false });
+    stage.go(a, { ...b.base }, secs);
     await stage.go(a, { x: spot }, secs, { how: 'in' });
     if (turn !== this.turn) return;
     Object.assign(a, { pose: 'strike', isRunning: false, flat: 0.88 });
@@ -297,23 +336,34 @@ class ArenaScene {
   async smite(a, b, turn, how) {
     this.front = a;
     a.face = a.way;
-    if (!this.told[a.way] || TALENTS[a.kind].when !== 'all') this.shout(a, TEXT[state.lang].talents[a.kind][0]); // las que actúan en todas se anuncian una vez
-    this.told[a.way] = true;
-    if (this['smite_' + a.kind]) { await this['smite_' + a.kind](a, b, turn, () => this.land(a, b, how)); return; }
-    if (this['bless_' + a.kind]) this['bless_' + a.kind](a, b, how);
+    if (!this.told.has(a) || TALENTS[a.kind].when !== 'all') a.lane.shout(a, TEXT[state.lang].talents[a.kind][0]); // las que actúan en todas se anuncian una vez
+    this.told.add(a);
+    if (this['smite_' + a.kind]) {
+      this.stage.go(a, { ...b.base }, 0.4);
+      await this['smite_' + a.kind](a, b, turn, () => this.land(a, b, how));
+      return;
+    }
+    if (this['bless_' + a.kind]) a.lane['bless_' + a.kind](a, how.isGroup ? a : b, how);
     await this.blow(a, b, turn, how);
   }
 
   /** Los puntos que uno pierde o recibe, sobre su cabeza. */
-  tally(f, n, late = 0) { this.notes.push({ text: (n > 0 ? '−' : '+') + Math.abs(n), x: f.home, y: this.floor - this.tall * 0.82, age: -late, color: n > 0 ? '#ff8a6a' : '#b8f59a', size: this.tall * 0.24 }); }
+  tally(f, n, late = 0) { this.notes.push({ text: (n > 0 ? '−' : '+') + Math.abs(n), x: f.home, y: f.base.floor - f.base.tall * 0.82, age: -late, color: n > 0 ? '#ff8a6a' : '#b8f59a', size: f.base.tall * 0.24 }); }
+
+  /** Los puntos que suma en la pregunta, por encima de su cabeza. */
+  score(f, text, hard = false, late = 0) {
+    const { tall, floor } = f.base;
+    this.notes.push({ text, x: f.home, y: floor - tall * (f.name && f !== this.me && f !== this.foe ? 1.34 : 1.08), age: -late, color: hard ? '#ffe07a' : '#fff6d8', size: Math.max(tall * (hard ? 0.24 : late ? 0.17 : 0.19), Math.min(this.tall * 0.17, 17)) });
+  }
 
   /** Lo que pasa cuando el golpe de a llega a b. */
-  land(a, b, { parry = false, hard = false, note = '', spared = 0, stolen = 0 }) {
+  land(a, b, { parry = false, hard = false, note = '', spared = 0, stolen = 0, also = [] }) {
     const { stage, tall } = this;
+    also.forEach((more) => more.f.lane.land(a, more.f, { spared: more.spared, parry: more.spared > 0 }));
     if (spared > 0) this.shatter(b, '+' + spared);
     if (spared < 0) this.give(b, a, -spared);
     if (stolen) this.tally(b, stolen, 0.15);
-    if (note) this.notes.push({ text: note, x: a.home, y: this.floor - tall * 1.08, age: 0, color: hard ? '#ffe07a' : '#fff6d8', size: tall * (hard ? 0.24 : 0.19) });
+    if (note) this.score(a, note, hard);
     if (parry) {
       arena.clang();
       stage.go(b, { x: b.home + a.way * tall * 0.07, flat: 0.95 }, 0.08, { how: 'out' }).then(() => stage.go(b, { x: b.home, flat: 1 }, 0.25));
@@ -332,10 +382,53 @@ class ArenaScene {
     const { stage, tall } = this;
     stage.go(b, { x: b.home }, 0.3).then(() => { if (turn === this.turn) b.pose = 'guard'; });
     Object.assign(a, { pose: 'run', face: -a.way, isRunning: true });
-    await stage.go(a, { x: a.home }, Math.max(0.2, Math.min(0.42, Math.abs(a.x - a.home) / (tall * 7))), { how: 'out' });
+    await stage.go(a, { x: a.home, ...a.base }, Math.max(0.2, Math.min(0.42, Math.abs(a.x - a.home) / (tall * 7))), { how: 'out' });
     if (turn !== this.turn) return;
     Object.assign(a, { pose: 'guard', face: a.way, isRunning: false });
   }
+
+  /** En una sala de grupo, cuando se saben todas las respuestas. teams: como en exchange, lo de cada uno, en el orden de sides.
+      Ataca primero tu lado y luego el otro: van todos los que acertaron, a por los que fallaron; si no falló ninguno, lo paran. */
+  async brawl(teams) {
+    const { fighters } = this;
+    if (!this.me.sheet || !this.foe.sheet) return;
+    const turn = ++this.turn;
+    this.queue = null;
+    this.isBusy = true;
+    this.isCasting = this.isAside = false;
+    this.halt();
+    fighters.forEach((f) => Object.assign(f, { x: f.home, ...f.base, pose: 'guard', face: f.way, isRunning: false, still: false, lift: 0 }));
+    const sides = teams.map((list, s) => list.map((side, i) => ({ ...side, f: this.sides[s][i] })).filter(({ f }) => f && f.sheet));
+    const isHit = ({ hit }) => hit;
+    const idle = sides.flatMap((side, s) => (sides[1 - s].some(isHit) ? [] : side.filter(({ hit }) => !hit))); // fallaron, y no hay quien les pegue
+    idle.forEach(({ f, spared }) => { if (spared > 0) f.lane.shatter(f, '+' + spared); });
+    const air = this.whiff(turn, idle.map(({ f }) => f));
+    if (idle.length === fighters.length) await air;
+    for (const [s, side] of sides.entries()) {
+      const down = sides[1 - s].filter(({ hit }) => !hit);
+      const targets = down.length ? down : sides[1 - s];
+      const hitters = side.filter(isHit);
+      await Promise.all(hitters.map(async (a, i) => {
+        await this.wait(0.02 + i * 0.16); // de uno en uno, para que se vea quién es
+        if (turn !== this.turn) return;
+        const b = targets[i % targets.length];
+        const isFirst = i < targets.length;
+        const also = down.filter((_, j) => j >= hitters.length && j % hitters.length === i);
+        const how = { hard: Boolean(a.talent), gift: a.talent, note: a.points ? '+' + a.points : '', parry: b.hit || b.spared > 0, spared: isFirst ? b.spared : 0, gap: Math.floor(i / targets.length) * 0.45, also, isGroup: true };
+        const { lane } = b.f;
+        const isPassive = a.talent && TALENTS[a.f.kind].passive;
+        if (a.talent && !isPassive) a.f.lane.shout(a.f, TEXT[state.lang].talents[a.f.kind][0]);
+        await (isPassive ? lane.smite(a.f, b.f, turn, how) : lane.blow(a.f, b.f, turn, how));
+        if (turn !== this.turn) return;
+        also.forEach(({ f }) => this.recover(f, turn));
+        await lane.retire(a.f, b.f, turn);
+      }));
+      if (turn !== this.turn) return;
+    }
+    this.isBusy = false;
+  }
+
+  recover(f, turn) { this.stage.go(f, { x: f.home }, 0.3).then(() => { if (turn === this.turn) f.pose = 'guard'; }); }
 
   /** Lo que pasa cuando se saben las dos respuestas. mine y theirs: { hit, points, strong, talent, spared, stolen }. */
   async exchange(mine, theirs, isAlone) {
@@ -343,7 +436,7 @@ class ArenaScene {
     const turn = ++this.turn;
     this.queue = null;
     this.isBusy = true;
-    this.isCasting = false;
+    this.isCasting = this.isAside = false;
     [this.me, this.foe].forEach((f) => { f.still = false; f.lift = 0; });
     const note = (side) => (side.points ? '+' + side.points : '');
     const strike = async (a, b, side, more) => {
@@ -359,7 +452,7 @@ class ArenaScene {
       const [a, b, side, other] = isMine ? [this.me, this.foe, mine, theirs] : [this.foe, this.me, theirs, mine];
       if (other.stolen) this.tally(a, other.stolen, 0.4);
       if (other.talent && this['bless_' + other.talent]) this['bless_' + other.talent](b, a, other);
-      this.notes.push({ text: note(isMine ? theirs : mine), x: b.home, y: this.floor - this.tall * 1.08, age: -0.25, color: '#fff6d8', size: this.tall * 0.17 });
+      this.score(b, note(isMine ? theirs : mine), false, 0.25);
       await strike(a, b, side, { parry: true });
     } else {
       [[this.me, mine], [this.foe, theirs]].forEach(([f, side]) => { if (side.spared > 0) this.shatter(f, '+' + side.spared); });
@@ -369,18 +462,19 @@ class ArenaScene {
   }
 
   /** Fallan los dos: golpes al aire. */
-  async whiff(turn) {
-    const { stage, tall } = this;
+  async whiff(turn, list = [this.me, this.foe]) {
+    const { stage } = this;
+    if (!list.length) return;
     arena.swish();
-    [this.me, this.foe].forEach((f) => {
+    list.forEach((f) => {
       Object.assign(f, { pose: 'strike', flat: 0.92 });
       stage.go(f, { flat: 1 }, 0.25, { how: 'back' });
-      stage.go(f, { x: f.home + f.way * tall * 0.16 }, 0.14, { how: 'out' });
-      this.puff(f.home + f.way * tall * 0.2, 5);
+      stage.go(f, { x: f.home + f.way * f.tall * 0.16 }, 0.14, { how: 'out' });
+      f.lane.puff(f.home + f.way * f.tall * 0.2, 5);
     });
     await this.wait(0.5);
     if (turn !== this.turn) return;
-    [this.me, this.foe].forEach((f) => { f.pose = 'guard'; stage.go(f, { x: f.home }, 0.25); });
+    list.forEach((f) => { f.pose = 'guard'; stage.go(f, { x: f.home }, 0.25); });
     await this.wait(0.25);
   }
 
@@ -391,24 +485,26 @@ class ArenaScene {
     stage.spray(fighter.x, floor - tall * 0.05, { many: 14, color, speed: tall * 0.9, angle: -Math.PI / 2, open: 1.3, fall: -tall * 0.3, life: 0.9, size: tall * 0.05 });
   }
 
-  /** El golpe final. result: 1 gana el jugador, -1 el rival, 0 empate. told(): ya se sabe quién ganó. */
-  async finale(result, coins, told) {
+  /** El golpe final. result: 1 gana el jugador (o su equipo), -1 el rival, 0 empate; champion: quién gana, si pelean todos contra todos. told(): ya se sabe quién ganó. */
+  async finale(result, coins, told, champion = null) {
     const { stage } = this;
     const turn = ++this.turn;
     this.isBusy = true;
     const { width, height } = stage;
-    const tall = Math.min(height * 0.5, width * 0.37, 430);
-    const [middle, floor] = [width / 2, height * (width > height ? 0.93 : 0.8)];
-    const gap = Math.min(tall * 0.98, width / 2 - tall * 0.68);
-    [[this.me, middle - gap], [this.foe, middle + gap]].forEach(([f, home]) => {
-      Object.assign(f, { home, face: f.way, pose: 'run', isRunning: true, lift: 0, flat: 1 });
-      f.x = Math.max(-tall * 0.4, Math.min(width + tall * 0.4, f.x));
-      stage.go(f, { x: home }, 0.5, { how: 'out' });
+    const isGroup = this.fighters.length > 2;
+    const isDeep = isGroup && width < height;
+    const tall = Math.min(height * 0.5, width * (isDeep ? 0.32 : 0.37), 430);
+    const [middle, floor] = [width / 2, height * (width > height ? 0.93 : isDeep ? 0.9 : 0.8)];
+    const gap = Math.min(tall * (isGroup && !isDeep ? 0.72 : 0.98), width / 2 - tall * 0.68);
+    const from = this.fighters.map((f) => f.x);
+    this.place(tall, floor, middle - gap, middle + gap, isDeep ? tall * 0.55 : Math.max(0, middle - gap - tall * 0.42), isDeep ? RANKS.deep : RANKS.row);
+    this.fighters.forEach((f, i) => {
+      Object.assign(f, { face: f.way, pose: 'run', isRunning: true, lift: 0, flat: 1, x: Math.max(-tall * 0.4, Math.min(width + tall * 0.4, from[i])) });
+      stage.go(f, { x: f.home }, 0.5, { how: 'out' });
     });
-    Object.assign(this, { tall, floor });
     await this.wait(0.5);
     if (turn !== this.turn) return;
-    [this.me, this.foe].forEach((f) => Object.assign(f, { pose: 'guard', isRunning: false }));
+    this.fighters.forEach((f) => Object.assign(f, { pose: 'guard', isRunning: false }));
     await this.wait(0.22);
     if (turn !== this.turn) return;
     if (!result) {
@@ -416,20 +512,25 @@ class ArenaScene {
       if (turn !== this.turn) return;
       await this.retire(this.me, this.foe, turn);
     } else {
-      const [a, b] = result > 0 ? [this.me, this.foe] : [this.foe, this.me];
-      await this.blow(a, b, turn, { hard: true, slow: 1.15 });
+      const winners = champion ? [champion] : this.sides[result > 0 ? 0 : 1];
+      const losers = this.fighters.filter((f) => !winners.includes(f));
+      const [a] = winners;
+      const b = a.way > 0 ? this.foe : this.me;
+      await b.lane.blow(a, b, turn, { hard: true, slow: 1.15 });
       if (turn !== this.turn) return;
-      Object.assign(b, { pose: 'fallen', flat: 0.9 });
-      stage.go(b, { flat: 1 }, 0.3, { how: 'back' });
-      this.puff(b.x, 10);
-      stage.go(a, { x: a.home + a.way * tall * 0.3 }, 0.35);
+      losers.forEach((f, i) => stage.go({ k: 0 }, { k: 1 }, 0.01 + i * 0.07).then(() => { // caen todos los que perdieron
+        if (turn !== this.turn) return;
+        Object.assign(f, { pose: 'fallen', flat: 0.9 });
+        stage.go(f, { flat: 1, ...(isGroup && { x: f.home }) }, 0.3, { how: 'back' });
+        f.lane.puff(f.x, isGroup ? 5 : 10);
+      }));
+      stage.go(a, { x: a.home + a.way * tall * (isGroup ? 0 : 0.3), ...a.base }, 0.35);
       a.pose = 'guard';
-      await this.wait(0.3);
+      await this.wait(0.3 + losers.length * 0.07 - 0.07);
       if (turn !== this.turn) return;
-      a.pose = 'cheer';
-      a.cheer = stage.time;
+      winners.forEach((f, i) => { f.pose = 'cheer'; f.cheer = stage.time - i * 0.19; });
     }
-    if (!result) [this.me, this.foe].forEach((f) => { f.pose = 'cheer'; f.cheer = stage.time; });
+    if (!result) this.fighters.forEach((f) => { f.pose = 'cheer'; f.cheer = stage.time; });
     told();
     arena.roar(1.9, 0.34);
     if (result >= 0) this.petals(coins);
@@ -466,16 +567,40 @@ class ArenaScene {
       const force = tall * 0.045 * Math.max(0, this.shake) / 0.35;
       stage.translate(Math.sin(stage.time * 78) * force, Math.cos(stage.time * 63) * force);
     }
-    const order = this.isSolo ? [this.me] : this.front === this.me ? [this.foe, this.me] : [this.me, this.foe];
-    order.forEach((fighter) => { this.charge(fighter, step); this.shadow(fighter); });
+    const order = this.isSolo ? [this.me] : this.fighters.sort((a, b) => a.floor - b.floor || (a === this.front) - (b === this.front)); // los del fondo, primero
+    order.forEach((f) => { this.charge(f, step); f.lane.shadow(f); });
     this.drawActs(step, true);
-    order.forEach((fighter) => this.under(fighter, step));
-    order.forEach((fighter) => { this.draw(fighter, step); if (fighter.sheet) this.over(fighter, step); });
+    order.forEach((f) => f.lane.under(f, step));
+    order.forEach((f) => { f.lane.draw(f, step); if (f.sheet) f.lane.over(f, step); });
+    if (!this.isSolo && this.me.name) this.tags(step);
     this.drawMarks(step);
     this.drawActs(step, false);
     stage.drawParts(step);
     this.drawNotes(step);
     stage.restore();
+  }
+
+  /** En una sala de grupo, el nombre de cada uno sobre su cabeza; si dos se pisan, sube el del que está más atrás. */
+  tags(step) {
+    const { stage } = this;
+    const look = { font: 'Lora, serif', weight: 700 };
+    const placed = [];
+    this.fighters.forEach((f) => {
+      if (!f.name || !f.sheet) return;
+      const size = Math.max(11, Math.min(f.base.tall * 0.13, 20));
+      const half = stage.glyph(f.name, size, { ...look, color: f.tone }).wide / 2;
+      const x = Math.max(half, Math.min(stage.width - half, f.x));
+      const y = f.pose === 'fallen' ? f.floor - f.tall * 0.74 : f.floor - f.lift - f.tall * 1.06;
+      let up = 0;
+      const isStill = Math.abs(f.x - f.home) < f.base.tall * 0.2;
+      const isOver = (box) => Math.abs(box.x - x) < box.half + half && Math.abs(box.y - (y - up)) < (box.size + size) * 0.45;
+      for (let n = 0; isStill && n < 4 && placed.some(isOver); n++) up += size * 0.95;
+      if (isStill) placed.push({ x, y: y - up, half, size });
+      f.rise = (f.rise || 0) + (up - (f.rise || 0)) * Math.min(1, step * 9);
+      const top = Math.max(size * 0.6, y - f.rise);
+      [[-1, 0], [1, 0], [0, -1], [0, 1], [0.7, 0.7], [-0.7, 0.7]].forEach(([dx, dy]) => stage.text(f.name, x + dx * size * 0.1, top + dy * size * 0.1, size, { ...look, color: '#1d0c04' }));
+      stage.text(f.name, x, top, size, { ...look, color: f.tone });
+    });
   }
 
   shadow(f) {
@@ -582,6 +707,7 @@ class ArenaScene {
       if (k >= 1) return false;
       const pop = Math.min(1, note.age / 0.14);
       const alpha = Math.min(1, (1 - k) * 3);
+      if (note.on) Object.assign(note, { x: Math.max(note.half, Math.min(stage.width - note.half, note.on.x)), y: note.on.floor - note.on.tall * 1.3 });
       const y = Math.max(note.size * 0.7, note.y - tall * 0.16 * k);
       const look = { font: 'Cinzel, serif', weight: 900 };
       const size = note.size * (1 + (note.swell || 0.35) * (1 - pop));
@@ -634,11 +760,26 @@ const arena = {
     return { ...recordedRival(challenge), points: challenge.points[current] || 0, strong: (challenge.strong || []).includes(current + 1) };
   },
 
-  /** El gladiador de cada uno en esta partida: con el que usó la habilidad, aunque después eligiera otro. */
-  pair(rival = this.rival()) { return [talent.kind, this.theirs(rival && (rival.skill ? rival.skill.kind : rival.fighter))]; },
+  /** En una sala de grupo, quiénes pelean en cada lado: a la izquierda el jugador y detrás sus compañeros; enfrente, el otro equipo.
+      Todos contra todos no hay compañeros: caben cuatro por lado, y se llena antes el de enfrente. null si no es de grupo. */
+  crowd() {
+    const { room } = state;
+    if (!room || !room.players) return null;
+    const me = room.players.find((player) => player.me);
+    const others = room.players.filter((player) => player !== me);
+    const isNear = (player, i) => (room.melee ? i >= 4 : player.team === me.team);
+    const [near, far] = [others.filter(isNear), others.filter((player, i) => !isNear(player, i))];
+    return me && far.length ? [[me, ...near], far] : null;
+  },
+
+  /** Los gladiadores de cada lado en esta partida: con el que usó la habilidad cada uno, aunque después eligiera otro. */
+  line(rival = this.rival(), crowd = this.crowd()) {
+    const kind = (player) => (player && player.me ? talent.kind : this.theirs(player && (player.skill ? player.skill.kind : player.fighter)));
+    return crowd ? crowd.map((side) => side.map(kind)) : [[talent.kind], [kind(rival)]];
+  },
 
   /** El dibujo del tuyo, para la cuenta atrás. */
-  get figure() { return fighterArt(bodyOf(...this.pair())); },
+  get figure() { const [[mine], [theirs]] = this.line(); return fighterArt(bodyOf(mine, theirs)); },
 
   myScroll() {
     const { room, game } = state;
@@ -658,12 +799,17 @@ const arena = {
     return this.loading;
   },
 
-  /** Mientras se busca rival, van llegando los dibujos. */
+  /** Mientras se busca rival, o en la sala de espera, van llegando los dibujos: los de siempre y los de quienes ya están. */
   warm() {
-    if (this.isWarm) return;
-    this.isWarm = true;
-    ['fondo', ...new Set([this.mine, FIGHTERS[this.mine].guise || 'lion', 'lion', 'trident'])].forEach((name) => { new Image().src = arenaArt(name); });
+    const { room } = state;
+    const others = room && room.players ? room.players.map((player) => player.fighter).filter((id) => FIGHTERS[id]) : [];
+    [this.mine, FIGHTERS[this.mine].guise || 'lion', 'lion', 'trident', ...others, 'fondo'].forEach((name) => {
+      if (this.warmed.has(name)) return;
+      this.warmed.add(name);
+      new Image().src = arenaArt(name);
+    });
   },
+  warmed: new Set(),
 
   /** Con cada cambio de la partida (renderGame). */
   draw() {
@@ -679,13 +825,15 @@ const arena = {
     this.load().then(() => {
       if (state.screen !== 'game' || state.game !== game) return;
       const { scene } = this;
-      const rival = this.rival();
-      const [mine, theirs] = this.pair(rival);
-      if (this.wearing !== mine + theirs) { this.wearing = mine + theirs; scene.dress(mine, theirs).then(() => { this.isFresh = true; }); }
+      const [rival, crowd] = [this.rival(), this.crowd()];
+      const kinds = this.line(rival, crowd);
+      const tags = crowd && crowd.map((side, s) => side.map((player) => ({ name: player.name, tone: player.me ? '#ffe28a' : state.room.melee ? '#fff3dc' : ['#ffb9ad', '#b5d9ff'][player.team] })));
+      const wearing = JSON.stringify([kinds, tags]);
+      if (this.wearing !== wearing) { this.wearing = wearing; this.spot = ''; scene.dress(kinds, tags).then(() => { this.isFresh = true; }); }
       this.mark(scene.me, this.myScroll());
       this.mark(scene.foe, rival ? rival.scroll : '');
       if (!scene.stage.frameId) scene.stage.start((step) => this.paint(step));
-      if (!this.isEnding) this.react(rival, now, phase, current, game);
+      if (!this.isEnding) this.react(rival, now, phase, current, game, crowd);
     }, () => {
       if (this.isFlat) return;
       this.isFlat = true;
@@ -700,7 +848,7 @@ const arena = {
     if (fighter.light) motor.load(artUrl(id)).then((image) => { if (fighter.wears === id) fighter.scroll = this.scene.stage.picture(image); }, () => {});
   },
 
-  react(rival, now, phase, current, game) {
+  react(rival, now, phase, current, game, crowd) {
     const { scene } = this;
     if (!now) return;
     const key = game.id + '-' + current;
@@ -711,7 +859,8 @@ const arena = {
       scene.settle();
       if (now.rushed_by) scene.cast(me, '#ff5a4a'); // «Prisa»
     }
-    this.charge(rival, now, phase, current, key);
+    const isKnown = crowd ? state.room.n > current + 1 || (state.room.n === current + 1 && ['reveal', 'finished'].includes(state.room.phase)) || crowd.flat().every((player) => player.me || (player.hits && player.hits.length > current)) : !rival || rival.hits.length > current;
+    this.charge(rival, now, phase === 'answered' && !(crowd && !isKnown), current, key, crowd);
     me.strong = now.strong ? 1 : 0;
     foe.strong = rival && rival.strong ? 1 : 0;
     const used = ['removed', 'extraTime', 'secondChance', 'rushing'].filter((kind) => now[kind] || now[kind] === 0).length + (Number.isInteger(now.revealed) ? 1 : 0);
@@ -719,34 +868,45 @@ const arena = {
     this.used = used;
     if (phase !== 'answered' || this.done === key || now.globe) return;
     const hit = state.outcome.type === 'good';
-    const isKnown = !rival || rival.hits.length > current;
-    if (!isKnown) return; // en vivo, el rival aún piensa
+    if (!isKnown) return; // en vivo, alguno aún piensa
     this.done = key;
     this.roar(0.7, 0.1);
     const { points, spared, stolen } = state.outcome;
+    if (crowd) {
+      scene.brawl(crowd.map((side, s) => side.map((player, i) => {
+        const use = talent.at(player.me ? state.skills : talent.list(player.skill), current + 1);
+        const own = player.me ? { hit, points, spared } : { hit: Boolean(player.hits[current]), points: state.room.n === current + 1 ? player.points : 0, spared: use ? use.spared : 0 };
+        return { ...own, talent: use && scene.sides[s][i] ? scene.sides[s][i].talent : '' };
+      })));
+      return;
+    }
     const [own, theirs] = [state.skills, talent.list(rival && rival.skill)].map((list) => talent.at(list, current + 1));
     scene.exchange({ hit, points, strong: Boolean(now.strong), talent: own ? me.talent : '', spared, stolen },
       rival ? { hit: Boolean(rival.hits[current]), points: rival.points, strong: rival.strong, talent: theirs ? foe.talent : '', spared: theirs ? theirs.spared : 0, stolen: theirs ? theirs.stolen : 0 } : { hit: !hit, points: 0, strong: false }, !rival);
   },
 
   /** Cómo va la habilidad de cada uno; si alguno la acaba de usar, se ve. */
-  charge(rival, now, phase, current, key) {
+  charge(rival, now, isDone, current, key, crowd) {
     const { scene } = this;
     const { me, foe } = scene;
     const isOn = talent.allowed() && !now.globe;
-    const theirs = talent.list(rival && rival.skill);
     const isLive = Boolean(state.room);
-    const seen = theirs.filter((use) => use.n <= current + 1);
     me.charge = isOn ? talent.load(state.skills, talent.kind, talent.hits) : 0;
     me.talent = isOn ? talent.live(state.skills, talent.kind, current + 1) : '';
-    foe.talent = isOn && rival && foe.kind ? talent.live(theirs, foe.kind, current + 1) : '';
-    foe.charge = isOn && rival && foe.kind && (isLive || talent.passive(foe.kind) || theirs.length > seen.length) ? talent.load(seen, foe.kind, rival.hits.filter(Boolean).length) : 0; // en una partida grabada, solo si la llegó a usar
-    if (phase === 'answered') return;
-    scene.wants = () => state.screen === 'game' && state.phase === 'question' && this.asked === key;
-    [[me, state.skills, () => talent.target()], [foe, theirs, null]].forEach(([f, used, target]) => {
+    const others = crowd ? crowd.flatMap((side, s) => side.map((player, i) => [scene.sides[s][i], player])).filter(([f, player]) => f && !player.me) : [[foe, rival]];
+    others.forEach(([f, player]) => {
+      const uses = talent.list(player && player.skill);
+      const seen = uses.filter((use) => use.n <= current + 1);
+      const isReady = isOn && player && f.kind;
+      f.talent = isReady ? talent.live(uses, f.kind, current + 1) : '';
+      f.charge = isReady && (isLive || talent.passive(f.kind) || uses.length > seen.length) ? talent.load(seen, f.kind, (player.hits || []).filter(Boolean).length) : 0; // en una partida grabada, solo si la llegó a usar
+    });
+    if (isDone) return;
+    scene.wants = () => state.screen === 'game' && this.asked === key && (state.phase === 'question' || (Boolean(crowd) && this.done !== key)); // en grupo, también tras responder, mientras faltan otros
+    [[me, state.skills, () => talent.target()], ...others.map(([f, player]) => [f, talent.list(player && player.skill), null])].forEach(([f, used, target]) => {
       if (!f.talent || talent.passive(f.talent) || !talent.at(used, current + 1) || f.cast === key) return; // las continuas se ven en el golpe
       f.cast = key;
-      if (f === foe && this.isTiny) return;
+      if (f !== me && this.isTiny) return;
       if (f === me || isLive) scene.perform(f, f.talent, target);
       else setTimeout(() => scene.perform(f, f.talent), Math.min(1600, state.challenge.times[current] / 2)); // grabado: a su ritmo
     });
@@ -758,7 +918,7 @@ const arena = {
     if (state.screen !== 'game' || $('arena').hidden) { stage.stop(); return; }
     this.isFresh = false;
     if (!this.isEnding) this.fit();
-    $('arena').classList.toggle('is-fighting', Boolean(scene.isBusy)); // mientras pelean, por delante del tablero
+    $('arena').classList.toggle('is-fighting', Boolean(scene.isBusy && !scene.isAside)); // mientras pelean, por delante del tablero
     if (this.isShown || this.isEnding) scene.paint(step);
     else { // no se ve: que nada se quede guardado para luego
       Object.assign(scene, { marks: [], notes: [], acts: [] });
@@ -802,13 +962,17 @@ const arena = {
       const [wide, high] = [box.width * kx, box.height * ky];
       const tall = Math.min(high * (scene.isSolo ? 0.58 : 0.8), wide * 0.4);
       const [from, floor] = [(box.left - own.left) * kx, (box.bottom - own.top) * ky - high * 0.06];
-      scene.place(tall, floor, from + wide / 2 - Math.min(wide * 0.3, tall * 1.6), from + wide / 2 + Math.min(wide * 0.3, tall * 1.6));
+      const isGroup = scene.fighters.length > 2;
+      const gap = Math.min(wide * (isGroup ? 0.1 : 0.3), tall * (isGroup ? 0.5 : 1.6));
+      scene.place(tall, floor, from + wide / 2 - gap, from + wide / 2 + gap, Math.min(wide / 2 - gap - tall * 0.3, tall * 2.1), RANKS.row);
+      scene.nook = 0;
       return;
     }
     const under = powers.width && powers.left < left.right && powers.right > left.left ? powers.bottom : left.top; // los comodines van encima
     const room = Math.max(left.height * 0.42, left.bottom - under - 6);
     const tall = Math.max(70, Math.min(room * 0.94, left.width * 1.2, 340)) * ky;
-    scene.place(tall, (left.bottom - own.top) * ky - tall * 0.05, (left.left + left.width * 0.5 - own.left) * kx, (right.left + right.width * 0.5 - own.left) * kx);
+    scene.place(tall, (left.bottom - own.top) * ky - tall * 0.05, (left.left + left.width * 0.5 - own.left) * kx, (right.left + right.width * 0.5 - own.left) * kx, left.width * 0.5 * kx);
+    scene.nook = Math.min(left.width, right.width) * kx;
   },
 
   /** El golpe final, antes de los resultados. Se cumple al terminar, o al tocar la pantalla. */
@@ -816,10 +980,12 @@ const arena = {
     const { game, challenge } = state;
     if (!this.is() || !this.scene || this.isFlat || !this.scene.me.sheet || !this.scene.foe.sheet || document.hidden) return;
     const { scene } = this;
-    const rival = this.rival();
-    const { mine, theirs } = this.scores(rival, challenge);
-    const isDuel = Boolean(rival || (challenge && !state.room && Number.isFinite(challenge.score)));
-    const result = isDuel ? Math.sign(mine - theirs) : state.results.filter(Boolean).length * 2 > state.results.length ? 1 : -1;
+    const [rival, crowd] = [this.rival(), this.crowd()];
+    const { mine, theirs } = this.scores(rival, challenge, crowd);
+    const isOthers = Boolean(crowd && state.room.melee && mine < theirs); // ganó otro, todos contra todos
+    const isDuel = !isOthers && Boolean(rival || crowd || (challenge && !state.room && Number.isFinite(challenge.score)));
+    const result = isDuel || isOthers ? Math.sign(mine - theirs) : state.results.filter(Boolean).length * 2 > state.results.length ? 1 : -1;
+    const best = isOthers && crowd.flatMap((side, s) => side.map((player, i) => [player.score, scene.sides[s][i]])).find(([score]) => score === theirs);
     this.isEnding = true;
     scene.isSolo = false;
     document.body.classList.add('is-finale');
@@ -835,21 +1001,24 @@ const arena = {
       setTimeout(() => $('arena').addEventListener('pointerdown', end), 400);
       const ready = () => {
         if (!scene.stage.fit()) { end(); return; }
-        [scene.me, scene.foe].forEach((f) => Object.assign(f, { strong: 0, charge: 0, level: 0, talent: '', ward: 0, still: false }));
+        scene.fighters.forEach((f) => Object.assign(f, { strong: 0, charge: 0, level: 0, talent: '', ward: 0, still: false }));
         scene.finale(result, this.myScroll() === 'scroll_fortune', () => {
           if (state.game !== game) return;
           call.hidden = false;
           clearTimeout(late);
           late = setTimeout(end, 1900);
-        });
+        }, best ? best[1] : crowd && state.room.melee && result > 0 ? scene.me : null);
       };
       requestAnimationFrame(ready); // cuando la escena ya ocupa toda la pantalla
     });
     this.close();
   },
 
-  scores(rival, challenge) {
+  /** crowd: en grupo, lo de cada equipo; todos contra todos, lo tuyo y lo del mejor de los demás. */
+  scores(rival, challenge, crowd) {
     const { room } = state;
+    if (crowd && !room.melee) return { mine: room.scores[room.me.team], theirs: room.scores[1 - room.me.team] };
+    if (crowd) return { mine: state.score, theirs: Math.max(...crowd.flat().filter((player) => !player.me).map((player) => player.score)) };
     if (room) return { mine: room.players ? state.score : room.me.score, theirs: rival ? rival.score : 0 };
     return { mine: duelPoints(), theirs: challenge && Number.isFinite(challenge.score) ? challenge.score : rival ? rival.score : 0 };
   },
@@ -874,7 +1043,7 @@ const arena = {
     if (this.isEnding) this.close();
     if (this.scene) { this.scene.stage.stop(); this.scene.settle(); }
     this.done = this.asked = '';
-    if (this.scene) this.scene.told = {};
+    if (this.scene) this.scene.told.clear();
   },
 
   /* ---- Sonidos ---- */

@@ -654,7 +654,7 @@ const near = {
 
   card() {
     const { wallet } = online;
-    return { name: state.name, avatar: (wallet && wallet.avatar) || '', frame: myFrame() || '', shield: myShield() || '' };
+    return { name: state.name, avatar: (wallet && wallet.avatar) || '', frame: myFrame() || '', shield: myShield() || '', fighter: arena.mine };
   },
 
   /** Avisos de la app. */
@@ -764,8 +764,8 @@ class NearRoom {
     this.add('host', card);
   }
 
-  add(id, { name, avatar, frame, shield }) {
-    this.players.push({ id, name: cleanName(name) || '?', avatar: near.art(avatar), frame: near.art(frame), shield: near.art(shield), score: 0, rounds: [], seen: performance.now(), gone: false, emote: null });
+  add(id, { name, avatar, frame, shield, fighter }) {
+    this.players.push({ id, name: cleanName(name) || '?', avatar: near.art(avatar), frame: near.art(frame), shield: near.art(shield), fighter: Object.keys(FIGHTERS).includes(fighter) ? fighter : '', score: 0, rounds: [], seen: performance.now(), gone: false, emote: null });
   }
 
   away(id) {
@@ -826,7 +826,7 @@ class NearRoom {
         if (!round.answered) RULES.judge(round, { choice: null, elapsed: RULES.limit(round) });
       });
       this.closedAt = now;
-    } else if (now >= this.closedAt + RULES.REVEAL) {
+    } else if (now >= this.closedAt + RULES.REVEAL + (this.players.length > 2 ? 1000 : 0)) { // más, para que se vea la pelea entera
       if (this.n === this.base.length) this.finished = true;
       else Object.assign(this, { n: this.n + 1, startsAt: now + RULES.PAUSE, closedAt: 0 });
     }
@@ -858,7 +858,8 @@ class NearRoom {
       scores: [0, 0], invited: null, run: null,
       players: this.players.map((player) => ({
         name: player.name, team: 0, me: player === me, host: player.id === 'host', avatar: player.avatar, frame: player.frame, shield: player.shield, contact: null, score: player.score,
-        answered: Boolean(player.rounds[this.n - 1] && player.rounds[this.n - 1].answered), pin: null, online: !player.gone && now - player.seen < RULES.AWAY, emote: player.emote
+        answered: Boolean(player.rounds[this.n - 1] && player.rounds[this.n - 1].answered), pin: null, online: !player.gone && now - player.seen < RULES.AWAY, emote: player.emote,
+        fighter: player.fighter, skill: null, hits: player.rounds.filter((other) => other.answered).map((other) => other.points > 0), points: player.rounds[this.n - 1] && player.rounds[this.n - 1].answered ? player.rounds[this.n - 1].points : null
       }))
     };
   }
