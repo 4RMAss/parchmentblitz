@@ -261,7 +261,7 @@ const starter = {
   duel(game) {
     const isWords = state.category.startsWith('words');
     return {
-      ...(arena.is() && { art: fighterArt(arena.mine), life: 'guard', arena: true }),
+      ...(arena.is() && { art: arena.figure, life: 'guard', arena: true }),
       icon: game.tournament ? 'trophy' : isWords ? 'scroll' : 'emblem',
       title: categoryName(state.category),
       note: game.alone ? t('noRival') : t(isWords ? 'readyWords' : 'readyDuel', { n: gameLength(state.category), seconds: isWords ? CONFIG.WORD_SECONDS : CONFIG.SECONDS })

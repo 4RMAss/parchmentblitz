@@ -3,12 +3,12 @@
 // (ver «updates» en script.js): nunca se mezclan archivos de dos versiones.
 // version.sh actualiza estas líneas:
 const FILES = [
-  'styles.css?v=03c11783',
+  'styles.css?v=312d6950',
   'pantalla.js?v=e8e32121',
   'arte.js?v=e303c80f',
   'online.js?v=b3bfa43d',
   'vivo.js?v=2aa961cc',
-  'cuenta.js?v=49f6e33e',
+  'cuenta.js?v=040e961f',
   'motor.js?v=9f37df99',
   'efectos.js?v=640f821c',
   'victoria.js?v=748f38a1',
@@ -23,17 +23,17 @@ const FILES = [
   'historia.js?v=02f9ebdf',
   'juegos.js?v=ad1fded8',
   'mina.js?v=eb471951',
-  'arena.js?v=bd172719',
-  'habilidades.js?v=131bbbdd',
-  'gladiadores.js?v=f3f6a9da',
-  'sinconexion.js?v=05a9804b',
+  'arena.js?v=128d549f',
+  'habilidades.js?v=c8379e9b',
+  'gladiadores.js?v=02f81990',
+  'sinconexion.js?v=4cb09daf',
   'mensajes.js?v=c6581fff',
   'guardianes.js?v=f67a7c5a',
   'chat.js?v=f94ddcae',
-  'script.js?v=92fa22ed',
+  'script.js?v=f0bee409',
   'vendor/supabase.js?v=af329581'
 ];
-const VERSION = '6344d1a4';
+const VERSION = '41251f06';
 const MUSIC = 'musica-1'; // música e ilustraciones: cambiar si se sustituye alguna (y su ?v=)
 
 const OFFLINE = `<!DOCTYPE html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>ParchmentBlitz</title>

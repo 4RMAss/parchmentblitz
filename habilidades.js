@@ -164,10 +164,10 @@ const TALENT_ART = 'v=1';
 const TALENT_PIECES = { lion: [4, 4, 366, 560], net: [384, 4, 560, 560], rocks: [[4, 580, 84, 84], [96, 580, 84, 84], [188, 580, 84, 84]], flames: [[284, 580, 100, 160], [392, 580, 100, 160], [500, 580, 100, 160]] };
 
 /** seconds: lo que para el reloj una activa (como private.free_ms); uses: las veces por duelo, si no son dos; passive: es continua, y when, cuándo actúa: 'strike',
-    en las preguntas del golpe (si no se dice), 'last', en la última, o 'all'. hold: dónde está su escudo o su arma en cada postura, en píxeles de su hoja. */
+    en las preguntas del golpe (si no se dice), 'last', en la última, o 'all'. hold: dónde está el escudo o las armas que se le encienden, en cada postura y en píxeles de su hoja. */
 const TALENTS = {
   lion: { seconds: 1.5, color: '#ffc23d', hold: { guard: [[1165, 285]], run: [[699, 300]], strike: [[1583, 290]], cheer: [[306, 341]], hurt: [[314, 757]], fallen: [[734, 827]] } },
-  trident: { seconds: 3, color: '#5cc4ff', hold: { guard: [[1290, 300]], run: [[1722, 270]], strike: [[300, 850]], cheer: [[290, 290]], hurt: [[960, 200]], fallen: [[540, 390]] } },
+  trident: { seconds: 3, color: '#5cc4ff' },
   mace: { passive: true, color: '#ff8a2e', hold: { guard: [[511, 66]], run: [[1034, 62]], strike: [[1800, 170]], cheer: [[62, 52]], hurt: [[68, 614]], fallen: [[554, 854]] } },
   blades: { passive: true, color: '#ff7a24', hold: { guard: [[438, 110], [822, 110]], run: [[968, 103], [1262, 124]], strike: [[1758, 145], [1634, 252]], cheer: [[41, 80], [387, 80]], hurt: [[21, 683], [476, 728]], fallen: [[765, 931], [890, 910]] } }
 };
@@ -197,9 +197,8 @@ Object.assign(ArenaScene.prototype, {
 
   /** Dónde tiene ahora mismo el escudo o las armas. */
   hold(f) {
-    const { tall } = FIGHTERS[f.kind];
-    const [x, y, , , foot, sole] = FIGHTERS[f.kind][f.pose];
-    const size = this.tall / tall;
+    const [x, y, , , foot, sole] = f.body[f.pose];
+    const size = this.tall / f.body.tall;
     return TALENTS[f.kind].hold[f.pose].map(([sx, sy]) => [f.x + f.face * (sx - x - foot) * size, this.floor - f.lift + (sy - y - sole) * size]);
   },
 
@@ -271,7 +270,7 @@ Object.assign(ArenaScene.prototype, {
     if (f.ward > 0) this.ward(f);
     if (level < 0.02 || f.pose === 'fallen') return;
     const pulse = 0.5 + 0.5 * Math.sin(time * (f.isReady ? 6 : 2.4) + f.seed);
-    const spots = this.hold(f);
+    const spots = TALENTS[f.kind].hold ? this.hold(f) : [];
     if (f.kind === 'lion') { // se enciende el escudo
       const [[x, y]] = spots;
       stage.glow(x, y, tall * (0.3 + 0.35 * level + 0.08 * pulse), '#ffb41f', (0.12 + 0.24 * level) * (f.isReady ? 0.85 + 0.15 * pulse : 0.75));

@@ -29,6 +29,7 @@ const ARENA_TEXT = {
       bloom: 'Gladiadora de las Flores', ember: 'Gladiador de la Hoguera', banner: 'Gladiadora del Estandarte', harvest: 'Gladiadora de la Cosecha',
       vine: 'Gladiador de la Vendimia', lantern: 'Gladiador de los Espíritus', skull: 'Caballero Calavera', frost: 'Gladiador del Invierno'
     },
+    fighterGuises: { lantern: 'Cambia de forma según el rival: es espectro contra una habilidad activa y hombre lobo contra una continua.' },
     blowTitle: '¿Cómo golpeas?',
     blowSoft: 'Golpe normal',
     blowSoftHelp: 'La pregunta de siempre',
@@ -70,6 +71,7 @@ const ARENA_TEXT = {
       bloom: 'Flower Gladiator', ember: 'Bonfire Gladiator', banner: 'Banner Gladiator', harvest: 'Harvest Gladiator',
       vine: 'Vineyard Gladiator', lantern: 'Spirit Gladiator', skull: 'Skull Knight', frost: 'Winter Gladiator'
     },
+    fighterGuises: { lantern: 'He changes shape with his rival: a specter against an active ability, a werewolf against a passive one.' },
     blowTitle: 'How will you strike?',
     blowSoft: 'Normal blow',
     blowSoftHelp: 'The usual question',
@@ -91,7 +93,7 @@ const ARENA_TEXT = {
 };
 
 // Al cambiar un dibujo se le sube el número, para que los dispositivos lo descarguen de nuevo
-const ARENA_DRAWN = { trident: 2, trident2: 2, 'figura-trident': 2 };
+const ARENA_DRAWN = { trident: 3, trident2: 3, 'figura-trident': 3 };
 const arenaArt = (name) => `arena/${name}.webp?v=${ARENA_DRAWN[name] || 1}`;
 /** Cada postura en la hoja de su gladiador: x, y, ancho y alto; después, dónde pisa (x desde la izquierda y altura del suelo). Miran a la derecha.
     reach: hasta dónde llega su arma, en alturas; tip: su punta al golpear. */
@@ -103,9 +105,9 @@ const FIGHTERS = {
     hurt: [4, 530, 408, 459, 236, 452], fallen: [422, 530, 368, 429, 160, 408], cheer: [4, 2, 367, 518, 190, 510]
   },
   trident: {
-    first: true, tall: 470, reach: 1.16, tip: [0.82, 0.62], swing: 'thrust',
-    guard: [1098, 2, 342, 470, 188, 462], run: [1450, 2, 507, 469, 215, 462], strike: [4, 583, 629, 398, 232, 390],
-    hurt: [639, 2, 449, 486, 285, 472], fallen: [347, 2, 282, 492, 125, 482], cheer: [4, 2, 333, 571, 150, 562]
+    first: true, tall: 403, reach: 1.1, tip: [0.9, 0.52], swing: 'thrust',
+    guard: [4, 373, 431, 403, 162, 400], run: [445, 373, 449, 398, 180, 395], strike: [4, 2, 514, 363, 149, 360],
+    hurt: [904, 373, 405, 436, 181, 433], fallen: [1319, 373, 298, 367, 169, 363], cheer: [1627, 373, 332, 488, 194, 485]
   },
   mace: {
     tall: 433, reach: 0.96, tip: [0.74, 0.6], swing: 'cut',
@@ -116,19 +118,85 @@ const FIGHTERS = {
     tall: 442, reach: 0.98, tip: [0.72, 0.6], swing: 'cut',
     guard: [415, 2, 418, 442, 204, 434], run: [843, 2, 431, 443, 175, 436], strike: [1284, 2, 531, 437, 165, 430],
     hurt: [4, 570, 515, 448, 290, 440], fallen: [529, 570, 414, 401, 175, 392], cheer: [4, 2, 401, 558, 211, 550]
+  },
+  magus: {
+    tall: 411, reach: 1.01, tip: [0.81, 0.57], swing: 'cut',
+    guard: [4, 400, 379, 411, 185, 408], run: [393, 400, 456, 415, 226, 412], strike: [859, 400, 492, 402, 157, 398],
+    hurt: [4, 2, 424, 390, 208, 387], fallen: [438, 2, 345, 364, 191, 361], cheer: [1361, 400, 326, 514, 172, 511]
+  },
+  valentine: {
+    tall: 482, reach: 0.81, tip: [0.61, 0.61], swing: 'cut',
+    guard: [4, 477, 376, 482, 195, 479], run: [390, 477, 481, 490, 230, 487], strike: [881, 477, 467, 469, 169, 466],
+    hurt: [4, 2, 436, 467, 195, 464], fallen: [450, 2, 401, 423, 221, 419], cheer: [1358, 477, 381, 541, 208, 538]
+  },
+  clover: {
+    tall: 448, reach: 0.89, tip: [0.69, 0.63], swing: 'cut',
+    guard: [4, 427, 409, 448, 208, 445], run: [423, 427, 383, 442, 196, 439], strike: [816, 427, 466, 437, 156, 434],
+    hurt: [4, 2, 393, 417, 177, 414], fallen: [1292, 427, 341, 397, 185, 394], cheer: [1643, 427, 362, 523, 177, 520]
+  },
+  harlequin: {
+    tall: 446, reach: 0.91, tip: [0.71, 0.65], swing: 'cut',
+    guard: [4, 418, 401, 446, 171, 443], run: [415, 418, 400, 455, 191, 451], strike: [825, 418, 487, 434, 168, 431],
+    hurt: [4, 2, 428, 408, 202, 405], fallen: [442, 2, 362, 377, 185, 374], cheer: [1322, 418, 355, 476, 182, 473]
+  },
+  bloom: {
+    tall: 445, reach: 0.93, tip: [0.73, 0.64], swing: 'thrust',
+    guard: [4, 437, 419, 445, 223, 442], run: [433, 437, 396, 431, 191, 428], strike: [4, 2, 481, 427, 152, 424],
+    hurt: [839, 437, 426, 445, 189, 441], fallen: [1275, 437, 351, 386, 196, 383], cheer: [1636, 437, 337, 521, 164, 518]
+  },
+  ember: {
+    tall: 446, reach: 0.94, tip: [0.74, 0.69], swing: 'cut',
+    guard: [4, 423, 405, 446, 207, 443], run: [419, 423, 453, 438, 217, 435], strike: [882, 423, 490, 430, 157, 427],
+    hurt: [4, 2, 386, 413, 176, 410], fallen: [400, 2, 344, 405, 193, 402], cheer: [1382, 423, 346, 533, 173, 530]
+  },
+  banner: {
+    tall: 448, reach: 0.95, tip: [0.75, 0.61], swing: 'thrust',
+    guard: [4, 442, 364, 448, 183, 444], run: [378, 442, 483, 446, 209, 443], strike: [871, 442, 481, 443, 141, 440],
+    hurt: [4, 2, 401, 432, 178, 429], fallen: [1362, 442, 336, 422, 188, 419], cheer: [1708, 442, 322, 543, 160, 540]
+  },
+  harvest: {
+    tall: 465, reach: 0.84, tip: [0.64, 0.63], swing: 'cut',
+    guard: [4, 451, 398, 465, 208, 462], run: [412, 451, 387, 467, 214, 464], strike: [809, 451, 460, 451, 159, 447],
+    hurt: [4, 2, 419, 441, 189, 438], fallen: [1279, 451, 355, 410, 200, 407], cheer: [1644, 451, 354, 533, 171, 530]
+  },
+  vine: {
+    tall: 454, reach: 0.93, tip: [0.73, 0.7], swing: 'cut',
+    guard: [4, 439, 416, 454, 216, 451], run: [430, 439, 426, 446, 243, 443], strike: [866, 439, 484, 437, 151, 434],
+    hurt: [4, 2, 423, 429, 194, 426], fallen: [437, 2, 367, 400, 209, 397], cheer: [1360, 439, 353, 540, 165, 536]
+  },
+  lantern: {
+    tall: 433, reach: 1.0, tip: [0.8, 0.58], swing: 'cut', guise: 'werewolf',
+    guard: [4, 434, 420, 475, 203, 439], run: [434, 434, 440, 458, 237, 455], strike: [884, 434, 518, 433, 167, 430],
+    hurt: [4, 2, 399, 424, 188, 400], fallen: [413, 2, 372, 410, 214, 407], cheer: [1412, 434, 343, 541, 172, 538]
+  },
+  skull: {
+    tall: 445, reach: 0.95, tip: [0.75, 0.65], swing: 'cut',
+    guard: [4, 409, 400, 445, 177, 442], run: [414, 409, 461, 444, 277, 440], strike: [885, 409, 491, 443, 155, 439],
+    hurt: [4, 2, 392, 399, 185, 396], fallen: [406, 2, 349, 367, 196, 364], cheer: [1386, 409, 330, 518, 167, 514]
+  },
+  frost: {
+    tall: 446, reach: 0.92, tip: [0.72, 0.62], swing: 'cut',
+    guard: [4, 410, 415, 446, 215, 443], run: [429, 410, 449, 439, 247, 435], strike: [888, 410, 482, 433, 156, 429],
+    hurt: [4, 2, 425, 400, 208, 397], fallen: [439, 2, 398, 381, 216, 378], cheer: [1380, 410, 378, 524, 188, 520]
   }
 };
 
-/** Los doce que salen uno cada mes (private.next_fighters, en supabase/schema.sql): el día y, hasta que tengan sus dibujos, los de quién usan y de qué color.
-    Antes de su día solo los ve el creador, que puede probarlos. Al llegar los dibujos, su ficha va arriba, en FIGHTERS, y aquí queda solo el día. */
-const MONTHLY = {
-  magus: { day: '2027-01-06', look: 'lion', tint: '#c9b0ff' }, valentine: { day: '2027-02-01', look: 'lion', tint: '#ffb3c4' }, clover: { day: '2027-03-01', look: 'mace', tint: '#b9ff9c' },
-  harlequin: { day: '2027-04-01', look: 'blades', tint: '#ffd08a' }, bloom: { day: '2027-05-01', look: 'blades', tint: '#ffc2dd' }, ember: { day: '2027-06-01', look: 'mace', tint: '#ffab7a' },
-  banner: { day: '2027-07-01', look: 'blades', tint: '#a8ccff' }, harvest: { day: '2027-08-01', look: 'trident', tint: '#ffe08f' }, vine: { day: '2027-09-01', look: 'mace', tint: '#d9a8ff' },
-  lantern: { day: '2027-10-01', look: 'lion', tint: '#8fe0d8' }, skull: { day: '2027-11-01', look: 'lion', tint: '#e9e4d8' }, frost: { day: '2027-12-01', look: 'mace', tint: '#a9dcff' }
+/** Con qué otro cuerpo pelea alguno. guise, en su ficha: el que saca si la habilidad del rival es continua (Jack, de espectro a hombre lobo). */
+const GUISES = {
+  werewolf: {
+    tall: 429, reach: 0.95, tip: [0.75, 0.62], swing: 'cut',
+    guard: [4, 422, 434, 429, 192, 426], run: [448, 422, 452, 415, 248, 412], strike: [4, 2, 487, 412, 163, 409],
+    hurt: [910, 422, 413, 419, 179, 416], fallen: [501, 2, 376, 384, 216, 381], cheer: [1333, 422, 363, 534, 182, 531]
+  }
 };
-Object.entries(MONTHLY).forEach(([id, month]) => { FIGHTERS[id] = FIGHTERS[id] || { ...FIGHTERS[month.look], ...month, first: false }; });
-const fighterArt = (id) => arenaArt(FIGHTERS[id].look ? `habilidad-${id}` : `figura-${id}`);
+const bodyOf = (kind, rival) => (FIGHTERS[kind].guise && TALENTS[rival].passive ? FIGHTERS[kind].guise : kind);
+
+/** Los doce que salen uno cada mes, y su día (private.next_fighters, en supabase/schema.sql). Antes solo los ve el creador, que puede probarlos. */
+Object.entries({
+  magus: '2027-01-06', valentine: '2027-02-01', clover: '2027-03-01', harlequin: '2027-04-01', bloom: '2027-05-01', ember: '2027-06-01',
+  banner: '2027-07-01', harvest: '2027-08-01', vine: '2027-09-01', lantern: '2027-10-01', skull: '2027-11-01', frost: '2027-12-01'
+}).forEach(([id, day]) => { FIGHTERS[id].day = day; });
+const fighterArt = (id) => arenaArt(`figura-${id}`);
 
 /** Color del aura de los pergaminos que valen en Trivia: los de monedas. Los demás actúan en otros modos y aquí no se ven. */
 const SCROLL_LIGHT = { scroll_fortune: '#ffd75e', scroll_silver: '#dbe8f5', scroll_gold: '#ffc93d' };
@@ -152,18 +220,22 @@ class ArenaScene {
 
   /** way: 1, a la izquierda y mirando a la derecha; -1, al revés. */
   fighter(way) {
-    return { way, face: way, kind: '', sheet: null, pose: 'guard', x: 0, home: 0, lift: 0, lean: 0, flat: 1, flash: 0, strong: 0, charge: 0, level: 0, talent: '', ward: 0, still: false, isRunning: false, dust: 0, light: '', scroll: null, seed: way * 1.7 };
+    return { way, face: way, kind: '', body: null, sheet: null, pose: 'guard', x: 0, home: 0, lift: 0, lean: 0, flat: 1, flash: 0, strong: 0, charge: 0, level: 0, talent: '', ward: 0, still: false, isRunning: false, dust: 0, light: '', scroll: null, seed: way * 1.7 };
   }
 
-  /** Los dos gladiadores; si llevan el mismo, el del rival va de otro color. */
+  /** Los dos gladiadores; si llevan el mismo, el del rival va de otro color. Si no llega un dibujo (sin internet solo están los primeros), pelea otro por él. */
   async dress(mine, theirs) {
-    const [own, other] = [mine, theirs].map((id) => FIGHTERS[id].look || id);
-    const wanted = [[this.me, mine, own], [this.foe, theirs, other === own ? other + '2' : other]];
-    await Promise.all(wanted.map(async ([fighter, kind, sheet]) => {
-      fighter.wanted = sheet;
+    const [own, other] = [bodyOf(mine, theirs), bodyOf(theirs, mine)];
+    const wanted = [[this.me, mine, own, own], [this.foe, theirs, other, other === own ? other + '2' : other]];
+    const load = (sheet) => {
       this.sheets[sheet] = this.sheets[sheet] || motor.load(arenaArt(sheet)).then((image) => this.stage.picture(image, { mips: true }));
-      const picture = await this.sheets[sheet].catch(() => { this.sheets[sheet] = null; return null; });
-      if (picture && fighter.wanted === sheet) Object.assign(fighter, { kind, sheet: picture });
+      return this.sheets[sheet].catch(() => { this.sheets[sheet] = null; return null; });
+    };
+    await Promise.all(wanted.map(async ([fighter, kind, body, sheet]) => {
+      fighter.wanted = sheet;
+      const spare = fighter === this.me ? 'lion' : 'trident';
+      const [picture, shape] = [await load(sheet) || await load(spare), this.sheets[sheet] ? body : spare];
+      if (picture && fighter.wanted === sheet) Object.assign(fighter, { kind, body: FIGHTERS[shape] || GUISES[shape], sheet: picture });
     }));
   }
 
@@ -203,7 +275,7 @@ class ArenaScene {
     const { stage, tall } = this;
     const { hard, parry, gift } = how;
     const blaze = gift && TALENTS[gift].float ? TALENTS[gift].color : '';
-    const { reach, tip, swing } = FIGHTERS[a.kind];
+    const { reach, tip, swing } = a.body;
     const spot = b.home - a.way * tall * reach;
     const secs = Math.max(0.2, Math.min(0.44, Math.abs(spot - a.x) / (tall * 7))) * slow;
     this.front = a;
@@ -423,10 +495,9 @@ class ArenaScene {
   draw(f, step) {
     if (!f.sheet) return;
     const { stage, tall, floor } = this;
-    const look = FIGHTERS[f.kind];
-    const [x, y, wide, high, foot, sole] = look[f.pose];
+    const [x, y, wide, high, foot, sole] = f.body[f.pose];
     const { time } = stage;
-    const size = tall / look.tall;
+    const size = tall / f.body.tall;
     let [lift, lean, breath] = [f.lift, f.lean, 1];
     if (f.pose === 'guard') { breath = 1 + Math.sin(time * 2.6 + f.seed) * 0.014; lean += Math.sin(time * 1.3 + f.seed) * 0.012; }
     if (f.pose === 'fallen') breath = 1 + Math.sin(time * 3.4) * 0.01;
@@ -453,7 +524,7 @@ class ArenaScene {
     stage.turn(lean * f.face);
     stage.grow(size * f.face * (2 - f.flat) * (2 - breath), size * f.flat * breath);
     const [cx, cy] = [wide / 2 - foot, high / 2 - sole];
-    stage.sprite(f.sheet, cx, cy, wide, high, { from: [x, y, wide, high], ...(look.tint && { color: look.tint }) });
+    stage.sprite(f.sheet, cx, cy, wide, high, { from: [x, y, wide, high] });
     if (f.flash > 0) stage.sprite(f.sheet, cx, cy, wide, high, { from: [x, y, wide, high], alpha: f.flash * 0.75, add: 1 });
     if (f.shine) { // armadura de plata o de oro
       const pulse = Math.max(0, Math.sin(time * 1.4 + f.seed)) ** 6;
@@ -563,6 +634,12 @@ const arena = {
     return { ...recordedRival(challenge), points: challenge.points[current] || 0, strong: (challenge.strong || []).includes(current + 1) };
   },
 
+  /** El gladiador de cada uno en esta partida: con el que usó la habilidad, aunque después eligiera otro. */
+  pair(rival = this.rival()) { return [talent.kind, this.theirs(rival && (rival.skill ? rival.skill.kind : rival.fighter))]; },
+
+  /** El dibujo del tuyo, para la cuenta atrás. */
+  get figure() { return fighterArt(bodyOf(...this.pair())); },
+
   myScroll() {
     const { room, game } = state;
     if (room) return room.players ? '' : room.me.scroll;
@@ -585,7 +662,7 @@ const arena = {
   warm() {
     if (this.isWarm) return;
     this.isWarm = true;
-    ['fondo', ...new Set([this.mine, 'lion', 'trident'])].forEach((name) => { new Image().src = arenaArt(name); });
+    ['fondo', ...new Set([this.mine, FIGHTERS[this.mine].guise || 'lion', 'lion', 'trident'])].forEach((name) => { new Image().src = arenaArt(name); });
   },
 
   /** Con cada cambio de la partida (renderGame). */
@@ -603,7 +680,7 @@ const arena = {
       if (state.screen !== 'game' || state.game !== game) return;
       const { scene } = this;
       const rival = this.rival();
-      const [mine, theirs] = [talent.kind, this.theirs(rival && (rival.skill ? rival.skill.kind : rival.fighter))]; // con el que usó la habilidad, aunque después eligiera otro
+      const [mine, theirs] = this.pair(rival);
       if (this.wearing !== mine + theirs) { this.wearing = mine + theirs; scene.dress(mine, theirs).then(() => { this.isFresh = true; }); }
       this.mark(scene.me, this.myScroll());
       this.mark(scene.foe, rival ? rival.scroll : '');
@@ -858,8 +935,8 @@ const roster = {
 
   /** Nombre y explicación, para la tienda. */
   label(id) {
-    const { fighterNames, fighterRoles, talents } = TEXT[state.lang];
-    return [fighterNames[id], `${fighterRoles[id]}. ${talent.kindName(id)} · ${talents[id][0]}. ${talents[id][1]}`];
+    const { fighterNames, fighterRoles, fighterGuises, talents } = TEXT[state.lang];
+    return [fighterNames[id], `${fighterRoles[id]}. ${talent.kindName(id)} · ${talents[id][0]}. ${talents[id][1]}${fighterGuises[id] ? ' ' + fighterGuises[id] : ''}`];
   },
 
   /** «Habilidad activa · Escudo del León. Si aciertas…» */
@@ -919,10 +996,15 @@ const roster = {
       tile.classList.toggle('is-mine', id === mine && !isPending);
       tile.setAttribute('aria-pressed', String(id === shown));
     });
-    if ($('fighterArt').dataset.kind !== shown) Object.assign($('fighterArt'), { src: fighterArt(shown) }).dataset.kind = shown;
+    const { guise } = FIGHTERS[shown];
+    if ($('fighterArt').dataset.kind !== shown) {
+      $('fighterArt').dataset.kind = shown;
+      $('fighterArt').replaceChildren(...[shown, guise].filter(Boolean).map((id) => Object.assign(new Image(), { src: fighterArt(id), alt: '', draggable: false }))); // si tiene dos formas, se turnan
+    }
     $('fighterLook').textContent = names[shown];
     $('fighterKind').textContent = TEXT[state.lang].fighterRoles[shown];
     this.about($('fighterAbout'), shown);
+    if (guise) $('fighterAbout').append(' ' + TEXT[state.lang].fighterGuises[shown]);
     $('fighterActions').replaceChildren(...this.actions(shown));
     $('fighterNote').textContent = this.note || (arena.isFree(shown) ? t('fighterFree') : '');
   },

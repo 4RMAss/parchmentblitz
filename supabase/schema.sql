@@ -1381,31 +1381,31 @@ returns table (guardian text, day date, sort integer) language sql immutable set
     ('nicholas', date '2027-12-01', 31);  -- Navidad
 $$;
 
--- Y los gladiadores nuevos de la arena, que se venden en la tienda. drawn: ya tiene sus dibujos en arena/ y en FIGHTERS (arena.js); sin ellos no sale
+-- Y los gladiadores nuevos de la arena, que se venden en la tienda. Las fechas están también en arena.js
 create or replace function private.next_fighters()
-returns table (fighter text, day date, sort integer, drawn boolean) language sql immutable set search_path = '' as $$
+returns table (fighter text, day date, sort integer) language sql immutable set search_path = '' as $$
   values
-    ('magus',     date '2027-01-06', 38, false), -- Reyes Magos: Baltasar
-    ('valentine', date '2027-02-01', 39, false), -- San Valentín: Valerio
-    ('clover',    date '2027-03-01', 40, false), -- San Patricio: Patricio
-    ('harlequin', date '2027-04-01', 41, false), -- Pascua y carnaval: Arlequín
-    ('bloom',     date '2027-05-01', 42, false), -- la primavera: Flora
-    ('ember',     date '2027-06-01', 43, false), -- la noche de San Juan: Ignacio
-    ('banner',    date '2027-07-01', 44, false), -- las independencias: Líbera
-    ('harvest',   date '2027-08-01', 45, false), -- la cosecha: Ceres
-    ('vine',      date '2027-09-01', 46, false), -- la vendimia: Baco
-    ('lantern',   date '2027-10-01', 47, false), -- Halloween: Jack
-    ('skull',     date '2027-11-01', 48, false), -- Día de Muertos: Macario
-    ('frost',     date '2027-12-01', 49, false); -- Navidad: Nevio
+    ('magus',     date '2027-01-06', 38), -- Reyes Magos: Baltasar
+    ('valentine', date '2027-02-01', 39), -- San Valentín: Valerio
+    ('clover',    date '2027-03-01', 40), -- San Patricio: Patricio
+    ('harlequin', date '2027-04-01', 41), -- Pascua y carnaval: Arlequín
+    ('bloom',     date '2027-05-01', 42), -- la primavera: Flora
+    ('ember',     date '2027-06-01', 43), -- la noche de San Juan: Ignacio
+    ('banner',    date '2027-07-01', 44), -- las independencias: Líbera
+    ('harvest',   date '2027-08-01', 45), -- la cosecha: Ceres
+    ('vine',      date '2027-09-01', 46), -- la vendimia: Baco
+    ('lantern',   date '2027-10-01', 47), -- Halloween: Jack
+    ('skull',     date '2027-11-01', 48), -- Día de Muertos: Macario
+    ('frost',     date '2027-12-01', 49); -- Navidad: Nevio
 $$;
 
 -- Saca a los que les llegó el día; lo hace el primero que entra
 create or replace function private.release_guardians()
 returns void language plpgsql volatile set search_path = '' as $$
 begin
-  if exists (select 1 from private.next_fighters() n where n.drawn and n.day <= private.mission_day() and not exists (select 1 from private.items i where i.id = 'fighter_' || n.fighter)) then
+  if exists (select 1 from private.next_fighters() n where n.day <= private.mission_day() and not exists (select 1 from private.items i where i.id = 'fighter_' || n.fighter)) then
     insert into private.items (id, kind, coins, diamonds, silver, sort) select 'fighter_' || n.fighter, 'fighter', 2500, 125, 7500, n.sort
-    from private.next_fighters() n where n.drawn and n.day <= private.mission_day() on conflict do nothing;
+    from private.next_fighters() n where n.day <= private.mission_day() on conflict do nothing;
   end if;
   if not exists (select 1 from private.next_guardians() n where n.day <= private.mission_day() and not exists (select 1 from private.items i where i.id = n.guardian)) then return; end if;
   insert into private.items (id, kind, sort) select n.guardian, 'guardian', n.sort from private.next_guardians() n where n.day <= private.mission_day() on conflict do nothing;
@@ -6037,7 +6037,7 @@ returns table (at timestamptz, kind text, entry jsonb) language sql stable set s
   from private.next_guardians() n where n.day <= private.mission_day() and n.day::timestamp at time zone 'America/Lima' > p_since
   union all -- y el gladiador
   select n.day::timestamp at time zone 'America/Lima', 'fighter', jsonb_build_object('id', n.fighter)
-  from private.next_fighters() n where n.drawn and n.day <= private.mission_day() and n.day::timestamp at time zone 'America/Lima' > p_since;
+  from private.next_fighters() n where n.day <= private.mission_day() and n.day::timestamp at time zone 'America/Lima' > p_since;
 $$;
 create or replace function public.get_inbox()
 returns jsonb language plpgsql volatile security definer set search_path = '' as $$

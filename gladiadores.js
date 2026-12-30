@@ -13,7 +13,7 @@ const MONTH_PIECES = {
 };
 
 /** float: lo que le flota alrededor. */
-Object.entries({
+Object.assign(TALENTS, {
   magus: { uses: 1, seconds: 1.5, told: true, color: '#ffd24a', float: ['star', 'crown', 'star'] },
   clover: { seconds: 1.5, color: '#7fe05a', float: ['clover', 'shoe', 'clover'] },
   harlequin: { seconds: 1.5, color: '#ffb84a', float: ['ballr', 'ballg', 'bally'] },
@@ -26,7 +26,7 @@ Object.entries({
   vine: { passive: true, when: 'last', color: '#b47aff', float: ['grapes', 'leaf', 'grapes'] },
   skull: { passive: true, byHand: true, when: 'strike', color: '#ff9d3a', float: ['marigold', 'skull', 'marigold'] },
   frost: { passive: true, when: 'strike', color: '#9fdcff', float: ['flake', 'gift', 'flake'] }
-}).forEach(([id, talent]) => { TALENTS[id] = { ...talent, hold: TALENTS[FIGHTERS[id].look || id].hold }; });
+});
 
 Object.assign(ArenaScene.prototype, {
   /** Los dibujos de los meses solo se piden si pelea uno de ellos. */

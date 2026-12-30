@@ -3284,9 +3284,16 @@ html:not(.min-460) .city-folk { flex: 1 0 100%; }
 .fighter.is-hidden { border-style: dashed; }
 .fighter.is-soon b { font: 900 1.9rem/1 var(--display); opacity: .55; }
 .fighter-look { display: flex; align-items: center; justify-content: center; gap: 14px; width: 100%; text-align: left; }
-.fighter-look > img { flex: none; width: auto; height: 150px; max-width: 150px; object-fit: contain; filter: drop-shadow(0 4px 5px rgba(50, 22, 6, .45)); }
-.upright .fighter-look > img { max-width: 104px; }
-.fighter-look > div { display: grid; min-width: 0; }
+.fighter-arts { display: grid; flex: none; place-items: center; }
+.fighter-arts img { grid-area: 1 / 1; width: auto; height: 150px; max-width: 150px; object-fit: contain; filter: drop-shadow(0 4px 5px rgba(50, 22, 6, .45)); }
+.fighter-arts img + img { opacity: 0; }
+.upright .fighter-arts img { max-width: 104px; }
+.fighter-look > :not(.fighter-arts) { display: grid; min-width: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .fighter-arts img:not(:only-child) { animation: take-turns 6s ease-in-out infinite; }
+  .fighter-arts img + img:not(:only-child) { animation-delay: -3s; }
+}
+@keyframes take-turns { 0%, 42% { opacity: 1; } 50%, 92% { opacity: 0; } 100% { opacity: 1; } }
 .fighter-look > div > strong { font: 900 1.35rem/1.15 var(--display); }
 .fighter-look .talent-about { margin-top: 6px; text-align: left; text-wrap: pretty; }
 .fighter-popup .popup-help { margin: 0; }
@@ -3300,7 +3307,7 @@ html:not(.min-460) .city-folk { flex: 1 0 100%; }
 .low .fighter { min-height: 84px; font-size: .78rem; }
 .low .fighter img { height: 58px; }
 .low .fighter-look { grid-column: 2; gap: 10px; align-self: center; }
-.low .fighter-look > img { height: 118px; max-width: 112px; }
+.low .fighter-arts img { height: 118px; max-width: 112px; }
 .low .fighter-look > div > strong { font-size: 1.15rem; }
 .low .fighter-look .talent-about { margin-top: 4px; font-size: .8rem; }
 .low .fighter-popup :is(.popup-help, .fighter-actions, .link-btn) { grid-column: 2; }

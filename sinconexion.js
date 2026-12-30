@@ -227,7 +227,8 @@ const pocket = {
   warm() {
     if (!navigator.serviceWorker || !navigator.serviceWorker.controller) return;
     const { mine } = arena;
-    const art = ['fondo', 'habilidades', ...new Set([mine, 'lion', 'trident', 'mace', 'blades'].flatMap((id) => [id, id + '2', 'figura-' + id]))].map(arenaArt);
+    const { day, guise } = FIGHTERS[mine];
+    const art = ['fondo', 'habilidades', ...(day || near.bridge ? ['meses', 'fantasmas'] : []), ...(guise ? [guise, 'figura-' + guise] : []), ...new Set([mine, 'lion', 'trident', 'mace', 'blades'].flatMap((id) => [id, id + '2', 'figura-' + id]))].map(arenaArt);
     const { avatar, frame, shield } = online.wallet || {};
     const looks = ['avatar_wizard', avatar, frame, shield, ...(near.bridge ? [...Object.keys(EMOTES), ...SHOP_ART] : [])].map((id) => id && artUrl(id)).filter(Boolean); // con amigos cerca se ven los de cada uno
     const menus = Array.from(document.querySelectorAll('#screen-home img[src]'), (image) => image.src);
