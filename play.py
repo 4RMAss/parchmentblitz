@@ -87,6 +87,7 @@ def check(token):
     listings = call(f'{API}/edits/{edit}/listings', token).get('listings', [])
     images = {f"{page['language']} {kind}": len(call(f"{API}/edits/{edit}/listings/{page['language']}/{kind}", token).get('images', []))
               for page in listings for kind in ('icon', 'featureGraphic', 'phoneScreenshots')}
+    places = call(f'{API}/edits/{edit}/countryAvailability/alpha', token)
     call(f'{API}/edits/{edit}', token, method='DELETE')
     for page in listings:
         say(f"Ficha {page['language']}\n{page.get('title')}\n{page.get('shortDescription')}\n{page.get('fullDescription')}")
@@ -94,6 +95,8 @@ def check(token):
     say('Versiones\n' + '\n'.join(
         f"{track['track']}: {release.get('name')} {release.get('versionCodes')} {release.get('status')}"
         for track in tracks for release in track.get('releases', [])))
+    codes = sorted(place['countryCode'] for place in places.get('countries', []))
+    say(f"Países de alpha: {len(codes)} · Cuba {'sí' if 'CU' in codes else 'no'} · resto del mundo {places.get('restOfWorld')} · como producción {places.get('syncWithProduction')}\n" + ' '.join(codes))
     lines = []
     for product in call(API + '/oneTimeProducts', token).get('oneTimeProducts', []):
         name = (product.get('listings') or [{}])[0].get('title')
