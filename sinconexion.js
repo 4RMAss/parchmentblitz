@@ -10,15 +10,19 @@
 
 const OFFLINE_TEXT = {
   es: {
-    offHome: 'Sin internet. Puedes jugar Trivia y Pergamino Roto: no dan monedas ni cuentan para el ranking.',
+    offHome: 'Sin internet. Puedes jugar Trivia y Pergamino Roto y ganar monedas; no cuentan para el ranking.',
     offBack: '¡Ya hay internet!',
     offJoin: 'Conectar',
     offNeeds: 'Para esto necesitas internet.',
     offNow: 'Te quedaste sin internet: sigues jugando sin conexión.',
     offEmpty: 'No hay conexión. Para jugar sin internet, entra antes una vez con tu cuenta: así se guardan las preguntas.',
-    offSave: 'Partida sin conexión: no da monedas ni cuenta para el ranking.',
+    offSave: 'Partida sin conexión: las monedas llegan a tu cuenta cuando haya internet. No cuenta para el ranking.',
+    offFull: 'Ya ganaste todo el oro que se puede en un día sin internet: {coins}. No cuenta para el ranking.',
+    offTry: 'Partida de prueba: no da monedas ni cuenta para el ranking.',
+    offPaid: 'Llegó lo que ganaste sin internet: {n}',
+    msgOffline: 'Lo que ganaste sin internet',
     offRival: 'El Escriba es tu rival cuando no hay internet.',
-    offSolo: 'Sin internet no da monedas. Tu récord se guarda en este dispositivo.',
+    offSolo: 'Sin internet, hasta {coins} de oro y {silver} de plata al día, y el récord queda en este dispositivo.',
     near: 'Amigos cerca',
     nearHelp: 'Para jugar con quienes están a tu lado, sin internet: por Bluetooth o wifi. De 2 a 8 jugadores, todos contra todos.',
     nearHost: 'Crear sala',
@@ -38,21 +42,25 @@ const OFFLINE_TEXT = {
     tutMenuOffline: 'Ahora también puedes jugar sin internet: Trivia y Pergamino Roto se guardan solos para cuando no tengas conexión.',
     tutMenuNear: 'Ahora también puedes jugar sin internet, solo o con amigos que estén a tu lado: entra en Trivia y toca «Amigos cerca».',
     tutOff1: 'Te quedaste sin internet, ¡pero el juego sigue! En Trivia y Pergamino Roto te espera el Escriba, y también están Supervivencia y 60 segundos.',
-    tutOff2: 'Estas partidas no dan monedas ni cuentan para el ranking. Cuando vuelva la conexión, el juego te avisa aquí mismo.',
+    tutOff2: 'Lo que ganes aquí, hasta {coins} de oro y {silver} de plata al día, llega a tu cuenta cuando vuelva la conexión. Estas partidas no cuentan para el ranking.',
     tutNear1: 'Con «Amigos cerca» juegas con quienes están a tu lado, sin internet: los teléfonos se hablan por Bluetooth o wifi.',
     tutNear2: 'Uno elige el tema y toca «Crear sala». Los demás tocan «Buscar sala» y entran en la suya. Pueden ser hasta 8.',
-    tutNear3: 'El teléfono pedirá permiso para encontrar dispositivos cercanos (algunos lo llaman «ubicación», pero el juego no la usa): acéptalo. Estas partidas no dan monedas ni cuentan para el ranking.'
+    tutNear3: 'El teléfono pedirá permiso para encontrar dispositivos cercanos (algunos lo llaman «ubicación», pero el juego no la usa): acéptalo. Ganas monedas, que llegan a tu cuenta cuando haya internet; no cuentan para el ranking.'
   },
   en: {
-    offHome: 'No internet. You can play Trivia and Torn Scroll: they give no coins and do not count towards the ranking.',
+    offHome: 'No internet. You can play Trivia and Torn Scroll and earn coins; they do not count towards the ranking.',
     offBack: 'You are back online!',
     offJoin: 'Connect',
     offNeeds: 'You need internet for this.',
     offNow: 'You lost your connection: you keep playing offline.',
     offEmpty: 'No connection. To play offline, sign in once with your account first: that is when the questions are saved.',
-    offSave: 'Offline game: it gives no coins and does not count towards the ranking.',
+    offSave: 'Offline game: the coins reach your account once there is internet. It does not count towards the ranking.',
+    offFull: 'You have earned all the gold you can get in one day without internet: {coins}. It does not count towards the ranking.',
+    offTry: 'Test game: it gives no coins and does not count towards the ranking.',
+    offPaid: 'What you earned offline has arrived: {n}',
+    msgOffline: 'What you earned offline',
     offRival: 'The Scribe is your rival when there is no internet.',
-    offSolo: 'Offline it gives no coins. Your record is saved on this device.',
+    offSolo: 'Offline, up to {coins} gold and {silver} silver a day, and the record stays on this device.',
     near: 'Friends nearby',
     nearHelp: 'To play with people next to you, without internet: over Bluetooth or Wi-Fi. 2 to 8 players, free for all.',
     nearHost: 'Create room',
@@ -72,10 +80,10 @@ const OFFLINE_TEXT = {
     tutMenuOffline: 'You can now play without internet too: Trivia and Torn Scroll are saved for when you have no connection.',
     tutMenuNear: 'You can now play without internet too, alone or with friends next to you: go to Trivia and tap “Friends nearby”.',
     tutOff1: 'You lost your internet, but the game goes on! The Scribe awaits you in Trivia and Torn Scroll, and Survival and 60 seconds are there too.',
-    tutOff2: 'These games give no coins and do not count towards the ranking. When the connection returns, the game will tell you right here.',
+    tutOff2: 'What you earn here, up to {coins} gold and {silver} silver a day, reaches your account when the connection returns. These games do not count towards the ranking.',
     tutNear1: 'With “Friends nearby” you play with people next to you, without internet: the phones talk over Bluetooth or Wi-Fi.',
     tutNear2: 'One player picks the theme and taps “Create room”. The others tap “Find room” and join it. Up to 8 can play.',
-    tutNear3: 'Your phone will ask for permission to find nearby devices (some call it “location”, but the game does not use it): accept it. These games give no coins and do not count towards the ranking.'
+    tutNear3: 'Your phone will ask for permission to find nearby devices (some call it “location”, but the game does not use it): accept it. You earn coins, which reach your account once there is internet; they do not count towards the ranking.'
   }
 };
 
@@ -118,6 +126,13 @@ const RULES = {
     return round.tiles[lang];
   },
 
+  /** Lo más que se gana en un día sin internet: private.offline_most. */
+  MOST: { coins: 500, silver: 1000 },
+  GOLD: 3,        // por acierto en Trivia
+  WIN_GOLD: 10,   // private.win_gold
+  /** private.tile_silver: plata por letra; en otras escrituras las palabras tienen menos letras. */
+  tile(word) { return /[ぁ-んァ-ヶ]/.test(word) ? 1 : /[一-龥]/.test(word) ? 3 : /[가-힣]/.test(word) ? 2 : 1; },
+
   /** Casillas vacías cuando han pasado ms: las letras aparecen desde el final. */
   gaps(word, ms) { return word.length - Math.max(0, Math.min(Math.floor(word.length / 2), Math.floor((ms - 10000) / 4000) + 1)); },
 
@@ -138,7 +153,8 @@ const RULES = {
 
   word(item) { return Object.fromEntries(this.langs(item).map((lang) => [lang, item[lang].o[0]])); },
 
-  isWord(item, text) { return this.langs(item).some((lang) => item[lang].o.some((word) => this.plain(word) === this.plain(text))); },
+  /** private.word_hit: la palabra que acertó, o ''. */
+  match(item, text) { return this.langs(item).flatMap((lang) => item[lang].o).map((word) => this.plain(word)).find((word) => word === this.plain(text)) || ''; },
 
   limit(round) { return (round.words ? CONFIG.WORD_SECONDS : CONFIG.SECONDS) * 1000; },
   /** Lo que se para el reloj con una habilidad activa. */
@@ -148,11 +164,14 @@ const RULES = {
   judge(round, { choice, text, elapsed, limit = this.limit(round) }) {
     const correct = round.words ? null : round.order.indexOf(0);
     const late = (round.words ? typeof text !== 'string' : !Number.isInteger(choice)) || elapsed >= limit;
-    const hit = !late && (round.words ? this.isWord(round.item, text) : choice === correct);
+    const word = round.words && !late ? this.match(round.item, text) : '';
+    const hit = !late && (round.words ? Boolean(word) : choice === correct);
     if (round.words && !hit && !late && text !== '') return false;
     const left = Math.max(0, Math.min(limit - elapsed, this.limit(round)));
     const speed = 100 + 10 * Math.ceil(left / (round.words ? 2500 : 1000));
-    Object.assign(round, { answered: true, hit, correct, late, speed, seconds: elapsed / 1000, choice: Number.isInteger(choice) ? choice : null, points: hit ? speed * (round.strong ? 2 : 1) : 0 });
+    const gaps = this.gaps(word, elapsed - 1000); // las que puso el jugador; la última letra tarda en verse
+    const whole = hit && gaps === word.length && round.words;
+    Object.assign(round, { answered: true, whole, letters: hit && round.words ? gaps * (whole ? 2 : 1) * this.tile(word) : 0, hit, correct, late, speed, seconds: elapsed / 1000, choice: Number.isInteger(choice) ? choice : null, points: hit ? speed * (round.strong ? 2 : 1) : 0 });
     return true;
   },
 
@@ -193,6 +212,61 @@ const pocket = {
     const { user, nickname, wallet } = online;
     if (this.on || !user || !nickname || !wallet) return;
     store.set('offMe', JSON.stringify({ id: user.id, name: nickname, photo: (user.user_metadata || {}).avatar_url || '', wallet }));
+  },
+
+  /* ---------- Las monedas ----------
+     Se apuntan en el aparato, con un tope por día, y el servidor las paga cuando vuelve internet (public.claim_offline). */
+  /** Lo ganado cada día: [{ id, user, day, coins, silver, paid: { coins, silver } }]. paid: lo que ya cobró. */
+  get purse() { return this.read('offPurse') || []; },
+
+  today(user = (online.user || {}).id) {
+    const day = new Date().toISOString().slice(0, 10);
+    return this.purse.find((one) => one.user === user && one.day === day) || { id: this.serial(), user, day, coins: 0, silver: 0, paid: { coins: 0, silver: 0 } };
+  },
+
+  /** Un uuid; crypto.randomUUID falta en los WebView viejos. */
+  serial() { return '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, (c) => (c ^ (crypto.getRandomValues(new Uint8Array(1))[0] & (15 >> (c / 4)))).toString(16)); },
+
+  /** Lo que falta por cobrar de un jugador. */
+  owed(user) { return this.purse.filter((one) => one.user === user && (one.coins > one.paid.coins || one.silver > one.paid.silver)); },
+
+  isFull() { return this.today().coins >= RULES.MOST.coins; },
+
+  /** Apunta lo ganado y dice cuánto cabe en el día. */
+  earn(gain) {
+    const today = this.today();
+    const won = {};
+    for (const currency in RULES.MOST) {
+      won[currency] = Math.max(0, Math.min(Math.floor(gain[currency]) || 0, RULES.MOST[currency] - today[currency]));
+      today[currency] += won[currency];
+    }
+    if (won.coins || won.silver) store.set('offPurse', JSON.stringify([...this.purse.filter(({ id }) => id !== today.id), today]));
+    return won;
+  },
+
+  /** Con internet, cobra lo apuntado. Repetirlo no paga dos veces: el servidor recuerda lo que ya pagó de cada día. */
+  async claim() {
+    if (this.on || this.claiming || online.status !== 'ready' || !online.user) return;
+    const owed = this.owed(online.user.id);
+    if (!owed.length) return;
+    this.claiming = true;
+    const { coins = Infinity, silver = Infinity } = online.wallet || {};
+    const had = { coins, silver };
+    try {
+      const wallet = await online.call('claim_offline', { p_purses: owed.map(({ id, day, coins, silver }) => ({ id, day, coins, silver })) }, 2);
+      const { day } = this.today();
+      const list = this.purse.map((one) => {
+        const sent = owed.find(({ id }) => id === one.id);
+        return sent ? { ...one, paid: { coins: sent.coins, silver: sent.silver } } : one; // si mientras tanto ganó más, se cobrará la próxima vez
+      });
+      store.set('offPurse', JSON.stringify(list.filter((one) => one.day === day || one.coins > one.paid.coins || one.silver > one.paid.silver)));
+      const won = ['coins', 'silver'].filter((currency) => wallet[currency] > had[currency]).map((currency) => moneyText(currency, wallet[currency] - had[currency]));
+      online.wallet = wallet;
+      this.keep();
+      render();
+      if (won.length) toast(t('offPaid', { n: won.join(' · ') }));
+    } catch { /* sigue apuntado: se intentará la próxima vez */ }
+    this.claiming = false;
   },
 
   forget() {
@@ -250,7 +324,8 @@ const pocket = {
     if (!me || !pack || pack.user !== me.id || !pack.list) return false;
     this.on = true;
     this.isBack = false;
-    Object.assign(online, { status: 'offline', user: { id: me.id, user_metadata: { avatar_url: me.photo } }, nickname: me.name, wallet: { ...me.wallet, powers: {}, unlimited: false, scroll: '' } });
+    const owed = (currency) => this.owed(me.id).reduce((sum, one) => sum + one[currency] - one.paid[currency], me.wallet[currency]);
+    Object.assign(online, { status: 'offline', user: { id: me.id, user_metadata: { avatar_url: me.photo } }, nickname: me.name, wallet: { ...me.wallet, coins: owed('coins'), silver: owed('silver'), powers: {}, unlimited: false, scroll: '' } });
     missions.data = null;
     document.documentElement.classList.add('is-offline');
     clearInterval(this.timerId);
@@ -298,14 +373,14 @@ const pocket = {
       await null;
       await coach.say('tutOff1', '#homeModes');
       if (gone()) return;
-      await coach.say('tutOff2', '#homeStatus', { next: 'tutMenuGo', last: true });
+      await coach.say('tutOff2', '#homeStatus', { next: 'tutMenuGo', last: true, vars: RULES.MOST });
       stage.top();
     }, left);
   },
 
   init() {
     window.addEventListener('offline', () => setTimeout(() => this.check(), 4000)); // al pasar de wifi a datos dura un momento
-    window.addEventListener('online', () => this.look());
+    window.addEventListener('online', () => { this.look(); this.claim(); });
     document.addEventListener('visibilitychange', () => { if (!document.hidden) this.look(); });
     // Lo que no se puede usar se ve apagado y, al tocarlo, dice por qué
     document.addEventListener('click', (event) => {
@@ -379,7 +454,7 @@ const pocket = {
   duel(trying = '') {
     if (!this.pack) { toast(t('offNeeds')); return; }
     let game;
-    try { game = { id: 'local:' + Date.now(), words: state.category.startsWith('words'), rounds: this.deal(state.category), score: 0, bet: null }; } catch {
+    try { game = { id: 'local:' + Date.now(), words: state.category.startsWith('words'), rounds: this.deal(state.category), score: 0, bet: null, trying }; } catch {
       state.phase = 'idle';
       showScreen('home');
       toast(t('offNeeds'));
@@ -432,11 +507,14 @@ const pocket = {
         game.score += round.points + round.spared;
         const theft = talent.at(talent.list(state.challenge.skill), p_n); // Gemina no quita más de lo que lleva
         round.taken = theft && theft.stolen ? Math.min(theft.stolen, Math.max(0, game.score - talent.lost())) : 0;
-        if (p_n === game.rounds.length) game.betPoints = (game.bet || 0) * (round.points ? 1 : -1);
+        const isLast = p_n === game.rounds.length;
+        if (isLast) game.betPoints = (game.bet || 0) * (round.points ? 1 : -1);
+        const won = isLast && Math.max(0, game.score + game.betPoints - talent.lost() - round.taken) > state.challenge.score;
+        round.gain = this.earn(game.trying ? {} : { coins: (!round.hit ? 0 : !game.words ? RULES.GOLD : round.whole ? 3 : 1) + (won ? RULES.WIN_GOLD : 0), silver: round.letters });
       }
       return {
         correct: round.correct, points: round.points, bonus: round.bonus, spared: round.spared, stolen: round.stolen, taken: round.taken, skill: round.skill, timed_out: round.late, second: false, flame: 0,
-        word: game.words ? RULES.word(round.item) : null, letters: 0, gold: 1, whole: false, letter_silver: 0, coins: 0, silver: 0,
+        word: game.words ? RULES.word(round.item) : null, letters: round.gain.silver, gold: 3, whole: round.whole, letter_silver: round.gain.silver, coins: round.gain.coins, silver: 0,
         score: game.score, bet_points: p_n === game.rounds.length ? game.betPoints : 0, share_code: null
       };
     },
@@ -493,7 +571,7 @@ const pocket = {
 
     /* Supervivencia y contrarreloj */
     start_run({ p_mode, p_words }) {
-      const game = { id: 'local:' + Date.now(), run: true, mode: p_mode, words: p_words, n: 0, score: 0, asked: new Set(), left: p_mode === 'sprint' ? 60000 : p_words ? 25000 : 10000 };
+      const game = { id: 'local:' + Date.now(), run: true, mode: p_mode, words: p_words, n: 0, score: 0, asked: new Set(), left: p_mode === 'sprint' ? 60000 : p_words ? 25000 : 10000, coins: 0, silver: 0 };
       this.games.clear();
       this.games.set(game.id, game);
       return { id: game.id, left: game.left, best: this.best(solo.key(p_mode, p_words)), grand: 0, question: this.nextRun(game, 3000), starts_in: 3000 };
@@ -504,17 +582,23 @@ const pocket = {
       if (game.last && game.last.n === p_n) return game.last;
       const { round, mode, words } = game;
       if (!RULES.judge(round, { choice: p_choice, text: p_text, elapsed: this.elapsed(round, p_elapsed_ms), limit: game.left })) return { retry: true };
-      const { hit, late } = round;
+      const { hit, late, whole, letters } = round;
+      let prize = 0;
+      let gain = { coins: 0, silver: 0 };
       if (mode === 'sprint') game.left = late ? 0 : Math.max(0, game.left - this.elapsed(round, p_elapsed_ms) + (hit ? (words ? 8000 : 2000) : -3000));
       else if (!hit) game.left = 0;
       if (hit) {
         const key = solo.key(mode, words);
         game.score++;
         if (game.score > this.best(key)) store.set('offBest-' + key, String(game.score));
+        if (mode === 'survival') prize = (GOALS.find(([hits]) => hits === game.score) || [])[1] || 0;
+        gain = this.earn({ coins: (whole ? 3 : 1) + prize, silver: letters });
+        game.coins += gain.coins;
+        game.silver += gain.silver;
       }
       game.last = {
         n: p_n, correct: round.correct, hit, timed_out: late, score: game.score, left: game.left, question: game.left > 0 ? this.nextRun(game, mode === 'sprint' ? 800 : 1300) : null,
-        word: words ? RULES.word(round.item) : null, letters: 0, whole: false, silver: 0, prize: 0, gems: 0, coins: 0
+        word: words ? RULES.word(round.item) : null, letters: gain.silver, whole, silver: game.silver, prize: Math.min(prize, gain.coins), gems: 0, coins: game.coins
       };
       return game.last;
     },
@@ -813,6 +897,14 @@ class NearRoom {
     Object.assign(this, { n: 0, finished: false });
   }
 
+  /** Lo que gana cada uno al terminar, como private.pay_game. */
+  prize(player) {
+    const hits = player.rounds.filter(({ hit }) => hit);
+    const silver = hits.reduce((sum, round) => sum + (round.words ? round.letters : 3), 0);
+    const isWinner = this.players.every((other) => other === player || other.score < player.score);
+    return { coins: hits.length + 2 * hits.filter(({ whole }) => whole).length, silver: silver + (isWinner ? 10 : 0) };
+  }
+
   isDone(player, now) {
     const round = player.rounds[this.n - 1];
     return round.answered || player.gone || now - player.seen > RULES.AWAY || now > (round.served || this.startsAt) + RULES.limit(round) + 2500;
@@ -852,7 +944,7 @@ class NearRoom {
       question: isSeen ? RULES.question(round, this.n, elapsed) : null,
       me: {
         name: me.name, team: 0, host: me.id === 'host', score: me.score, total: me.score, lost: 0, scroll: '', bet: null, bet_points: 0,
-        hits: me.rounds.filter((other) => other.answered).map((other) => other.points > 0), silver: 0, coins: 0,
+        hits: me.rounds.filter((other) => other.answered).map((other) => other.points > 0), ...(phase === 'finished' ? this.prize(me) : { silver: 0, coins: 0 }),
         answered, choice: answered ? round.choice : null, points: answered ? round.points : null, bonus: 0, spared: 0, timed_out: answered && round.late, skill: null,
         removed: null, extra_time: false, second_chance: false, first_choice: null, second: false, revealed: null, elapsed: Math.round(elapsed),
         correct: answered ? round.correct : null, word: answered && round.words ? RULES.word(round.item) : null, place: null, used: {}
@@ -876,7 +968,7 @@ class NearRoom {
     }
     return {
       correct: round.correct, points: round.points, bonus: 0, spared: 0, timed_out: round.late, second: false, flame: 0, word: round.words ? RULES.word(round.item) : null,
-      letters: 0, gold: 1, whole: false, letter_silver: 0, coins: 0, silver: 0, score: player.score, bet_points: 0, share_code: null
+      letters: round.letters, gold: 3, whole: round.whole, letter_silver: 0, coins: 0, silver: 0, score: player.score, bet_points: 0, share_code: null
     };
   }
 }

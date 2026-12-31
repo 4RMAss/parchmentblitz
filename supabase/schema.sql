@@ -1683,6 +1683,17 @@ create table if not exists private.offline_packs (
   before    integer[] not null default '{}' -- las del paquete anterior
 );
 alter table private.offline_packs enable row level security;
+-- Lo que cada aparato ganó sin internet, por día. Como lo cuenta el aparato, tiene un tope (private.offline_most)
+create table if not exists private.offline_purses (
+  id      uuid primary key, -- lo pone el aparato: volver a pedirlo solo paga la diferencia
+  user_id uuid not null references auth.users (id) on delete cascade,
+  day     date not null,
+  coins   integer not null,
+  silver  integer not null,
+  paid_at timestamptz not null default now()
+);
+create index if not exists offline_purses_user on private.offline_purses (user_id, day);
+alter table private.offline_purses enable row level security;
 
 create or replace function private.seen_questions(p_user uuid)
 returns table (question_id integer, at timestamptz) language sql stable set search_path = '' as $$
@@ -3468,6 +3479,45 @@ returns boolean language sql stable set search_path = '' as $$
     join private.team_players o on o.room_id = me.room_id join private.games f on f.id = o.game_id
     where me.game_id = p_game and f.id <> g.id and f.user_id is distinct from g.user_id);
 $$;
+
+-- Lo más que se puede ganar en un día sin internet, igual que RULES.MOST en sinconexion.js
+create or replace function private.offline_most(p_currency text)
+returns integer language sql immutable set search_path = '' as $$ select case p_currency when 'coins' then 500 else 1000 end; $$;
+
+-- Al volver internet, paga lo ganado sin conexión. No crea partidas: no cuenta para el ranking, los niveles ni las misiones
+create or replace function public.claim_offline(p_purses jsonb)
+returns jsonb language plpgsql volatile security definer set search_path = '' as $$
+declare
+  v_uid    uuid := auth.uid();
+  v_today  date := (now() at time zone 'utc')::date;
+  v_one    record;
+  v_old    private.offline_purses;
+  v_coins  integer;
+  v_silver integer;
+  v_gold   integer := 0;
+  v_shine  integer := 0;
+begin
+  if v_uid is null then raise exception 'not_signed_in'; end if;
+  perform private.open_wallet(v_uid);
+  perform 1 from private.wallets where user_id = v_uid for update; -- dos aparatos a la vez no pasan del tope
+  for v_one in select * from jsonb_to_recordset(p_purses) as x (id uuid, day date, coins integer, silver integer) where x.id is not null order by x.day limit 40 loop
+    select * into v_old from private.offline_purses where id = v_one.id;
+    if found and v_old.user_id <> v_uid then continue; end if;
+    -- El reloj del aparato puede estar mal: solo valen los últimos 7 días y desde que tiene cuenta
+    v_one.day := coalesce(v_old.day, least(v_today, greatest(v_one.day, v_today - 7, (select created_at::date from private.profiles where user_id = v_uid))));
+    select greatest(v_old.coins, 0, least(v_one.coins, private.offline_most('coins') - coalesce(sum(o.coins), 0))),
+      greatest(v_old.silver, 0, least(v_one.silver, private.offline_most('silver') - coalesce(sum(o.silver), 0)))
+    into v_coins, v_silver from private.offline_purses o where o.user_id = v_uid and o.day = v_one.day and o.id <> v_one.id;
+    if v_coins + v_silver = coalesce(v_old.coins + v_old.silver, 0) then continue; end if;
+    insert into private.offline_purses (id, user_id, day, coins, silver) values (v_one.id, v_uid, v_one.day, v_coins, v_silver)
+    on conflict (id) do update set coins = excluded.coins, silver = excluded.silver, paid_at = now();
+    v_gold := v_gold + v_coins - coalesce(v_old.coins, 0);
+    v_shine := v_shine + v_silver - coalesce(v_old.silver, 0);
+  end loop;
+  perform private.reward(v_uid, v_gold);
+  perform private.add_silver(v_uid, v_shine);
+  return private.wallet_json(v_uid);
+end $$;
 
 create or replace function public.answer_run(p_run uuid, p_n integer, p_choice integer, p_elapsed_ms integer, p_text text default null)
 returns jsonb language plpgsql volatile security definer set search_path = '' as $$
@@ -6029,6 +6079,9 @@ returns table (at timestamptz, kind text, entry jsonb) language sql stable set s
   select g.created_at, 'gift', jsonb_build_object('id', g.gift, 'quiet', true, 'prize', jsonb_build_object('coins', i.coins, 'silver', i.silver),
     'years', case when g.gift = 'anniversary' then g.year - extract(year from (select created_at from private.profiles where user_id = p_user)) end)
   from private.gifts_given g join private.gifts i on i.id = g.gift where g.user_id = p_user and g.created_at > p_since
+  union all -- lo que ganó sin internet
+  select o.paid_at, 'offline', jsonb_build_object('quiet', true, 'prize', jsonb_build_object('coins', o.coins, 'silver', o.silver))
+  from private.offline_purses o where o.user_id = p_user and o.paid_at > p_since
   union all
   select s.finished_at, 'attack', jsonb_build_object('name', p.nickname, 'kingdom', a.id, 'guardian', coalesce(s.guardian, 'soldier'), 'won', s.won, 'gold', s.taken, 'burned', s.broken,
     'land', case when s.at > 0 then s.at else 1 end, 'open', private.can_raid(p_user, a.id))
@@ -7694,7 +7747,7 @@ end $$;
 
 -- ---------- Permisos: solo lo imprescindible ----------
 revoke all on all functions in schema private from public, anon, authenticated;
-revoke all on function public.offline_pack(boolean), public.start_game(text, text), public.next_question(uuid),
+revoke all on function public.offline_pack(boolean), public.claim_offline(jsonb), public.start_game(text, text), public.next_question(uuid),
   public.answer_question(uuid, integer, integer, integer, text), public.use_powerup(uuid, integer, text, integer), public.word_letters(uuid, integer),
   public.claim_game(uuid), public.create_room(text, text), public.room_info(text), public.join_room(text, text),
   public.room_state(uuid), public.send_emote(uuid, text), public.room_rematch(uuid), public.leave_room(uuid), public.get_profile(),
@@ -7732,7 +7785,7 @@ grant execute on function public.next_question(uuid),
 -- Empezar una partida pide cuenta. Para dejar jugar a invitados: estas ocho, también a anon, y CONFIG.GUESTS en script.js
 grant execute on function public.start_game(text, text), public.find_rival(text, text), public.play_recorded(uuid), public.start_run(text, boolean),
   public.create_room(text, text), public.join_room(text, text), public.create_team(text, text, boolean), public.join_team(text, text) to authenticated;
-grant execute on function public.offline_pack(boolean), public.choose_fighter(text), public.claim_game(uuid), public.get_profile(),
+grant execute on function public.offline_pack(boolean), public.claim_offline(jsonb), public.choose_fighter(text), public.claim_game(uuid), public.get_profile(),
   public.set_nickname(text, text), public.delete_account(),
   public.read_notice(bigint), public.learn(jsonb), public.buy_item(text, text), public.equip_item(text),
   public.get_friends(boolean, boolean), public.add_friend(text, text), public.find_players(text), public.step_away(), public.friend_action(text, text),

@@ -160,6 +160,7 @@ const inbox = {
       }
       case 'page': return { title: t('msgPage', { name }), lines: [books.name(one.plate), !one.open && t('msgPageClosed')], pic: face(), buttons: [one.open && [t('msgPageGo'), () => books.join(one.id)]] };
       case 'plate': return { title: t('msgPlate', { name: name || '—' }), lines: [books.name(one.plate)], pic: sign('scroll'), prize: one.prize, buttons: [[t('see'), () => books.open(), true]] };
+      case 'offline': return { title: t('msgOffline'), pic: sign('coin'), prize: one.prize };
       case 'fighter': return { title: t('msgFighter', { name: roster.label(one.id)[0] }), lines: [t('msgFighterHint')], pic: art(fighterArt(one.id)), buttons: [[t('see'), () => kingdom.shop('fighter')]] };
       case 'guardian': return { title: t('msgGuard', { name: TEXT[state.lang].items[one.id][0] }), lines: [t('msgGuardHint')], pic: art(artUrl('guard_' + one.id)), buttons: [[t('see'), () => missions.open('guards')]] };
       case 'gift': {

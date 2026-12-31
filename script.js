@@ -1670,11 +1670,11 @@ const MOUSE_TEXT = {
    y lo que alguno no tenga traducido sale en inglés. */
 const languages = {
   FILES: { // version.sh pone las versiones
-    pt: 'idiomas/pt.json?v=b9fe9a6d',
-    fr: 'idiomas/fr.json?v=cd422785',
-    zh: 'idiomas/zh.json?v=4121ec09',
-    ja: 'idiomas/ja.json?v=30eb4d92',
-    ko: 'idiomas/ko.json?v=d0bd4058'
+    pt: 'idiomas/pt.json?v=15d1a8d7',
+    fr: 'idiomas/fr.json?v=42ef257d',
+    zh: 'idiomas/zh.json?v=3993f366',
+    ja: 'idiomas/ja.json?v=242ae507',
+    ko: 'idiomas/ko.json?v=1aa25948'
   },
   SHORT: { zh: '中文', ja: '日本', ko: '한국' }, // en la barra; los demás, sus dos letras
 
@@ -2919,7 +2919,7 @@ function renderResults() {
   const isRoom = isLive && !open; // sala privada: se puede pedir la revancha
   renderEarned($('earned'));
   books.drawClaim();
-  $('saveText').textContent = friend && !state.challenge ? t('saveSent', { name: friend }) : t(tournament ? 'tourneySaved' : isPocket ? 'offSave' : !ranked ? 'saveFriendly' : saved ? 'saveDone' : 'saveInvite', { n: score });
+  $('saveText').textContent = friend && !state.challenge ? t('saveSent', { name: friend }) : t(tournament ? 'tourneySaved' : state.game.trying ? 'offTry' : isPocket ? (pocket.isFull() ? 'offFull' : 'offSave') : !ranked ? 'saveFriendly' : saved ? 'saveDone' : 'saveInvite', { n: score, coins: RULES.MOST.coins });
   $('saveSignIn').hidden = !ranked || saved;
   $('saveRanking').hidden = Boolean(friend) || isPocket || (ranked && !saved);
   $('shareBox').hidden = isRoom || isPocket || Boolean(friend || tournament);
@@ -4215,7 +4215,7 @@ const GRAND = [100, 500, 'diamonds']; // el premio mayor, una sola vez: private.
 /** Próximo premio de Supervivencia, solo para quien tiene cuenta. */
 function renderGoal(el, text) {
   const { run } = state.game;
-  const next = run && run.mode === 'survival' && online.wallet && !pocket.hosts(state.game) && [...GOALS, ...(run.grand ? [GRAND] : [])].find(([hits]) => hits > state.score);
+  const next = run && run.mode === 'survival' && online.wallet && !(pocket.on && pocket.isFull()) && [...GOALS, ...(run.grand ? [GRAND] : [])].find(([hits]) => hits > state.score);
   el.hidden = !next;
   if (next) el.replaceChildren(t(text, { n: text === 'goalLeft' ? next[0] - state.score : next[0], goal: next[0] }), money(next[2] || 'coins', next[1]));
 }
@@ -4236,11 +4236,11 @@ const solo = {
     const key = this.key(mode, isWords);
     $('modeTitle').textContent = t(mode);
     $('modeRules').textContent = t(mode + (isWords ? 'Words' : 'Rules'));
-    $('modeCoins').textContent = t(pocket.on ? 'offSolo' : isWords ? 'wordsCoins' : 'modeCoins');
-    $('modeGoals').hidden = mode !== 'survival' || pocket.on;
+    $('modeCoins').textContent = t(isWords ? 'wordsCoins' : 'modeCoins') + (pocket.on ? ' ' + t('offSolo', RULES.MOST) : '');
+    $('modeGoals').hidden = mode !== 'survival';
     $('modeFriends').hidden = pocket.on;
     $('modeFriendsHelp').hidden = pocket.on;
-    $('goalList').replaceChildren(...[...GOALS, GRAND].map(([hits, n, currency]) => {
+    $('goalList').replaceChildren(...[...GOALS, ...(pocket.on ? [] : [GRAND])].map(([hits, n, currency]) => {
       const item = document.createElement('li');
       const goal = document.createElement('strong');
       goal.textContent = hits;
@@ -4257,7 +4257,7 @@ const solo = {
       $('modeBest').textContent = '…';
       online.call('get_records', {}, 1).then((records) => {
         show(records[key]);
-        if (Math.max(records.survival, records.survival_words) >= GRAND[0]) $('goalList').querySelector('small').textContent = t('grandDone');
+        if (!pocket.on && Math.max(records.survival, records.survival_words) >= GRAND[0]) $('goalList').querySelector('small').textContent = t('grandDone');
       }, () => { $('modeBest').textContent = ''; });
     } else show(this.best(key));
     dialog.returnValue = '';
@@ -5133,11 +5133,13 @@ const live = {
     const { game } = state;
     if (state.screen === 'game') await arena.finish();
     if (state.game !== game || state.screen === 'results') return;
-    if (online.wallet && me.coins) { // el oro de la sala; con rival al azar ya se sumó en cada acierto
-      online.wallet.coins += me.coins;
-      state.earned.coins += me.coins;
+    const { coins, silver } = near.owns(game.id) ? pocket.earn(me) : me;
+    if (online.wallet && coins) { // el oro de la sala; con rival al azar ya se sumó en cada acierto
+      online.wallet.coins += coins;
+      state.earned.coins += coins;
     }
-    earnSilver(me.silver);
+    earnSilver(silver);
+    pocket.claim();
     showScreen('results');
     $('duelTitle').focus({ preventScroll: true });
   },
@@ -6629,6 +6631,7 @@ async function connect(params) {
   await loading.finished;
   if (pocket.on) { pocket.greet(); return; }
   if (online.status !== 'ready') return;
+  pocket.claim();
   setTimeout(() => pocket.fill(), 4000);
   if (!returning) announceGift();
   social.poll();
