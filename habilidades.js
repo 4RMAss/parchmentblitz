@@ -14,7 +14,7 @@ const TALENT_TEXT = {
       lion: ['Escudo del León', 'Si aciertas la pregunta, sumas 50 puntos más; si fallas, te quedas con la mitad.'],
       trident: ['Red del Tridente', 'Para tu reloj 3 segundos. A tu rival no le afecta.'],
       mace: ['Terremoto', 'En las dos preguntas del golpe, si aciertas sumas un tercio más de lo que ganes.'],
-      blades: ['Doble Tajo', 'En las dos preguntas del golpe, si aciertas le quitas a tu rival un tercio de lo que ganes. Los pierde de verdad: no puede apostarlos.'],
+      blades: ['Doble Tajo', 'En las dos preguntas del golpe, si aciertas le quitas a tu rival un tercio de lo que ganes, sin bajar de 0. Los pierde de verdad: no puede apostarlos.'],
       magus: ['Estrella de Oriente', 'Cambia la pregunta por otra igual de difícil del tema que elijas, y el reloj vuelve a empezar.'],
       valentine: ['Corazón Noble', 'Si aciertan los dos, sumas 30 puntos. Si fallas y tu rival acierta, le das 15 de los tuyos.'],
       clover: ['Trébol de la Suerte', 'Tacha dos respuestas incorrectas.'],
@@ -88,7 +88,7 @@ const TALENT_TEXT = {
       lion: ['Lion’s Shield', 'If you get the question right, you score 50 more points; if you miss, you keep half.'],
       trident: ['Trident’s Net', 'Stops your clock for 3 seconds. Your rival’s keeps running.'],
       mace: ['Earthquake', 'On the two blow questions, a right answer earns you a third more.'],
-      blades: ['Double Slash', 'On the two blow questions, a right answer takes a third of what you earn away from your rival. The points are really gone: they cannot be staked.'],
+      blades: ['Double Slash', 'On the two blow questions, a right answer takes a third of what you earn away from your rival, never below 0. The points are really gone: they cannot be staked.'],
       magus: ['Star of the East', 'Swaps the question for an equally hard one from the theme you pick, and the clock starts again.'],
       valentine: ['Noble Heart', 'If you are both right, you score 30 points. If you miss and your rival is right, you give away 15 of yours.'],
       clover: ['Lucky Clover', 'Crosses out two wrong answers.'],
@@ -848,7 +848,7 @@ const talent = {
     if (kind === 'ember' && isHit && seconds < 4) out.bonus = points;
     if (kind === 'harvest' && isHit) out.bonus = 20 * before;
     if (kind === 'mace' && isHit) out.bonus = third;
-    if (kind === 'blades' && isHit) out[rival ? 'stolen' : 'bonus'] = third;
+    if (kind === 'blades' && isHit) { if (rival) out.stolen = Math.min(third, theirs.score); else out.bonus = third; } // a quien está en 0 no le quita nada
     if (kind === 'bloom' && isHit) out.bonus = 15 * Math.min(5, this.row());
     if (kind === 'vine' && !isHit) out.spared = Math.floor(state.stake / 2);
     if (kind === 'skull' && Number.isInteger(state.round[state.current].also)) out.skill = kind;

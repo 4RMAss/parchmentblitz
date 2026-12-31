@@ -430,10 +430,12 @@ const pocket = {
         Object.assign(round, talent.reckon(round.hit, round.points, round.speed, round.seconds));
         round.points += round.bonus;
         game.score += round.points + round.spared;
+        const theft = talent.at(talent.list(state.challenge.skill), p_n); // Gemina no quita más de lo que lleva
+        round.taken = theft && theft.stolen ? Math.min(theft.stolen, Math.max(0, game.score - talent.lost())) : 0;
         if (p_n === game.rounds.length) game.betPoints = (game.bet || 0) * (round.points ? 1 : -1);
       }
       return {
-        correct: round.correct, points: round.points, bonus: round.bonus, spared: round.spared, stolen: round.stolen, skill: round.skill, timed_out: round.late, second: false, flame: 0,
+        correct: round.correct, points: round.points, bonus: round.bonus, spared: round.spared, stolen: round.stolen, taken: round.taken, skill: round.skill, timed_out: round.late, second: false, flame: 0,
         word: game.words ? RULES.word(round.item) : null, letters: 0, gold: 1, whole: false, letter_silver: 0, coins: 0, silver: 0,
         score: game.score, bet_points: p_n === game.rounds.length ? game.betPoints : 0, share_code: null
       };

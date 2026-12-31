@@ -1670,11 +1670,11 @@ const MOUSE_TEXT = {
    y lo que alguno no tenga traducido sale en inglés. */
 const languages = {
   FILES: { // version.sh pone las versiones
-    pt: 'idiomas/pt.json?v=272c63c2',
-    fr: 'idiomas/fr.json?v=9874ed6f',
-    zh: 'idiomas/zh.json?v=581f1a95',
-    ja: 'idiomas/ja.json?v=14a90a5d',
-    ko: 'idiomas/ko.json?v=ecb67b97'
+    pt: 'idiomas/pt.json?v=b9fe9a6d',
+    fr: 'idiomas/fr.json?v=cd422785',
+    zh: 'idiomas/zh.json?v=4121ec09',
+    ja: 'idiomas/ja.json?v=30eb4d92',
+    ko: 'idiomas/ko.json?v=d0bd4058'
   },
   SHORT: { zh: '中文', ja: '日本', ko: '한국' }, // en la barra; los demás, sus dos letras
 

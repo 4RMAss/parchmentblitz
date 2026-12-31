@@ -2048,7 +2048,8 @@ end $$;
 --   harlequin: 100 puntos más si su rival falla esa pregunta. ember: el doble si acierta en menos de 4 segundos.
 --   harvest: si acierta, 20 puntos por cada acierto anterior. lantern: en la pregunta siguiente su rival no ve las opciones.
 -- Continuas: actúan solas.
---   mace: en las preguntas del golpe (private.strike_turn), si acierta, suma un tercio más. blades: ahí le quita a su rival un tercio de lo que gana.
+--   mace: en las preguntas del golpe (private.strike_turn), si acierta, suma un tercio más. blades: ahí le quita a su rival un tercio de lo que gana,
+--     pero nunca más de lo que lleva: a quien está en 0 no le quita nada, ni se le cobra después.
 --   valentine: si aciertan los dos, 30 puntos más; si falla y su rival acierta, le da 15 de los suyos.
 --   bloom: por cada acierto seguido desde el segundo, 15, 30, 45… hasta 75. banner: si va perdiendo, la última vale el doble (no la apuesta).
 --   vine: si falla la última, solo pierde la mitad de la apuesta. skull: en las preguntas del golpe marca dos respuestas (p_text de public.answer_question).
@@ -2110,10 +2111,11 @@ returns integer language sql stable set search_path = '' as $$
     + coalesce((select sum(spared) from private.rounds where game_id = private.past_game(p_game) and n <= p_n), 0)
     - coalesce((select sum(stolen) from private.rounds where game_id = p_game.id and skill <> 'lantern'), 0))::integer;
 $$;
--- Lo que esa partida le quita a esta en la pregunta p_n. El carbón y el regalo, sobre lo que lleva quien juega ahora (p_mine)
+-- Lo que esa partida le quita a esta en la pregunta p_n, sobre lo que lleva quien juega ahora (p_mine): lo que no tiene no se le quita
 create or replace function private.past_theft(p_game private.games, p_n integer, p_mine integer)
 returns integer language sql stable set search_path = '' as $$
-  select coalesce((select case skill when 'frost' then round(sign(stolen) * p_mine / 3.0) when 'lantern' then 0 else stolen end from private.rounds
+  select coalesce((select case skill when 'frost' then round(sign(stolen) * p_mine / 3.0) when 'lantern' then 0
+      when 'blades' then least(sign(stolen) * round(points / 3.0), p_mine) else stolen end from private.rounds
     where game_id = private.past_game(p_game) and n = p_n), 0)::integer;
 $$;
 
@@ -2177,6 +2179,9 @@ begin
     v_gift := least(15, p_mine);
     if p_round.points > 0 then p_round.bonus := 30; else p_round.spared := -v_gift; p_round.stolen := -v_gift; end if;
     if p_round.points > 0 or v_gift > 0 then p_round.skill := v_kind; end if;
+  elsif p_round.skill is null and v_kind = 'blades' and p_round.points > 0 and p_theirs > 0 and private.strike_turn(p_game.category, p_round.n) then
+    p_round.skill := v_kind;
+    p_round.stolen := least(round(p_round.points / 3.0), p_theirs);
   elsif p_round.skill is null and v_kind = 'frost' and p_round.points > 0 and p_theirs > 1 and private.strike_turn(p_game.category, p_round.n) then
     p_round.skill := v_kind;
     p_round.stolen := round(p_theirs / 3.0) * case when private.coal() then 1 else -1 end;
@@ -2210,7 +2215,6 @@ begin
   elsif v_kind is null and p_game.category not like 'words%' and private.with_fighters(p_game.tournament) then -- las continuas
     v_kind := private.fighter(p_game.user_id);
     if v_hit and v_blow and (v_kind = 'mace' or (v_kind = 'blades' and v_facing is null)) then p_round.bonus := round(v_points / 3.0);
-    elsif v_hit and v_blow and v_kind = 'blades' then p_round.stolen := round(v_points / 3.0);
     elsif v_hit and v_blow and v_kind = 'frost' and v_facing is null then p_round.bonus := case when private.coal() then round(v_points / 2.0) else 0 end;
     elsif v_hit and v_kind = 'valentine' and v_facing is null then p_round.bonus := 10;
     elsif v_hit and v_kind = 'bloom' then
@@ -2221,9 +2225,9 @@ begin
         when v_mine < case v_facing when 'live' then private.score_at(v_rival, p_game.id, v_n - 1) else private.past_score(p_game, v_n - 1) end then v_points else 0 end;
     elsif not v_hit and v_last and v_kind = 'vine' then p_round.spared := coalesce(p_game.bet, 0) / 2;
     end if;
-    if p_round.bonus <> 0 or p_round.spared <> 0 or p_round.stolen <> 0 then p_round.skill := v_kind; end if;
+    if p_round.bonus <> 0 or p_round.spared <> 0 then p_round.skill := v_kind; end if;
   end if;
-  if v_facing = 'past' then
+  if v_facing = 'past' and p_game.category not like 'words%' then
     p_round := private.meet(p_game, p_round, p_game.rival_points[v_n] > 0, v_mine, private.past_score(p_game, v_n));
   end if;
   return p_round;
@@ -2236,6 +2240,7 @@ declare
   v_games private.games[] := array[(select g from private.games g where id = p_host), (select g from private.games g where id = p_guest)];
   v_old   private.rounds[] := array[(select r from private.rounds r where game_id = p_host and n = p_n), (select r from private.rounds r where game_id = p_guest and n = p_n)];
   v_score integer[] := array[private.score_at(p_host, p_guest, p_n), private.score_at(p_guest, p_host, p_n)];
+  v_all   private.rounds[] := '{}';
   v_new   private.rounds;
 begin
   if (v_games[1]).category like 'words%' then return; end if;
@@ -2245,6 +2250,12 @@ begin
       v_new.spared := coalesce((v_games[i]).bet, 0) / 2;
       v_new.skill := case when v_new.spared > 0 then 'vine' end;
     end if;
+    v_all := v_all || v_new;
+  end loop;
+  for i in 1..2 loop
+    v_new := v_all[i];
+    -- Si el otro regaló puntos en esta misma pregunta, ya no se le pueden quitar esos
+    v_new.stolen := least(v_new.stolen, v_score[3 - i] + (v_all[3 - i]).bonus - (v_old[3 - i]).bonus + (v_all[3 - i]).spared - (v_old[3 - i]).spared);
     continue when v_new is not distinct from v_old[i];
     update private.rounds set skill = v_new.skill, points = points + v_new.bonus - bonus, bonus = v_new.bonus, spared = v_new.spared, stolen = v_new.stolen where game_id = v_new.game_id and n = p_n;
     update private.games set score = score + v_new.bonus - (v_old[i]).bonus + v_new.spared - (v_old[i]).spared where id = v_new.game_id;
