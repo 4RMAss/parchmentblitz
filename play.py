@@ -148,6 +148,13 @@ def publish_release(token, track):
     say(f"Versión {bundle['versionCode']} enviada a {track}")
 
 
+def publish_safety(token):
+    """Envía datos.csv, la declaración completa de «Seguridad de los datos» (sustituye a la anterior)."""
+    with open('datos.csv', encoding='utf-8', newline='') as file:
+        call(API + '/dataSafety', token, {'safetyLabels': file.read()}, 'POST')
+    say('Seguridad de los datos enviada')
+
+
 if __name__ == '__main__':
     # El archivo «orden» dice qué hacer; sin orden conocida, solo consulta
     with open('orden', encoding='utf-8') as file:
@@ -157,4 +164,6 @@ if __name__ == '__main__':
         publish_listings(access)
     if order == 'version':
         publish_release(access, 'alpha')
+    if order == 'datos':
+        publish_safety(access)
     check(access)
