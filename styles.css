@@ -1244,11 +1244,16 @@ html::after, .low body::after { left: auto; right: 0; transform: scaleX(-1); } /
 .mission-prize { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 12px; }
 #missionPrize { display: inline-flex; gap: 14px; }
 .missions { display: grid; gap: 10px; width: 100%; margin: 0; padding: 0; list-style: none; text-align: left; }
-.missions li { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 8px 12px; padding: 11px 12px; border: 1px solid rgba(141, 110, 99, .6); border-radius: 6px; background: var(--paper-veil); }
+.missions li { display: grid; grid-template-columns: auto 1fr auto; align-content: space-between; align-items: center; gap: 8px 12px; padding: 11px 12px; border: 1px solid rgba(141, 110, 99, .6); border-radius: 6px; background: var(--paper-veil); }
 .missions strong { font-variant-numeric: tabular-nums; }
-.mission-bar { grid-column: 1 / -1; height: 9px; overflow: hidden; border-radius: 5px; background: rgba(93, 64, 55, .28); }
+.missions li > :first-child { grid-column: 1 / -1; }
+.mission-bar { grid-column: 2 / -1; height: 9px; overflow: hidden; border-radius: 5px; background: rgba(93, 64, 55, .28); }
 .mission-bar::after { content: ""; display: block; width: calc(var(--done) * 100%); height: 100%; border-radius: 5px; background: linear-gradient(90deg, #8a5a12, #c9952a); }
+.missions .buy { min-height: 36px; padding: 4px 12px; font-size: .88rem; }
+.missions .mission-bar:not(:last-child) { grid-column: 2; }
 .missions .is-done strong { color: var(--good); }
+.is-aim { animation: aim 1.1s ease-in-out 2; scroll-margin: 16px; }
+@keyframes aim { 50% { box-shadow: 0 0 0 4px rgba(251, 233, 166, .9), 0 0 26px 10px rgba(243, 200, 90, .85); } }
 .missions .is-done .mission-bar::after { background: var(--good); }
 #missionsSignIn p { margin-bottom: 10px; }
 .gift { text-align: center; }

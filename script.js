@@ -460,7 +460,6 @@ const TEXT = {
     missionsPrize: 'Si las cumples todas, además',
     missionsLeft: 'Hay misiones nuevas en {time}.',
     missionsGuest: 'Entra con tu cuenta para cumplirlas y ganar las monedas.',
-    missionsGo: 'A jugar',
     missionsCount: '{n} de {total} cumplidas',
     missionsTitle: 'Misiones',
     todayTitle: 'Hoy',
@@ -1191,7 +1190,6 @@ const TEXT = {
     missionsPrize: 'Complete them all and also get',
     missionsLeft: 'New missions in {time}.',
     missionsGuest: 'Sign in to complete them and earn the coins.',
-    missionsGo: 'Play',
     missionsCount: '{n} of {total} completed',
     missionsTitle: 'Missions',
     todayTitle: 'Today',
@@ -1670,11 +1668,11 @@ const MOUSE_TEXT = {
    y lo que alguno no tenga traducido sale en inglés. */
 const languages = {
   FILES: { // version.sh pone las versiones
-    pt: 'idiomas/pt.json?v=d4e78bde',
-    fr: 'idiomas/fr.json?v=7c9d9468',
-    zh: 'idiomas/zh.json?v=c0c47cee',
-    ja: 'idiomas/ja.json?v=5970cb63',
-    ko: 'idiomas/ko.json?v=ce0f643c'
+    pt: 'idiomas/pt.json?v=45fff78c',
+    fr: 'idiomas/fr.json?v=e9ef6cdd',
+    zh: 'idiomas/zh.json?v=748f61a4',
+    ja: 'idiomas/ja.json?v=e086efb6',
+    ko: 'idiomas/ko.json?v=1e46fe50'
   },
   SHORT: { zh: '中文', ja: '日本', ko: '한국' }, // en la barra; los demás, sus dos letras
 
@@ -6732,6 +6730,31 @@ function introNext() {
 }
 
 /** Misiones del día. El servidor lleva la cuenta y paga al cumplirlas; aquí se muestran. */
+/** El tema con el que se abre Trivia en las misiones de guardianes que valen con varios. */
+const MISSION_THEMES = { creatures: 'pokemon', songs: 'music', tools: 'science', sun: 'history', world: 'geography', monsters: 'myths', memory: 'history' };
+/** A dónde lleva el botón «Jugar» de cada misión. Al agregar una modalidad, poner aquí la suya: lo que no esté, va a Trivia,
+    con el tema marcado si la misión es de un tema. */
+const MISSION_ROADS = {
+  words: () => missions.home('words'),
+  whole: () => missions.home('words'),
+  pieces: () => books.open(),
+  plates: () => books.open(),
+  survival: () => missions.race('survival'),
+  sprint: () => missions.race('sprint'),
+  conquest: () => realm.open(),
+  crowns: () => realm.open(),
+  lands: () => realm.open(),
+  isles: () => campaign.open(),
+  story: () => story.open(),
+  minis: () => fair.open(),
+  mine: () => mine.open(),
+  kingdom: () => kingdom.open(),
+  city: () => kingdom.open(),
+  raids: () => kingdom.open(),
+  friend: () => missions.friends(),
+  friends: () => missions.friends()
+};
+
 const missions = {
   data: null,   // respuesta de get_missions
   until: 0,     // cuándo cambian
@@ -6819,11 +6842,69 @@ const missions = {
   drawBoard(id, board) {
     $(id + 'Prize').replaceChildren(money('coins', board.coins), money('silver', board.silver));
     $(id + 'sPrize').replaceChildren(money('diamonds', board.diamonds));
-    $(id + 'List').replaceChildren(...board.list.map((mission) => this.row(this.text(mission), mission.done, mission.goal, mission.paid, mission.paid && t('missionPaid'))));
+    $(id + 'List').replaceChildren(...board.list.map((mission) => this.row(this.text(mission), mission.done, mission.goal, mission.paid, mission.paid && t('missionPaid'), this.road(mission.kind))));
   },
 
-  /** Una misión con su barra. label: lo que se lee en vez de lo que falta. */
-  row(text, done, goal, isDone, label) {
+  /* ---- El botón «Jugar» ---- */
+  /** Qué hace en una misión; nada si no hay cómo avanzar ahora en ella. */
+  road(kind) {
+    if (!online.nickname || pocket.on) return null;
+    if (kind === 'days') { // la primera de hoy que falte
+      const next = this.data.list.find((mission) => !mission.paid);
+      return next ? this.road(next.kind) : null;
+    }
+    return MISSION_ROADS[kind] || (() => this.home('trivia', MISSION_THEMES[kind] || (isCategory(kind) ? kind : '')));
+  },
+
+  async go(road, text) {
+    if (state.phase === 'loading') return;
+    if ($('missionsDialog').open) $('missionsDialog').close();
+    if (state.game && state.game.live) live.leave();
+    if (state.screen === 'run') state.game = null;
+    clearChallenge();
+    await road();
+    if (!coach.step && !document.querySelector('dialog[open]')) toast(text); // qué había que hacer
+  },
+
+  /** A Trivia o a Pergamino Roto, con el botón de empezar a la vista. theme: el que queda marcado. */
+  home(name, theme) {
+    menu.set(name);
+    if (theme) {
+      $('pairToggle').checked = false;
+      themes.join(false);
+      themes.pick([theme]);
+    }
+    if (state.screen !== 'home') showScreen('home');
+    menu.open(name);
+    const plate = theme && themes.inputs.find((input) => input.checked).nextElementSibling;
+    this.aim($('startBtn'), plate);
+    if (plate && document.documentElement.classList.contains('low')) [plate, $('startBtn')].forEach((el) => el.scrollIntoView({ block: 'nearest' })); // acostado suelen caber los dos, uno al lado del otro
+  },
+
+  race(mode) {
+    this.home('trivia');
+    if (!document.querySelector('dialog[open]')) solo.open(mode);
+  },
+
+  /** A la lista de amigos, para retarlos; si aún no tiene, a crear una sala. */
+  friends() {
+    if (online.friends && (online.friends.friends || []).length) { openFriends(); return; }
+    this.home('trivia');
+    this.aim($('roomBtns'));
+  },
+
+  /** Lleva la vista a algo y lo hace brillar un momento. */
+  aim(...targets) {
+    document.querySelectorAll('.is-aim').forEach((el) => el.classList.remove('is-aim'));
+    targets[0].scrollIntoView({ block: 'center' });
+    targets.filter(Boolean).forEach((el) => {
+      el.classList.add('is-aim');
+      el.addEventListener('animationend', () => el.classList.remove('is-aim'), { once: true });
+    });
+  },
+
+  /** Una misión con su barra. label: lo que se lee en vez de lo que falta; road: a dónde lleva su botón. */
+  row(text, done, goal, isDone, label, road) {
     const item = document.createElement('li');
     item.classList.toggle('is-done', Boolean(isDone));
     const name = document.createElement('span');
@@ -6835,6 +6916,12 @@ const missions = {
     bar.setAttribute('aria-hidden', 'true');
     bar.style.setProperty('--done', isDone ? 1 : done / goal);
     item.append(name, count, bar);
+    if (road && !isDone) {
+      const button = Object.assign(document.createElement('button'), { type: 'button', className: 'buy', textContent: t('play') });
+      button.setAttribute('aria-label', t('play') + ': ' + text);
+      button.addEventListener('click', () => this.go(road, text));
+      item.append(button);
+    }
     return item;
   },
 
@@ -7011,7 +7098,9 @@ $('startForm').addEventListener('submit', (event) => {
 
 /** Comprueba el nombre del jugador: true si ya puede jugar. */
 async function readyName() {
-  if ($('startBtn').disabled || (online.status !== 'ready' && !pocket.on)) return false;
+  // Fuera del inicio no se redibuja el botón de empezar: tras una partida sigue como estaba al prepararla
+  const isBusy = state.screen === 'home' ? $('startBtn').disabled : state.phase === 'loading' || (!online.user && !CONFIG.GUESTS);
+  if (isBusy || (online.status !== 'ready' && !pocket.on)) return false;
   const typed = cleanName($('playerName').value);
   if (!online.user) {
     if (!typed) {

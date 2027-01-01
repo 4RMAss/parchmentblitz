@@ -376,7 +376,7 @@ const quests = {
     } else if (open) {
       const list = document.createElement('ul');
       list.className = 'missions';
-      list.append(...tasks.map(({ kind, goal, done }) => missions.row(this.task(kind, goal), done, goal, done >= goal)));
+      list.append(...tasks.map(({ kind, goal, done }) => missions.row(this.task(kind, goal), done, goal, done >= goal, '', this.road(kind, id))));
       body.append(list);
     }
     if (own || ready) {
@@ -393,6 +393,22 @@ const quests = {
   },
 
   task(kind, goal) { return TEXT[state.lang].questKinds[kind].replace('{n}', goal); },
+
+  /** A dónde lleva el botón «Jugar» de una misión del guardián id. */
+  road(kind, id) {
+    if (kind === 'again') return this.find('monk') && this.find('monk').own ? () => this.play('monk') : () => this.point('monk');
+    if (kind === 'team') { // el primero de los demás que ya apareció
+      const next = this.list.find((guard) => guard.open && !guard.own && guard.id !== id);
+      return next ? () => this.point(next.id) : null;
+    }
+    return missions.road(kind);
+  },
+
+  /** Señala a un guardián en la lista. */
+  point(id) {
+    if (!$('missionsDialog').open) missions.open('guards');
+    missions.aim($('questList').querySelector(`[data-guard="${id}"]`));
+  },
 
   /* ---- El aviso: al presentarse y al acabar un duelo ---- */
   /** look: 'new' (sale de la sombra), 'joined' o ''; main y other: [texto, qué hace]. */
