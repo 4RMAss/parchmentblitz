@@ -1983,10 +1983,10 @@ end $$;
 -- partidas son amistosas y no puntúan, porque las preguntas ya son conocidas.
 -- ---------- La arena ----------
 -- En los duelos de Trivia, antes de la 2 y la 5 cada jugador elige su golpe: normal, o fuerte, que cambia su pregunta por una de las
--- más difíciles y vale el doble. Ni en «Pergamino Roto», ni en los torneos, ni en las salas de grupo.
+-- más difíciles y vale el doble. También en las salas de grupo. Ni en «Pergamino Roto» ni en los torneos sin gladiadores.
 create or replace function private.strike_turn(p_category text, p_n integer)
 returns boolean language sql immutable set search_path = '' as $$ select p_n in (2, 5) and p_category not like 'words%'; $$;
--- Lo que esperan las salas a que elijan los dos
+-- Lo que esperan las salas a que elijan todos
 create or replace function private.strike_ms()
 returns integer language sql immutable set search_path = '' as $$ select 8000; $$;
 
@@ -2011,27 +2011,36 @@ create or replace function public.choose_strike(p_game uuid, p_n integer, p_stro
 returns boolean language plpgsql volatile security definer set search_path = '' as $$
 declare
   v_room  private.rooms;
+  v_team  private.team_rooms;
   v_game  private.games;
   v_round private.rounds;
-  v_other uuid;
+  v_all   uuid[]; -- las partidas de la sala
   v_new   integer;
 begin
   select * into v_room from private.rooms where host = p_game or guest = p_game for update;
+  if not found then
+    select r.* into v_team from private.team_rooms r join private.team_players p on p.room_id = r.id where p.game_id = p_game for update of r;
+  end if;
   v_game := private.own_game(p_game);
   select * into v_round from private.rounds where game_id = p_game and n = p_n;
   if v_round.strong is not null then return v_round.strong; end if; -- ya no se cambia; también cubre un reintento de red
   if p_strong is null or v_round.game_id is null or v_round.served_at is not null or not private.with_fighters(v_game.tournament) or not private.strike_turn(v_game.category, p_n)
-     or (case when v_game.in_room then v_room.id is null or v_room.n <> p_n or clock_timestamp() >= v_room.starts_at - interval '0.7 seconds'
+     or (case when v_game.in_room then coalesce(v_room.n, v_team.n, 0) <> p_n or clock_timestamp() >= coalesce(v_room.starts_at, v_team.starts_at) - interval '0.7 seconds'
        else exists (select 1 from private.rounds where game_id = p_game and n < p_n and answered_at is null) end) then
     raise exception 'strike_closed';
   end if;
   if p_strong then
-    v_other := case when v_room.host = p_game then v_room.guest else v_room.host end;
-    select h.id into v_new from (
-      select p.id from private.questions q, private.question_pool(p_game, case q.category when 'globe' then 'geography' else q.category end) p
-      where q.id = v_round.question_id and not exists (select 1 from private.rounds r where r.game_id in (p_game, v_other) and p.id in (r.question_id, r.calm_id))
-      order by p.level desc, random() limit 10) h
-    order by random() limit 1;
+    v_all := array(select p_game union select unnest(array[v_room.host, v_room.guest]) union select game_id from private.team_players where room_id = v_team.id);
+    -- En una sala de grupo, la misma para todos los que den el golpe fuerte
+    select r.question_id into v_new from private.rounds r
+    where v_team.id is not null and r.game_id = any (v_all) and r.n = p_n and r.strong and r.calm_id is not null limit 1;
+    if v_new is null then
+      select h.id into v_new from (
+        select p.id from private.questions q, private.question_pool(p_game, case q.category when 'globe' then 'geography' else q.category end) p
+        where q.id = v_round.question_id and not exists (select 1 from private.rounds r where r.game_id = any (v_all) and p.id in (r.question_id, r.calm_id))
+        order by p.level desc, random() limit 10) h
+      order by random() limit 1;
+    end if;
   end if;
   update private.rounds set strong = p_strong, calm_id = case when v_new is not null then question_id end, calm_order = case when v_new is not null then option_order end,
     question_id = coalesce(v_new, question_id), option_order = case when v_new is not null then private.new_order(v_game.category) else option_order end
@@ -4016,6 +4025,7 @@ declare
   v_phase  text;
   v_host   uuid;
   v_scores integer[];
+  v_breath constant interval := '1.2 seconds'; -- pausa entre preguntas
   v_race   boolean := private.is_race(v_room.category);
   v_arena  boolean := not v_race and v_room.category not like 'words%'; -- pelean los gladiadores de todos
   v_run    private.runs;
@@ -4034,7 +4044,13 @@ begin
         where finished_at is null and id in (select game_id from private.team_players where room_id = v_room.id);
       end if;
     elsif v_room.closed_at is null then
-      if v_now >= v_room.starts_at and not exists (select 1 from private.team_players
+      if v_arena and private.strike_turn(v_room.category, v_room.n) and v_now < v_room.starts_at - v_breath then
+        -- Si ya eligieron su golpe todos los que siguen ahí, no se espera más
+        if not exists (select 1 from private.team_players p join private.rounds r on r.game_id = p.game_id and r.n = v_room.n
+            where p.room_id = v_room.id and r.strong is null and not p.has_left and p.seen > v_now - interval '8 seconds') then
+          v_room.starts_at := v_now + v_breath;
+        end if;
+      elsif v_now >= v_room.starts_at and not exists (select 1 from private.team_players
           where room_id = v_room.id and not private.round_done(game_id, v_room.n, v_room.starts_at, seen)) then
         perform private.close_round(game_id, v_room.n) from private.team_players where room_id = v_room.id;
         v_room.closed_at := v_now;
@@ -4044,7 +4060,7 @@ begin
         v_room.finished := true;
       else
         v_room.n := v_room.n + 1;
-        v_room.starts_at := v_now + interval '1.2 seconds';
+        v_room.starts_at := v_now + v_breath + case when v_arena and private.strike_turn(v_room.category, v_room.n) then private.strike_ms() else 0 end * interval '1 millisecond';
         v_room.closed_at := null;
       end if;
     end if;
@@ -4081,6 +4097,9 @@ begin
     'phase', v_phase, 'code', v_room.code, 'category', v_room.category, 'melee', v_room.melee, 'n', v_room.n,
     'chat', private.chat_json(p_game),
     'starts_in', greatest(0, round(extract(epoch from v_room.starts_at - v_now) * 1000)),
+    'strike', case when v_phase = 'countdown' and v_arena and private.strike_turn(v_room.category, v_room.n) and v_now < v_room.starts_at - v_breath then (
+      select jsonb_build_object('left', round(extract(epoch from v_room.starts_at - v_breath - v_now) * 1000), 'mine', v_round.strong, 'ready', count(r.strong), 'of', count(*))
+      from private.team_players p join private.rounds r on r.game_id = p.game_id and r.n = v_room.n where p.room_id = v_room.id and not p.has_left) end,
     'question', case when v_phase in ('question', 'reveal') then private.question_json(v_round) end,
     'me', jsonb_build_object('name', v_player.name, 'team', v_player.team, 'host', v_host = p_game)
       || private.me_json(v_me, v_round, v_now),
@@ -4091,7 +4110,7 @@ begin
         'score', case when v_race then coalesce(u.score, 0) else g.score end, -- en una carrera, los aciertos
         'answered', case when v_race then u.finished_at is not null or p.has_left else r.answered_at is not null end, 'pin', case when v_round.answered_at is not null then to_jsonb(r.pin) end, 'online', p.seen > v_now - interval '8 seconds',
         'emote', private.emote_json(g)) || case when v_arena then jsonb_build_object('fighter', private.fighter(g.user_id), 'skill', private.skill_json(g.id),
-          'hits', private.hits(g.id), 'points', r.points) else '{}' end order by p.joined_at)
+          'hits', private.hits(g.id), 'points', r.points, 'strong', v_phase in ('question', 'reveal') and coalesce(r.strong, false)) else '{}' end order by p.joined_at)
       from private.team_players p join private.games g on g.id = p.game_id
       left join private.rounds r on r.game_id = p.game_id and r.n = v_room.n
       left join private.runs u on u.id = p.run
@@ -5824,7 +5843,7 @@ drop function if exists private.defender(private.kingdoms); -- antes no tenía p
 create or replace function private.defender(p_king private.kingdoms, p_land integer)
 returns text language sql stable set search_path = '' as $$
   select coalesce(case when p_king.bandit is null then (select guardian from private.regions where kingdom = p_king.id and land = p_land)
-    else g.list[(private.mission_day() - date '2026-12-01' + 5 * (p_land - 1)) % cardinality(g.list) + 1] end, 'soldier')
+    else g.list[(private.mission_day() - date '2026-12-01' + greatest(1, cardinality(g.list) / 4) * (p_land - 1)) % cardinality(g.list) + 1] end, 'soldier') -- en cuatro tierras, cuatro distintos
   from (select case p_king.bandit when 1 then '{soldier,jester,bard}'::text[] when 2 then '{viking,archer,alchemist,knight}' when 3 then '{dragon_baby,sorceress,griffin,dragon_elder}'
     else (select array_agg(id order by sort) from private.items where kind = 'guardian') end as list) g;
 $$;

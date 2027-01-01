@@ -36,6 +36,7 @@ const ARENA_TEXT = {
     blowHardHelp: 'Pregunta difícil, el doble de puntos',
     blowThinking: '{name} está eligiendo…',
     blowReady: '{name} ya eligió su golpe',
+    blowGroup: '{n} de {total} ya eligieron su golpe',
     blowOn: 'Golpe fuerte ×2',
     goodStrong: '¡Golpe fuerte! +{points}',
     arenaWin: '¡Victoria!',
@@ -77,6 +78,7 @@ const ARENA_TEXT = {
     blowHardHelp: 'A hard question, double points',
     blowThinking: '{name} is choosing…',
     blowReady: '{name} has chosen a blow',
+    blowGroup: '{n} of {total} have chosen a blow',
     blowOn: 'Strong blow ×2',
     goodStrong: 'Strong blow! +{points}',
     arenaWin: 'Victory!',
@@ -412,7 +414,7 @@ class ArenaScene {
         const b = targets[i % targets.length];
         const isFirst = i < targets.length;
         const also = down.filter((_, j) => j >= hitters.length && j % hitters.length === i);
-        const how = { hard: Boolean(a.talent), gift: a.talent, note: a.points ? '+' + a.points : '', parry: b.hit || b.spared > 0, spared: isFirst ? b.spared : 0, gap: Math.floor(i / targets.length) * 0.45, also, isGroup: true };
+        const how = { hard: a.strong || Boolean(a.talent), gift: a.talent, note: a.points ? '+' + a.points : '', parry: b.hit || b.spared > 0, spared: isFirst ? b.spared : 0, gap: Math.floor(i / targets.length) * 0.45, also, isGroup: true };
         const { lane } = b.f;
         const isPassive = a.talent && TALENTS[a.f.kind].passive;
         if (a.talent && !isPassive) a.f.lane.shout(a.f, TEXT[state.lang].talents[a.f.kind][0]);
@@ -861,6 +863,7 @@ const arena = {
     this.charge(rival, now, phase === 'answered' && !(crowd && !isKnown), current, key, crowd);
     me.strong = now.strong ? 1 : 0;
     foe.strong = rival && rival.strong ? 1 : 0;
+    if (crowd) crowd.forEach((side, s) => side.forEach((player, i) => { if (!player.me && scene.sides[s][i]) scene.sides[s][i].strong = state.room.n === current + 1 && player.strong ? 1 : 0; }));
     const used = ['removed', 'extraTime', 'secondChance', 'rushing'].filter((kind) => now[kind] || now[kind] === 0).length + (Number.isInteger(now.revealed) ? 1 : 0);
     if (used > this.used && phase === 'question') scene.cast(me, '#ffe07a');
     this.used = used;
@@ -873,7 +876,7 @@ const arena = {
     if (crowd) {
       scene.brawl(crowd.map((side, s) => side.map((player, i) => {
         const use = talent.at(player.me ? state.skills : talent.list(player.skill), current + 1);
-        const own = player.me ? { hit, points, spared } : { hit: Boolean(player.hits[current]), points: state.room.n === current + 1 ? player.points : 0, spared: use ? use.spared : 0 };
+        const own = player.me ? { hit, points, strong: Boolean(now.strong), spared } : { hit: Boolean(player.hits[current]), points: state.room.n === current + 1 ? player.points : 0, strong: state.room.n === current + 1 && player.strong, spared: use ? use.spared : 0 };
         return { ...own, talent: use && scene.sides[s][i] ? scene.sides[s][i].talent : '' };
       })));
       return;
@@ -1233,7 +1236,7 @@ const roster = {
   init() { $('fighterBox').addEventListener('click', () => { sound.unlock(); sound.click(); this.open(); }); }
 };
 
-/* Antes de la 2 y de la 5: golpe normal o fuerte. En una sala, el servidor espera a los dos (room.strike); contra una partida grabada
+/* Antes de la 2 y de la 5: golpe normal o fuerte. En una sala, el servidor espera a que elijan todos (room.strike); contra una partida grabada
    o en solitario, el tiempo lo lleva esta página. Quien no elige da un golpe normal. */
 const blow = {
   isOpen: false,
@@ -1312,8 +1315,8 @@ const blow = {
       button.classList.toggle('is-chosen', chosen === isHard);
       button.setAttribute('aria-disabled', String(chosen !== null || !left));
     });
-    const rival = room && room.rival;
-    $('blowNote').textContent = rival && room.strike ? t(room.strike.rival ? 'blowReady' : 'blowThinking', { name: rival.name }) : '';
+    const strike = room && room.strike;
+    $('blowNote').textContent = !strike ? '' : room.players ? t('blowGroup', { n: strike.ready, total: strike.of }) : room.rival ? t(strike.rival ? 'blowReady' : 'blowThinking', { name: room.rival.name }) : '';
   },
 
   init() {
