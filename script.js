@@ -1582,7 +1582,7 @@ function writeText(node, text) {
 }
 const categoryName = (id) => id.split('_').map((part) => part.split('+').map((name) => TEXT[state.lang].categories[name] || t(name)).join(' + ')).join(' · ');
 
-for (const lang of ['es', 'en']) Object.assign(TEXT[lang], READY_TEXT[lang], REALM_TEXT[lang], KINGDOM_TEXT[lang], CITY_TEXT[lang], CAMPAIGN_TEXT[lang], BOOKS_TEXT[lang], STORY_TEXT[lang], QUEST_TEXT[lang], FAIR_TEXT[lang], MINE_TEXT[lang], ARENA_TEXT[lang], TALENT_TEXT[lang], INBOX_TEXT[lang], OFFLINE_TEXT[lang], CHAT_TEXT[lang], MUNDO_TEXT[lang]); // los de «Conquista», «Mi reino», el modo historia, los minijuegos, la mina, el planeta, los guardianes de las misiones y el chat están en sus archivos
+for (const lang of ['es', 'en']) Object.assign(TEXT[lang], READY_TEXT[lang], REALM_TEXT[lang], KINGDOM_TEXT[lang], CITY_TEXT[lang], CAMPAIGN_TEXT[lang], BOOKS_TEXT[lang], STORY_TEXT[lang], QUEST_TEXT[lang], FAIR_TEXT[lang], MINE_TEXT[lang], ARENA_TEXT[lang], TALENT_TEXT[lang], INBOX_TEXT[lang], ALERT_TEXT[lang], OFFLINE_TEXT[lang], CHAT_TEXT[lang], MUNDO_TEXT[lang]); // los de «Conquista», «Mi reino», el modo historia, los minijuegos, la mina, el planeta, los guardianes de las misiones y el chat están en sus archivos
 
 /* En una computadora: los textos que hablan de tocar o del dedo, dichos para ratón y teclado. Los de los demás
    idiomas, en «mouse», en sus archivos. */
@@ -1668,11 +1668,11 @@ const MOUSE_TEXT = {
    y lo que alguno no tenga traducido sale en inglés. */
 const languages = {
   FILES: { // version.sh pone las versiones
-    pt: 'idiomas/pt.json?v=45fff78c',
-    fr: 'idiomas/fr.json?v=e9ef6cdd',
-    zh: 'idiomas/zh.json?v=748f61a4',
-    ja: 'idiomas/ja.json?v=e086efb6',
-    ko: 'idiomas/ko.json?v=1e46fe50'
+    pt: 'idiomas/pt.json?v=f958813e',
+    fr: 'idiomas/fr.json?v=152ef7c7',
+    zh: 'idiomas/zh.json?v=57e93d55',
+    ja: 'idiomas/ja.json?v=b757b2b4',
+    ko: 'idiomas/ko.json?v=5b21c558'
   },
   SHORT: { zh: '中文', ja: '日本', ko: '한국' }, // en la barra; los demás, sus dos letras
 
@@ -1711,6 +1711,7 @@ const languages = {
       $('langDialog').close();
       render();
       pocket.fill();
+      alerts.sync();
     } catch { toast(t('languageError')); }
     list.classList.remove('is-busy');
   }
@@ -2044,7 +2045,7 @@ function render() {
   renderSound();
 
   for (const name of ['home', 'lobby', 'game', 'bet', 'results', 'ranking', 'shop', 'friends', 'inbox', 'team', 'run', 'tourneys', 'tourney', 'realm', 'campaign', 'kingdom', 'story', 'fair', 'mini', 'mine', 'books', 'page', 'guards']) $('screen-' + name).hidden = state.screen !== name;
-  ({ home: renderHome, lobby: renderLobby, game: renderGame, bet: renderBet, results: renderResults, ranking: renderRanking, shop: renderShop, friends: renderFriends, inbox: () => inbox.draw(), team: renderTeam, run: renderRun,
+  ({ home: renderHome, lobby: renderLobby, game: renderGame, bet: renderBet, results: renderResults, ranking: renderRanking, shop: renderShop, friends: renderFriends, inbox: () => { inbox.draw(); alerts.draw(); }, team: renderTeam, run: renderRun,
     tourneys: () => tourney.drawList(), tourney: () => tourney.draw(), realm: () => realm.draw(), campaign: () => campaign.draw(), kingdom: () => kingdom.draw(), story: () => story.draw(), fair: () => fair.draw(), mini: () => mini.draw(), mine: () => mine.draw(), books: () => books.draw(), page: () => books.drawPage(), guards: () => album.draw() })[state.screen]();
   renderBadge();
   ranks.draw();
@@ -2502,6 +2503,7 @@ function renderHome() {
     : challenge ? t('challenge', { name: challenge.name, score: challenge.score, category: categoryName(challenge.category) }) : '';
   showGift();
   menu.tour();
+  alerts.offer();
 }
 
 /** Pergamino que lleva un jugador. */
@@ -6597,6 +6599,7 @@ const back = {
 };
 
 async function signOut() {
+  alerts.leave();
   await online.signOut();
   social.known = null;
   $('friendsBadge').hidden = $('inboxBadge').hidden = true;
@@ -7252,6 +7255,7 @@ mini.init();
 mine.init();
 books.init();
 inbox.init();
+alerts.init();
 exchange.init();
 globe.init();
 album.init();
@@ -7391,5 +7395,6 @@ document.addEventListener('keydown', (event) => {
     menu.tour();
   });
   offerApp(params);
-  connect(params).finally(() => { state.linking = false; menu.tour(); });
+  connect(params).finally(() => { state.linking = false; menu.tour(); alerts.sync(); });
+  if (params.has('ir')) alerts.go(params.get('ir')); // se abrió tocando un aviso
 })();

@@ -41,7 +41,9 @@ public class GameActivity extends Activity {
         + "<button onclick=\"location.replace('" + HOME + "')\" style='margin-top:12px;padding:14px 28px;border:2px solid #d4af37;border-radius:8px;background:#5d4037;color:#fbeecb;font:inherit'>Reintentar / Retry</button></main>";
 
     private WebView web;
+    static volatile boolean isVisible; // con el juego delante no se avisa de nada
     private Near near;
+    private Alerts alerts;
     private Pack pack;
     private ImageView cover;
     private boolean isFresh; // página pedida por la app: Atrás no debe volver a la anterior
@@ -69,6 +71,8 @@ public class GameActivity extends Activity {
         setUp(web);
         near = new Near(this, web);
         web.addJavascriptInterface(near, "ParchmentNear"); // en esta ventana solo se abren páginas del juego
+        alerts = new Alerts(this, web);
+        web.addJavascriptInterface(alerts, "ParchmentAlerts");
 
         // Si Android vuelve a crear la ventana, el enlace con el que se abrió ya se atendió
         boolean isOld = saved != null || (getIntent().getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0;
@@ -127,6 +131,8 @@ public class GameActivity extends Activity {
 
     /** Página que pide el enlace con el que se abre la app, o null si no pide ninguna. */
     private static String pageOf(Intent intent) {
+        String place = placeOf(intent);
+        if (place != null) return HOME + "?ir=" + place;
         Uri link = intent.getData();
         if (link == null) return null;
         if ("https".equals(link.getScheme()) && SITE.equals(link.getHost())) return link.toString();
@@ -139,6 +145,12 @@ public class GameActivity extends Activity {
             return page.toString();
         }
         return null;
+    }
+
+    /** A dónde lleva el aviso que se tocó, o null si no se abrió con uno. */
+    private static String placeOf(Intent intent) {
+        String place = intent.getStringExtra("go");
+        return place != null && place.matches("[a-z]{1,20}") ? place : null;
     }
 
     /** Lo que no es del juego se abre fuera: el inicio de sesión, WhatsApp, la compra de diamantes… */
@@ -175,8 +187,9 @@ public class GameActivity extends Activity {
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
-        String page = pageOf(intent);
-        if (page != null) load(page);
+        String place = placeOf(intent), page = pageOf(intent);
+        if (place != null && cover.getVisibility() == View.GONE) alerts.go(place); // ya está abierto: no se recarga
+        else if (page != null) load(page);
     }
 
     @Override
@@ -188,12 +201,16 @@ public class GameActivity extends Activity {
     @Override
     protected void onStart() {
         super.onStart();
+        isVisible = true;
+        Notifier.clear(this);
         web.onResume();
+        alerts.tell();
     }
 
     @Override
     protected void onStop() {
         web.onPause(); // el juego se entera de que está oculto y calla la música
+        isVisible = false;
         super.onStop();
     }
 
@@ -201,6 +218,7 @@ public class GameActivity extends Activity {
     public void onRequestPermissionsResult(int request, String[] permissions, int[] results) {
         super.onRequestPermissionsResult(request, permissions, results);
         if (request == Near.PERMISSIONS) near.onPermissions();
+        if (request == Alerts.PERMISSION) alerts.onPermission(results);
     }
 
     @Override
@@ -212,6 +230,7 @@ public class GameActivity extends Activity {
     @Override
     protected void onDestroy() {
         near.destroy();
+        alerts.destroy();
         web.destroy();
         super.onDestroy();
     }

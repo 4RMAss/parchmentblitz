@@ -69,7 +69,7 @@ const online = {
     const fresh = notices.filter(({ notice }) => !this.notices.has(notice));
     fresh.forEach(({ notice }) => this.notices.add(notice));
     Object.assign(this, { items, wallet, packs, rates, kingdom, story: path, minis, mine: dig, bonus: bonus || this.bonus, gifts: this.gifts.concat(fresh, gifts || []), streakSaved: saved || this.streakSaved });
-    if (wallet) lessons.sync();
+    if (wallet) { lessons.sync(); alerts.entered = Date.now(); }
     pocket.keep();
   },
 

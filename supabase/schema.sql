@@ -453,6 +453,27 @@ alter table private.notices add column if not exists prize jsonb; -- lo que trae
 create index if not exists notices_user_idx on private.notices (user_id, created_at desc);
 alter table private.notices enable row level security;
 
+-- Teléfonos que reciben avisos (ver public.save_device)
+create table if not exists private.devices (
+  key      text primary key,                                                   -- huella de la clave, que solo tiene el teléfono
+  user_id  uuid not null references auth.users (id) on delete cascade,
+  friends  boolean not null default true,                                      -- retos, invitaciones y amistades
+  realm    boolean not null default true,                                      -- ataques, ayudas y daños en su reino
+  news     boolean not null default true,                                      -- premios, guardianes y gladiadores nuevos
+  push     text,                                                               -- dirección que da Google para avisar al instante
+  told_at  timestamptz not null default now(),                                 -- hasta cuándo sabe ya lo que pasó
+  rung_at  timestamptz,                                                        -- último aviso al instante
+  used_at  timestamptz not null default now()
+);
+create index if not exists devices_user_idx on private.devices (user_id);
+alter table private.devices enable row level security;
+create table if not exists private.rings ( -- avisos al instante por enviar: la función «avisar» recoge aquí a quién
+  id         uuid primary key default gen_random_uuid(),
+  tokens     text[] not null,
+  created_at timestamptz not null default now()
+);
+alter table private.rings enable row level security;
+
 -- Salas de grupo: por equipos, hasta 4 contra 4, o todos contra todos, hasta 8 (melee: todos en el equipo 0)
 create table if not exists private.team_rooms (
   id         uuid primary key default gen_random_uuid(),
@@ -4263,6 +4284,7 @@ end $$;
 create or replace function public.step_away()
 returns void language sql volatile security definer set search_path = '' as $$
   update private.profiles set seen_at = null where user_id = auth.uid();
+  update private.devices set told_at = now() where user_id = auth.uid(); -- lo de hasta ahora ya lo vio dentro
 $$;
 
 -- Con la llave del enlace, la amistad queda hecha; sin ella, se envía una solicitud
@@ -6178,6 +6200,141 @@ begin
   return v_list;
 end $$;
 
+/* Avisos en el teléfono (app de Android): cada teléfono guarda una clave secreta y con ella pregunta qué hay de nuevo.
+   El texto lo pone el teléfono, en el idioma del jugador (avisos.js). */
+create or replace function private.device_hash(p_key text)
+returns text language sql immutable set search_path = '' as $$ select encode(sha256(convert_to(p_key, 'UTF8')), 'hex') $$;
+
+-- Apunta este teléfono a la cuenta (o lo pasa a ella) con lo que quiere saber. Hasta 5 por jugador
+create or replace function public.save_device(p_key text, p_friends boolean, p_realm boolean, p_news boolean)
+returns void language plpgsql volatile security definer set search_path = '' as $$
+declare v_uid uuid := auth.uid();
+begin
+  if v_uid is null then raise exception 'not_signed_in'; end if;
+  if p_key is null or p_key !~ '^[0-9a-f]{64}$' then raise exception 'bad_request'; end if;
+  insert into private.devices as d (key, user_id, friends, realm, news)
+  values (private.device_hash(p_key), v_uid, coalesce(p_friends, true), coalesce(p_realm, true), coalesce(p_news, true))
+  on conflict (key) do update set user_id = excluded.user_id, friends = excluded.friends, realm = excluded.realm, news = excluded.news, used_at = now(),
+    told_at = case when d.user_id = excluded.user_id then d.told_at else now() end;
+  delete from private.devices where user_id = v_uid and key in (
+    select key from private.devices where user_id = v_uid order by used_at desc, key offset 5);
+end $$;
+
+-- Al cerrar sesión o apagar los avisos
+create or replace function public.forget_device(p_key text)
+returns void language sql volatile security definer set search_path = '' as $$
+  delete from private.devices where key = private.device_hash(p_key);
+$$;
+
+create or replace function public.device_push(p_key text, p_token text)
+returns void language sql volatile security definer set search_path = '' as $$
+  update private.devices set push = nullif(p_token, '') where key = private.device_hash(p_key) and length(coalesce(p_token, '')) <= 1024;
+$$;
+
+-- Lo nuevo desde la última vez, para avisar. null: este teléfono ya no está apuntado. today: el jugador ya entró hoy
+create or replace function public.device_news(p_key text)
+returns jsonb language plpgsql volatile security definer set search_path = '' as $$
+declare
+  v_device private.devices;
+  v_since  timestamptz;
+  v_list   jsonb;
+begin
+  select * into v_device from private.devices where key = private.device_hash(p_key) for update;
+  if not found then return null; end if;
+  v_since := greatest(v_device.told_at, (select seen_at from private.profiles where user_id = v_device.user_id), now() - interval '2 days');
+  select coalesce(jsonb_agg(jsonb_strip_nulls(jsonb_build_object('kind', x.kind, 'name', x.entry ->> 'name', 'score', x.entry ->> 'score', 'gold', x.entry ->> 'gold')) order by x.at), '[]'::jsonb)
+  into v_list from (
+    select i.at, i.entry, case i.kind
+        when 'duel' then case sign((i.entry ->> 'mine')::integer - (i.entry ->> 'theirs')::integer) when 1 then 'win' when -1 then 'lose' else 'tie' end
+        when 'attack' then case when (i.entry ->> 'won')::boolean then 'attack' else 'held' end
+        else i.kind end as kind
+    from private.inbox(v_device.user_id, v_since) i
+    where not coalesce((i.entry ->> 'quiet')::boolean, false) and case
+      when i.kind in ('dare', 'missed', 'duel', 'request', 'friend', 'page', 'plate') then v_device.friends
+      when i.kind in ('attack', 'help', 'fire', 'plague') then v_device.realm
+      when i.kind in ('notice', 'guardian', 'fighter') then v_device.news else false end
+    union all -- lo están invitando ahora mismo
+    select d.created_at, private.player_json(d.sender), 'live'
+    from private.duels d where v_device.friends and d.receiver = v_device.user_id and not d.declined and d.started_at is null
+      and coalesce(d.room_id, d.team_id, d.realm_id) is not null and d.created_at > greatest(v_since, now() - interval '2 minutes')
+    order by 1 desc limit 20) x;
+  update private.devices set told_at = now(), used_at = now() where key = v_device.key;
+  return jsonb_build_object('news', v_list, 'today', coalesce((select last_day = (now() at time zone 'utc')::date from private.wallets where user_id = v_device.user_id), false));
+end $$;
+
+/* Aviso al instante: al guardar algo que le interesa a un jugador que no está dentro, se llama a la función «avisar», que
+   despierta a su teléfono por Firebase. El aviso no lleva datos: el teléfono pregunta con device_news. Si algo falla aquí,
+   la partida sigue y el teléfono lo sabrá en su próxima consulta. */
+create or replace function private.ring(p_user uuid, p_topic text)
+returns void language plpgsql volatile security definer set search_path = '' as $$
+declare
+  v_tokens text[];
+  v_id     uuid;
+begin
+  if p_user is null or to_regprocedure('net.http_post(text,jsonb,jsonb,jsonb,integer)') is null then return; end if;
+  with rung as (
+    update private.devices d set rung_at = now()
+    where d.user_id = p_user and d.push is not null and case p_topic when 'friends' then d.friends when 'realm' then d.realm else d.news end
+      and (d.rung_at is null or d.rung_at < now() - case when p_topic = 'friends' then interval '15 seconds' else interval '10 minutes' end)
+      and not exists (select 1 from private.profiles p where p.user_id = p_user and p.seen_at > now() - interval '35 seconds')
+    returning d.push)
+  select array_agg(push) into v_tokens from rung;
+  if v_tokens is null then return; end if;
+  delete from private.rings where created_at < now() - interval '1 hour';
+  insert into private.rings (tokens) values (v_tokens) returning id into v_id;
+  execute 'select net.http_post(url := $1, body := $2)' using 'https://qtpvcwrtxgoxjgsujzvm.supabase.co/functions/v1/avisar', jsonb_build_object('id', v_id);
+exception when others then null;
+end $$;
+
+create or replace function private.ring_row()
+returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  case tg_table_name
+    when 'duels' then
+      if tg_op = 'UPDATE' then perform private.ring(new.sender, 'friends'); -- ya jugaron su reto
+      elsif coalesce(new.room_id, new.team_id, new.realm_id) is not null then perform private.ring(new.receiver, 'friends'); end if;
+    when 'games' then perform private.ring(d.receiver, 'friends') from private.duels d where d.sender_game = new.id and d.done_at is null;
+    when 'friendships' then
+      perform private.ring(case when tg_op = 'UPDATE' then new.requested_by when new.a = new.requested_by then new.b else new.a end, 'friends');
+    when 'folio_invites' then perform private.ring(new.user_id, 'friends');
+    when 'notices' then perform private.ring(new.user_id, 'news');
+    else perform private.ring(k.user_id, 'realm') from private.kingdoms k where k.id = new.kingdom; -- sieges y city_log
+  end case;
+  return null;
+end $$;
+drop trigger if exists ring_live on private.duels;
+create trigger ring_live after insert on private.duels for each row execute function private.ring_row();
+drop trigger if exists ring_done on private.duels;
+create trigger ring_done after update of done_at on private.duels for each row when (old.done_at is null and new.done_at is not null) execute function private.ring_row();
+drop trigger if exists ring_dare on private.games;
+create trigger ring_dare after update of finished_at on private.games for each row when (old.finished_at is null and new.finished_at is not null) execute function private.ring_row();
+drop trigger if exists ring_request on private.friendships;
+create trigger ring_request after insert on private.friendships for each row execute function private.ring_row();
+drop trigger if exists ring_friend on private.friendships;
+create trigger ring_friend after update of accepted on private.friendships for each row when (new.accepted and not old.accepted) execute function private.ring_row();
+drop trigger if exists ring_page on private.folio_invites;
+create trigger ring_page after insert on private.folio_invites for each row execute function private.ring_row();
+drop trigger if exists ring_notice on private.notices;
+create trigger ring_notice after insert on private.notices for each row execute function private.ring_row();
+drop trigger if exists ring_attack on private.sieges;
+create trigger ring_attack after update of finished_at on private.sieges for each row
+  when (new.kind = 'raid' and old.finished_at is null and new.finished_at is not null) execute function private.ring_row();
+drop trigger if exists ring_city on private.city_log;
+create trigger ring_city after insert on private.city_log for each row execute function private.ring_row();
+
+-- Para la función «avisar»: a qué teléfonos despertar (cada aviso se recoge una sola vez) y cuáles ya no existen
+create or replace function public.take_ring(p_id uuid)
+returns text[] language sql volatile security definer set search_path = '' as $$
+  delete from private.rings where id = p_id returning tokens;
+$$;
+create or replace function public.drop_push(p_tokens text[])
+returns void language sql volatile security definer set search_path = '' as $$
+  update private.devices set push = null where push = any (p_tokens);
+$$;
+do $$ begin -- las llamadas a internet desde la base de datos
+  if exists (select 1 from pg_available_extensions where name = 'pg_net') then create extension if not exists pg_net with schema extensions; end if;
+end $$;
+
 -- El reino propio, listo para cambiarlo
 create or replace function private.own_city()
 returns private.kingdoms language plpgsql volatile set search_path = '' as $$
@@ -7828,7 +7985,8 @@ revoke all on function public.offline_pack(boolean), public.claim_offline(jsonb)
   public.get_mine(), public.dig_mine(boolean), public.leave_mine(), public.get_campaign(), public.start_isle(integer),
   public.open_isle(integer), public.pick_isle(uuid, integer), public.invite_realm(uuid, text),
   public.get_library(), public.open_plate(integer), public.folio_state(uuid), public.folio_info(text), public.join_folio(text), public.invite_folio(uuid, text),
-  public.start_page(uuid, integer, boolean), public.claim_piece(uuid)
+  public.start_page(uuid, integer, boolean), public.claim_piece(uuid),
+  public.save_device(text, boolean, boolean, boolean), public.forget_device(text), public.device_push(text, text), public.device_news(text), public.take_ring(uuid), public.drop_push(text[])
   from public, anon, authenticated;
 grant execute on function public.next_question(uuid),
   public.answer_question(uuid, integer, integer, integer, text), public.use_powerup(uuid, integer, text, integer), public.word_letters(uuid, integer),
@@ -7838,7 +7996,8 @@ grant execute on function public.next_question(uuid),
   public.get_records(), public.answer_run(uuid, integer, integer, integer, text), public.use_run_power(uuid, integer, text, integer),
   public.place_bet(uuid, integer), public.choose_strike(uuid, integer, boolean), public.use_skill(uuid, integer, text), public.team_info(text), public.switch_team(uuid),
   public.start_team(uuid), public.team_again(uuid), public.leave_team(uuid), public.team_state(uuid),
-  public.list_tournaments(), public.tournament_info(text), public.realm_info(text), public.folio_info(text) to anon, authenticated;
+  public.list_tournaments(), public.tournament_info(text), public.realm_info(text), public.folio_info(text),
+  public.forget_device(text), public.device_push(text, text), public.device_news(text) to anon, authenticated;
 -- Empezar una partida pide cuenta. Para dejar jugar a invitados: estas ocho, también a anon, y CONFIG.GUESTS en script.js
 grant execute on function public.start_game(text, text), public.find_rival(text, text), public.play_recorded(uuid), public.start_run(text, boolean),
   public.create_room(text, text), public.join_room(text, text), public.create_team(text, text, boolean), public.join_team(text, text) to authenticated;
@@ -7859,4 +8018,8 @@ grant execute on function public.offline_pack(boolean), public.claim_offline(jso
   public.get_story(), public.start_story(integer), public.start_quest(text), public.say(uuid, text), public.report_message(uuid, bigint),
   public.get_minis(), public.start_mini(text, integer), public.finish_mini(uuid, integer, jsonb),
   public.get_mine(), public.dig_mine(boolean), public.leave_mine(),
-  public.get_library(), public.open_plate(integer), public.folio_state(uuid), public.join_folio(text), public.invite_folio(uuid, text), public.start_page(uuid, integer, boolean), public.claim_piece(uuid) to authenticated;
+  public.get_library(), public.open_plate(integer), public.folio_state(uuid), public.join_folio(text), public.invite_folio(uuid, text), public.start_page(uuid, integer, boolean), public.claim_piece(uuid),
+  public.save_device(text, boolean, boolean, boolean) to authenticated;
+do $$ begin -- solo para la función «avisar»
+  if exists (select 1 from pg_roles where rolname = 'service_role') then grant execute on function public.take_ring(uuid), public.drop_push(text[]) to service_role; end if;
+end $$;

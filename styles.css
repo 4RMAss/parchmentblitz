@@ -2509,6 +2509,31 @@ button.land-view { cursor: pointer; }
 .msg-sign { display: grid; place-items: center; width: 56px; height: 56px; border: 2px solid var(--gold); border-radius: 8px; background: linear-gradient(var(--wood-400), var(--wood-700)); color: var(--gold-light); }
 .msg-sign .money { width: 32px; height: 32px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; }
 #inboxNav { position: relative; }
+/* Avisos del teléfono (solo en la app) */
+.alert-box { margin-bottom: 12px; text-align: left; }
+.alert-box summary { display: flex; align-items: center; gap: 10px; min-height: 30px; cursor: pointer; list-style: none; }
+.alert-box summary::-webkit-details-marker { display: none; }
+.alert-box summary .icon { flex: none; width: 24px; height: 24px; }
+.alert-box summary strong { flex: 1; font-family: Cinzel, Georgia, serif; }
+.alert-box summary em { font-style: normal; font-size: .9rem; color: var(--ink-soft); }
+.alert-box summary::after { content: ""; flex: none; width: 9px; height: 9px; margin: 0 4px; border: solid currentColor; border-width: 0 2px 2px 0; transform: translateY(-2px) rotate(45deg); transition: transform .15s; }
+.alert-box[open] summary::after { transform: translateY(2px) rotate(-135deg); }
+.alert-box p { margin: 10px 0 0; }
+.alert-box > .btn { width: auto; min-width: 200px; margin: 10px auto 0; }
+.alert-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 8px; margin-top: 10px; }
+.alert-list .pair { margin: 0; }
+.alert-list .pair:has(:disabled) { opacity: .55; }
+.popup .alert-ask { display: flex; flex-direction: row; align-items: center; gap: 18px; text-align: left; }
+.alert-ask img { flex: none; width: auto; height: min(230px, calc(var(--h) - 90px)); }
+.popup .parchment.alert-ask > div { flex: 1 1 0; min-width: 0; }
+.alert-ask .popup-title { text-align: inherit; }
+.alert-ask p { margin: 6px 0 0; }
+.alert-ask .alert-note { color: var(--ink-soft); font-size: .92rem; }
+.alert-buttons { display: flex; align-items: stretch; gap: 10px; margin-top: 14px; }
+.alert-buttons .btn { flex: 1; width: auto; margin: 0; padding-inline: 10px; font-size: 1rem; }
+.upright .popup .alert-ask { flex-direction: column; gap: 4px; text-align: center; }
+.upright .popup .parchment.alert-ask > div { flex: none; width: 100%; }
+.low #alertDialog { width: min(calc(var(--w) - 24px), 620px); }
 .inbox > ul { margin: 0; }
 .inbox li:first-child { border-top-color: transparent; }
 .inbox .avatar, .inbox .chip { flex: none; }

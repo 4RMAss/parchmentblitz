@@ -1,0 +1,5 @@
+<!-- Pergamino con un rayo, en un solo color: así lo pide la barra de estado -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="#FFFFFFFF" android:fillType="evenOdd"
+        android:pathData="M5,2H19A2.25,2.25 0 0 1 19,6.5H18V17.5H19A2.25,2.25 0 0 1 19,22H5A2.25,2.25 0 0 1 5,17.5H6V6.5H5A2.25,2.25 0 0 1 5,2ZM13.4,6.8L8.4,13H11.4L10.2,17.6L15.6,11H12.5Z" />
+</vector>

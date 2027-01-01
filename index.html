@@ -28,7 +28,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Lora:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'"> <!-- sin retrasar la pantalla de carga -->
-  <link rel="stylesheet" href="styles.css?v=665af269">
+  <link rel="stylesheet" href="styles.css?v=2cdeaaaf">
 </head>
 <body>
 
@@ -236,6 +236,9 @@
     </symbol>
     <symbol id="icon-swap" viewBox="0 0 24 24">
       <path d="M4 8.500h14.500M14.500 4.500l4 4-4 4M20 15.500H5.500M9.500 11.500l-4 4 4 4"/>
+    </symbol>
+    <symbol id="icon-bell" viewBox="0 0 24 24">
+      <path d="M5.500 17.500h13M7 17.500c1-2 1-4 1-6.500a4 4 0 0 1 8 0c0 2.500 0 4.500 1 6.500M12 7V4.500M10 20.500h4"/>
     </symbol>
     <symbol id="icon-letter" viewBox="0 0 24 24">
       <path d="M3 6h18v12.500H3zM3 6.500l9 7 9-7M3.500 18l6-6.500M20.500 18l-6-6.500"/>
@@ -1271,6 +1274,17 @@
           <p data-i18n="inboxInvite"></p>
           <button type="button" class="btn-google"><svg aria-hidden="true"><use href="#icon-google"/></svg><span data-i18n="google"></span></button>
         </div>
+        <!-- Avisos del teléfono, solo en la app -->
+        <details class="parchment shop-group alert-box" id="alertBox" hidden>
+          <summary><svg class="icon" aria-hidden="true"><use href="#icon-bell"/></svg><strong data-i18n="alertTitle"></strong><em id="alertState"></em></summary>
+          <p id="alertBlocked" data-i18n="alertBlocked" hidden></p>
+          <button type="button" class="btn btn-small" id="alertAllow" hidden></button>
+          <div class="alert-list">
+            <label class="pair"><input type="checkbox" data-alert="friends"><span class="pair-knob" aria-hidden="true"></span><span><strong data-i18n="alertFriends"></strong><small data-i18n="alertFriendsHelp"></small></span></label>
+            <label class="pair"><input type="checkbox" data-alert="realm"><span class="pair-knob" aria-hidden="true"></span><span><strong data-i18n="alertRealm"></strong><small data-i18n="alertRealmHelp"></small></span></label>
+            <label class="pair"><input type="checkbox" data-alert="news"><span class="pair-knob" aria-hidden="true"></span><span><strong data-i18n="alertNews"></strong><small data-i18n="alertNewsHelp"></small></span></label>
+          </div>
+        </details>
         <p class="board-message" id="inboxMessage" role="status"></p>
         <button type="button" class="btn btn-small" id="inboxRetry" data-i18n="retry" hidden></button>
         <div class="parchment shop-group inbox" id="inboxCard" hidden><ul id="inboxList"></ul></div>
@@ -1740,6 +1754,22 @@
     </form>
   </dialog>
 
+  <!-- Avisos del teléfono: para qué sirven, antes de pedir el permiso (solo en la app) -->
+  <dialog class="popup" id="alertDialog" aria-labelledby="alertAskTitle">
+    <div class="parchment alert-ask">
+      <img src="reino/bard.webp?v=1" alt="" loading="lazy">
+      <div>
+        <h2 class="popup-title" id="alertAskTitle" data-i18n="alertAskTitle"></h2>
+        <p data-i18n="alertAskText"></p>
+        <p class="alert-note" data-i18n="alertAskNote"></p>
+        <div class="alert-buttons">
+          <button type="button" class="btn btn-primary" id="alertYes" data-i18n="alertYes" autofocus></button>
+          <button type="button" class="btn btn-small" id="alertLater" data-i18n="alertLater"></button>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
   <!-- Un amigo reta en vivo -->
   <dialog class="popup" id="callDialog" aria-labelledby="callText">
     <div class="parchment">
@@ -1906,7 +1936,7 @@
   </noscript>
   <script src="vendor/supabase.js?v=af329581"></script>
   <script src="arte.js?v=e303c80f"></script>
-  <script src="online.js?v=b3bfa43d"></script>
+  <script src="online.js?v=2e73ac0d"></script>
   <script src="vivo.js?v=2aa961cc"></script>
   <script src="cuenta.js?v=040e961f"></script>
   <script src="motor.js?v=9f37df99"></script>
@@ -1928,8 +1958,9 @@
   <script src="gladiadores.js?v=be46446a"></script>
   <script src="sinconexion.js?v=0d6cdd2a"></script>
   <script src="mensajes.js?v=5865a36e"></script>
+  <script src="avisos.js?v=f7865dce"></script>
   <script src="guardianes.js?v=dd74f833"></script>
   <script src="chat.js?v=f94ddcae"></script>
-  <script src="script.js?v=3d210563"></script>
+  <script src="script.js?v=cbbe7bc3"></script>
 </body>
 </html>

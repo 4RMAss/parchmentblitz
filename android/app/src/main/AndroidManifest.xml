@@ -1,8 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- La app muestra parchmentblitz.com en su propia ventana, sin navegador:
      al publicar cambios en la web, el juego se actualiza solo. -->
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
     <uses-permission android:name="android.permission.INTERNET" />
+
+    <!-- Avisos (Notifier.java): mostrarlos y volver a programarlos al encender el teléfono -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <!-- «Amigos cerca» (Near.java): encontrar otros teléfonos por Bluetooth y wifi. Hasta Android 12
          el sistema lo cuenta como ubicación, aunque el juego nunca la usa. -->
@@ -84,5 +88,21 @@
                 <data android:scheme="parchmentblitz" android:host="comprar" />
             </intent-filter>
         </activity>
+
+        <service android:name=".Notifier$Watch" android:exported="false" android:permission="android.permission.BIND_JOB_SERVICE" />
+        <receiver android:name=".Notifier$Clock" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+        <service android:name=".Notifier$Push" android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
+        <!-- Firebase se prepara en Notifier.connect, solo si el juego ya tiene su proyecto y el jugador quiere avisos -->
+        <provider android:name="com.google.firebase.provider.FirebaseInitProvider" android:authorities="${applicationId}.firebaseinitprovider" tools:node="remove" />
+        <meta-data android:name="firebase_messaging_auto_init_enabled" android:value="false" />
     </application>
 </manifest>
