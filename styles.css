@@ -1216,9 +1216,11 @@ html::after, .low body::after { left: auto; right: 0; transform: scaleX(-1); } /
 #tourneyError { margin: 0; color: var(--crimson); font-weight: 600; }
 
 /* ---------- Código de sala y paso a la app ---------- */
-.join { margin-top: 18px; padding-top: 14px; border-top: 1px solid rgba(141, 110, 99, .5); }
 .join[hidden], .open-app[hidden] { display: none; }
-.join label { display: block; margin-bottom: 6px; font-weight: 700; }
+.home .join { margin-bottom: 14px; }
+.story-head .join { flex: 0 1 17rem; min-width: 0; }
+.join input { padding: 6px 10px; font-size: 1rem; }
+.join input::placeholder { font-size: .88rem; text-transform: none; }
 .room-code { width: 100%; text-align: center; color: #ecd7a9; }
 .room-code strong { display: block; font: 900 2.2rem/1.2 var(--display); letter-spacing: .1em; color: var(--gold-light); user-select: all; }
 .open-app { width: 100%; max-width: 440px; margin: 0 auto 14px; }
@@ -2711,14 +2713,12 @@ button.land-view { cursor: pointer; }
 .low .home-modes { --art: clamp(4.7rem, calc(var(--h) * .2), 9rem); }
 .low .home-modes > .art-card { gap: 2px; padding: 0 0 7px; }
 .low .art-card span { padding: 0 7px; }
-.low .is-wide .join { grid-row: 7; display: flex; align-items: center; justify-content: center; gap: 12px; margin: 0; padding: 0; border: 0; }
-.low .is-wide .join[hidden] { display: none; }
-.low .is-wide .join label { margin: 0; font-size: .95rem; }
-.low .is-wide .join .add-row { width: 15rem; }
-.low .is-wide .join input { padding: 6px 10px; font-size: 1rem; }
-.low .is-wide .menu-head { grid-row: 4; margin-bottom: 10px; }
+.low .is-wide .menu-head { grid-area: 4 / 1; margin-bottom: 10px; }
+.low .is-wide .join { grid-area: 4 / 2; margin: 0 0 10px; }
 .low .menu-back { min-height: 38px; }
 .low .menu-head .popup-title { font-size: 1.35rem; }
+.low:not(.min-900) .is-wide .menu-head { grid-template-columns: auto 1fr; }
+.low:not(.min-900) .is-wide .menu-head .popup-title { font-size: 1rem; }
 .low .kingdom-card em { margin: 0; padding: 1px 8px; }
 .low .story-card { grid-column: span 2; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); align-items: stretch; }
 .low .home-modes > .story-card { min-height: 66px; padding: 0; }
@@ -2764,6 +2764,7 @@ button.land-view { cursor: pointer; }
 .low .mini-hint { padding: 3px 14px 3px 5px; font-size: .92rem; }
 .low .mini-hint img { width: 36px; height: 36px; }
 .low .story-head { margin-bottom: 6px; }
+.low:not(.min-900) .story-head .join { flex-basis: 14rem; }
 .low .is-wide .words-head { grid-row: 6; grid-column: 1; }
 .low .words-head { margin-bottom: 12px; }
 .low .words-head p { margin-top: 4px; font-size: .92rem; }

@@ -28,7 +28,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Lora:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'"> <!-- sin retrasar la pantalla de carga -->
-  <link rel="stylesheet" href="styles.css?v=6ef3d7b6">
+  <link rel="stylesheet" href="styles.css?v=cd89667c">
 </head>
 <body>
 
@@ -341,6 +341,13 @@
               <button type="button" class="menu-back" id="menuBack"><svg class="icon" aria-hidden="true"><use href="#icon-back"/></svg><span data-i18n="menuBack"></span></button>
               <h2 class="popup-title" id="menuTitle" tabindex="-1"></h2>
             </div>
+            <div class="join" id="joinRoom">
+              <label class="sr-only" for="joinRoomInput" data-i18n="joinLabel"></label>
+              <div class="add-row">
+                <input type="text" id="joinRoomInput" maxlength="9" data-i18n-hint="roomCode" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go">
+                <button type="button" class="buy" data-i18n="join"></button>
+              </div>
+            </div>
 
             <div class="home-modes" id="homeModes" hidden>
               <button type="button" class="realm-card art-card" id="triviaOpen">
@@ -376,13 +383,6 @@
                 <img class="story-strip" src="menu/feria.webp?v=1" width="1280" height="232" alt="">
                 <span class="story-label"><strong data-i18n="fair"></strong><span id="fairHint" data-i18n="fairCard"></span><em id="fairStats" hidden></em></span>
               </button>
-            </div>
-            <div class="join" id="joinField">
-              <label for="joinInput" data-i18n="joinLabel"></label>
-              <div class="add-row">
-                <input type="text" id="joinInput" maxlength="9" placeholder="K7P2QX" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go">
-                <button type="button" class="buy" id="joinBtn" data-i18n="join"></button>
-              </div>
             </div>
 
             <section class="words-head" id="wordsHead" aria-labelledby="menuTitle" hidden>
@@ -551,6 +551,13 @@
               <select id="realmCategory"></select>
               <button type="button" class="btn btn-small" id="realmRoom" data-i18n="realmRoom"></button>
             </div>
+            <div class="join" id="joinRealm">
+              <label class="sr-only" for="joinRealmInput" data-i18n="joinLabel"></label>
+              <div class="add-row">
+                <input type="text" id="joinRealmInput" maxlength="9" data-i18n-hint="roomCode" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go">
+                <button type="button" class="buy" data-i18n="join"></button>
+              </div>
+            </div>
             <button type="button" class="link-btn" id="realmTour" data-i18n="modeTutorial"></button>
             <button type="button" class="btn btn-small" id="realmHome" data-i18n="home"></button>
           </div>
@@ -591,6 +598,13 @@
         <div class="story-head">
           <h2 class="duel-title" id="booksHead" tabindex="-1" data-i18n="library"></h2>
           <span class="story-chest story-count" id="booksCount" role="img"></span>
+          <div class="join" id="joinPage">
+            <label class="sr-only" for="joinPageInput" data-i18n="pageCode"></label>
+            <div class="add-row">
+              <input type="text" id="joinPageInput" maxlength="9" data-i18n-hint="pageCode" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go">
+              <button type="button" class="buy" data-i18n="join"></button>
+            </div>
+          </div>
         </div>
         <p class="board-message" id="booksMessage" role="status"></p>
         <button type="button" class="btn btn-small" id="booksRetry" data-i18n="retry" hidden></button>
@@ -633,6 +647,13 @@
         <div class="story-head">
           <h2 class="duel-title" id="campHead" tabindex="-1" data-i18n="campaign"></h2>
           <button type="button" class="story-chest story-count" id="campCount"></button>
+          <div class="join" id="joinCamp">
+            <label class="sr-only" for="joinCampInput" data-i18n="joinLabel"></label>
+            <div class="add-row">
+              <input type="text" id="joinCampInput" maxlength="9" data-i18n-hint="roomCode" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go">
+              <button type="button" class="buy" data-i18n="join"></button>
+            </div>
+          </div>
         </div>
         <p class="board-message" id="campMessage" role="status"></p>
         <button type="button" class="btn btn-small" id="campRetry" data-i18n="retry" hidden></button>
@@ -1909,6 +1930,6 @@
   <script src="mensajes.js?v=5865a36e"></script>
   <script src="guardianes.js?v=f67a7c5a"></script>
   <script src="chat.js?v=f94ddcae"></script>
-  <script src="script.js?v=911e0477"></script>
+  <script src="script.js?v=77f12a4d"></script>
 </body>
 </html>

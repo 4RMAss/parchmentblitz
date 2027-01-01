@@ -423,7 +423,7 @@ const TEXT = {
     tutEnd: '¡Ya sabes jugar! Terminaste {mine} a {rival}. Los duelos de verdad tienen 7 preguntas, o 10 si unes dos temas. Con tu cuenta, cada acierto te da 3 monedas para la tienda, y ganar, 10 más. Ahora entra en «Trivia» y elige un tema. Pergamino Roto, Conquista, Mi reino y el modo historia tienen su propio tutorial.',
     tutPlay: 'Ir a jugar',
     tutMenu: 'Las preguntas están en «Trivia»: eliges el tema y juegas un duelo, una sala con amigos, un torneo o un modo rápido. Los otros cuadros son las demás modalidades.',
-    tutMenuCode: '¿Un amigo te dio un código? Escríbelo aquí. Sirve para las salas de cualquier modalidad y para los torneos.',
+    tutMenuCode: '¿Un amigo te dio un código de sala? Entra en Trivia, Pergamino Roto o Conquista y escríbelo ahí. El código sirve en cualquiera de los tres.',
     tutMenuThemes: 'Dos temas nuevos en Trivia y en Pergamino Roto: Religión y Emojis. A ver si adivinas: 🦁👑',
     tutMenuFriends: 'En «Amigos» puedes buscar a cualquier jugador por su nombre y pedirle amistad. También desde el ranking, en las salas y al terminar una partida.',
     tutMenuStory: '¿Juegas solo? Este es el «Modo historia»: un camino de niveles que empieza cuando nace la Tierra. Avanzas a tu ritmo y repites cuando quieras.',
@@ -1154,7 +1154,7 @@ const TEXT = {
     tutEnd: 'Now you know how to play! You finished {mine} to {rival}. Real duels have 7 questions, or 10 if you join two themes. With your account, each correct answer earns you 3 coins for the shop, and winning, 10 more. Now open “Trivia” and choose a theme. Torn Scroll, Conquest, My Kingdom and Story mode have their own tutorials.',
     tutPlay: 'Go play',
     tutMenu: 'The questions are in “Trivia”: choose a theme and play a duel, a room with friends, a tournament or a quick mode. The other cards are the rest of the game modes.',
-    tutMenuCode: 'Did a friend give you a code? Type it here. It works for the rooms of any mode and for tournaments.',
+    tutMenuCode: 'Did a friend give you a room code? Open Trivia, Torn Scroll or Conquest and type it there. The code works in any of the three.',
     tutMenuThemes: 'Two new themes in Trivia and Torn Scroll: Religion and Emojis. Can you guess this one? 🦁👑',
     tutMenuFriends: 'In “Friends” you can find any player by name and send a request. You can also do it from the ranking, in the rooms and after a match.',
     tutMenuStory: 'Playing alone? This is “Story mode”: a path of levels that starts when the Earth is born. Go at your own pace and replay any time.',
@@ -1670,11 +1670,11 @@ const MOUSE_TEXT = {
    y lo que alguno no tenga traducido sale en inglés. */
 const languages = {
   FILES: { // version.sh pone las versiones
-    pt: 'idiomas/pt.json?v=b6b85e8a',
-    fr: 'idiomas/fr.json?v=ca72aa50',
-    zh: 'idiomas/zh.json?v=41ec71dd',
-    ja: 'idiomas/ja.json?v=b1bd88f4',
-    ko: 'idiomas/ko.json?v=bcfc2fd6'
+    pt: 'idiomas/pt.json?v=d4e78bde',
+    fr: 'idiomas/fr.json?v=7c9d9468',
+    zh: 'idiomas/zh.json?v=c0c47cee',
+    ja: 'idiomas/ja.json?v=5970cb63',
+    ko: 'idiomas/ko.json?v=ce0f643c'
   },
   SHORT: { zh: '中文', ja: '日本', ko: '한국' }, // en la barra; los demás, sus dos letras
 
@@ -2033,6 +2033,7 @@ function render() {
   $('railHome').hidden = !HOME_BUTTONS[state.screen] && !state.menu;
 
   document.querySelectorAll('[data-i18n]').forEach((el) => { el.textContent = t(el.dataset.i18n); });
+  document.querySelectorAll('[data-i18n-hint]').forEach((el) => { el.placeholder = t(el.dataset.i18nHint); });
   document.querySelectorAll('[data-i18n-aria]').forEach((el) => el.setAttribute('aria-label', t(el.dataset.i18nAria)));
   document.querySelectorAll('[data-cat]').forEach((el) => { el.textContent = categoryName(el.dataset.cat); });
   drawWordsArt();
@@ -2490,7 +2491,7 @@ function renderHome() {
   $('teamBtn').disabled = loading;
   $('meleeBtn').disabled = loading;
   $('tourneyBtn').disabled = loading;
-  $('joinField').hidden = !atMain || pocket.on;
+  $('joinRoom').hidden = !free || atMain || pocket.on;
   $('declineBtn').hidden = !challenge && !invite;
   $('rulesText').hidden = mustJoin && !challenge && !invite;
   $('rulesText').textContent = invite && invite.page ? t('pageJoinHelp') : invite && invite.isle ? t('campRoomHelp') : invite && invite.realm ? TEXT[state.lang].realmHow[4] + ' ' + t('realmRoomHelp') : invite && invite.team ? teamRules(invite.category, invite.melee) : invite ? t('rulesLive', { n: gameLength(invite.category) })
@@ -3950,7 +3951,7 @@ const menu = {
       if (gone()) return;
       await coach.say('tutMenuInbox', '#inboxNav');
       if (gone()) return;
-      await coach.say('tutMenuCode', '#joinField', { next: 'tutMenuGo', last: true });
+      await coach.say('tutMenuCode', '#triviaOpen', { next: 'tutMenuGo', last: true });
       stage.top();
     }, () => !idle());
     if (idle() && !coach.step && !document.querySelector('dialog[open]')) quests.greet();
@@ -5460,22 +5461,28 @@ function roomCode(text) {
 
 const readInvite = (params) => roomCode(params.get('sala'));
 
-async function joinByCode() {
-  const code = roomCode($('joinInput').value);
+/** Hay un recuadro para el código en cada modalidad con salas: Trivia y Pergamino Roto (el mismo), Conquista, la Campaña y la Biblioteca.
+    Cualquier código vale en todos: se mira de qué es y, antes de entrar, se enseña en el inicio quién espera y a qué se juega. */
+async function joinByCode(box) {
+  const [input, button] = [box.querySelector('input'), box.querySelector('button')];
+  if (button.disabled) return;
+  const code = roomCode(input.value);
   if (!code) {
-    $('joinInput').focus();
+    input.focus();
     toast(t('room_unavailable'));
     return;
   }
-  $('joinBtn').disabled = true;
-  await loadInvite(code); // muestra quién espera y la categoría antes de entrar
-  $('joinBtn').disabled = false;
-  if (state.screen !== 'home') $('joinInput').value = '';
-  if (state.invite) {
-    $('joinInput').value = '';
-    stage.top();
-    $('startBtn').focus({ preventScroll: true });
-  }
+  const { screen, menu: from } = state;
+  button.disabled = true;
+  await loadInvite(code);
+  button.disabled = false;
+  const isHere = state.screen === screen;
+  if (!isHere || state.invite) input.value = '';
+  if (!isHere || !state.invite) return;
+  state.invite.back = { realm: () => realm.open(), campaign: () => campaign.open(), books: () => books.open() }[screen] || (() => menu.open(from));
+  if (screen !== 'home') showScreen('home');
+  stage.top();
+  $('startBtn').focus({ preventScroll: true });
 }
 
 /** En la app, la cuenta de Google se elige en una pestaña del navegador: al terminar, esa pestaña
@@ -7047,11 +7054,13 @@ $('tiles').addEventListener('click', (event) => words.place([...$('tiles').child
 $('cells').addEventListener('click', (event) => words.remove([...$('cells').children].indexOf(event.target)));
 $('wordUndo').addEventListener('click', () => words.remove());
 $('wordPass').addEventListener('click', () => words.pass());
-$('joinBtn').addEventListener('click', joinByCode);
-$('joinInput').addEventListener('keydown', (event) => {
-  if (event.key !== 'Enter') return;
-  event.preventDefault(); // Intro no debe iniciar una partida normal
-  joinByCode();
+document.querySelectorAll('.join').forEach((box) => {
+  box.querySelector('button').addEventListener('click', () => joinByCode(box));
+  box.querySelector('input').addEventListener('keydown', (event) => {
+    if (event.key !== 'Enter') return;
+    event.preventDefault(); // Intro no debe iniciar una partida normal
+    joinByCode(box);
+  });
 });
 document.querySelectorAll('[data-emotes]').forEach((button) => button.addEventListener('click', () => emotes.toggle(!emotes.open)));
 $('emoteMute').addEventListener('click', () => emotes.mute());
@@ -7065,7 +7074,11 @@ window.addEventListener('popstate', () => back.pressed());
 document.addEventListener('contextmenu', (event) => {
   if (window.matchMedia('(pointer: coarse)').matches && !event.target.closest('input')) event.preventDefault();
 });
-$('declineBtn').addEventListener('click', () => { clearChallenge(); renderHome(); });
+$('declineBtn').addEventListener('click', () => {
+  const { back } = state.invite || {}; // si escribió el código, vuelve adonde estaba
+  clearChallenge();
+  if (back) back(); else renderHome();
+});
 $('copyBtn').addEventListener('click', () => copyLink($('linkField'), 'copied'));
 $('inviteCopy').addEventListener('click', () => copyLink($('roomField'), 'inviteCopied'));
 $('leaveBtn').addEventListener('click', () => { live.leave(); showScreen('home'); });
