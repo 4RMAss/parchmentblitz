@@ -919,7 +919,7 @@ class NearRoom {
   prize(player) {
     const hits = player.rounds.filter(({ hit }) => hit);
     const silver = hits.reduce((sum, round) => sum + (round.words ? round.letters : 3), 0);
-    const isWinner = this.players.every((other) => other === player || other.score < player.score);
+    const isWinner = this.players.every((other) => other === player || this.net(other) < this.net(player));
     return { coins: hits.length + 2 * hits.filter(({ whole }) => whole).length, silver: silver + (isWinner ? 10 : 0) };
   }
 
@@ -946,6 +946,7 @@ class NearRoom {
         RULES.judge(round, { choice: null, elapsed: RULES.limit(round) });
         this.settle(player, round);
       });
+      this.cleave();
       this.closedAt = now;
     } else if (now >= this.closedAt + RULES.REVEAL + (this.players.length > 2 ? 1000 : 0)) { // más, para que se vea la pelea entera
       if (this.n === this.base.length) this.finished = true;
@@ -987,15 +988,35 @@ class NearRoom {
 
   /** Las que lleva usadas, como private.skill_json. */
   skills({ rounds }) {
-    const list = rounds.flatMap(({ skill, spared = 0 }, i) => (skill ? [{ n: i + 1, kind: skill, spared, stolen: 0 }] : []));
+    const list = rounds.flatMap(({ skill, spared = 0, stolen = 0, victim }, i) => (skill ? [{ n: i + 1, kind: skill, spared, stolen, ...(stolen && { victim }) }] : []));
     return list.length ? { n: list[list.length - 1].n, kind: list[0].kind, spared: list.reduce((sum, use) => sum + use.spared, 0), list } : null;
   }
 
-  /** Ya se sabe si acertó: lo que pone su habilidad y los puntos. Hay varios rivales y ninguno enfrente: Gemina suma en vez de quitar. */
+  /** Lo que le han quitado a un jugador, como private.lost, y lo que le queda. */
+  lost(player) {
+    const seat = this.players.indexOf(player);
+    return this.players.flatMap(({ rounds }) => rounds).reduce((sum, { victim, stolen }) => sum + (victim === seat ? stolen : 0), 0);
+  }
+
+  net(player) { return player.score - this.lost(player); }
+
+  /** Al cerrar la pregunta, como private.cleave: Gemina le quita su tercio al rival que va primero. */
+  cleave() {
+    if (!this.hasArena || !talent.isStrike(this.n)) return;
+    this.players.forEach((thief) => {
+      const round = thief.rounds[this.n - 1];
+      if (thief.fighter !== 'blades' || !round.points) return;
+      const [prey] = this.players.filter((player) => player !== thief).sort((a, b) => this.net(b) - this.net(a));
+      const stolen = Math.min(Math.round(round.points / 3), this.net(prey));
+      if (stolen) Object.assign(round, { skill: 'blades', stolen, victim: this.players.indexOf(prey) });
+    });
+  }
+
+  /** Ya se sabe si acertó: lo que pone su habilidad y los puntos. La de Gemina espera a que respondan todos (cleave). */
   settle(player, round, isDouble = false) {
     const { rounds, fighter } = player;
     const i = rounds.indexOf(round);
-    if (this.hasArena && (TALENTS[fighter].passive ? talent.acts(fighter, i + 1) : round.skill)) {
+    if (this.hasArena && fighter !== 'blades' && (TALENTS[fighter].passive ? talent.acts(fighter, i + 1) : round.skill)) {
       const hits = rounds.slice(0, i).map(({ points }) => points > 0);
       const { bonus, spared, skill } = talent.effect(fighter, { isHit: round.hit, points: round.points, speed: round.speed, seconds: round.seconds, before: hits.filter(Boolean).length, row: i - 1 - hits.lastIndexOf(false), isDouble });
       Object.assign(round, { bonus, spared, skill, points: round.points + bonus });
@@ -1022,15 +1043,15 @@ class NearRoom {
       strike: isChoosing ? this.choices(round, now) : null,
       question: isSeen ? RULES.question(round, this.n, elapsed) : null,
       me: {
-        name: me.name, team: 0, host: me.id === 'host', score: me.score, total: me.score, lost: 0, scroll: '', bet: null, bet_points: 0,
+        name: me.name, team: 0, host: me.id === 'host', score: this.net(me), total: me.score, lost: this.lost(me), scroll: '', bet: null, bet_points: 0,
         hits: me.rounds.filter((other) => other.answered).map((other) => other.points > 0), ...(phase === 'finished' ? this.prize(me) : { silver: 0, coins: 0 }),
-        answered, choice: answered ? round.choice : null, points: answered ? round.points : null, bonus: answered && round.bonus || 0, spared: answered && round.spared || 0, timed_out: answered && round.late, skill: this.skills(me),
+        answered, choice: answered ? round.choice : null, points: answered ? round.points : null, bonus: answered && round.bonus || 0, spared: answered && round.spared || 0, stolen: answered && round.stolen || 0, timed_out: answered && round.late, skill: this.skills(me),
         removed: (round && round.removed) || null, extra_time: false, second_chance: false, first_choice: null, second: false, revealed: null, elapsed: Math.round(elapsed),
         correct: answered ? round.correct : null, word: answered && round.words ? RULES.word(round.item) : null, place: null, used: {}
       },
       scores: [0, 0], invited: null, run: null,
       players: this.players.map((player) => ({
-        name: player.name, team: 0, me: player === me, host: player.id === 'host', avatar: player.avatar, frame: player.frame, shield: player.shield, contact: null, score: player.score,
+        name: player.name, team: 0, me: player === me, host: player.id === 'host', avatar: player.avatar, frame: player.frame, shield: player.shield, contact: null, score: this.net(player),
         answered: Boolean(player.rounds[this.n - 1] && player.rounds[this.n - 1].answered), pin: null, online: !this.isAway(player, now), emote: player.emote,
         fighter: player.fighter, skill: this.skills(player), strong: isSeen && Boolean(player.rounds[this.n - 1].strong), hits: player.rounds.filter((other) => other.answered).map((other) => other.points > 0), points: player.rounds[this.n - 1] && player.rounds[this.n - 1].answered ? player.rounds[this.n - 1].points : null
       }))

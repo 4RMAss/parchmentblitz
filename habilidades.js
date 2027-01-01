@@ -14,7 +14,7 @@ const TALENT_TEXT = {
       lion: ['Escudo del León', 'Si aciertas la pregunta, sumas 50 puntos más; si fallas, te quedas con la mitad.'],
       trident: ['Red del Tridente', 'Para tu reloj 3 segundos. A tu rival no le afecta.'],
       mace: ['Terremoto', 'En las dos preguntas del golpe, si aciertas sumas un tercio más de lo que ganes.'],
-      blades: ['Doble Tajo', 'En las dos preguntas del golpe, si aciertas le quitas a tu rival un tercio de lo que ganes, sin bajar de 0. Los pierde de verdad: no puede apostarlos.'],
+      blades: ['Doble Tajo', 'En las dos preguntas del golpe, si aciertas le quitas a tu rival un tercio de lo que ganes, sin bajar de 0. Los pierde de verdad: no puede apostarlos. En grupo, los pierde el rival que va primero.'],
       magus: ['Estrella de Oriente', 'Cambia la pregunta por otra igual de difícil del tema que elijas, y el reloj vuelve a empezar.'],
       valentine: ['Corazón Noble', 'Si aciertan los dos, sumas 30 puntos. Si fallas y tu rival acierta, le das 15 de los tuyos.'],
       clover: ['Trébol de la Suerte', 'Tacha dos respuestas incorrectas.'],
@@ -54,6 +54,7 @@ const TALENT_TEXT = {
       blades: 'Doble Tajo: si aciertas, sumas un tercio más.',
       frost: 'Sin rival: si aciertas y sale carbón, sumas la mitad más.'
     },
+    talentGroup: { blades: 'Doble Tajo: si aciertas, el rival que va primero pierde un tercio de lo que ganes.' }, // en una sala de grupo
     talentKinds: ['Habilidad activa', 'Habilidad continua'],
     talentWhen: 'Cada 2 aciertos cargan un uso, hasta {n} por duelo.',
     talentAuto: 'Actúa sola, no hay que tocar nada.',
@@ -63,6 +64,7 @@ const TALENT_TEXT = {
     talentBonus: '{name} +{n}',
     talentSpared: 'El escudo salvó {n} puntos',
     talentStolen: '{name}: le quitas {n}',
+    talentCut: '{name}: {rival} pierde {n}',
     talentLost: '{name} te quita {n}',
     talentRobbed: '{name} te quitó {n} puntos en este duelo.',
     talentGifted: '{name} te dio {n} puntos en este duelo.',
@@ -88,7 +90,7 @@ const TALENT_TEXT = {
       lion: ['Lion’s Shield', 'If you get the question right, you score 50 more points; if you miss, you keep half.'],
       trident: ['Trident’s Net', 'Stops your clock for 3 seconds. Your rival’s keeps running.'],
       mace: ['Earthquake', 'On the two blow questions, a right answer earns you a third more.'],
-      blades: ['Double Slash', 'On the two blow questions, a right answer takes a third of what you earn away from your rival, never below 0. The points are really gone: they cannot be staked.'],
+      blades: ['Double Slash', 'On the two blow questions, a right answer takes a third of what you earn away from your rival, never below 0. The points are really gone: they cannot be staked. In a group, the leading rival loses them.'],
       magus: ['Star of the East', 'Swaps the question for an equally hard one from the theme you pick, and the clock starts again.'],
       valentine: ['Noble Heart', 'If you are both right, you score 30 points. If you miss and your rival is right, you give away 15 of yours.'],
       clover: ['Lucky Clover', 'Crosses out two wrong answers.'],
@@ -128,6 +130,7 @@ const TALENT_TEXT = {
       blades: 'Double Slash: if you are right, you earn a third more.',
       frost: 'No rival: if you are right and coal comes up, you earn half more.'
     },
+    talentGroup: { blades: 'Double Slash: if you are right, the leading rival loses a third of what you earn.' },
     talentKinds: ['Active ability', 'Passive ability'],
     talentWhen: 'Every 2 right answers load one use, up to {n} per duel.',
     talentAuto: 'It works on its own; there is nothing to tap.',
@@ -137,6 +140,7 @@ const TALENT_TEXT = {
     talentBonus: '{name} +{n}',
     talentSpared: 'The shield saved {n} points',
     talentStolen: '{name}: rival loses {n}',
+    talentCut: '{name}: {rival} loses {n}',
     talentLost: '{name} costs you {n}',
     talentRobbed: '{name} took {n} points from you in this duel.',
     talentGifted: '{name} gave you {n} points in this duel.',
@@ -675,7 +679,8 @@ const talent = {
     const kind = this.live(state.skills, this.kind, n);
     const blind = rival && (this.at(state.skills, n - 1) || {}).haunts ? t('talentBlind', { name: rival.name }) : '';
     if (!kind || (kind === 'valentine' && n > 1)) return blind;
-    const { talentOn, talentSolo } = TEXT[state.lang];
+    const { talentOn, talentSolo, talentGroup } = TEXT[state.lang];
+    if (state.room && state.room.players && talentGroup[kind]) return talentGroup[kind];
     if (!this.hasRival && talentSolo[kind]) return talentSolo[kind];
     const [row, before] = [this.row(), state.results.filter(Boolean).length];
     if ((kind === 'bloom' && !row) || (kind === 'harvest' && !before) || (kind === 'vine' && !state.stake)) return '';
@@ -709,10 +714,23 @@ const talent = {
   /** Lo que sumó, salvó, quitó o dio en esta respuesta, y lo que le hizo la del rival. */
   outcome({ bonus, spared, stolen }) {
     const [name] = this.about();
+    const { room, current } = state;
     const lost = this.robbed();
+    const { victim } = this.at(state.skills, current + 1) || {};
+    const prey = room && room.players && room.players[victim];
     const saved = this.kind === 'lion' ? 'talentSpared' : this.kind === 'harlequin' ? 'talentBonus' : 'talentSaved';
-    return [bonus ? t('talentBonus', { name, n: bonus }) : '', spared > 0 ? t(saved, { name, n: spared }) : '', stolen ? t(stolen > 0 ? 'talentStolen' : 'talentGives', { name, n: Math.abs(stolen) }) : '',
+    return [bonus ? t('talentBonus', { name, n: bonus }) : '', spared > 0 ? t(saved, { name, n: spared }) : '', stolen ? t(prey ? 'talentCut' : stolen > 0 ? 'talentStolen' : 'talentGives', { name, rival: prey ? prey.name : '', n: Math.abs(stolen) }) : '',
       lost ? t(lost > 0 ? 'talentLost' : 'talentGiven', { name: this.theirs(), n: Math.abs(lost) }) : ''].filter(Boolean).join(' · ');
+  },
+
+  /** En una sala de grupo, quién le quitó puntos al jugador en la pregunta n: su nombre y su habilidad. */
+  thieves(n) {
+    const { players } = state.room;
+    const me = players.findIndex((player) => player.me);
+    return players.flatMap(({ name, skill }) => {
+      const use = this.at(this.list(skill), n);
+      return use && use.victim === me ? [{ name, ...use }] : [];
+    });
   },
 
   /** Cómo se llama la habilidad del rival, o el rival mismo (what: 'fighterNames'). */
@@ -720,20 +738,23 @@ const talent = {
     const { rival } = this;
     const [use] = this.list(rival && rival.skill);
     const name = TEXT[state.lang][what][use ? use.kind : 'blades'];
-    return Array.isArray(name) ? name[0] : name;
+    if (!Array.isArray(name)) return name;
+    const { room, current } = state;
+    return name[0] + (room && room.players ? ` (${this.thieves(current + 1).map((thief) => thief.name).join(', ')})` : '');
   },
 
   /** Lo que el rival le quitó en la pregunta que se ve. */
   robbed() {
     const { room, challenge, current } = state;
-    const use = this.at(this.list(room ? !room.players && room.rival && room.rival.skill : challenge && challenge.points && challenge.skill), current + 1);
+    if (room && room.players) return this.sum(this.thieves(current + 1), 'stolen');
+    const use = this.at(this.list(room ? room.rival && room.rival.skill : challenge && challenge.points && challenge.skill), current + 1);
     return use ? use.stolen || 0 : 0;
   },
 
   /** Lo que el rival le lleva quitado, hasta donde se ha visto. */
   lost() {
     const { room, challenge } = state;
-    if (room) return room.players ? 0 : room.me.lost || 0;
+    if (room) return room.me.lost || 0;
     return challenge && challenge.points ? this.sum(this.list(challenge.skill), 'stolen', state.results.length) : 0;
   },
 

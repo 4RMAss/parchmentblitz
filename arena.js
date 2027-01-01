@@ -308,7 +308,7 @@ class ArenaScene {
 
   /** a corre hasta b y golpea. parry: b lo para con el arma; hard: golpe fuerte; note: lo que sube desde a; gift: la habilidad que lleva puesta a;
       spared: los puntos que salva b con su habilidad (negativo: los que le da a a); stolen: los que le quita la de a (negativo: los que le da);
-      gap: cuánto más lejos se queda, si ya hay otro pegándole; also: a quiénes más tumba ese golpe, { f, spared }. Se pide al lane de b: pasa donde pisa él. */
+      prey: quién los pierde, si no es b; gap: cuánto más lejos se queda, si ya hay otro pegándole; also: a quiénes más tumba ese golpe, { f, spared }. Se pide al lane de b: pasa donde pisa él. */
   async blow(a, b, turn, { slow = 1, gap = 0, ...how } = {}) {
     const { stage, tall } = this;
     const { hard, parry, gift } = how;
@@ -357,12 +357,12 @@ class ArenaScene {
   }
 
   /** Lo que pasa cuando el golpe de a llega a b. */
-  land(a, b, { parry = false, hard = false, note = '', spared = 0, stolen = 0, also = [] }) {
+  land(a, b, { parry = false, hard = false, note = '', spared = 0, stolen = 0, prey = b, also = [] }) {
     const { stage, tall } = this;
     also.forEach((more) => more.f.lane.land(a, more.f, { spared: more.spared, parry: more.spared > 0 }));
     if (spared > 0) this.shatter(b, '+' + spared);
     if (spared < 0) this.give(b, a, -spared);
-    if (stolen) this.tally(b, stolen, 0.15);
+    if (stolen) this.tally(prey, stolen, 0.15);
     if (note) this.score(a, note, hard);
     if (parry) {
       arena.clang();
@@ -387,8 +387,9 @@ class ArenaScene {
     Object.assign(a, { pose: 'guard', face: a.way, isRunning: false });
   }
 
-  /** En una sala de grupo, cuando se saben todas las respuestas. teams: como en exchange, lo de cada uno, en el orden de sides.
-      Ataca primero tu lado y luego el otro: van todos los que acertaron, a por los que fallaron; si no falló ninguno, lo paran. */
+  /** En una sala de grupo, cuando se saben todas las respuestas. teams: como en exchange, lo de cada uno, en el orden de sides; prey: a quién le quita puntos.
+      Ataca primero tu lado y luego el otro: van todos los que acertaron, a por los que fallaron; si no falló ninguno, lo paran. Quien quita puntos va a por
+      quien los pierde, salvo que esté en su mismo lado (en todos contra todos). */
   async brawl(teams) {
     const { fighters } = this;
     if (!this.me.sheet || !this.foe.sheet) return;
@@ -405,16 +406,21 @@ class ArenaScene {
     const air = this.whiff(turn, idle.map(({ f }) => f));
     if (idle.length === fighters.length) await air;
     for (const [s, side] of sides.entries()) {
-      const down = sides[1 - s].filter(({ hit }) => !hit);
-      const targets = down.length ? down : sides[1 - s];
       const hitters = side.filter(isHit);
+      const aims = new Map(hitters.map((a) => [a, sides[1 - s].find(({ f }) => f === a.prey)]).filter(([, b]) => b));
+      const rest = hitters.filter((a) => !aims.has(a));
+      const down = sides[1 - s].filter(({ hit }) => !hit);
+      const open = down.filter((b) => ![...aims.values()].includes(b));
+      const targets = open.length ? open : down.length ? down : sides[1 - s];
+      rest.forEach((a, i) => aims.set(a, targets[i % targets.length]));
+      const spare = open.slice(rest.length); // no les llega nadie: los tumba el golpe de otro
       await Promise.all(hitters.map(async (a, i) => {
         await this.wait(0.02 + i * 0.16); // de uno en uno, para que se vea quién es
         if (turn !== this.turn) return;
-        const b = targets[i % targets.length];
-        const isFirst = i < targets.length;
-        const also = down.filter((_, j) => j >= hitters.length && j % hitters.length === i);
-        const how = { hard: a.strong || Boolean(a.talent), gift: a.talent, note: a.points ? '+' + a.points : '', parry: b.hit || b.spared > 0, spared: isFirst ? b.spared : 0, gap: Math.floor(i / targets.length) * 0.45, also, isGroup: true };
+        const b = aims.get(a);
+        const order = hitters.slice(0, i).filter((other) => aims.get(other) === b).length;
+        const also = spare.filter((_, j) => j % hitters.length === i);
+        const how = { hard: a.strong || Boolean(a.talent), gift: a.talent, note: a.points ? '+' + a.points : '', parry: b.hit || b.spared > 0, spared: order ? 0 : b.spared, gap: order * 0.45, also, isGroup: true, ...(a.stolen && a.prey && { stolen: a.stolen, prey: a.prey }) };
         const { lane } = b.f;
         const isPassive = a.talent && TALENTS[a.f.kind].passive;
         if (a.talent && !isPassive) a.f.lane.shout(a.f, TEXT[state.lang].talents[a.f.kind][0]);
@@ -859,7 +865,7 @@ const arena = {
       scene.settle();
       if (now.rushed_by) scene.cast(me, '#ff5a4a'); // «Prisa»
     }
-    const isKnown = crowd ? state.room.n > current + 1 || (state.room.n === current + 1 && ['reveal', 'finished'].includes(state.room.phase)) || crowd.flat().every((player) => player.me || (player.hits && player.hits.length > current)) : !rival || rival.hits.length > current;
+    const isKnown = crowd ? state.room.n > current + 1 || (state.room.n === current + 1 && ['reveal', 'finished'].includes(state.room.phase)) || (!talent.isStrike(current + 1) && crowd.flat().every((player) => player.me || (player.hits && player.hits.length > current))) : !rival || rival.hits.length > current;
     this.charge(rival, now, phase === 'answered' && !(crowd && !isKnown), current, key, crowd);
     me.strong = now.strong ? 1 : 0;
     foe.strong = rival && rival.strong ? 1 : 0;
@@ -874,10 +880,11 @@ const arena = {
     this.roar(0.7, 0.1);
     const { points, spared, stolen } = state.outcome;
     if (crowd) {
+      const place = (player) => crowd.map((side, s) => scene.sides[s][side.indexOf(player)]).find(Boolean);
       scene.brawl(crowd.map((side, s) => side.map((player, i) => {
         const use = talent.at(player.me ? state.skills : talent.list(player.skill), current + 1);
         const own = player.me ? { hit, points, strong: Boolean(now.strong), spared } : { hit: Boolean(player.hits[current]), points: state.room.n === current + 1 ? player.points : 0, strong: state.room.n === current + 1 && player.strong, spared: use ? use.spared : 0 };
-        return { ...own, talent: use && scene.sides[s][i] ? scene.sides[s][i].talent : '' };
+        return { ...own, talent: use && scene.sides[s][i] ? scene.sides[s][i].talent : '', stolen: use ? use.stolen : 0, prey: use && place(state.room.players[use.victim]) };
       })));
       return;
     }

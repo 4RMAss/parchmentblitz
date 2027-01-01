@@ -1670,11 +1670,11 @@ const MOUSE_TEXT = {
    y lo que alguno no tenga traducido sale en inglés. */
 const languages = {
   FILES: { // version.sh pone las versiones
-    pt: 'idiomas/pt.json?v=246b4cc8',
-    fr: 'idiomas/fr.json?v=a78f93ca',
-    zh: 'idiomas/zh.json?v=bec0af52',
-    ja: 'idiomas/ja.json?v=917db317',
-    ko: 'idiomas/ko.json?v=4c1306a7'
+    pt: 'idiomas/pt.json?v=b6b85e8a',
+    fr: 'idiomas/fr.json?v=ca72aa50',
+    zh: 'idiomas/zh.json?v=41ec71dd',
+    ja: 'idiomas/ja.json?v=b1bd88f4',
+    ko: 'idiomas/ko.json?v=bcfc2fd6'
   },
   SHORT: { zh: '中文', ja: '日本', ko: '한국' }, // en la barra; los demás, sus dos letras
 
@@ -2941,7 +2941,7 @@ function renderResults() {
     : diff === 0 ? t('tie') : t(table ? 'meleeWin' : players ? 'teamWin' : 'win', { name: diff > 0 ? mine.name : rival.name });
   if (players) renderTeamTable($('teamTable'), table || [...players].sort((a, b) => b.score - a.score));
   $('duelDetail').textContent = table ? t('meleeDetail', { n: table.find((p) => p.me).place, total: table.length }) : players ? t('teamDetail') : t(diff === 0 ? 'tieDetail' : diff > 0 ? 'winDetail' : 'loseDetail', { rival: rival.name, diff: Math.abs(diff) })
-    + (!players && talent.lost() ? ' ' + t(talent.lost() > 0 ? 'talentRobbed' : 'talentGifted', { name: talent.theirs('fighterNames'), n: Math.abs(talent.lost()) }) : '')
+    + (talent.lost() ? ' ' + t(talent.lost() > 0 ? 'talentRobbed' : 'talentGifted', { name: talent.theirs('fighterNames'), n: Math.abs(talent.lost()) }) : '')
     + (rival.recorded ? ' ' + t(rival.bot ? 'offRival' : rival.other ? 'recordedOther' : 'recordedDetail', { name: rival.name }) : '');
   $('duelMyName').textContent = mine.name;
   setAvatar($('duelMyAvatar'), mine.name, mine.avatar, mine.frame);
