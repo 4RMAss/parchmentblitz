@@ -564,10 +564,10 @@ const talent = {
   uses(kind = this.kind) { return TALENTS[kind].uses || 2; }, // por duelo (private.skill_uses)
   shown: '', // lo último que se anunció como listo
 
-  /** ¿Vale en esta partida? Con amigos cerca no, y en la práctica una activa solo cuando se enseña. */
+  /** ¿Vale en esta partida? Con amigos cerca, si las lleva el teléfono que creó la sala (NearRoom); en la práctica, una activa solo cuando se enseña. */
   allowed() {
-    const { game } = state;
-    return arena.is() && !near.owns(game.id) && (!game.tutorial || tutorial.lends || this.passive());
+    const { game, room } = state;
+    return arena.is() && (!near.owns(game.id) || Boolean(room && room.talents)) && (!game.tutorial || tutorial.lends || this.passive());
   },
 
   get kind() { return state.skills.length ? state.skills[0].kind : arena.mine; },
@@ -833,38 +833,45 @@ const talent = {
     return { hit: points[n - 1] > 0, score: Math.max(0, points.reduce((sum, value) => sum + value, this.sum(this.list(rival.skill), 'spared', n) - this.sum(state.skills, 'stolen'))) };
   },
 
-  /** Lo que hace cuando no hay servidor, en la práctica y en los duelos sin internet: como private.apply_skill y private.meet.
-      points: lo que valió la pregunta; speed: lo que vale al responder entonces, sin el doble del golpe fuerte; seconds: lo que tardó. */
+  /** La del jugador cuando no hay servidor, en la práctica y en los duelos sin internet: effect, con lo que lleva la partida. */
   reckon(isHit, points, speed, seconds) {
     const { kind, rival } = this;
     const n = state.current + 1;
+    if (!this.allowed() || !(this.passive() ? this.acts(kind, n) : this.at(state.skills, n))) return { bonus: 0, spared: 0, stolen: 0, skill: null };
+    return this.effect(kind, {
+      isHit, points, speed, seconds, before: state.results.filter(Boolean).length, row: this.row(), stake: state.stake, isDouble: Number.isInteger(state.round[state.current].also),
+      score: duelPoints(), rival: rival && { ...this.standing(n), before: this.standing(n - 1).score }
+    });
+  },
+
+  /** Lo que hace una habilidad en una pregunta: como private.apply_skill y private.meet.
+      points: lo que valió la pregunta; speed: lo que vale al responder entonces, sin el doble del golpe fuerte; seconds: lo que tardó; before y row: aciertos que
+      llevaba, en total y seguidos; stake: lo apostado; isDouble: marcó dos (Macario); score: sus puntos de antes; rival: null si no hay uno solo enfrente. */
+  effect(kind, { isHit, points, speed, seconds, before = 0, row = 0, stake = 0, isDouble = false, score = 0, rival = null }) {
     const out = { bonus: 0, spared: 0, stolen: 0, skill: null };
-    if (!this.allowed() || !(this.passive() ? this.acts(kind, n) : this.at(state.skills, n))) return out;
     const third = Math.round(points / 3);
-    const before = state.results.filter(Boolean).length;
-    const theirs = rival && this.standing(n);
     const isCoal = Math.random() < 2 / 3;
     if (kind === 'lion') { if (isHit) out.bonus = 50; else out.spared = Math.floor(speed / 2); }
     if (kind === 'ember' && isHit && seconds < 4) out.bonus = points;
     if (kind === 'harvest' && isHit) out.bonus = 20 * before;
     if (kind === 'mace' && isHit) out.bonus = third;
-    if (kind === 'blades' && isHit) { if (rival) out.stolen = Math.min(third, theirs.score); else out.bonus = third; } // a quien está en 0 no le quita nada
-    if (kind === 'bloom' && isHit) out.bonus = 15 * Math.min(5, this.row());
-    if (kind === 'vine' && !isHit) out.spared = Math.floor(state.stake / 2);
-    if (kind === 'skull' && Number.isInteger(state.round[state.current].also)) out.skill = kind;
-    if (kind === 'harlequin' && (rival ? !theirs.hit : isHit)) out[isHit ? 'bonus' : 'spared'] = rival ? 100 : 50;
+    if (kind === 'blades' && isHit) { if (rival) out.stolen = Math.min(third, rival.score); else out.bonus = third; } // a quien está en 0 no le quita nada
+    if (kind === 'bloom' && isHit) out.bonus = 15 * Math.min(5, row);
+    if (kind === 'vine' && !isHit) out.spared = Math.floor(stake / 2);
+    if (kind === 'skull' && isDouble) out.skill = kind;
+    if (kind === 'harlequin' && (rival ? !rival.hit : isHit)) out[isHit ? 'bonus' : 'spared'] = rival ? 100 : 50;
     if (kind === 'lantern' && !rival && isHit) out.bonus = 50;
-    if (kind === 'banner' && isHit) out.bonus = !rival ? Math.round(points / 2) : duelPoints() < this.standing(n - 1).score ? points : 0;
+    if (kind === 'banner' && isHit) out.bonus = !rival ? Math.round(points / 2) : score < rival.before ? points : 0;
     if (kind === 'valentine') {
       if (!rival) out.bonus = isHit ? 10 : 0;
-      else if (theirs.hit && isHit) out.bonus = 30;
-      else if (theirs.hit) out.spared = out.stolen = -Math.min(15, duelPoints()) || 0;
+      else if (rival.hit && isHit) out.bonus = 30;
+      else if (rival.hit) out.spared = out.stolen = -Math.min(15, score) || 0;
     }
     if (kind === 'frost' && isHit) {
       if (!rival) out.bonus = isCoal ? Math.round(points / 2) : 0;
-      else if (theirs.score > 1) out.stolen = Math.round(theirs.score / 3) * (isCoal ? 1 : -1);
+      else if (rival.score > 1) out.stolen = Math.round(rival.score / 3) * (isCoal ? 1 : -1);
     }
-    if (!this.passive() || out.bonus || out.spared || out.stolen) out.skill = kind;
+    if (!this.passive(kind) || out.bonus || out.spared || out.stolen) out.skill = kind;
     return out;
   },
 

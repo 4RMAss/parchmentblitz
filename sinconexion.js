@@ -91,6 +91,7 @@ const OFFLINE_TEXT = {
 const RULES = {
   REVEAL: 3000,   // para ver las respuestas de todos
   PAUSE: 1200,    // entre preguntas, en una sala
+  STRIKE: 8000,   // para elegir el golpe antes de la 2 y la 5, en una sala (private.strike_ms)
   AWAY: 8000,     // sin noticias de alguien durante este tiempo, no se le espera
 
   shuffle(list) {
@@ -151,6 +152,14 @@ const RULES = {
     return out;
   },
 
+  /** Dos opciones que no son. */
+  wrong(round) { return this.shuffle([0, 1, 2, 3].filter((i) => round.order[i])).slice(0, 2); },
+
+  /** ¿Le queda un uso cargado de su habilidad activa? */
+  isCharged(rounds, kind) {
+    return !TALENTS[kind].passive && rounds.filter((round) => round.skill).length < Math.min(talent.uses(kind), Math.floor(rounds.filter((round) => round.points).length / talent.HITS));
+  },
+
   word(item) { return Object.fromEntries(this.langs(item).map((lang) => [lang, item[lang].o[0]])); },
 
   /** private.word_hit: la palabra que acertó, o ''. */
@@ -158,7 +167,7 @@ const RULES = {
 
   limit(round) { return (round.words ? CONFIG.WORD_SECONDS : CONFIG.SECONDS) * 1000; },
   /** Lo que se para el reloj con una habilidad activa. */
-  free(round) { return round.skill ? TALENTS[round.skill].seconds * 1000 : 0; },
+  free(round) { return ((TALENTS[round.skill] || {}).seconds || 0) * 1000; },
 
   /** Corrige una respuesta y la apunta en la pregunta. Da false si es una palabra que aún se puede volver a intentar. */
   judge(round, { choice, text, elapsed, limit = this.limit(round) }) {
@@ -174,6 +183,9 @@ const RULES = {
     Object.assign(round, { answered: true, whole, letters: hit && round.words ? gaps * (whole ? 2 : 1) * this.tile(word) : 0, hit, correct, late, speed, seconds: elapsed / 1000, choice: Number.isInteger(choice) ? choice : null, points: hit ? speed * (round.strong ? 2 : 1) : 0 });
     return true;
   },
+
+  /** Macario marca dos: cuenta la segunda si es la buena. */
+  pick(round, choice, text) { return !round.words && /^[0-3]$/.test(text) && Number(text) === round.order.indexOf(0) ? Number(text) : choice; },
 
   stake(score, share) { return share === 100 ? score : Math.floor(score * share / 1000) * 10; }
 };
@@ -404,6 +416,17 @@ const pocket = {
     return RULES.shuffle(this.pack.list.filter((item) => fits(item.c))).sort((a, b) => (this.used[a.i] || 0) - (this.used[b.i] || 0));
   },
 
+  /** La del golpe fuerte: de las más difíciles del tema, que no haya salido. */
+  hard(part, asked) { return RULES.shuffle(this.pool(part).filter((item) => !asked.includes(item)).sort((a, b) => b.l - a.l).slice(0, 6))[0]; },
+
+  /** Baltasar cambia la pregunta por otra del tema que elige, igual de difícil y con el reloj de nuevo. */
+  swap({ item, strong }, part, asked) {
+    const [other] = /^(words|any$)/.test(part) ? [] : this.pool(part).filter((one) => !asked.includes(one)).sort((a, b) => Math.abs(a.l - item.l) - Math.abs(b.l - item.l));
+    if (!other) throw new Error('bad_category');
+    this.note(other);
+    return Object.assign(RULES.round(other, false), { strong, served: performance.now() });
+  },
+
   /** Las de una partida; la última, de las más difíciles. */
   deal(category) {
     const parts = this.parts(category);
@@ -500,8 +523,7 @@ const pocket = {
       const game = this.game(p_game);
       const round = game.rounds[p_n - 1];
       if (!round.answered) {
-        const isDouble = !game.words && /^[0-3]$/.test(p_text) && Number(p_text) === round.order.indexOf(0); // Macario acertó con la segunda
-        if (!RULES.judge(round, { choice: isDouble ? Number(p_text) : p_choice, text: p_text, elapsed: this.elapsed(round, p_elapsed_ms) })) return { retry: true };
+        if (!RULES.judge(round, { choice: RULES.pick(round, p_choice, p_text), text: p_text, elapsed: this.elapsed(round, p_elapsed_ms) })) return { retry: true };
         Object.assign(round, talent.reckon(round.hit, round.points, round.speed, round.seconds));
         round.points += round.bonus;
         game.score += round.points + round.spared;
@@ -530,8 +552,7 @@ const pocket = {
       const game = this.game(p_game);
       const round = game.rounds[p_n - 1];
       if (round.strong === null && !round.served) {
-        const asked = game.rounds.map(({ item }) => item);
-        const [hard] = p_strong ? RULES.shuffle(this.pool(round.item.c).filter((item) => !asked.includes(item)).sort((a, b) => b.l - a.l).slice(0, 6)) : [];
+        const hard = p_strong && this.hard(round.item.c, game.rounds.map(({ item }) => item));
         if (hard) game.rounds[p_n - 1] = RULES.round(hard, false);
         game.rounds[p_n - 1].strong = p_strong;
       }
@@ -549,18 +570,13 @@ const pocket = {
       const { mine } = arena;
       const out = {};
       if (!rounds[p_n - 1].skill) {
-        const uses = rounds.filter((other) => other.skill).length;
-        if (TALENTS[mine].passive || uses >= Math.min(talent.uses(mine), Math.floor(rounds.filter((other) => other.points).length / talent.HITS))) throw new Error('skill_unavailable');
-        if (mine === 'magus') { // otra igual de difícil, con el reloj de nuevo
-          const { item, strong } = rounds[p_n - 1];
-          const [other] = this.pool(p_category).filter((one) => !rounds.some((round) => round.item === one)).sort((a, b) => Math.abs(a.l - item.l) - Math.abs(b.l - item.l));
-          if (!other) throw new Error('bad_category');
-          rounds[p_n - 1] = Object.assign(RULES.round(other, false), { strong, served: performance.now() });
-          this.note(other);
+        if (!RULES.isCharged(rounds, mine)) throw new Error('skill_unavailable');
+        if (mine === 'magus') {
+          rounds[p_n - 1] = this.swap(rounds[p_n - 1], p_category, rounds.map(({ item }) => item));
           out.question = RULES.question(rounds[p_n - 1], p_n);
         }
         const round = rounds[p_n - 1];
-        if (mine === 'clover') out.removed = RULES.shuffle([0, 1, 2, 3].filter((i) => round.order[i])).slice(0, 2);
+        if (mine === 'clover') out.removed = RULES.wrong(round);
         if (mine === 'lantern') out.rival = this.haunt(p_n + 1);
         round.skill = mine;
       }
@@ -843,15 +859,15 @@ const near = {
   }
 };
 
-/** Una sala en el teléfono de quien la creó: todos contra todos, como private.team_rooms. */
+/** Una sala en el teléfono de quien la creó: todos contra todos, como private.team_rooms. hasArena: pelean los gladiadores, con su golpe y su habilidad. */
 class NearRoom {
   constructor(category, card) {
-    Object.assign(this, { category, n: 0, startsAt: 0, closedAt: 0, finished: false, players: [], base: [] });
+    Object.assign(this, { category, hasArena: !category.startsWith('words'), n: 0, startsAt: 0, closedAt: 0, finished: false, players: [], base: [] });
     this.add('host', card);
   }
 
   add(id, { name, avatar, frame, shield, fighter }) {
-    this.players.push({ id, name: cleanName(name) || '?', avatar: near.art(avatar), frame: near.art(frame), shield: near.art(shield), fighter: Object.keys(FIGHTERS).includes(fighter) ? fighter : '', score: 0, rounds: [], seen: performance.now(), gone: false, emote: null });
+    this.players.push({ id, name: cleanName(name) || '?', avatar: near.art(avatar), frame: near.art(frame), shield: near.art(shield), fighter: Object.keys(FIGHTERS).includes(fighter) ? fighter : 'lion', score: 0, rounds: [], seen: performance.now(), gone: false, emote: null });
   }
 
   away(id) {
@@ -876,6 +892,8 @@ class NearRoom {
     if (name === 'leave_team') { this.away(id); return null; }
     if (name === 'team_state') return this.state(player);
     if (name === 'answer_question') return this.answer(player, args);
+    if (name === 'choose_strike') return this.strike(player, args);
+    if (name === 'use_skill') return this.useSkill(player, args);
     if (name === 'send_emote') { if (EMOTES[args.p_emote]) player.emote = { id: args.p_emote, at: performance.now() + this.players.indexOf(player) / 10 }; return null; }
     if (isHost && name === 'start_team') return this.start();
     if (isHost && name === 'team_again') return this.again();
@@ -907,23 +925,82 @@ class NearRoom {
 
   isDone(player, now) {
     const round = player.rounds[this.n - 1];
-    return round.answered || player.gone || now - player.seen > RULES.AWAY || now > (round.served || this.startsAt) + RULES.limit(round) + 2500;
+    return round.answered || this.isAway(player, now) || now > (round.served || this.startsAt) + RULES.limit(round) + RULES.free(round) + 2500;
   }
+
+  isAway(player, now) { return player.gone || now - player.seen > RULES.AWAY; }
+
+  /** ¿Toca elegir golpe? Hasta que empieza la pausa de antes de la pregunta. */
+  isChoosing(now) { return this.hasArena && !this.closedAt && talent.isStrike(this.n) && now < this.startsAt - RULES.PAUSE; }
 
   /** Lo que haya cambiado con el tiempo, como al principio de public.team_state. */
   turn(now) {
     if (!this.n || this.finished) return;
-    if (!this.closedAt) {
+    if (this.isChoosing(now)) { // si ya eligieron todos los que siguen ahí, no se espera más
+      if (this.players.every((player) => player.rounds[this.n - 1].strong !== null || this.isAway(player, now))) this.startsAt = now + RULES.PAUSE;
+    } else if (!this.closedAt) {
       if (now < this.startsAt || !this.players.every((player) => this.isDone(player, now))) return;
       this.players.forEach((player) => {
         const round = player.rounds[this.n - 1];
-        if (!round.answered) RULES.judge(round, { choice: null, elapsed: RULES.limit(round) });
+        if (round.answered) return;
+        RULES.judge(round, { choice: null, elapsed: RULES.limit(round) });
+        this.settle(player, round);
       });
       this.closedAt = now;
     } else if (now >= this.closedAt + RULES.REVEAL + (this.players.length > 2 ? 1000 : 0)) { // más, para que se vea la pelea entera
       if (this.n === this.base.length) this.finished = true;
-      else Object.assign(this, { n: this.n + 1, startsAt: now + RULES.PAUSE, closedAt: 0 });
+      else Object.assign(this, { n: this.n + 1, startsAt: now + RULES.PAUSE + (this.hasArena && talent.isStrike(this.n + 1) ? RULES.STRIKE : 0), closedAt: 0 });
     }
+  }
+
+  /** Todas las preguntas que ya tocaron a alguien en esta sala. */
+  get asked() { return [...this.base, ...this.players.flatMap(({ rounds }) => rounds)].map(({ item }) => item); }
+
+  /** Golpe normal o fuerte, como public.choose_strike: la difícil es la misma para todos los que se arriesgan. */
+  strike(player, { p_n, p_strong }) {
+    const now = performance.now();
+    const round = player.rounds[p_n - 1];
+    if (round && round.strong !== null) return round.strong;
+    if (!round || p_n !== this.n || !this.hasArena || !talent.isStrike(p_n) || this.closedAt || now >= this.startsAt - 700) throw new Error('strike_closed');
+    const same = this.players.map(({ rounds }) => rounds[p_n - 1]).find((other) => other && other.strong);
+    const hard = p_strong && (same ? same.item : pocket.hard(round.item.c, this.asked));
+    if (hard) { player.rounds[p_n - 1] = RULES.round(hard, false); pocket.note(hard); }
+    player.rounds[p_n - 1].strong = Boolean(p_strong);
+    return Boolean(p_strong);
+  }
+
+  /** Una habilidad activa, como public.use_skill. */
+  useSkill(player, { p_n, p_category }) {
+    const { rounds, fighter } = player;
+    const out = {};
+    if (!rounds[p_n - 1] || !rounds[p_n - 1].skill) { // si no, es que se pidió dos veces
+      if (!this.hasArena || p_n !== this.n || !rounds[p_n - 1].served || rounds[p_n - 1].answered || !RULES.isCharged(rounds, fighter)) throw new Error('skill_unavailable');
+      if (fighter === 'magus') {
+        rounds[p_n - 1] = pocket.swap(rounds[p_n - 1], String(p_category), this.asked);
+        out.question = RULES.question(rounds[p_n - 1], p_n);
+      }
+      if (fighter === 'clover') out.removed = rounds[p_n - 1].removed = RULES.wrong(rounds[p_n - 1]);
+      rounds[p_n - 1].skill = fighter;
+    }
+    return { ...this.skills(player), ...out };
+  }
+
+  /** Las que lleva usadas, como private.skill_json. */
+  skills({ rounds }) {
+    const list = rounds.flatMap(({ skill, spared = 0 }, i) => (skill ? [{ n: i + 1, kind: skill, spared, stolen: 0 }] : []));
+    return list.length ? { n: list[list.length - 1].n, kind: list[0].kind, spared: list.reduce((sum, use) => sum + use.spared, 0), list } : null;
+  }
+
+  /** Ya se sabe si acertó: lo que pone su habilidad y los puntos. Hay varios rivales y ninguno enfrente: Gemina suma en vez de quitar. */
+  settle(player, round, isDouble = false) {
+    const { rounds, fighter } = player;
+    const i = rounds.indexOf(round);
+    if (this.hasArena && (TALENTS[fighter].passive ? talent.acts(fighter, i + 1) : round.skill)) {
+      const hits = rounds.slice(0, i).map(({ points }) => points > 0);
+      const { bonus, spared, skill } = talent.effect(fighter, { isHit: round.hit, points: round.points, speed: round.speed, seconds: round.seconds, before: hits.filter(Boolean).length, row: i - 1 - hits.lastIndexOf(false), isDouble });
+      Object.assign(round, { bonus, spared, skill, points: round.points + bonus });
+    }
+    player.score += round.points + (round.spared || 0);
   }
 
   state(me) {
@@ -936,38 +1013,47 @@ class NearRoom {
       round.served = now;
       if (me.id === 'host') pocket.note(round.item);
     }
-    const elapsed = round && round.served ? now - round.served : 0;
+    const elapsed = round && round.served ? Math.max(0, now - round.served - RULES.free(round)) : 0;
+    const isChoosing = phase === 'countdown' && this.isChoosing(now);
     const isSeen = ['question', 'reveal'].includes(phase);
     const answered = Boolean(round && round.answered);
     return {
-      phase, code: '', category: this.category, melee: true, n: this.n, chat: null, starts_in: Math.max(0, Math.round(this.startsAt - now)),
+      phase, code: '', category: this.category, melee: true, n: this.n, chat: null, talents: this.hasArena, starts_in: Math.max(0, Math.round(this.startsAt - now)),
+      strike: isChoosing ? this.choices(round, now) : null,
       question: isSeen ? RULES.question(round, this.n, elapsed) : null,
       me: {
         name: me.name, team: 0, host: me.id === 'host', score: me.score, total: me.score, lost: 0, scroll: '', bet: null, bet_points: 0,
         hits: me.rounds.filter((other) => other.answered).map((other) => other.points > 0), ...(phase === 'finished' ? this.prize(me) : { silver: 0, coins: 0 }),
-        answered, choice: answered ? round.choice : null, points: answered ? round.points : null, bonus: 0, spared: 0, timed_out: answered && round.late, skill: null,
-        removed: null, extra_time: false, second_chance: false, first_choice: null, second: false, revealed: null, elapsed: Math.round(elapsed),
+        answered, choice: answered ? round.choice : null, points: answered ? round.points : null, bonus: answered && round.bonus || 0, spared: answered && round.spared || 0, timed_out: answered && round.late, skill: this.skills(me),
+        removed: (round && round.removed) || null, extra_time: false, second_chance: false, first_choice: null, second: false, revealed: null, elapsed: Math.round(elapsed),
         correct: answered ? round.correct : null, word: answered && round.words ? RULES.word(round.item) : null, place: null, used: {}
       },
       scores: [0, 0], invited: null, run: null,
       players: this.players.map((player) => ({
         name: player.name, team: 0, me: player === me, host: player.id === 'host', avatar: player.avatar, frame: player.frame, shield: player.shield, contact: null, score: player.score,
-        answered: Boolean(player.rounds[this.n - 1] && player.rounds[this.n - 1].answered), pin: null, online: !player.gone && now - player.seen < RULES.AWAY, emote: player.emote,
-        fighter: player.fighter, skill: null, hits: player.rounds.filter((other) => other.answered).map((other) => other.points > 0), points: player.rounds[this.n - 1] && player.rounds[this.n - 1].answered ? player.rounds[this.n - 1].points : null
+        answered: Boolean(player.rounds[this.n - 1] && player.rounds[this.n - 1].answered), pin: null, online: !this.isAway(player, now), emote: player.emote,
+        fighter: player.fighter, skill: this.skills(player), strong: isSeen && Boolean(player.rounds[this.n - 1].strong), hits: player.rounds.filter((other) => other.answered).map((other) => other.points > 0), points: player.rounds[this.n - 1] && player.rounds[this.n - 1].answered ? player.rounds[this.n - 1].points : null
       }))
     };
+  }
+
+  /** Para elegir golpe: lo que queda, lo que eligió él y cuántos lo han hecho ya. */
+  choices({ strong }, now) {
+    const rounds = this.players.filter((player) => !player.gone).map((player) => player.rounds[this.n - 1]);
+    return { left: Math.round(this.startsAt - RULES.PAUSE - now), mine: strong, ready: rounds.filter((round) => round.strong !== null).length, of: rounds.length };
   }
 
   answer(player, { p_n, p_choice, p_elapsed_ms, p_text }) {
     const round = player.rounds[p_n - 1];
     if (!round || !round.served) throw new Error('not_served');
     if (!round.answered) {
-      const elapsed = Math.max(Number(p_elapsed_ms) || 0, performance.now() - round.served - 1500);
-      if (!RULES.judge(round, { choice: p_choice, text: p_text, elapsed })) return { retry: true };
-      player.score += round.points;
+      const elapsed = pocket.elapsed(round, Number(p_elapsed_ms));
+      const isDouble = player.fighter === 'skull' && talent.isStrike(p_n) && /^[0-3]$/.test(p_text);
+      if (!RULES.judge(round, { choice: isDouble ? RULES.pick(round, p_choice, p_text) : p_choice, text: p_text, elapsed })) return { retry: true };
+      this.settle(player, round, isDouble);
     }
     return {
-      correct: round.correct, points: round.points, bonus: 0, spared: 0, timed_out: round.late, second: false, flame: 0, word: round.words ? RULES.word(round.item) : null,
+      correct: round.correct, points: round.points, bonus: round.bonus || 0, spared: round.spared || 0, stolen: 0, skill: round.skill || null, timed_out: round.late, second: false, flame: 0, word: round.words ? RULES.word(round.item) : null,
       letters: round.letters, gold: 3, whole: round.whole, letter_silver: 0, coins: 0, silver: 0, score: player.score, bet_points: 0, share_code: null
     };
   }
